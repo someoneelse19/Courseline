@@ -121,6 +121,56 @@ extension (`extension-edition`) only talks to the app on ports 5173–5180 and 4
 of moving. Its "already running" check looks for the page title `<title>Courseline</title>` (both editions have it) and
 Vite's dev client.
 
+### On Windows
+
+Courseline runs on Windows 10 and 11 the same way: it is plain Node and Vite, and nothing in the build needs macOS.
+There is no double-click launcher like `start-courseline.command` (that one is macOS only), so start it from a terminal.
+(These steps follow from how the project is built; they have not yet been run on a Windows machine. If one fails, add
+what fixed it here.)
+
+1. **Install Node 22 LTS** (22.13 or newer): the Windows Installer (`.msi`) from <https://nodejs.org>, or in a terminal
+   `winget install OpenJS.NodeJS.LTS`. **Close and reopen the terminal**, then check with `node -v`.
+2. **Get the code**: `git clone` it (Git for Windows: `winget install Git.Git`), or download the ZIP from GitHub and
+   unzip it.
+3. **Put it in a folder OneDrive does not sync**, such as `C:\dev\courseline`. When OneDrive backs up Documents or
+   Desktop, it can hold or offload the ~25,000 files in `node_modules`, which makes `npm install` fail or everything
+   slow (the same problem as iCloud on a Mac; see [11](#11-troubleshooting)).
+4. **Install, configure and start**, in PowerShell:
+
+   ```powershell
+   cd C:\dev\courseline
+   npm install
+   Copy-Item .env.example .env    # then edit it: notepad .env  (see below)
+   npm run dev                    # prints the address, usually http://localhost:5173
+   ```
+
+   In Command Prompt (`cmd`) the copy is `copy .env.example .env`; the rest is the same.
+5. Open the printed address in Chrome, Edge or Firefox. Stop the server with **Ctrl+C** (Command Prompt then asks
+   "Terminate batch job (Y/N)?": answer `Y`).
+
+To get what the macOS launcher does (port 5173 exactly, and stop instead of moving to another port when it is taken):
+`npm run dev -- --port 5173 --strictPort`.
+
+**Setting a variable for one command.** The `NAME=value npm run …` form in this guide is macOS/Linux shell syntax. On
+Windows, put the variable in `.env` (it is read from there too), or:
+
+| macOS / Linux | PowerShell | Command Prompt |
+|---|---|---|
+| `COURSELINE_EDITION=api npm run build` | `$env:COURSELINE_EDITION = "api"; npm run build` | `set "COURSELINE_EDITION=api" && npm run build` |
+| `VITE_USE_DEV_PROXY=false npm run dev` | `$env:VITE_USE_DEV_PROXY = "false"; npm run dev` | `set "VITE_USE_DEV_PROXY=false" && npm run dev` |
+
+A variable set this way stays for the rest of that terminal window (PowerShell: `Remove-Item Env:COURSELINE_EDITION`
+clears it). In Command Prompt keep the quotes: without them `set X=api && …` stores `"api "`, with a trailing space.
+
+**What differs on Windows**
+
+- **Times and the calendar's first weekday** come from the browser's language and region, not from Windows's clock
+  settings: only `npm run dev` on macOS reads the computer's 12/24-hour and first-weekday settings
+  (`lib/systemClockServer.ts` returns nothing on other systems).
+- **`npm run e2e`** (`extension-edition` only) looks for Chrome in its macOS place; set `CHROME_PATH` to Chrome's path, for
+  example `$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`. Not tried on Windows.
+- Everything else (`npm test`, `npm run typecheck`, `npm run build`, `npm run preview`, `npm run connector`) is the same.
+
 ### Environment variables (`.env`)
 
 | Variable | Meaning |
@@ -310,7 +360,7 @@ Config files sit in the project root.
 | `tsconfig.json` | Strict TypeScript, **`noUnusedLocals` and `noUnusedParameters` on** (an unused import fails the build). |
 | `.env`, `.env.example` | Environment (see [3](#3-run-it)). |
 | `package.json`, `package-lock.json` | Scripts (`dev`, `build`, `preview`, `typecheck`, `test`, `test:watch`, and `e2e` on `extension-edition` only), dependencies, and Node 22.13 or newer (`engines`). The lock file pins the exact versions `npm ci` installs. |
-| `start-courseline.command` | macOS launcher (double-click it, or `./start-courseline.command`). Finds Node 22.13 or newer (on `PATH`, then nvm, Volta, fnm, Homebrew, `/usr/local` and Raycast's bundled Node), says so and stops if Courseline is already running on the port (the page has the title `<title>Courseline</title>`, which both editions have, and Vite's client answers), stops if something else holds the port, and starts Vite on 5173 with `--strictPort` (the extension only talks to 5173-5180 and 4173). `PORT=` picks another port; `OPEN=1` also opens a browser tab. Gives Vite an input that stays open when there is no terminal. It runs whichever edition the checked-out branch has. |
+| `start-courseline.command` | macOS launcher (double-click it, or `./start-courseline.command`; on Windows see [On Windows](#on-windows)). Finds Node 22.13 or newer (on `PATH`, then nvm, Volta, fnm, Homebrew, `/usr/local` and Raycast's bundled Node), says so and stops if Courseline is already running on the port (the page has the title `<title>Courseline</title>`, which both editions have, and Vite's client answers), stops if something else holds the port, and starts Vite on 5173 with `--strictPort` (the extension only talks to 5173-5180 and 4173). `PORT=` picks another port; `OPEN=1` also opens a browser tab. Gives Vite an input that stays open when there is no terminal. It runs whichever edition the checked-out branch has. |
 | `e2e/` | End-to-end test of the extension in a real Chrome (`npm run e2e`, with `npm run dev` already running; `CHROME_PATH` if Chrome is not in the usual macOS place). `run.mjs` holds the checks, `harness.mjs` starts Chrome with the unpacked extension and drives it, `cdp.mjs` is a dependency-free DevTools Protocol client, and `mock-canvas.mjs` is a fake Canvas over HTTPS. The certificate, browser profile and screenshots it makes are git-ignored. `extension-edition` only: `main` has no `e2e/` (nor the extension it tests). |
 | `public/favicon.svg` | The browser-tab icon (`index.html` links it). |
 | `DEVELOPER_GUIDE.md` | This guide: architecture, every file, how to change things, Canvas quirks, the security model and known gaps. The same file on `main` and `extension-edition`. |
@@ -336,10 +386,10 @@ Config files sit in the project root.
 | `AuthContext.tsx` | Sign-in and where data comes from; builds the `api` object. With a token: credentials in localStorage, the token encrypted (`courseline.credentials`, sealed and opened by `lib/tokenVault.ts`; else the `.env` values), the profile check, `createCanvasApi`, and logout on any 401. With the extension installed, no token saved and the extension not skipped (`extension-edition` only): the extension's snapshot through `src/extension/bridge.ts`, loaded again 1.5 s after the extension reports a change, and `createExtensionApi` (see "Extension mode (app side)" below). Exposes `source` (`'token'` or `'extension'`), `snapshot`, `dataVersion` (changes with each new snapshot), `extensionAvailable` and `enableExtension()`. `useAuth()`, `useApi()`. In the API-token edition `extensionInstalled()` is always false, so only the token path runs. |
 | `DataContext.tsx` | The keyed response cache behind `useQuery` (`QueryStore`; freshness, `ensure` and `prime` in [6.4](#64-cache-and-hooks)). `refreshAll()` marks everything stale, then reloads what is on screen in place, for when the extension captured something new. `useQueryStore()`. |
 | `ThemeContext.tsx` | Dark/light mode **and** custom accent color. `useTheme()`. |
-| `CourseStyleContext.tsx` | The user's own color and icon per course (Settings → Course order, colors and icons, which lists only the courses selected under Choose your courses), saved in localStorage. `useCourseStyles()`; read through `useCourseColors()` / `useCourseIcons()`. |
+| `CourseStyleContext.tsx` | The user's own color and icon per course (Settings → Course order, colors and icons, which lists only the courses selected under Choose your courses; clicking a course opens its color swatches, from `COURSE_COLORS` in `lib/courseColor.ts`, plus a custom color, and its icons), saved in localStorage. `useCourseStyles()`; read through `useCourseColors()` / `useCourseIcons()`. |
 | `LanguageContext.tsx` | The app language (English, Spanish or Brazilian Portuguese): saved choice, else the browser's. `useLanguage()`. Changing it remounts the tree so every `t()` call re-renders. |
 | `src/i18n/index.ts`, `src/i18n/es.ts`, `src/i18n/pt.ts` (not in `context/`) | `t('English text', { vars })` and the Spanish and Brazilian Portuguese dictionaries; `getLocale()` gives the date/number locale (`pt-BR` for Portuguese). English text is the key; a missing key falls back to English. |
-| `CourseFilterContext.tsx` | Which courses to show (Settings → Choose your courses), saved as `courseline.selected-courses`, and the order they go in (Settings → Course order, colors and icons: drag, or the ▲ ▼ buttons; **Reset order**), saved as `courseline.course-order` and applied by `useVisibleCourses` (`orderCourses`: the ordered ones first, any others after as they came). `useCourseFilter()`; `useOptionalCourseFilter()` returns null outside the provider (the login page). In extension mode `components/ExtensionPinnedSync.tsx` sends the same choice to the extension, and Sync now plans only those courses (not in the API-token edition). |
+| `CourseFilterContext.tsx` | Which courses to show (Settings → Choose your courses), saved as `courseline.selected-courses`, and the order they go in (Settings → Course order, colors and icons: drag (a line shows where it will land), or the up/down arrows; **Reset order**), saved as `courseline.course-order` and applied by `useVisibleCourses` (`orderCourses`: the ordered ones first, any others after as they came). `useCourseFilter()`; `useOptionalCourseFilter()` returns null outside the provider (the login page). In extension mode `components/ExtensionPinnedSync.tsx` sends the same choice to the extension, and Sync now plans only those courses (not in the API-token edition). |
 | `FileViewerContext.tsx` | The shared viewer modal. `useFileViewer().openFile(...)`. In extension mode (no token, so no download) it opens the file in Canvas in a new tab instead. |
 | `PullContext.tsx` | Sync now, for the extension (`extension-edition` only). Every request that makes the extension open Canvas pages goes through it: `requestSync` (the chosen courses; with "everything" it then opens the pages they link to, round after round, until nothing new turns up), `requestDeepSync` (Pull linked pages), `refreshCourse`, `refreshKind` (one kind of data) and `pullAddress` (one address typed in Settings). Shows the plan, Start, the live preview and Stop in `components/PullPanel.tsx`; plans come from `extension/pullPlan.ts` and `extension/linkDiscovery.ts`. `usePull()`. Mounted in `main.tsx` outside the auth gate. In the API-token edition the buttons that open it are hidden and it ignores the extension's "open the plan" request, but Settings → Connection with `?sync=1` still calls `requestSync`. |
 
@@ -596,7 +646,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/html.test.ts` | File links found in Canvas HTML: names, `data-id`, duplicates, unnamed links. |
 | `components/HtmlContent.test.ts` | Sanitizer: scripts/handlers/iframes removed (except known video players, sandboxed), links made absolute, Canvas file links made inert; `isVideoEmbed`. |
 | `components/SubmissionForm.test.tsx` | Upload-then-submit order, failure submits nothing, retry skips already-uploaded files, allowed extensions; text entry (with a stand-in editor): writing in the overlay and submitting from it, sanitizing, empty check, the draft kept, shown and restored, submitting a draft from the card. |
-| `components/RichTextEditor.test.tsx` | The real Tiptap editor in jsdom: bold, headings, alignment, indent, list marker styles, text color, right-to-left, tables (and the table tools), the HTML view. |
+| `components/RichTextEditor.test.tsx` | The real Tiptap editor in jsdom: bold, headings, alignment, indent, list marker styles, text color, right-to-left, tables (and the table tools), the HTML view, the dark-mode white page (`.force-light`, remembered). |
 | `lib/editorHtml.test.ts` | `cleanEditorHtml` keeps Canvas's formatting and drops other styles, unsafe values, classes, scripts; `isEditorEmpty`; equation image addresses; `countWords`; drafts. |
 | `components/AssignmentFeedback.test.tsx` | Submitted files as cards that open in the viewer; a long submission opens whole in the overlay and closes on Esc. |
 | `context/DataContext.test.tsx` | Cache: single request per key, error capture, 5-minute freshness, refetch keeps old data visible, only the changed key re-renders, `ensure` and `prime`, and `refreshAll` (reloads what is on screen in place, marks the rest stale, and a reload that reads another key through `ensure` gets it fresh). |
@@ -854,13 +904,14 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.skip-extension` | `"1"` after logging out of extension mode, so the token form shows; removed by `enableExtension()`. Never written in the API-token edition | `AuthContext` |
 | `courseline.extension-status-open` | `"1"` / `"0"`: whether the sidebar's extension status is opened (full edition only) | `ExtensionStatus` |
 | `courseline.draft.<courseId>.<assignmentId>` | the unsent text entry (cleaned HTML); removed when it is submitted or emptied | `SubmissionForm` (`lib/editorHtml.ts`) |
+| `courseline.editor-light-page` | `"1"` while the text-entry editor's **White page** is on (only offered in dark mode) | `RichTextEditor` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
 browsers or devices. The app used to be called Better Canvas: on load, the inline script in `index.html` moves any
 `better-canvas.*` key to its `courseline.*` name (unless that already exists) and deletes the old one, so nobody is
 signed out by the rename.
 
-**Dark mode:** class-based: `@custom-variant dark (&:where(.dark, .dark *))` in `src/index.css` makes every `dark:` utility follow the `.dark` class (not the OS setting). `ThemeContext` toggles the `dark` class on `<html>`. `index.html` applies the
+**Dark mode:** class-based: the `@custom-variant dark` line in `src/index.css` makes every `dark:` utility follow the `.dark` class (not the OS setting), except inside an element with the `.force-light` class, where `dark:` styles are off again (the text-entry editor's white page; give that element its own light colors, e.g. `force-light bg-white text-neutral-900`). `ThemeContext` toggles the `dark` class on `<html>`. `index.html` applies the
 saved/system choice before React loads.
 
 **Accent color:** `@theme` in `src/index.css` maps `--color-accent-50 … --color-accent-950` to the CSS variables `--accent-50 … --accent-950` (space-separated RGB), so every `accent-*` class follows the chosen color. The defaults (Tailwind's blue) are in `:root` in the same file. `lib/accent.ts` generates all 11 steps from one hex (that hex is shade 600; if it is too light for white text it is darkened until contrast ≥ 3), and `ThemeContext` writes the variables onto `<html>`.
@@ -1048,7 +1099,9 @@ the card stretches to the tiles beside it), never under 240 px tall. Tested in `
   text or "decorative"), documents (uploaded, then linked), equations (LaTeX with a symbol palette and a preview drawn by
   Canvas; a selected equation opens for editing), alignment, bulleted and numbered lists with marker styles,
   indent/outdent, left-to-right / right-to-left, quote, tables (rows, columns, header row, merge/split, delete), horizontal
-  line, clear formatting, undo/redo, an HTML view, the element path, a word count and a keyboard-shortcut list. Pasting
+  line, clear formatting, undo/redo, an HTML view, the element path, a word count and a keyboard-shortcut list. In dark
+  mode, **White page** (next to the word count) writes on white with black text instead, and keeps the text colors the
+  student picked visible (dark mode otherwise mutes them); remembered as `courseline.editor-light-page`. Pasting
   keeps formatting the editor knows. Not there (Canvas-only): recording media, apps (LTI tools), links to course
   content, the accessibility checker. For files: pick several, see each with its size, remove any; files whose extension is not in the
   assignment's `allowed_extensions` are flagged and block the submit. On Submit it uploads the files one at a time,
@@ -1094,8 +1147,9 @@ component.**
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.
-- **Dark mode:** every colored class needs a `dark:` twin. One deliberate exception: the viewer's spreadsheet page is
-  white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made.
+- **Dark mode:** every colored class needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is
+  white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made; and
+  the text-entry editor's optional white page, which uses `.force-light` to switch every `dark:` style inside it off.
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below): `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
@@ -1679,6 +1733,9 @@ its popup (4–7, 11, 12, 15), but the app never reads what it holds.
 | Messages in extension mode look out of date, or show **Load latest messages** | The extension reads messages only after a click, and at most every two minutes | Click **Load latest messages**, or open Messages again after two minutes |
 | Sending or loading messages in extension mode says "You are not signed in to Canvas in this browser" | The background Canvas tab landed on Canvas's login page | Sign in to Canvas in the same browser, then try again |
 | `EBADENGINE` warning on install | Node < 22.13 | Upgrade Node (works with a warning on 20) |
+| Windows: `'npm' is not recognized` / `npm : The term 'npm' is not recognized` | Node is not installed, or the terminal was open before it was installed | Install Node 22 LTS, then close and reopen the terminal ([On Windows](#on-windows)) |
+| Windows PowerShell: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | PowerShell's execution policy blocks npm's PowerShell wrapper | Use Command Prompt, or type `npm.cmd` instead of `npm` (`npm.cmd run dev`). To allow it for your user from then on: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Windows: `npm install` fails with `EPERM`, `EBUSY` or `operation not permitted`, or everything is slow | OneDrive (or antivirus) is holding files in `node_modules` | Stop the dev server and close editors that have the folder open, then retry; best, move the project to a folder OneDrive does not sync (e.g. `C:\dev\`) |
 | Login keeps returning to the login screen | Token invalid/expired, or school returns 401 | Generate a new token; check the base URL has no trailing path |
 | A course is missing | Not selected in Settings, or restricted by date | Settings → Choose your courses |
 | Grades tile shows "—" | Instructor hides totals or nothing graded | Expected |

@@ -2,8 +2,10 @@
 @source '../index.html';
 @source './**/*.{ts,tsx}';
 
-/* Dark mode is a `.dark` class on <html> (ThemeContext), not the operating system setting. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode is a `.dark` class on <html> (ThemeContext), not the operating system setting. Inside a `.force-light`
+   element (the text-entry editor's white page) every `dark:` style is off again. Both in :where(), so `dark:` adds no
+   specificity. */
+@custom-variant dark (&:where(.dark, .dark *):where(:not(.force-light, .force-light *)));
 
 @theme {
   /* The accent color is user-configurable (Settings, src/lib/accent.ts): this scale reads CSS variables. */
@@ -88,8 +90,10 @@
   .rce-content table { @apply my-2 w-full table-fixed; }
   .rce-content th { @apply bg-neutral-50 text-left font-semibold dark:bg-neutral-800/60; }
   .rce-content a { @apply cursor-text; }
-  /* Instructors paste inline colors that are unreadable in dark mode; let the theme win. */
-  .dark .canvas-html [style*="color"] { color: inherit !important; }
-  .dark .canvas-html [style*="background"] { background: transparent !important; }
+  /* Instructors paste inline colors that are unreadable in dark mode; let the theme win. Not on a white page
+     (.force-light), where the colors are readable and, in the editor, are what the student picked. */
+  .dark .canvas-html:where(:not(.force-light *)) [style*="color"] { color: inherit !important; }
+  .dark .canvas-html:where(:not(.force-light *)) [style*="background"] { background: transparent !important; }
+  .force-light { color-scheme: light; }
 }
 

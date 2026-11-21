@@ -12,6 +12,7 @@ import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import type { UploadedFile } from '../api/client';
 import { cleanEditorHtml, countWords, equationImageHtml } from '../lib/editorHtml';
 import { t } from '../i18n';
+import { useIsDark } from '../context/ThemeContext';
 import { UiIcon } from './icons';
 
 // The text-entry editor, with the tools of Canvas's Rich Content Editor: block formats (paragraph, headings 2–4,
@@ -97,6 +98,16 @@ const SHORTCUTS: [string, string][] = [
   [`${mod}+Z`, 'Undo'], [`${mod}+Shift+Z`, 'Redo'], ['Shift+Enter', 'Line break'], ['Esc', 'Close the editor (the draft is kept)'],
 ];
 
+// In dark mode the page you write on can be white with black text instead (the switch next to the word count).
+const LIGHT_PAGE_KEY = 'courseline.editor-light-page';
+function savedLightPage(): boolean {
+  try {
+    return localStorage.getItem(LIGHT_PAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 type MenuId = 'block' | 'size' | 'color' | 'highlight' | 'align' | 'bullets' | 'numbers' | 'link' | 'image' | 'document' | 'equation' | 'table' | 'shortcuts';
 
 interface RichTextEditorProps {
@@ -117,6 +128,18 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [htmlMode, setHtmlMode] = useState(false);
   const [rawHtml, setRawHtml] = useState('');
+  const dark = useIsDark();
+  const [lightPage, setLightPage] = useState(savedLightPage);
+  const toggleLightPage = () => {
+    const next = !lightPage;
+    setLightPage(next);
+    try {
+      if (next) localStorage.setItem(LIGHT_PAGE_KEY, '1');
+      else localStorage.removeItem(LIGHT_PAGE_KEY);
+    } catch {
+      /* not remembered; still switched for now */
+    }
+  };
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -184,7 +207,7 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
     <div className="flex h-full min-h-0 flex-col">
       {!htmlMode && <Toolbar editor={editor} menu={menu} setMenu={setMenu} baseUrl={baseUrl} userId={userId} upload={upload} />}
       {!htmlMode && editor.isActive('table') && <TableBar editor={editor} />}
-      <div className="min-h-0 flex-1 overflow-y-auto bg-white dark:bg-neutral-950">
+      <div className={`min-h-0 flex-1 overflow-y-auto ${dark && lightPage ? 'force-light bg-white text-neutral-900' : 'bg-white dark:bg-neutral-950'}`}>
         {htmlMode ? (
           <textarea
             aria-label={t('HTML editor')}
@@ -205,6 +228,18 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
           {htmlMode ? 'html' : elementPath(editor)}
         </span>
         <span aria-live="polite">{words === 1 ? t('1 word') : t('{n} words', { n: words })}</span>
+        {dark && (
+          <button
+            type="button"
+            onClick={toggleLightPage}
+            aria-pressed={lightPage}
+            title={t('Write on a white page with black text')}
+            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-neutral-800 ${lightPage ? 'bg-neutral-700 text-neutral-100' : ''}`}
+          >
+            <UiIcon name="sun" className="h-3.5 w-3.5" />
+            {t('White page')}
+          </button>
+        )}
         <Menu id="shortcuts" menu={menu} setMenu={setMenu} title={t('Keyboard shortcuts')} label="⌨" align="right" up>
           <table className="text-xs">
             <tbody>

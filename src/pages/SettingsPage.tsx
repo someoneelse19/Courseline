@@ -17,6 +17,7 @@ import { CourseIconShape } from '../components/icons';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { useCourseColors, useCourseIcons, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { COURSE_ICON_KEYS, COURSE_ICON_LABELS } from '../lib/courseIcons';
+import { COURSE_COLORS } from '../lib/courseColor';
 import { t, LANGUAGES, type Language } from '../i18n';
 import { useLanguage } from '../context/LanguageContext';
 import { UiIcon } from '../components/icons';
@@ -365,6 +366,8 @@ function CourseStylePicker() {
   const iconOf = useCourseIcons();
   const [open, setOpen] = useState<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
+  // Where the dragged course would land: just before or just after this course (drawn as a line).
+  const [target, setTarget] = useState<{ id: number; after: boolean } | null>(null);
 
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   if (!data) return <Spinner />;
@@ -375,13 +378,21 @@ function CourseStylePicker() {
     ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
     setOrder([...ids, ...(order ?? []).filter((x) => !ids.includes(x))]);
   };
-  const dropOn = (target: number) => {
-    if (dragging === null || dragging === target) return;
-    const from = data.findIndex((c) => c.id === dragging);
-    const at = data.filter((c) => c.id !== dragging).findIndex((c) => c.id === target);
-    place(dragging, from < data.findIndex((c) => c.id === target) ? at + 1 : at);
+  const endDrag = () => {
+    setDragging(null);
+    setTarget(null);
   };
-  const arrow = 'rounded-sm px-1 text-xs leading-4 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 disabled:opacity-30 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100';
+  const drop = () => {
+    if (dragging !== null && target && target.id !== dragging) {
+      const rest = data.map((c) => c.id).filter((x) => x !== dragging);
+      place(dragging, rest.indexOf(target.id) + (target.after ? 1 : 0));
+    }
+    endDrag();
+  };
+  const iconButton =
+    'grid h-7 w-7 place-items-center rounded-md text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 disabled:pointer-events-none disabled:opacity-25 dark:text-neutral-400 dark:hover:bg-neutral-700 dark:hover:text-neutral-100';
+  const swatch = (on: boolean) =>
+    `h-7 w-7 rounded-full ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-800 ${on ? 'ring-2 ring-neutral-900 dark:ring-white' : 'hover:ring-2 hover:ring-neutral-400'}`;
 
   return (
     <Card
@@ -395,96 +406,136 @@ function CourseStylePicker() {
       }
     >
       <p className="-mt-1 mb-3 text-sm text-neutral-500 dark:text-neutral-400">
-        {t('Drag a course, or use its arrows, to set the order your courses appear in everywhere. Pick how each looks in the sidebar, calendar and course cards. Saved in this browser.')}
+        {t('Drag a course, or use its arrows, to set the order your courses appear in everywhere. Click a course to change its color and icon. Saved in this browser.')}
       </p>
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
-      <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+      <ol className="space-y-1">
         {data.map((c, i) => {
           const name = c.name ?? c.course_code ?? `Course ${c.id}`;
-          const customized = !!styles[c.id];
+          const color = colorOf(c.id);
+          const isOpen = open === c.id;
+          // The school's names often end with the course code already; then it is not repeated underneath. Nor is
+          // Canvas's placeholder term.
+          const term = c.term?.name && c.term.name !== 'Default Term' ? c.term.name : null;
+          const detail = [c.course_code && !name.includes(c.course_code) ? c.course_code : null, term].filter(Boolean).join(' · ');
           return (
             <li
               key={c.id}
               draggable
               onDragStart={(e) => {
                 setDragging(c.id);
+                setOpen(null);
                 e.dataTransfer.effectAllowed = 'move';
               }}
-              onDragOver={(e) => dragging !== null && e.preventDefault()}
+              onDragOver={(e) => {
+                if (dragging === null) return;
+                e.preventDefault();
+                const box = e.currentTarget.getBoundingClientRect();
+                const after = e.clientY > box.top + box.height / 2;
+                if (target?.id !== c.id || target.after !== after) setTarget({ id: c.id, after });
+              }}
               onDrop={(e) => {
                 e.preventDefault();
-                dropOn(c.id);
-                setDragging(null);
+                drop();
               }}
-              onDragEnd={() => setDragging(null)}
-              className={`py-2.5 ${dragging === c.id ? 'opacity-40' : ''}`}
+              onDragEnd={endDrag}
+              className={`relative rounded-lg ${isOpen ? 'bg-neutral-50 dark:bg-neutral-800/60' : ''} ${dragging === c.id ? 'opacity-40' : ''}`}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex shrink-0 items-center gap-1">
-                  <span aria-hidden title={t('Drag to reorder')} className="cursor-grab select-none px-0.5 text-neutral-400 active:cursor-grabbing">
-                    ⠿
-                  </span>
-                  <span className="flex flex-col">
-                    <button type="button" className={arrow} disabled={i === 0} onClick={() => place(c.id, i - 1)} aria-label={t('Move {name} up', { name })}>
-                      ▲
-                    </button>
-                    <button type="button" className={arrow} disabled={i === data.length - 1} onClick={() => place(c.id, i + 1)} aria-label={t('Move {name} down', { name })}>
-                      ▼
-                    </button>
-                  </span>
+              {target?.id === c.id && dragging !== c.id && (
+                <span aria-hidden className={`pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-accent-500 ${target.after ? '-bottom-0.5' : '-top-0.5'}`} />
+              )}
+              <div className="group flex items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-1 hover:bg-neutral-50 dark:hover:bg-neutral-800/60">
+                <span aria-hidden title={t('Drag to reorder')} className="cursor-grab p-1 text-neutral-300 group-hover:text-neutral-500 active:cursor-grabbing dark:text-neutral-600 dark:group-hover:text-neutral-400">
+                  <UiIcon name="grip" />
                 </span>
                 <button
                   type="button"
-                  onClick={() => setOpen(open === c.id ? null : c.id)}
-                  aria-expanded={open === c.id}
-                  aria-label={t('Choose icon for {name}', { name })}
-                  title={t('Choose icon')}
-                  style={{ color: colorOf(c.id) }}
-                  className="rounded-md border border-neutral-300 p-2 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                  onClick={() => setOpen(isOpen ? null : c.id)}
+                  aria-expanded={isOpen}
+                  aria-label={t('Change the color and icon of {name}', { name })}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left"
                 >
-                  <CourseIconShape iconKey={iconOf(c.id)} className="h-5 w-5" />
+                  <span style={{ color, backgroundColor: `${color}26` }} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg">
+                    <CourseIconShape iconKey={iconOf(c.id)} className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{name}</span>
+                    {detail && <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">{detail}</span>}
+                  </span>
+                  <UiIcon
+                    name="pencil"
+                    className={`h-3.5 w-3.5 text-neutral-400 ${isOpen ? '' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'}`}
+                  />
                 </button>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
-                <input
-                  type="color"
-                  aria-label={t('Color for {name}', { name })}
-                  value={colorOf(c.id)}
-                  onChange={(e) => setStyle(c.id, { color: e.target.value })}
-                  className="h-8 w-10 cursor-pointer rounded-sm border border-neutral-300 bg-transparent p-0.5 dark:border-neutral-700"
-                />
-                <button
-                  type="button"
-                  disabled={!customized}
-                  onClick={() => reset(c.id)}
-                  className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                >
-                  {t('Reset')}
-                </button>
+                <span className="flex shrink-0 items-center">
+                  <button type="button" className={iconButton} disabled={i === 0} onClick={() => place(c.id, i - 1)} aria-label={t('Move {name} up', { name })} title={t('Move up')}>
+                    <UiIcon name="chevronUp" />
+                  </button>
+                  <button type="button" className={iconButton} disabled={i === data.length - 1} onClick={() => place(c.id, i + 1)} aria-label={t('Move {name} down', { name })} title={t('Move down')}>
+                    <UiIcon name="chevronDown" />
+                  </button>
+                </span>
               </div>
-              {open === c.id && (
-                <div role="group" aria-label={t('Icons')} className="mt-2 flex flex-wrap gap-1.5">
-                  {COURSE_ICON_KEYS.map((key) => (
-                    <button
-                      key={key}
-                      type="button"
-                      title={t(COURSE_ICON_LABELS[key])}
-                      aria-label={t(COURSE_ICON_LABELS[key])}
-                      aria-pressed={iconOf(c.id) === key}
-                      onClick={() => setStyle(c.id, { icon: key })}
-                      style={{ color: colorOf(c.id) }}
-                      className={`rounded-md border p-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${
-                        iconOf(c.id) === key ? 'border-neutral-900 dark:border-white' : 'border-neutral-300 dark:border-neutral-700'
-                      }`}
+              {isOpen && (
+                <div className="space-y-3 px-3 pt-1 pb-3 sm:pl-14">
+                  <div role="group" aria-label={t('Color for {name}', { name })} className="flex flex-wrap items-center gap-2">
+                    {COURSE_COLORS.map((hex, n) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        title={t('Color {n}', { n: n + 1 })}
+                        aria-label={t('Color {n}', { n: n + 1 })}
+                        aria-pressed={color === hex}
+                        onClick={() => setStyle(c.id, { color: hex })}
+                        style={{ backgroundColor: hex }}
+                        className={swatch(color === hex)}
+                      />
+                    ))}
+                    {/* Any other color: the browser's own picker, under a rainbow swatch. */}
+                    <label
+                      title={t('Custom color')}
+                      style={{ background: COURSE_COLORS.includes(color) ? 'conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)' : color }}
+                      className={`relative cursor-pointer ${swatch(!COURSE_COLORS.includes(color))}`}
                     >
-                      <CourseIconShape iconKey={key} className="h-5 w-5" />
+                      <input
+                        type="color"
+                        aria-label={t('Custom color')}
+                        value={color}
+                        onChange={(e) => setStyle(c.id, { color: e.target.value })}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                  </div>
+                  <div role="group" aria-label={t('Icons')} className="flex flex-wrap gap-1.5">
+                    {COURSE_ICON_KEYS.map((key) => {
+                      const on = iconOf(c.id) === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          title={t(COURSE_ICON_LABELS[key])}
+                          aria-label={t(COURSE_ICON_LABELS[key])}
+                          aria-pressed={on}
+                          onClick={() => setStyle(c.id, { icon: key })}
+                          style={on ? { color, backgroundColor: `${color}26` } : { color }}
+                          className={`grid h-9 w-9 place-items-center rounded-lg ${on ? 'ring-2 ring-current' : 'hover:bg-neutral-200 dark:hover:bg-neutral-700'}`}
+                        >
+                          <CourseIconShape iconKey={key} className="h-5 w-5" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {styles[c.id] && (
+                    <button type="button" onClick={() => reset(c.id)} className="text-xs text-accent-700 hover:underline dark:text-accent-300">
+                      {t('Back to the automatic color and icon')}
                     </button>
-                  ))}
+                  )}
                 </div>
               )}
             </li>
           );
         })}
-      </ul>
+      </ol>
     </Card>
   );
 }

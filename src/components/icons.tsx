@@ -182,6 +182,9 @@ const uiShapes = {
   ),
   grades: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   newWindow: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
+  grip: <path strokeWidth={3} d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" />,
+  chevronUp: <path d="m18 15-6-6-6 6" />,
+  chevronDown: <path d="m6 9 6 6 6-6" />,
 } satisfies Record<string, ReactNode>;
 
 export type UiIconName = keyof typeof uiShapes;

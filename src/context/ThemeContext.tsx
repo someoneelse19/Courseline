@@ -72,3 +72,8 @@ export function useTheme(): ThemeValue {
   if (!ctx) throw new Error('useTheme must be used inside <ThemeProvider>');
   return ctx;
 }
+
+/** Whether dark mode is on; false outside <ThemeProvider> (components rendered on their own, as in tests). */
+export function useIsDark(): boolean {
+  return useContext(ThemeContext)?.theme === 'dark';
+}
