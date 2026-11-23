@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
-import { CourseIcon } from '../components/icons';
-import { Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { CourseIcon, Disclosure } from '../components/icons';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -21,7 +21,7 @@ const PAGE = 15;
 export function CommunityChip({ course }: { course: Pick<Course, 'id' | 'name'> }) {
   const colorOf = useCourseColors();
   return (
-    <Link to={`/communities/${course.id}`} className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-neutral-600 hover:underline dark:text-neutral-300">
+    <Link to={`/communities/${course.id}`} className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-muted hover:underline">
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(course.id) }} aria-hidden />
       <span className="truncate">{course.name}</span>
     </Link>
@@ -33,11 +33,11 @@ function DirectoryRow({ course, news, fresh }: { course: Course; news: Community
   const sub = !news ? '' : news.posts === null ? t('Not synced yet') : last ? t('Last post {date}', { date: formatDay(new Date(last).toISOString()) }) : t('No posts yet');
   return (
     <li>
-      <Link to={`/communities/${course.id}`} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+      <Link to={`/communities/${course.id}`} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-fill">
         <CourseIcon courseId={course.id} className="h-5 w-5" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{course.name}</span>
-          {sub && <span className="block truncate text-xs text-neutral-500 dark:text-neutral-400">{sub}</span>}
+          {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
         </span>
         {fresh > 0 && (
           <span className="min-w-5 rounded-full bg-accent-600 px-1.5 text-center text-[11px] font-semibold leading-5 text-white">
@@ -59,15 +59,18 @@ function OtherClasses({ classes }: { classes: Course[] }) {
   if (!classes.length) return null;
   return (
     <Card>
-      <details>
-        <summary className="cursor-pointer text-sm font-semibold">{t('Classes not in your list ({n})', { n: classes.length })}</summary>
-        <p className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <Disclosure />
+          {t('Classes not in your list ({n})', { n: classes.length })}
+        </summary>
+        <p className="mt-2 text-xs text-muted">
           {t('Classes you are enrolled in, like next semester’s, that are not among your courses.')}{' '}
           <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
         </p>
         <ul className="-mx-2 mt-2">
           {classes.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+            <li key={c.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-fill">
               <Link to={`/courses/${c.id}`} className="min-w-0 flex-1 truncate text-sm">{c.name}</Link>
               <button onClick={() => setKind(c.id, 'community')} className="shrink-0 text-xs text-accent-700 hover:underline dark:text-accent-300">
                 {t('It’s a community')}
@@ -113,7 +116,7 @@ export function CommunitiesPage() {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <PageTitle>{t('Communities')}</PageTitle>
         {canSync && (
-          <button onClick={syncAll} disabled={pull.running} className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800">
+          <button onClick={syncAll} disabled={pull.running} className={buttonClass()}>
             {t('Sync communities')}
           </button>
         )}
@@ -135,7 +138,7 @@ export function CommunitiesPage() {
               </EmptyState>
             ) : (
               <>
-                <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                <ul className="divide-y divide-separator">
                   {feed.slice(0, shown).map((item) => (
                     <Topic
                       key={`${item.courseId}:${item.post.id}`}
@@ -163,8 +166,8 @@ export function CommunitiesPage() {
             </ul>
             {active.length === 0 && <EmptyState>{t('You have hidden all of them.')}</EmptyState>}
             {muted.length > 0 && (
-              <details className="mt-3 border-t border-neutral-200 pt-2 dark:border-neutral-800">
-                <summary className="cursor-pointer text-xs text-neutral-500 dark:text-neutral-400">{t('Hidden ({n})', { n: muted.length })}</summary>
+              <details className="mt-3 border-t border-separator pt-2">
+                <summary className="cursor-pointer text-xs text-muted">{t('Hidden ({n})', { n: muted.length })}</summary>
                 <ul className="-mx-2 mt-1 opacity-70">
                   {muted.map((c) => (
                     <DirectoryRow key={c.id} course={c} news={newsById.get(c.id)} fresh={0} />

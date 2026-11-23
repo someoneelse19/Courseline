@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useVisibleCourses } from '../hooks/useCanvasData';
 import { graphGet, signInMicrosoft } from '../lib/microsoft';
-import { Card } from './ui';
+import { buttonClass, Card } from './ui';
 
 // TEMPORARY (phase 0 of the Microsoft work): finds out what the school lets a student's Microsoft sign-in do, one
 // permission at a time, so each feature is built only if it can work. Reports counts and yes/no only: no classmate's
@@ -71,17 +71,17 @@ export function MicrosoftTest() {
   }
 
   const labels = ['1. Sign in (your profile)', '2. School directory (classmates’ emails and ids)', '3. Your OneDrive files'];
-  const tone = (r: Result) => (r.state === 'ok' ? 'text-green-700 dark:text-green-400' : r.state === 'fail' ? 'text-red-700 dark:text-red-400' : 'text-neutral-500 dark:text-neutral-400');
+  const tone = (r: Result) => (r.state === 'ok' ? 'text-green-700 dark:text-green-400' : r.state === 'fail' ? 'text-red-700 dark:text-red-400' : 'text-muted');
   return (
     <Card title="Microsoft test (temporary)">
-      <p className="-mt-1 mb-3 text-sm text-neutral-500 dark:text-neutral-400">
+      <p className="-mt-1 mb-3 text-sm text-muted">
         Checks what your school lets Courseline do with your Microsoft account, one permission at a time. A popup asks you to sign in and to approve each permission. It only shows counts: no one else’s email or id.
       </p>
       <button
         type="button"
         onClick={() => void run()}
         disabled={steps.some((s) => s.state === 'running')}
-        className="rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+        className={buttonClass('primary')}
       >
         Run the Microsoft test
       </button>

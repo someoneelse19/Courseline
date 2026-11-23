@@ -7,6 +7,8 @@ import { discoverLinks, pendingLinks } from '../extension/linkDiscovery';
 import { issueSummary } from '../extension/valueChecks';
 import { formatAgo, formatAgoShort } from '../lib/format';
 import { t, tn } from '../i18n';
+import { buttonClass } from './ui';
+import { Disclosure, UiIcon } from './icons';
 
 const STALE_MS = 24 * 3600e3;
 const OPEN_KEY = 'courseline.extension-status-open';
@@ -98,8 +100,8 @@ export function ExtensionStatus() {
 
   if (source !== 'extension' || !snapshot || !view) return null;
   const { cov, last, failing, courseAt, stale, types, course, issues, names } = view;
-  const muted = 'text-neutral-600 dark:text-neutral-300';
-  const small = 'rounded-md border border-neutral-300 px-2 py-1 text-xs font-medium hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800';
+  const muted = 'text-muted';
+  const small = buttonClass('secondary', 'xs');
 
   // One status for the collapsed row: a dot whose colour is backed by words (never colour alone).
   const notSynced = types.some((f) => f.core && f.updatedAt === null && !f.hidden) || cov.missing.length > 0;
@@ -114,25 +116,23 @@ export function ExtensionStatus() {
           : { tone: 'bg-green-500', label: t('Up to date') };
 
   return (
-    <section aria-label={t('Data from the Courseline extension')} className="mt-3 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+    <section aria-label={t('Data from the Courseline extension')} className="mt-3 border-t border-separator pt-3">
       <button
         type="button"
         aria-expanded={open}
         aria-controls="extension-status-details"
         onClick={() => toggle(!open)}
-        className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+        className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-fill"
       >
         <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${status.tone}`} />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{t('Extension')}</span>
-          <span className="block truncate text-xs font-normal text-neutral-500 dark:text-neutral-400">
+          <span className="block truncate text-xs font-normal text-muted">
             {status.label}
             {last !== null && !running ? ` · ${formatAgoShort(last)}` : ''}
           </span>
         </span>
-        <svg aria-hidden viewBox="0 0 16 16" className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform ${open ? 'rotate-90' : ''}`}>
-          <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Disclosure open={open} />
       </button>
 
       {open && (
@@ -168,7 +168,7 @@ export function ExtensionStatus() {
                     <li
                       key={f.key}
                       title={t('Not in this course’s Canvas menu: your school may hide it, or the course may not use it. Sign in with a Canvas token to see it.')}
-                      className="flex items-baseline justify-between gap-2 rounded-md bg-neutral-100 px-2 py-0.5 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+                      className="flex items-baseline justify-between gap-2 rounded-md bg-fill px-2 py-0.5 text-muted"
                     >
                       <span className="sr-only">{t('{type}: {when}', { type: typeLabel(f.key), when: t('not in Canvas menu') })}</span>
                       <span aria-hidden className="truncate">{typeLabel(f.key)}</span>
@@ -187,7 +187,7 @@ export function ExtensionStatus() {
                       title={`${t('{type}: {when}', { type: typeLabel(f.key), when })} · ${t('Refresh {type}', { type: typeLabel(f.key) })}`}
                       onClick={() => refreshKind(course ? { id: course.id, name: course.name } : null, f.key, typeLabel(f.key))}
                       className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-0.5 text-left hover:underline disabled:no-underline ${
-                        warn ? 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200'
+                        warn ? 'bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'bg-fill text-label'
                       }`}
                     >
                       <span className="sr-only">
@@ -198,7 +198,7 @@ export function ExtensionStatus() {
                       <span aria-hidden className="flex shrink-0 items-center gap-1 tabular-nums opacity-80">
                         {shortWhen}
                         {f.stale && ` · ${t('stale')}`}
-                        <span>↻</span>
+                        <UiIcon name="refresh" className="h-3 w-3" />
                       </span>
                     </button>
                   </li>
@@ -229,7 +229,7 @@ export function ExtensionStatus() {
 
           {issues.length > 0 && <ValueIssues issues={issues} names={names} />}
 
-          <p className="text-neutral-500 dark:text-neutral-400">{t('Grades are Canvas’s own total when its Grades page shows one; otherwise Courseline works them out from the scores it has seen.')}</p>
+          <p className="text-muted">{t('Grades are Canvas’s own total when its Grades page shows one; otherwise Courseline works them out from the scores it has seen.')}</p>
           <Link to="/settings?tab=connection" className="inline-block text-accent-700 underline dark:text-accent-300">
             {t('Connection settings')}
           </Link>

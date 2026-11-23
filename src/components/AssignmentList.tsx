@@ -7,7 +7,7 @@ import { startFeedbackRecord } from '../lib/feedback';
 import { useUnreadFeedback } from '../hooks/useReadState';
 import { assignmentTone, isFaded, isSubmittedUndated, sortAssignments, TONE_CLASSES } from '../lib/assignmentState';
 import { formatDay, formatDue, formatPoints, isPast } from '../lib/format';
-import { EmptyState } from './ui';
+import { EmptyState, NewPill } from './ui';
 import { t } from '../i18n';
 
 /** The badge for an assignment. Its color is the same scheme as the calendar (lib/assignmentState.ts). */
@@ -53,7 +53,7 @@ export function AssignmentList({
   const sorted = sortAssignments(assignments, Date.now(), { missingFirst });
 
   return (
-    <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+    <ul className="divide-y divide-separator">
       {sorted.map((a) => {
         const st = assignmentStatus(a);
         const isUnread = unread(a);
@@ -64,7 +64,7 @@ export function AssignmentList({
                 {isUnread && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
                 <span className="truncate">{a.name}</span>
               </Link>
-              <p className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="flex items-center gap-1.5 text-xs text-muted">
                 {courseNames?.has(a.course_id) && (
                   <>
                     <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(a.course_id) }} />
@@ -79,12 +79,7 @@ export function AssignmentList({
                       ? formatDue(a.due_at)
                       : t('No due date · posted {date}', { date: formatDay(a.created_at ?? a.unlock_at) })}
                 </span>
-                {isUnread && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span className="shrink-0 font-medium text-accent-700 dark:text-accent-300">{t('New feedback')}</span>
-                  </>
-                )}
+                {isUnread && <NewPill small dot={false}>{t('New feedback')}</NewPill>}
               </p>
             </div>
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${st.className}`}>{st.label}</span>

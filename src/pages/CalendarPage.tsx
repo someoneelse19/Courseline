@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Assignment, Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, iconButtonClass, PageTitle, Spinner } from '../components/ui';
+import { UiIcon } from '../components/icons';
 import { useAllAssignments, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
 import { getLanguage, getLocale, t } from '../i18n';
 import { assignmentTone, isFaded, TONE_CLASSES, type Tone } from '../lib/assignmentState';
@@ -69,7 +70,6 @@ function Month({ courses }: { courses: Course[] }) {
     setSelected(todayKey);
   };
 
-  const nav = 'rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
   const selectedItems = byDay.get(selected) ?? [];
   const selectedLabel = new Date(`${selected}T12:00:00`).toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -78,20 +78,20 @@ function Month({ courses }: { courses: Course[] }) {
       <Card>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-lg font-semibold capitalize">{title}</h2>
-          <button type="button" onClick={() => go(-1)} aria-label={t('Previous month')} className={nav}>
-            ←
+          <button type="button" onClick={() => go(-1)} aria-label={t('Previous month')} title={t('Previous month')} className={iconButtonClass()}>
+            <UiIcon name="chevronLeft" />
           </button>
-          <button type="button" onClick={goToday} className={nav}>
+          <button type="button" onClick={goToday} className={buttonClass()}>
             {t('Today')}
           </button>
-          <button type="button" onClick={() => go(1)} aria-label={t('Next month')} className={nav}>
-            →
+          <button type="button" onClick={() => go(1)} aria-label={t('Next month')} title={t('Next month')} className={iconButtonClass()}>
+            <UiIcon name="chevronRight" />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-neutral-200 bg-neutral-200 text-xs dark:border-neutral-800 dark:bg-neutral-800">
+        <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-separator bg-separator text-xs">
           {weekdays.map((w) => (
-            <div key={w} className="bg-neutral-50 px-1 py-1.5 text-center font-medium capitalize text-neutral-500 dark:bg-neutral-950 dark:text-neutral-400">
+            <div key={w} className="bg-surface-2 px-1 py-1.5 text-center font-medium capitalize text-muted">
               {w}
             </div>
           ))}
@@ -108,13 +108,13 @@ function Month({ courses }: { courses: Course[] }) {
                 aria-label={`${d.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}${
                   items.length ? `, ${items.length === 1 ? t('1 assignment') : t('{n} assignments', { n: items.length })}` : ''
                 }`}
-                className={`flex min-h-20 flex-col items-stretch gap-0.5 bg-white p-1 text-left align-top hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-800 ${
-                  inMonth ? '' : 'opacity-50'
+                className={`flex min-h-20 flex-col items-stretch gap-0.5 bg-surface p-1 text-left align-top hover:bg-surface-2 ${
+                  inMonth ? '' : '*:opacity-50'
                 } ${selected === key ? 'ring-2 ring-inset ring-accent-500' : ''}`}
               >
                 <span
                   className={`flex h-5 w-5 items-center justify-center self-end rounded-full text-[11px] ${
-                    key === todayKey ? 'bg-accent-600 font-semibold text-white' : 'text-neutral-600 dark:text-neutral-300'
+                    key === todayKey ? 'bg-accent-600 font-semibold text-white' : 'text-muted'
                   }`}
                 >
                   {d.getDate()}
@@ -130,7 +130,7 @@ function Month({ courses }: { courses: Course[] }) {
                   </span>
                 ))}
                 {items.length > MAX_CHIPS && (
-                  <span className="px-1 text-[11px] text-neutral-500 dark:text-neutral-400">{t('+{n} more', { n: items.length - MAX_CHIPS })}</span>
+                  <span className="px-1 text-[11px] text-muted">{t('+{n} more', { n: items.length - MAX_CHIPS })}</span>
                 )}
               </button>
             );
@@ -149,10 +149,10 @@ function Month({ courses }: { courses: Course[] }) {
               {label}
             </li>
           ))}
-          <li className="px-1.5 py-0.5 text-neutral-500 dark:text-neutral-400">{t('Faded = submitted and past due')}</li>
+          <li className="px-1.5 py-0.5 text-muted">{t('Faded = submitted and past due')}</li>
         </ul>
 
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600 dark:text-neutral-300" aria-label={t('Courses')}>
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label={t('Courses')}>
           {courses.map((c) => (
             <li key={c.id} className="flex items-center gap-1.5">
               <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colorOf(c.id) }} />

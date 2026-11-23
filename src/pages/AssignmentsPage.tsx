@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, PageTitle, Spinner, tabBarClass, tabClass } from '../components/ui';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useUnreadFeedback } from '../hooks/useReadState';
 import { useAuth } from '../context/AuthContext';
@@ -51,18 +51,14 @@ function AllAssignments({ courses }: { courses: Course[] }) {
   ];
   return (
     <>
-      <div role="tablist" className="mb-2 flex gap-1 border-b border-neutral-200 dark:border-neutral-800">
+      <div role="tablist" className={`mb-2 ${tabBarClass}`}>
         {tabs.map((tb) => (
           <button
             key={tb.id}
             role="tab"
             aria-selected={tab === tb.id}
             onClick={() => setTab(tb.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
-              tab === tb.id
-                ? 'border-accent-600 text-accent-700 dark:border-accent-400 dark:text-accent-300'
-                : 'border-transparent text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
-            }`}
+            className={tabClass(tab === tb.id)}
           >
             {tb.label}{' '}
             {/* Missing work counts in red, so it is seen from any tab. */}

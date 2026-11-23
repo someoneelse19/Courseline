@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type { Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { Disclosure } from '../components/icons';
 import { useCourseFiles, useModules, usePages } from '../hooks/useCanvasData';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
@@ -90,7 +91,7 @@ export function CoursePagesPage() {
       <div className="mb-4 flex justify-end">
         <button
           onClick={() => save({ ...prefs, collapsed: allCollapsed ? [] : keys })}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+          className={buttonClass()}
         >
           {allCollapsed ? t('Expand all') : t('Collapse all')}
         </button>
@@ -138,24 +139,22 @@ function SectionCard({
   onDown?: () => void;
   children: ReactNode;
 }) {
-  const arrow = 'rounded-sm px-2 py-1 text-neutral-500 hover:bg-neutral-100 disabled:opacity-30 dark:text-neutral-400 dark:hover:bg-neutral-800';
   return (
     <Card>
       <div className="flex items-center gap-2">
         <button onClick={onToggle} aria-expanded={!collapsed} className="flex min-w-0 flex-1 items-center gap-2 text-left">
-          <span aria-hidden className={`text-xs text-neutral-400 transition-transform ${collapsed ? '-rotate-90' : ''}`}>▼</span>
+          <Disclosure open={!collapsed} />
           <h2 className="truncate text-base font-semibold">{title}</h2>
-          {badge !== undefined && <span className="text-sm text-neutral-500 dark:text-neutral-400">· {badge}</span>}
+          {badge !== undefined && <span className="text-sm text-muted">· {badge}</span>}
         </button>
         {htmlUrl && (
-          <a href={htmlUrl} target="_blank" rel="noreferrer" className="shrink-0 text-xs text-accent-600 hover:underline dark:text-accent-400">
-            {t('Open in Canvas ↗')}
+          <a href={htmlUrl} target="_blank" rel="noreferrer" className={`shrink-0 text-xs ${linkClass}`}>
+            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
           </a>
         )}
-        <button onClick={onUp} disabled={!onUp} aria-label={t('Move {title} up', { title })} className={arrow}>↑</button>
-        <button onClick={onDown} disabled={!onDown} aria-label={t('Move {title} down', { title })} className={arrow}>↓</button>
+        <MoveButtons name={title} onUp={onUp} onDown={onDown} />
       </div>
-      {!collapsed && <div className="mt-3 border-t border-neutral-200 pt-3 dark:border-neutral-800">{children}</div>}
+      {!collapsed && <div className="mt-3 border-t border-separator pt-3">{children}</div>}
     </Card>
   );
 }

@@ -1,27 +1,33 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Assignment } from '../api/types';
 import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
+import { CourseGradeCard } from '../components/GradeCard';
 import { GradeTrendChart, type TrendDatum } from '../components/GradeTrendChart';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, NewPill, pillClass, Spinner, fieldClass } from '../components/ui';
+import { Disclosure } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourse, useMySubmission } from '../hooks/useCanvasData';
 import { resolveNewGrade, useOpenFeedback, useNewFeedbackKind, type NewFeedbackKind } from '../hooks/useReadState';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
 import { startFeedbackRecord } from '../lib/feedback';
-import { classPercentile, computeGrade, gradeTrend, medianComparison, toModel, type QuantileStats } from '../lib/grades';
+import { computeGrade, gradeTrend, groupShares, toModel } from '../lib/grades';
 import { formatDay, formatPoints } from '../lib/format';
 import { t } from '../i18n';
 
-// Per-course grades: how the grade has moved, with the current grade, the work status and the class percentile beside
-// it, then every assignment with a what-if calculator. All the maths lives in lib/grades.ts. An assignment with feedback
-// not looked at yet has a dot and says what is new: "New grade", "New feedback" (comments) or both. Clicking its row
-// opens your submission and the feedback on it below the row (which marks it read, as opening the assignment does).
+// Per-course grades: how the grade has moved, with the grade card (current grade, estimated class percentile and the
+// class's low / mean / median / high) and the work status beside it, then every assignment by category (each with its
+// share of the grade, empty ones too) with a what-if calculator. All the maths lives in lib/grades.ts. An assignment
+// with feedback not looked at yet has a dot and says what is new: "New grade", "New feedback" (comments) or both.
+// Clicking its row opens your submission and the feedback on it below the row (which marks it read, as opening the
+// assignment does); the open row and its panel share one lighter background so they read as one raised piece.
 
 type Filter = 'all' | 'graded' | 'missing' | 'pending';
 
 const pct = (n: number | null | undefined, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`);
 const pts = formatPoints;
+/** A share of the grade: whole numbers as they are, anything else to one decimal. */
+const share = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 const sign = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`;
 
 function rowStatus(a: Assignment | undefined, graded: boolean): { label: string; className: string } {
@@ -34,16 +40,6 @@ function rowStatus(a: Assignment | undefined, graded: boolean): { label: string;
   if (s?.workflow_state === 'submitted' || s?.workflow_state === 'pending_review') return { label: t('Awaiting grade'), className };
   if (a?.due_at && new Date(a.due_at).getTime() < Date.now()) return { label: t('Past due'), className };
   return { label: t('To do'), className };
-}
-
-function Tile({ label, children, note }: { label: string; children: ReactNode; note?: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
-      <p className="text-sm text-neutral-500 dark:text-neutral-400">{label}</p>
-      <div className="mt-1">{children}</div>
-      {note && <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">{note}</p>}
-    </div>
-  );
 }
 
 export function CourseGradesPage() {
@@ -84,29 +80,11 @@ export function CourseGradesPage() {
         : [],
     [model, weighted],
   );
-  const comparison = useMemo(() => {
-    if (!model) return null;
-    const medians = new Map<number, number>();
-    const stats = new Map<number, QuantileStats>();
-    for (const [id, a] of byId) {
-      if (!a.score_statistics) continue;
-      medians.set(id, a.score_statistics.median);
-      stats.set(id, a.score_statistics);
-    }
-    if (!medians.size) return null;
-    return { ...medianComparison(model.groups, model.items, weighted, medians), percentile: classPercentile(model.groups, model.items, weighted, stats).percentile };
-  }, [model, byId, weighted]);
+  const shares = useMemo(() => (model ? groupShares(model.groups, model.items, weighted) : null), [model, weighted]);
 
   if (groupsQ.error) return <ErrorMessage error={groupsQ.error} onRetry={groupsQ.refetch} />;
-  if (!model || !real || !course.data) return <Spinner />;
+  if (!model || !real || !shares || !course.data) return <Spinner />;
   if (model.items.length === 0) return <EmptyState>{t('No graded assignments in this course yet.')}</EmptyState>;
-
-  const enrollment = course.data.enrollments?.find((e) => e.type === 'student');
-  // An estimate (the extension worked it out, Canvas's own total was not seen) is not Canvas's figure.
-  const canvasCurrent = enrollment?.estimated ? null : (enrollment?.computed_current_score ?? null);
-  const headline = canvasCurrent ?? real.current;
-  // Our maths mirrors Canvas, but if it ever disagrees (rules we don't model), say so instead of hiding it.
-  const mismatch = canvasCurrent != null && real.current != null && Math.abs(canvasCurrent - real.current) > 0.6;
 
   const kind = (id: number): Exclude<Filter, 'all'> => {
     const item = model.items.find((i) => i.id === id)!;
@@ -144,31 +122,20 @@ export function CourseGradesPage() {
     if ((e.target as HTMLElement).closest('input, a, button')) return;
     toggle(id);
   };
-  const input = 'rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm placeholder:text-neutral-400 dark:border-neutral-700 dark:bg-neutral-950 dark:placeholder:text-neutral-600';
+  const input = `px-2 py-1 placeholder:text-faint ${fieldClass}`;
 
   return (
     <div className="space-y-6">
       {/* The grade over time, with the headline numbers beside it */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t('Grade over time')} className="flex flex-col lg:col-span-2">
-          <p className="-mt-2 mb-2 text-xs text-neutral-500 dark:text-neutral-400">{t('Your current grade over time: it changes on the day each assignment is graded.')}</p>
+          <p className="-mt-2 mb-2 text-xs text-muted">{t('Your current grade over time: it changes on the day each assignment is graded.')}</p>
           {trend.length < 2 ? <EmptyState>{t('Not enough graded work yet to show a trend.')}</EmptyState> : <GradeTrendChart data={trend} />}
         </Card>
 
-        <div className="flex flex-col gap-3">
-          <Tile
-            label={t('Current grade')}
-            note={
-              <>
-                {enrollment?.computed_current_grade ? `${enrollment.computed_current_grade} · ` : ''}{t('graded work only')}
-                {mismatch && <span className="block">{t('Rebuilt here from your scores: {value}', { value: pct(real.current) })}</span>}
-                {enrollment?.estimated && <span className="block">{t('Worked out by Courseline from the scores it has seen')}</span>}
-              </>
-            }
-          >
-            <p className="text-5xl font-semibold tracking-tight">{pct(headline)}</p>
-          </Tile>
-          <Tile label={t('Work status')}>
+        <div className="flex flex-col gap-6">
+          <CourseGradeCard course={course.data} groups={groupsQ.data} />
+          <Card title={t('Work status')}>
             <dl className="grid grid-cols-3 gap-2 text-center">
               {[
                 [t('Graded'), counts.graded],
@@ -177,27 +144,11 @@ export function CourseGradesPage() {
               ].map(([k, v]) => (
                 <div key={k}>
                   <dd className="text-2xl font-semibold">{v}</dd>
-                  <dt className="text-xs text-neutral-500 dark:text-neutral-400">{k}</dt>
+                  <dt className="text-xs text-muted">{k}</dt>
                 </div>
               ))}
             </dl>
-          </Tile>
-          {comparison?.percentile != null && comparison.median != null && (
-            <Tile
-              label={t('Class percentile (estimate)')}
-              note={
-                <>
-                  {t('Class median grade about {value}', { value: pct(comparison.median) })}
-                  {comparison.you != null && ` · ${t('You are {delta} points vs the median', { delta: sign(comparison.you - comparison.median) })}`}
-                  {comparison.covered < comparison.graded && (
-                    <span className="block">{t('Based on {n} of {total} graded assignments that show class statistics', { n: comparison.covered, total: comparison.graded })}</span>
-                  )}
-                </>
-              }
-            >
-              <p className="text-3xl font-semibold tracking-tight">{Math.round(comparison.percentile)}</p>
-            </Tile>
-          )}
+          </Card>
         </div>
       </div>
 
@@ -212,9 +163,7 @@ export function CourseGradesPage() {
                 type="button"
                 aria-pressed={filter === f.key}
                 onClick={() => setFilter(f.key)}
-                className={`rounded-full px-3 py-1 text-xs ${
-                  filter === f.key ? 'bg-accent-600 text-white' : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
-                }`}
+                className={pillClass(filter === f.key)}
               >
                 {f.label} · {f.n}
                 {unreadIn(f.key) && (
@@ -231,43 +180,60 @@ export function CourseGradesPage() {
           <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-sm dark:border-accent-900 dark:bg-accent-950">
             <span>
               <strong>{t('What-if:')}</strong> {t('current')} <strong>{pct(whatIf.current)}</strong>
-              {whatIf.current != null && real.current != null && <span className="text-neutral-600 dark:text-neutral-300"> ({t('{delta} vs now', { delta: sign(whatIf.current - real.current) })})</span>}
+              {whatIf.current != null && real.current != null && <span className="text-muted"> ({t('{delta} vs now', { delta: sign(whatIf.current - real.current) })})</span>}
               {' · '}{t('if the rest were zero')} <strong>{pct(whatIf.final)}</strong>
             </span>
-            <button type="button" onClick={() => setOverrides({})} className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs hover:bg-white dark:border-neutral-700 dark:hover:bg-neutral-900">
+            <button type="button" onClick={() => setOverrides({})} className={buttonClass('secondary', 'xs')}>
               {t('Reset what-ifs')}
             </button>
           </div>
         )}
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-neutral-500 dark:text-neutral-400">
+          {/* Separate borders (none between cells): table cells only take rounded corners that way. */}
+          <table className="w-full border-separate border-spacing-0 text-sm">
+            <thead className="text-left text-xs text-muted">
               <tr>
-                <th className="py-2 pr-3 font-medium">{t('Assignment')}</th>
+                <th className="px-3 py-2 font-medium">{t('Assignment')}</th>
                 <th className="hidden px-3 py-2 font-medium md:table-cell">{t('Due')}</th>
                 <th className="px-3 py-2 font-medium">{t('Status')}</th>
                 <th className="px-3 py-2 text-right font-medium">{t('Score')}</th>
                 <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>
                 {hasStats && <th className="hidden px-3 py-2 text-right font-medium lg:table-cell">{t('Class median')}</th>}
-                <th className="py-2 pl-3 text-right font-medium">{t('What-if (points)')}</th>
+                <th className="px-3 py-2 text-right font-medium">{t('What-if (points)')}</th>
               </tr>
             </thead>
             {model.groups.map((g) => {
               const rows = model.items
                 .filter((i) => i.groupId === g.id && (filter === 'all' || kind(i.id) === filter))
                 .sort((a, b) => (a.dueAt ?? '9').localeCompare(b.dueAt ?? '9') || a.id - b.id);
-              if (rows.length === 0) return null;
+              // Every category shows in the full list, empty ones too (they still carry their share of the grade);
+              // a filter shows only the ones with something in it.
+              const empty = !model.items.some((i) => i.groupId === g.id);
+              if (rows.length === 0 && !(filter === 'all' && empty)) return null;
               const dropped = real.groups[g.id].current.dropped;
+              const groupNow = real.groups[g.id].current.pct;
               return (
-                <tbody key={g.id} className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                <tbody key={g.id}>
                   <tr>
-                    <th colSpan={columns} className="bg-neutral-50 px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:bg-neutral-950 dark:text-neutral-400">
-                      {g.name}
-                      {weighted && g.weight > 0 ? ` · ${g.weight}%` : ''}
+                    <th colSpan={columns} className="px-0 pb-1 pt-4 text-left font-normal">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg bg-fill px-3 py-1.5 text-xs text-muted">
+                        <span className="font-semibold uppercase tracking-wide">{g.name}</span>
+                        <span className="tabular-nums">
+                          <span className="font-semibold text-label">{t('{value} of the grade', { value: share(shares.get(g.id) ?? 0) })}</span>
+                          {groupNow != null && ` · ${t('you have {value}', { value: pct(groupNow) })}`}
+                        </span>
+                      </div>
                     </th>
                   </tr>
-                  {rows.map((i) => {
+                  {rows.length === 0 && (
+                    <tr>
+                      <td colSpan={columns} className="px-3 py-2 text-muted">
+                        {t('Nothing in this category yet.')}
+                      </td>
+                    </tr>
+                  )}
+                  {rows.map((i, n) => {
                     const a = byId.get(i.id);
                     const st = rowStatus(a, i.score != null);
                     const isDropped = dropped.includes(i.id);
@@ -275,44 +241,66 @@ export function CourseGradesPage() {
                     const isOpen = openId === i.id && !!a;
                     const kind = newKind(i.id);
                     const fresh = kind != null;
+                    // A line between rows, but not above the first one, the open one or the one just after an open panel.
+                    const divider = n > 0 && !isOpen && rows[n - 1].id !== openId;
+                    // The background goes on the cells (not the row) so the outer corners of the open row and of a hovered
+                    // one can be rounded. The lines above and below a hovered row go away so they don't cut across its
+                    // rounded ends.
+                    const cell = (more: string) =>
+                      `${more} ${
+                        isOpen
+                          ? `border-t ${OPEN_BORDER.t}`
+                          : divider
+                            ? 'border-t border-t-separator group-hover/row:border-t-transparent [tr:hover+tr>&]:border-t-transparent'
+                            : ''
+                      } ${
+                        isOpen ? OPEN_BG : a ? 'group-hover/row:bg-fill' : ''
+                      }`;
                     return (
                       <Fragment key={i.id}>
                       <tr
                         onClick={a ? onRowClick(i.id) : undefined}
-                        className={`${i.excused || i.omitted ? 'text-neutral-400' : ''} ${a ? 'cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/40' : ''} ${isOpen ? 'bg-neutral-50 dark:bg-neutral-800/40' : ''}`}
+                        className={`group/row ${i.excused || i.omitted ? 'text-muted' : ''} ${a ? 'cursor-pointer' : ''}`}
                       >
-                        <td className="py-2 pr-3">
+                        <td className={cell(`border-l px-3 py-2 ${isOpen ? `rounded-tl-lg ${OPEN_BORDER.l}` : 'rounded-l-lg border-l-transparent'}`)}>
+                          {/* One centered row, so the tags line up with the name whatever the arrow icon does to the text baseline. */}
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           {a ? (
-                            <button
-                              type="button"
-                              aria-expanded={isOpen}
-                              aria-controls={`grade-details-${i.id}`}
-                              onClick={() => toggle(i.id)}
-                              className="inline-flex items-center gap-1.5 text-left font-medium hover:underline"
-                            >
-                              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden className={`h-3.5 w-3.5 shrink-0 text-neutral-400 transition-transform ${isOpen ? 'rotate-90' : ''}`}>
-                                <path fillRule="evenodd" d="M7.2 14.8a.75.75 0 0 1 0-1.06L10.94 10 7.2 6.26a.75.75 0 1 1 1.06-1.06l4.27 4.27a.75.75 0 0 1 0 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0Z" clipRule="evenodd" />
-                              </svg>
+                            // The arrow (like the rest of the row) opens the preview; the name is a link to the assignment.
+                            <span className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                aria-controls={`grade-details-${i.id}`}
+                                aria-label={i.name}
+                                onClick={() => toggle(i.id)}
+                                className="-m-1 grid place-items-center rounded-sm p-1"
+                              >
+                                <Disclosure open={isOpen} className="h-3.5 w-3.5" />
+                              </button>
                               {fresh && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
-                              {i.name}
-                            </button>
+                              <Link to={`/courses/${courseId}/assignments/${a.id}`} className="text-left font-medium hover:underline">
+                                {i.name}
+                              </Link>
+                            </span>
                           ) : (
                             <span className="font-medium">{i.name}</span>
                           )}
                           {kind && a && <NewLabels courseId={courseId} assignment={a} kind={kind} />}
-                          {isDropped && <span className="ml-2 rounded-sm bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{t('dropped')}</span>}
-                          {i.omitted && <span className="ml-2 text-[11px] text-neutral-500">{t('not in final grade')}</span>}
+                          {isDropped && <span className={chipClass}>{t('dropped')}</span>}
+                          {i.omitted && <span className={chipClass}>{t('not in final grade')}</span>}
+                          </div>
                         </td>
-                        <td className="hidden whitespace-nowrap px-3 py-2 text-neutral-500 dark:text-neutral-400 md:table-cell">{i.dueAt ? formatDay(i.dueAt) : '—'}</td>
-                        <td className="px-3 py-2">
+                        <td className={cell('hidden whitespace-nowrap px-3 py-2 text-muted md:table-cell')}>{i.dueAt ? formatDay(i.dueAt) : '—'}</td>
+                        <td className={cell('px-3 py-2')}>
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${st.className}`}>{st.label}</span>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                        <td className={cell('whitespace-nowrap px-3 py-2 text-right tabular-nums')}>
                           {i.score != null ? pts(i.score) : '—'} / {pts(i.points)}
                         </td>
-                        <td className="hidden px-3 py-2 text-right font-medium tabular-nums sm:table-cell">{i.score != null && i.points > 0 ? pct((i.score / i.points) * 100, 0) : '—'}</td>
+                        <td className={cell('hidden px-3 py-2 text-right font-medium tabular-nums sm:table-cell')}>{i.score != null && i.points > 0 ? pct((i.score / i.points) * 100, 0) : '—'}</td>
                         {hasStats && (
-                          <td className="hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-neutral-500 dark:text-neutral-400 lg:table-cell">
+                          <td className={cell('hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted lg:table-cell')}>
                             {stats ? (
                               <>
                                 {pts(stats.median)}
@@ -323,7 +311,7 @@ export function CourseGradesPage() {
                             )}
                           </td>
                         )}
-                        <td className="py-2 pl-3 text-right">
+                        <td className={cell(`border-r px-3 py-2 text-right ${isOpen ? `rounded-tr-lg ${OPEN_BORDER.r}` : 'rounded-r-lg border-r-transparent'}`)}>
                           <input
                             type="number"
                             min={0}
@@ -340,7 +328,7 @@ export function CourseGradesPage() {
                       </tr>
                       {isOpen && (
                         <tr id={`grade-details-${i.id}`}>
-                          <td colSpan={columns} className="bg-neutral-50 p-0 dark:bg-neutral-950">
+                          <td colSpan={columns} className={`${OPEN_BG} rounded-b-lg border-x border-b p-0 ${OPEN_BORDER.l} ${OPEN_BORDER.r} ${OPEN_BORDER.b}`}>
                             <GradeRowDetails courseId={courseId} assignment={a} />
                           </td>
                         </tr>
@@ -353,7 +341,7 @@ export function CourseGradesPage() {
             })}
           </table>
         </div>
-        <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-3 text-xs text-muted">
           {t('What-if scores are only for planning: they never leave this page. Totals are calculated the way Canvas does it (group weights and drop rules included).')}
         </p>
       </Card>
@@ -361,18 +349,34 @@ export function CourseGradesPage() {
   );
 }
 
-const label = 'rounded-full bg-accent-50 px-1.5 py-0.5 text-[11px] font-medium text-accent-700 dark:bg-accent-950 dark:text-accent-300';
+/**
+ * The open row and its panel: one background, lighter than the card in dark mode (raised, not a hole punched through
+ * it) and the page's gray in light mode. Opaque, so the fade band at the panel's foot can blend into it.
+ */
+const OPEN_BG = 'bg-surface-2';
+/**
+ * Its outline, the cards' edge (none in light mode, where the gray panel on the white card is enough). Per side
+ * (a row line's color must not tint the cell's other sides); every row's first and last cells carry a transparent side
+ * border so opening a row does not shift the columns.
+ */
+const OPEN_BORDER = {
+  t: 'border-t-edge',
+  r: 'border-r-edge',
+  b: 'border-b-edge',
+  l: 'border-l-edge',
+};
+
 
 /** "New grade", "New feedback" (comments) or both, beside an assignment's name. */
 function NewLabels({ courseId, assignment, kind }: { courseId: number; assignment: Assignment; kind: NewFeedbackKind }) {
   return (
-    <span className="ml-2 inline-flex gap-1 align-middle">
+    <span className="inline-flex gap-1">
       {kind.grade === undefined && kind.canvas ? (
         <ResolvedGradeLabel courseId={courseId} assignmentId={assignment.id} canvas={kind.canvas} />
       ) : (
-        kind.grade && <span className={label}>{t('New grade')}</span>
+        kind.grade && <NewPill small dot={false}>{t('New grade')}</NewPill>
       )}
-      {kind.comments && <span className={label}>{t('New feedback')}</span>}
+      {kind.comments && <NewPill small dot={false}>{t('New feedback')}</NewPill>}
     </span>
   );
 }
@@ -381,37 +385,66 @@ function NewLabels({ courseId, assignment, kind }: { courseId: number; assignmen
 function ResolvedGradeLabel({ courseId, assignmentId, canvas }: { courseId: number; assignmentId: number; canvas: NonNullable<NewFeedbackKind['canvas']> }) {
   const { user } = useAuth();
   const full = useMySubmission(courseId, assignmentId);
-  return resolveNewGrade(full.data, user?.id, canvas) ? <span className={label}>{t('New grade')}</span> : null;
+  return resolveNewGrade(full.data, user?.id, canvas) ? <NewPill small dot={false}>{t('New grade')}</NewPill> : null;
+}
+
+/** The height of the band at the foot of an opened row (h-16). */
+const BAND_PX = 64;
+const FOCUSABLE = 'a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Makes every control in `box` that is cut off, or that sits under the band over its bottom `band` px, inert: Tab
+ * skips it and nothing can click it, since it cannot be seen. Checked again whenever the box or what is in it changes
+ * (the reply box appears once the submission has loaded, comments arrive, the window is resized).
+ */
+function useInertBelow(box: RefObject<HTMLElement | null>, band: number) {
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      const cutoff = el.getBoundingClientRect().bottom - band;
+      for (const c of el.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+        if (c.hasAttribute('data-band')) continue;
+        c.inert = c.getBoundingClientRect().bottom > cutoff + 1;
+      }
+    };
+    const sizes = new ResizeObserver(update);
+    sizes.observe(el);
+    for (const child of el.children) sizes.observe(child);
+    const changes = new MutationObserver(update);
+    changes.observe(el, { childList: true, subtree: true });
+    update();
+    return () => {
+      sizes.disconnect();
+      changes.disconnect();
+    };
+  }, [box, band]);
 }
 
 /**
  * An assignment opened on its row: your submission and the feedback on it, side by side, in a box of limited height,
- * with the way to the full assignment below it. The box does not scroll: what does not fit is cut off under a fade, and
- * the rest is on the assignment's page. The reply box (with a token) is always there, even where it is cut off.
+ * and the way to the full assignment. The box does not scroll: what does not fit is cut off, and the rest is on the
+ * assignment's page. Every panel ends the same way: a band at the bottom that fades the content out and is the link
+ * ("View assignment" at its foot). The box keeps the band's height free under its content, so when everything fits
+ * the band covers only that empty space (nothing is faded or made unclickable, the reply button included); when it does
+ * not, the band lies over the cut-off part. The reply box (with a token) is always there, even where it is cut off,
+ * but then inert (useInertBelow): nothing hidden under the band or below it can be clicked or tabbed to.
  * Opening it marks the feedback read.
  */
 function GradeRowDetails({ courseId, assignment: a }: { courseId: number; assignment: Assignment }) {
   const { source } = useAuth();
   const submission = useMySubmission(courseId, a.id);
   const { sub, newGrade, newCommentIds } = useOpenFeedback(courseId, a.id, submission, a.submission);
-  // Is anything cut off? Checked again whenever the content changes size (the submission loading, a reply sent, a resize).
+  const to = `/courses/${courseId}/assignments/${a.id}`;
   const box = useRef<HTMLDivElement>(null);
-  const [clipped, setClipped] = useState(false);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const check = () => setClipped(el.scrollHeight > el.clientHeight + 1);
-    check();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(check);
-    observer.observe(el);
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
-    return () => observer.disconnect();
-  }, []);
+  useInertBelow(box, BAND_PX);
   return (
     // w-0 min-w-full: as wide as the table, without widening its columns (they would shift when a row opens).
-    <div className="w-0 min-w-full border-y border-neutral-200 dark:border-neutral-800">
-      <div ref={box} className="relative max-h-[28rem] overflow-hidden p-3">
+    <div className="w-0 min-w-full">
+      {/* pb-16: room for the band (h-16) under content that fits. overflow-clip, not hidden: a clipped box cannot be
+          scrolled at all (not by focus, a drag that selects text, or a script), so what is cut off never slides up into
+          view under the band. */}
+      <div ref={box} className="relative max-h-[28rem] overflow-clip px-3 pb-16 pt-1">
         <div className="grid items-start gap-3 md:grid-cols-2">
           <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} />
           <FeedbackCard
@@ -423,11 +456,13 @@ function GradeRowDetails({ courseId, assignment: a }: { courseId: number; assign
             onSent={submission.refetch}
           />
         </div>
-        {clipped && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-neutral-50 to-transparent dark:from-neutral-950" />}
-      </div>
-      <div className="flex justify-end border-t border-neutral-200 px-3 py-2 dark:border-neutral-800">
-        <Link to={`/courses/${courseId}/assignments/${a.id}`} className="text-sm font-medium text-accent-600 hover:underline dark:text-accent-400">
-          {t('View assignment →')}
+        {/* Hover darkens the band in both themes. */}
+        <Link
+          to={to}
+          data-band
+          className="absolute inset-x-0 bottom-0 flex h-16 items-end justify-center rounded-b-lg bg-linear-to-t from-surface-2 from-40% to-transparent pb-2.5 text-sm font-medium text-accent-600 hover:brightness-95 dark:text-accent-400 dark:hover:brightness-75"
+        >
+          {t('View assignment')}
         </Link>
       </div>
     </div>

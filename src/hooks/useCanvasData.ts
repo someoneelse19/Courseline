@@ -8,16 +8,25 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
-import type { MailScope } from '../api/types';
+import type { Course, MailScope } from '../api/types';
 import { isNew, markSeen, useSeen, useSeenAll } from '../lib/seen';
 import { useIsNewPost, useUnreadFeedback } from './useReadState';
 import { startFeedbackRecord } from '../lib/feedback';
 import { useCourseKinds, type CommunityNews } from '../lib/communities';
 import { useQuery } from './useQuery';
 
+/** A course under the nickname chosen in Settings (if any), with Canvas's name kept as `original_name`. */
+function withNickname(c: Course, nickname: string | undefined): Course {
+  return nickname ? { ...c, name: nickname, original_name: c.original_name ?? c.name } : c;
+}
+
+/** Every course, under the user's nicknames. Use useVisibleCourses() in views. */
 export function useCourses() {
   const api = useApi();
-  return useQuery('courses', api.getCourses);
+  const result = useQuery('courses', api.getCourses);
+  const { styles } = useCourseStyles();
+  const data = useMemo(() => result.data?.map((c) => withNickname(c, styles[c.id]?.nickname)), [result.data, styles]);
+  return { ...result, data };
 }
 
 /** Courses limited to the user's selection, in the user's order (Settings page). Use this in views; useCourses() is the full list. */
@@ -111,7 +120,10 @@ export function useCourseIcons(): (courseId: number) => CourseIconKey {
 
 export function useCourse(courseId: number) {
   const api = useApi();
-  return useQuery(`course:${courseId}`, () => api.getCourse(courseId));
+  const result = useQuery(`course:${courseId}`, () => api.getCourse(courseId));
+  const nickname = useCourseStyles().styles[courseId]?.nickname;
+  const data = useMemo(() => (result.data ? withNickname(result.data, nickname) : undefined), [result.data, nickname]);
+  return { ...result, data };
 }
 
 export function useAssignments(courseId: number) {
@@ -171,11 +183,6 @@ export function usePages(courseId: number) {
 export function useCourseFiles(courseId: number) {
   const api = useApi();
   return useQuery(`files:${courseId}`, () => api.getCourseFiles(courseId));
-}
-
-export function useUpcoming() {
-  const api = useApi();
-  return useQuery('upcoming', api.getUpcoming);
 }
 
 export function useAnnouncements(courseId: number) {

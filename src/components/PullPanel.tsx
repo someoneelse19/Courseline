@@ -1,18 +1,29 @@
 import { usePull, type PullRow } from '../context/PullContext';
 import { estimateSeconds } from '../extension/pullPlan';
 import { t, tn } from '../i18n';
+import { buttonClass } from './ui';
+import { UiIcon } from './icons';
 
-const button = 'rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800';
-const primary = 'rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700';
+const button = buttonClass();
+const primary = buttonClass('primary');
 
 function RowLine({ row }: { row: PullRow }) {
-  const glyph = row.state === 'done' ? '✓' : row.state === 'error' ? '!' : row.state === 'visiting' ? '…' : '·';
   const tone =
-    row.state === 'error' ? 'text-red-700 dark:text-red-300' : row.state === 'done' ? 'text-neutral-800 dark:text-neutral-100' : 'text-neutral-500 dark:text-neutral-400';
+    row.state === 'error' ? 'text-red-700 dark:text-red-300' : row.state === 'done' ? 'text-label' : 'text-muted';
   const samples = row.items.flatMap((i) => i.sample).slice(0, 3);
   return (
     <li className={`flex gap-2 py-1 text-xs ${tone}`}>
-      <span aria-hidden="true" className="w-3 shrink-0 text-center font-bold">{glyph}</span>
+      <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center">
+        {row.state === 'done' ? (
+          <UiIcon name="check" className="h-3.5 w-3.5" />
+        ) : row.state === 'error' ? (
+          <UiIcon name="warning" className="h-3.5 w-3.5" />
+        ) : row.state === 'visiting' ? (
+          <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        ) : (
+          <span className="h-1 w-1 rounded-full bg-current" />
+        )}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{row.step.label}</p>
         {row.state === 'visiting' && <p>{t('Loading in the background…')}</p>}
@@ -46,13 +57,13 @@ export function PullPanel() {
     <aside
       role="dialog"
       aria-label={state.title}
-      className="fixed bottom-4 right-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-neutral-200 bg-white p-4 shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+      className="fixed bottom-4 right-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-separator bg-surface p-4 shadow-lg"
     >
       <h2 className="text-sm font-semibold">{state.title}</h2>
 
       {state.phase === 'confirm' && (
         <div className="mt-2 space-y-3 text-sm">
-          <p className="text-neutral-600 dark:text-neutral-300">
+          <p className="text-muted">
             {state.planCount === null
               ? t('Working out which pages to open…')
               : tn(
@@ -63,7 +74,7 @@ export function PullPanel() {
                 )}
           </p>
           {state.followsLinks && state.planCount !== null && (
-            <p className="text-xs text-neutral-600 dark:text-neutral-300">
+            <p className="text-xs text-muted">
               {t('Then it opens every page those link to, and the pages linked from them, until nothing new turns up. Stop works at any time.')}
             </p>
           )}
@@ -87,10 +98,10 @@ export function PullPanel() {
 
       {state.phase === 'running' && (
         <div className="mt-2 space-y-2">
-          <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+          <div className="h-1.5 overflow-hidden rounded-full bg-fill-strong">
             <div className="h-full bg-accent-600 transition-[width]" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
           </div>
-          <p role="status" className="text-xs text-neutral-600 dark:text-neutral-300">
+          <p role="status" className="text-xs text-muted">
             {t('Page {done} of {total}', { done: Math.min(done + 1, total), total })}
             {state.message ? ` · ${state.message}` : ''}
           </p>
@@ -113,7 +124,7 @@ export function PullPanel() {
           </p>
           {state.message && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{state.message}</p>}
           {empty > 0 && (
-            <p className="text-xs text-neutral-600 dark:text-neutral-300">
+            <p className="text-xs text-muted">
               {t('{n} pages showed no data. They may be hidden in that course, or you may be signed out of Canvas.', { n: empty })}
             </p>
           )}
@@ -124,7 +135,7 @@ export function PullPanel() {
             ))}
           </ul>
           {state.remaining !== null && state.remaining > 0 && (
-            <p className="text-xs text-neutral-600 dark:text-neutral-300">
+            <p className="text-xs text-muted">
               {tn(state.remaining, '{n} more linked page has not been opened yet (assignment instructions, page bodies, discussions…).', '{n} more linked pages have not been opened yet (assignment instructions, page bodies, discussions…).')}
             </p>
           )}

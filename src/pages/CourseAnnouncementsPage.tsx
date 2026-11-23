@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
+import { Disclosure } from '../components/icons';
 import { useAnnouncements, useDiscussions } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
 import { htmlText } from '../lib/html';
@@ -24,23 +25,25 @@ export function Topic({ topic, fresh = false, context }: { topic: DiscussionTopi
       {context}
       <details className="group">
         <summary className="flex cursor-pointer list-none gap-2 [&::-webkit-details-marker]:hidden">
-          <span aria-hidden className="mt-1 text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+          <span aria-hidden className="mt-0.5">
+            <Disclosure />
+          </span>
           <span className="min-w-0 flex-1">
             <span className="font-medium">{topic.title}</span>
-            {fresh && <span className="ml-2 rounded-full bg-accent-600 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-white">{t('New')}</span>}
-            <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+            {fresh && <NewPill small className="ml-2 align-middle">{t('New')}</NewPill>}
+            <span className="ml-2 text-xs text-muted">
               {[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}
             </span>
-            {preview && <p className="mt-0.5 line-clamp-2 text-sm text-neutral-600 group-open:hidden dark:text-neutral-300">{preview}</p>}
+            {preview && <p className="mt-0.5 line-clamp-2 text-sm text-muted group-open:hidden">{preview}</p>}
           </span>
         </summary>
-        <div className="ml-5 mt-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/40">
+        <div className="ml-6 mt-2 rounded-lg bg-fill p-3">
           {topic.message ? <HtmlContent html={topic.message} /> : <EmptyState>{t('No message.')}</EmptyState>}
-          <p className="mt-2 flex flex-wrap gap-3 text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
             {typeof topic.discussion_subentry_count === 'number' && <span>{tn(topic.discussion_subentry_count, '{n} reply', '{n} replies')}</span>}
             {topic.html_url && (
-              <a href={topic.html_url} target="_blank" rel="noreferrer" className="text-accent-700 underline dark:text-accent-300">
-                {t('Open in Canvas ↗')}
+              <a href={topic.html_url} target="_blank" rel="noreferrer" className={linkClass}>
+                <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
               </a>
             )}
           </p>
@@ -60,7 +63,7 @@ function Section({ title, empty, query, fresh }: { title?: string; empty: string
       ) : query.data.length === 0 ? (
         <EmptyState>{empty}</EmptyState>
       ) : (
-        <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+        <ul className="divide-y divide-separator">
           {query.data.map((topic) => (
             <Topic key={topic.id} topic={topic} fresh={fresh?.has(topic.id)} />
           ))}

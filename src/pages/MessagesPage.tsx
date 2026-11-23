@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment, Recipient } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { UiIcon } from '../components/icons';
-import { ErrorMessage, Spinner } from '../components/ui';
+import { buttonClass, ErrorMessage, iconButtonClass, pillClass, RemoveButton, Spinner, fieldClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { refreshMail } from '../extension/bridge';
@@ -54,10 +54,10 @@ function useExtensionMail(): [MailState, () => void] {
 function MailStatus({ status, retry }: { status: MailState; retry: () => void }) {
   if (status.state === 'idle' || status.state === 'done') return null;
   return (
-    <div role="status" className="flex items-center gap-2 border-b border-neutral-200 px-4 py-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-300">
+    <div role="status" className="flex items-center gap-2 border-b border-separator px-4 py-2 text-xs text-muted">
       {status.state === 'loading' && <span>{t('Updating messages from Canvas…')}</span>}
       {status.state === 'needsClick' && (
-        <button type="button" onClick={retry} className="rounded-md border border-neutral-300 px-2 py-1 font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
+        <button type="button" onClick={retry} className={buttonClass('secondary', 'xs')}>
           {t('Load latest messages')}
         </button>
       )}
@@ -84,10 +84,10 @@ export function MessagesPage() {
   return (
     <div className="flex min-h-0 flex-1">
       {/* The list: always on wide screens, alone on a phone until a conversation is opened. */}
-      <section aria-label={t('Conversations')} className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-neutral-200 md:w-80 md:shrink-0 dark:border-neutral-800`}>
-        <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+      <section aria-label={t('Conversations')} className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 md:w-80 md:shrink-0`}>
+        <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3">
           <h1 className="text-lg font-semibold">{t('Messages')}</h1>
-          <Link to="/messages/new" className="rounded-full bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700">
+          <Link to="/messages/new" className={buttonClass('primary')}>
             {t('New message')}
           </Link>
         </div>
@@ -95,7 +95,7 @@ export function MessagesPage() {
         <ConversationList openId={openId} />
       </section>
 
-      <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col`}>
+      <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface`}>
         {composing ? <NewMessage search={search} /> : openId ? <Thread key={openId} id={openId} /> : <EmptyPane />}
       </section>
     </div>
@@ -104,7 +104,7 @@ export function MessagesPage() {
 
 function EmptyPane() {
   return (
-    <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+    <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted">
       <p>{t('Choose a conversation, or start a new message.')}</p>
     </div>
   );
@@ -119,9 +119,9 @@ function ConversationList({ openId }: { openId: number | null }) {
   const data = useMemo(() => (inbox.data && sent.data ? mergeFolders(inbox.data, sent.data) : inbox.data && sent.error ? inbox.data : undefined), [inbox.data, sent.data, sent.error]);
   if (inbox.error) return <div className="p-4"><ErrorMessage error={inbox.error} onRetry={inbox.refetch} /></div>;
   if (!data) return <Spinner />;
-  if (data.length === 0) return <p className="p-4 text-sm text-neutral-500 dark:text-neutral-400">{t('No messages.')}</p>;
+  if (data.length === 0) return <p className="p-4 text-sm text-muted">{t('No messages.')}</p>;
   return (
-    <ul className="min-h-0 flex-1 divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
+    <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
       {data.map((c) => {
         const unread = c.workflow_state === 'unread';
         const active = c.id === openId;
@@ -131,18 +131,18 @@ function ConversationList({ openId }: { openId: number | null }) {
             <Link
               to={`/messages/${c.id}`}
               aria-current={active ? 'page' : undefined}
-              className={`flex gap-3 px-4 py-3 ${active ? 'bg-accent-50 dark:bg-accent-950' : 'hover:bg-neutral-50 dark:hover:bg-neutral-900'}`}
+              className={`flex gap-3 px-4 py-3 ${active ? 'bg-accent-50 dark:bg-accent-950' : 'hover:bg-fill'}`}
             >
               <Avatar name={chatName(c, people)} />
               <span className="min-w-0 flex-1">
                 {/* Named like a group chat: the subject, with who it is with underneath. */}
                 <span className="flex items-baseline justify-between gap-2">
                   <span className={`truncate text-sm ${unread ? 'font-semibold' : 'font-medium'}`}>{chatName(c, people)}</span>
-                  <span className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">{listTime(c.last_message_at)}</span>
+                  <span className="shrink-0 text-xs text-muted">{listTime(c.last_message_at)}</span>
                 </span>
-                <span className={`block truncate text-xs ${unread ? 'font-semibold text-neutral-800 dark:text-neutral-100' : 'text-neutral-600 dark:text-neutral-300'}`}>{peopleLabel(people)}</span>
+                <span className={`block truncate text-xs ${unread ? 'font-semibold text-label' : 'text-muted'}`}>{peopleLabel(people)}</span>
                 <span className="flex items-center gap-2">
-                  <span className="truncate text-xs text-neutral-500 dark:text-neutral-400">{c.last_message ?? ''}</span>
+                  <span className="truncate text-xs text-muted">{c.last_message ?? ''}</span>
                   {unread && <span aria-label={t('Unread')} className="ml-auto h-2 w-2 shrink-0 rounded-full bg-accent-600" />}
                 </span>
               </span>
@@ -158,7 +158,7 @@ function Avatar({ name }: { name: string }) {
   // Initials from the words that start with a letter ("Class 30 Oct." -> "CO").
   const initials = name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
   return (
-    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-semibold text-neutral-700 dark:bg-neutral-700 dark:text-neutral-200">
+    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fill-strong text-xs font-semibold text-label">
       {initials}
     </span>
   );
@@ -233,15 +233,15 @@ function Thread({ id }: { id: number }) {
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
-        <Link to="/messages" className="rounded-md px-1 text-lg text-neutral-500 hover:text-neutral-800 md:hidden dark:hover:text-neutral-100" aria-label={t('Back to conversations')}>
-          ‹
+      <header className="flex items-center gap-3 border-b border-separator px-4 py-3">
+        <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
+          <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <Avatar name={chatName(data, people)} />
         {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
         <div className="min-w-0">
           <h2 className="truncate text-lg font-semibold leading-tight">{chatName(data, people)}</h2>
-          <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="truncate text-xs text-muted">
             {peopleLabel(people)}
             {data.context_name ? ` · ${data.context_name}` : ''}
           </p>
@@ -250,25 +250,25 @@ function Thread({ id }: { id: number }) {
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         {data.message_count > messages.length && (
-          <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
+          <p className="text-center text-xs text-muted">
             {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
           </p>
         )}
         {days.map((d) => (
           <div key={d.day} className="space-y-1">
-            <p className="py-2 text-center text-xs font-medium text-neutral-500 dark:text-neutral-400">{dayHeading(d.day)}</p>
+            <p className="py-2 text-center text-xs font-medium text-muted">{dayHeading(d.day)}</p>
             {d.bubbles.map(({ message: m, mine, first, last }) => (
               <div key={String(m.id)} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                {group && !mine && first && <span className="mb-0.5 px-3 text-xs text-neutral-500 dark:text-neutral-400">{byId.get(Number(m.author_id)) ?? m.author_name ?? ''}</span>}
+                {group && !mine && first && <span className="mb-0.5 px-3 text-xs text-muted">{byId.get(Number(m.author_id)) ?? m.author_name ?? ''}</span>}
                 <div
                   className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${
-                    mine ? 'bg-accent-600 text-white' : 'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'
+                    mine ? 'bg-accent-600 text-white' : 'bg-fill text-label'
                   } ${mine ? (last ? 'rounded-br-md' : '') : last ? 'rounded-bl-md' : ''}`}
                 >
                   <Body text={m.body} />
                   {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
                 </div>
-                {last && <span className="mt-0.5 px-2 text-[11px] text-neutral-500 dark:text-neutral-400">{timeOf(m.created_at)}</span>}
+                {last && <span className="mt-0.5 px-2 text-[11px] text-muted">{timeOf(m.created_at)}</span>}
               </div>
             ))}
           </div>
@@ -310,7 +310,7 @@ function AttachButton({ onPick, disabled }: { onPick: (files: FileList | null) =
         onClick={() => input.current?.click()}
         aria-label={t('Attach files')}
         title={t('Attach files')}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800 disabled:opacity-50 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-label disabled:opacity-50"
       >
         <UiIcon name="paperclip" className="h-5 w-5" />
       </button>
@@ -333,18 +333,10 @@ function AttachedFiles({ files, onRemove, disabled }: { files: File[]; onRemove:
   return (
     <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={t('Attached files')}>
       {files.map((f, i) => (
-        <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full bg-neutral-100 py-0.5 pl-2.5 pr-1 text-xs dark:bg-neutral-800">
+        <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full bg-fill py-0.5 pl-2.5 pr-1 text-xs">
           <UiIcon name="paperclip" className="h-3.5 w-3.5" />
           <span className="max-w-[12rem] truncate">{f.name}</span>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => onRemove(i)}
-            aria-label={t('Remove {name}', { name: f.name })}
-            className="rounded-full px-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-800 dark:hover:bg-neutral-700 dark:hover:text-neutral-100"
-          >
-            ×
-          </button>
+          <RemoveButton label={t('Remove {name}', { name: f.name })} onClick={() => onRemove(i)} disabled={disabled} />
         </li>
       ))}
     </ul>
@@ -376,7 +368,7 @@ function MessageInput({ value, onChange, onSend, disabled, label }: { value: str
       placeholder={label}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={onKeyDown}
-      className="max-h-40 min-h-[2.5rem] w-full resize-none rounded-2xl border border-neutral-300 bg-white px-3.5 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+      className="max-h-40 min-h-[2.5rem] w-full resize-none rounded-2xl border border-control bg-surface px-3.5 py-2 text-sm"
     />
   );
 }
@@ -415,7 +407,7 @@ function ReplyBox({ conversation, onSent }: { conversation: Conversation; onSent
   };
 
   return (
-    <form onSubmit={onSubmit} className="border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">
+    <form onSubmit={onSubmit} className="border-t border-separator px-4 py-3">
       {(error ?? attach.problem) && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{error ?? attach.problem}</p>}
       <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
       <div className="flex items-end gap-2">
@@ -440,7 +432,7 @@ function PeopleChips({ people, chosen, onToggle }: { people: Recipient[]; chosen
               type="button"
               aria-pressed={on}
               onClick={() => onToggle(Number(p.id))}
-              className={`rounded-full border px-3 py-1 text-xs ${on ? 'border-accent-600 bg-accent-600 text-white' : 'border-neutral-300 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800'}`}
+              className={pillClass(on)}
             >
               {p.name}
               {p.role === 'ta' ? ` · ${t('TA')}` : ''}
@@ -560,7 +552,7 @@ function NewMessage({ search }: { search: string }) {
     }
   };
 
-  const field = 'w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-950';
+  const field = `w-full px-3 py-2 ${fieldClass}`;
   return (
     <form
       onSubmit={(e) => {
@@ -569,15 +561,15 @@ function NewMessage({ search }: { search: string }) {
       }}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <header className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
-        <Link to="/messages" className="rounded-md px-1 text-lg text-neutral-500 hover:text-neutral-800 md:hidden dark:hover:text-neutral-100" aria-label={t('Back to conversations')}>
-          ‹
+      <header className="flex items-center gap-3 border-b border-separator px-4 py-3">
+        <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
+          <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <h2 className="text-sm font-semibold">{t('New message')}</h2>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-neutral-600 dark:text-neutral-300">{t('Course')}</span>
+          <span className="mb-1 block text-xs font-medium text-muted">{t('Course')}</span>
           <select value={courseId ?? ''} onChange={(e) => setCourseId(e.target.value ? Number(e.target.value) : null)} className={field}>
             <option value="">{t('Choose a course')}</option>
             {(courses ?? []).map((c) => (
@@ -589,22 +581,20 @@ function NewMessage({ search }: { search: string }) {
         </label>
 
         <fieldset className="space-y-3">
-          <legend className="mb-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">{t('To')}</legend>
+          <legend className="mb-1 text-xs font-medium text-muted">{t('To')}</legend>
           {/* Who is chosen, removable. */}
           {to.length > 0 && (
             <ul className="flex flex-wrap gap-1.5" aria-label={t('Recipients')}>
               {to.map((id) => (
                 <li key={id} className="flex items-center gap-1 rounded-full bg-accent-600 py-0.5 pl-3 pr-1 text-xs text-white">
                   {nameOf(id)}
-                  <button type="button" onClick={() => toggle(id)} aria-label={t('Remove {name}', { name: nameOf(id) })} className="rounded-full px-1.5 hover:bg-accent-700">
-                    ×
-                  </button>
+                  <RemoveButton label={t('Remove {name}', { name: nameOf(id) })} onClick={() => toggle(id)} onAccent />
                 </li>
               ))}
             </ul>
           )}
           {!courseId ? (
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('Choose a course to see its teachers and classmates.')}</p>
+            <p className="text-xs text-muted">{t('Choose a course to see its teachers and classmates.')}</p>
           ) : problem ? (
             <ErrorMessage error={problem.error} onRetry={problem.retry} />
           ) : loading ? (
@@ -617,25 +607,25 @@ function NewMessage({ search }: { search: string }) {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('Search people in this course')}
                 aria-label={t('Search people in this course')}
-                className="w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+                className={`w-full px-3 py-1.5 ${fieldClass}`}
               />
               {teachers.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">{t('Teachers')}</p>
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{t('Teachers')}</p>
                   <PeopleChips people={teachers} chosen={to} onToggle={toggle} />
                 </div>
               )}
               <div>
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">{t('Classmates')}</p>
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{t('Classmates')}</p>
                 {classmates.length ? (
                   <PeopleChips people={classmates} chosen={to} onToggle={toggle} />
                 ) : searching ? null : (
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400">{query.trim() ? t('No one matches.') : t('No one found for this course. Open its People page in Canvas, or press Sync now.')}</p>
+                  <p className="text-xs text-muted">{query.trim() ? t('No one matches.') : t('No one found for this course. Open its People page in Canvas, or press Sync now.')}</p>
                 )}
                 {searching ? (
-                  <p role="status" className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">{t('Searching the class…')}</p>
+                  <p role="status" className="mt-1.5 text-xs text-muted">{t('Searching the class…')}</p>
                 ) : moreHint ? (
-                  <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">{moreHint}</p>
+                  <p className="mt-1.5 text-xs text-muted">{moreHint}</p>
                 ) : null}
               </div>
             </>
@@ -643,11 +633,11 @@ function NewMessage({ search }: { search: string }) {
         </fieldset>
 
         <label className="block text-sm">
-          <span className="mb-1 block text-xs font-medium text-neutral-600 dark:text-neutral-300">{t('Subject')}</span>
+          <span className="mb-1 block text-xs font-medium text-muted">{t('Subject')}</span>
           <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={255} className={field} />
         </label>
       </div>
-      <div className="border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">
+      <div className="border-t border-separator px-4 py-3">
         {(error ?? attach.problem) && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{error ?? attach.problem}</p>}
         <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
         <div className="flex items-end gap-2">

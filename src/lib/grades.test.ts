@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AssignmentGroup } from '../api/types';
-import { classPercentile, computeGrade, gradeTrend, medianComparison, neededAverage, toModel, type GradeGroup, type GradeItem } from './grades';
+import { classGradeEstimate, classPercentile, computeGrade, groupShares, gradeTrend, medianComparison, neededAverage, toModel, type GradeGroup, type GradeItem } from './grades';
 
 let nextId = 1;
 const group = (id: number, weight: number, o: Partial<GradeGroup> = {}): GradeGroup => ({ id, name: `G${id}`, weight, position: id, dropLowest: 0, dropHighest: 0, neverDrop: [], ...o });
@@ -232,5 +232,43 @@ describe('classPercentile', () => {
     expect(r).toMatchObject({ covered: 1, graded: 2 });
     expect(r.percentile).toBeCloseTo(75);
     expect(classPercentile([group(1, 0)], [b], false, new Map()).percentile).toBeNull();
+  });
+});
+
+describe('groupShares', () => {
+  it('uses the weights in a weighted course, empty groups included', () => {
+    const shares = groupShares([group(1, 40), group(2, 60), group(3, 0)], [item(1, 10, 8)], true);
+    expect([...shares]).toEqual([[1, 40], [2, 60], [3, 0]]);
+  });
+
+  it('uses the share of points possible in a points course, leaving out excused work', () => {
+    const shares = groupShares([group(1, 0), group(2, 0), group(3, 0)], [item(1, 30, null), item(2, 10, 5), item(2, 50, null, { excused: true })], false);
+    expect(shares.get(1)).toBeCloseTo(75);
+    expect(shares.get(2)).toBeCloseTo(25);
+    expect(shares.get(3)).toBe(0);
+  });
+});
+
+describe('classGradeEstimate', () => {
+  it('re-scores the graded work at each statistic', () => {
+    const groups = [group(1, 0)];
+    const a = item(1, 10, 8);
+    const b = item(1, 10, 6);
+    const stats = new Map([
+      [a.id, { min: 2, mean: 6, median: 7, max: 10 }],
+      [b.id, { min: 0, mean: 5, median: 5, max: 9 }],
+    ]);
+    const e = classGradeEstimate(groups, [a, b, item(1, 10, null)], false, stats);
+    expect(e.you).toBeCloseTo(70);
+    expect(e.low).toBeCloseTo(10);
+    expect(e.mean).toBeCloseTo(55);
+    expect(e.median).toBeCloseTo(60);
+    expect(e.high).toBeCloseTo(95);
+    expect(e.percentile).toBeGreaterThan(50);
+    expect(e.covered).toBe(2);
+  });
+
+  it('has nothing to say without statistics', () => {
+    expect(classGradeEstimate([group(1, 0)], [item(1, 10, 8)], false, new Map()).median).toBeNull();
   });
 });

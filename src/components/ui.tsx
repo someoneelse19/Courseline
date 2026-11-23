@@ -1,10 +1,149 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
 import { t } from '../i18n';
+import { UiIcon } from './icons';
+
+// The shared pieces every screen is built from, so the same kind of control looks the same everywhere. Colors are the
+// roles in index.css (bg-surface, bg-fill, text-muted…), never neutral-*.
+
+export type ButtonKind = 'primary' | 'secondary' | 'ghost';
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
+
+const BUTTON_KIND: Record<ButtonKind, string> = {
+  /** The one main action of a form or a screen. */
+  primary: 'bg-accent-600 text-white hover:bg-accent-700',
+  /** Every other action: a gray fill, no outline. */
+  secondary: 'bg-fill text-label hover:bg-fill-strong',
+  /** Low-key actions in toolbars and lists: no background until hovered. */
+  ghost: 'text-muted hover:bg-fill hover:text-label',
+};
+const BUTTON_SIZE: Record<ButtonSize, string> = {
+  /** In dense places: the sidebar, a list row. */
+  xs: 'gap-1 px-2 py-0.5 text-xs',
+  /** Toolbars (the file viewer, the overlay's header). */
+  sm: 'gap-1.5 px-2.5 py-1 text-sm',
+  md: 'gap-1.5 px-3 py-1.5 text-sm',
+  lg: 'gap-2 px-4 py-2 text-sm',
+};
+
+/**
+ * A button's classes, for <button>, <Link> and <a> alike. The transparent border keeps a button the same height as a
+ * text field (which has a visible one) beside it.
+ */
+export function buttonClass(kind: ButtonKind = 'secondary', size: ButtonSize = 'md'): string {
+  return `inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_KIND[kind]} ${BUTTON_SIZE[size]}`;
+}
+
+/** An icon-only button: a square hit area, the icon centered, gray until hovered. Give it an aria-label. */
+export function iconButtonClass(size: 'sm' | 'md' = 'md'): string {
+  return `inline-grid shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-fill hover:text-label disabled:pointer-events-none disabled:opacity-30 ${size === 'sm' ? 'h-6 w-6' : 'h-8 w-8'}`;
+}
+
+/** A text field, select or text area (add the size and width where it is used). */
+export const fieldClass = 'rounded-md border border-control bg-surface text-sm';
+
+/** A link inside text or a card: the accent color, underlined on hover. */
+export const linkClass = 'text-accent-600 hover:underline dark:text-accent-400';
+
+/**
+ * The row of tabs: its baseline is drawn inside it (not a border the tabs overlap), so on a narrow screen the row scrolls
+ * sideways on its own instead of pushing the page wider.
+ */
+export const tabBarClass = 'flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--ui-separator)] [scrollbar-width:none]';
+
+/** A tab in a tabBarClass row (a course's tabs, Settings, All assignments, the submission form): the accent underline when selected. */
+export function tabClass(selected: boolean): string {
+  return `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+    selected ? 'border-accent-600 text-accent-700 dark:border-accent-400 dark:text-accent-300' : 'border-transparent text-muted hover:text-label'
+  }`;
+}
+
+/** A filter or toggle pill (Grades' All / Graded / Missing, People's roles, picking recipients): accent-filled when on. */
+export function pillClass(on: boolean): string {
+  return `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+    on ? 'bg-accent-600 text-white' : 'bg-fill text-label hover:bg-fill-strong'
+  }`;
+}
+
+/** A small gray label beside a name ("dropped"), the same size as a small NewPill. */
+export const chipClass = 'inline-flex items-center rounded-full bg-fill px-2 py-0.5 text-[11px] text-muted';
+
+/** "Move up" and "Move down" for an item in a list the student orders (courses in Settings, sections of Pages). */
+export function MoveButtons({ name, onUp, onDown }: { name: string; onUp?: () => void; onDown?: () => void }) {
+  return (
+    <span className="flex shrink-0 items-center">
+      <button type="button" className={iconButtonClass()} disabled={!onUp} onClick={onUp} aria-label={t('Move {name} up', { name })} title={t('Move up')}>
+        <UiIcon name="chevronUp" />
+      </button>
+      <button type="button" className={iconButtonClass()} disabled={!onDown} onClick={onDown} aria-label={t('Move {name} down', { name })} title={t('Move down')}>
+        <UiIcon name="chevronDown" />
+      </button>
+    </span>
+  );
+}
+
+/**
+ * The small × that takes something out of a list before it is sent (a file to hand in, an attachment, a recipient).
+ * `onAccent`: on an accent-colored chip.
+ */
+export function RemoveButton({ label, onClick, disabled, onAccent }: { label: string; onClick: () => void; disabled?: boolean; onAccent?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`inline-grid h-5 w-5 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-40 ${
+        onAccent ? 'text-white/80 hover:bg-white/20 hover:text-white' : 'text-muted hover:bg-fill-strong hover:text-label'
+      }`}
+    >
+      <UiIcon name="close" className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+/** Back to the list a screen was opened from: a chevron and the list's name, above the screen's title. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={`-ml-1 inline-flex items-center gap-0.5 text-sm ${linkClass}`}>
+      <UiIcon name="chevronLeft" />
+      {children}
+    </Link>
+  );
+}
+
+/** "Open in Canvas" and other links that leave Courseline: the text, then the external-link icon. */
+export function ExternalLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      {children}
+      <UiIcon name="newWindow" className="h-3.5 w-3.5" />
+    </span>
+  );
+}
+
+/**
+ * Something the student has not seen yet ("New", "New grade", "New feedback"): a dot and the words, in the accent.
+ * `dot={false}` in a list whose rows already start with the unread dot (All assignments, Grades).
+ */
+export function NewPill({ children, small, dot = true, className = '' }: { children: string; small?: boolean; dot?: boolean; className?: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-accent-50 font-medium text-accent-700 dark:bg-accent-950 dark:text-accent-300 ${
+        small ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1 text-sm'
+      } ${className}`}
+    >
+      {dot && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent-600 dark:bg-accent-400" />}
+      {children}
+    </span>
+  );
+}
 
 export function Spinner({ label = t('Loading…') }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-6 text-sm text-neutral-500 dark:text-neutral-400" role="status">
+    <div className="flex items-center gap-2 py-6 text-sm text-muted" role="status">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
       {label}
     </div>
@@ -14,19 +153,19 @@ export function Spinner({ label = t('Loading…') }: { label?: string }) {
 export function ErrorMessage({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   // Not an error: the extension cannot see this part of the course (it is not in the course's Canvas menu).
   if (error instanceof CanvasApiError && error.kind === 'hidden') {
-    return <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">{error.message}</p>;
+    return <p className="rounded-xl bg-surface p-4 text-sm text-muted">{error.message}</p>;
   }
   const hint =
     error instanceof CanvasApiError && error.kind === 'rate_limit'
       ? t('Canvas throttles heavy usage — give it a few seconds.')
       : null;
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+    <div className="rounded-xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950/60 dark:text-red-200">
       <p className="font-medium">{t('Something went wrong')}</p>
       <p className="mt-1">{error.message}</p>
       {hint && <p className="mt-1 opacity-80">{hint}</p>}
       {onRetry && (
-        <button onClick={onRetry} className="mt-3 rounded-md bg-red-600 px-3 py-1.5 text-white hover:bg-red-700">
+        <button onClick={onRetry} className={`mt-3 ${buttonClass('secondary')}`}>
           {t('Try again')}
         </button>
       )}
@@ -34,11 +173,14 @@ export function ErrorMessage({ error, onRetry }: { error: Error; onRetry?: () =>
   );
 }
 
+/** A card: white on the gray page in light mode (no outline), a step lighter than the black page in dark mode. */
+export const cardClass = 'rounded-xl border border-edge bg-surface';
+
 export function Card({ title, action, children, className = '' }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-xl border border-neutral-200 bg-white p-4 shadow-xs dark:border-neutral-800 dark:bg-neutral-900 ${className}`}>
+    <section className={`${cardClass} p-4 ${className}`}>
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between gap-3">
           {title && <h2 className="text-base font-semibold">{title}</h2>}
           {action}
         </div>
@@ -49,7 +191,7 @@ export function Card({ title, action, children, className = '' }: { title?: stri
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="py-4 text-sm text-neutral-500 dark:text-neutral-400">{children}</p>;
+  return <p className="py-4 text-sm text-muted">{children}</p>;
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {

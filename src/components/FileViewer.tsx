@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CanvasApiError } from '../api/client';
 import { useApi } from '../context/AuthContext';
-import { ErrorMessage, Spinner } from './ui';
+import { buttonClass, ErrorMessage, Spinner } from './ui';
 import { OverlayPanel } from './Overlay';
 import { t } from '../i18n';
 import { readWorkbookStyles, type CellAnchor, type CellStyle, type SheetDrawing, type SheetLayout, type WorkbookStyles } from '../lib/xlsxStyles';
@@ -93,7 +93,7 @@ function CodeViewer({ fileUrl, fileName, zoom }: { fileUrl: string; fileName: st
 
   return (
     <Suspense fallback={<Spinner />}>
-      <div className="h-full overflow-hidden rounded-md border border-neutral-300 dark:border-neutral-700">
+      <div className="h-full overflow-hidden rounded-md border border-separator">
         <Editor
           height="100%"
           language={getMonacoLanguage(ext)}
@@ -112,7 +112,7 @@ function ImageViewer({ fileUrl, fileName, zoom }: { fileUrl: string; fileName: s
   const [error, setError] = useState<Error | null>(null);
 
   return (
-    <div ref={boxRef} className="h-full overflow-auto rounded-lg bg-neutral-100 p-4 dark:bg-neutral-800">
+    <div ref={boxRef} className="h-full overflow-auto rounded-lg bg-fill p-4">
       {error && <ErrorMessage error={error} />}
       {!natural && !error && <Spinner />}
       <img
@@ -223,9 +223,9 @@ function PdfViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
   }, [fileUrl]);
 
   if (state.status === 'loading') return <Spinner label={state.stage} />;
-  if (state.status === 'error') return <p className="p-4 text-sm text-neutral-600 dark:text-neutral-400">{t("Couldn't render this PDF: {message}.", { message: state.message })}</p>;
+  if (state.status === 'error') return <p className="p-4 text-sm text-muted">{t("Couldn't render this PDF: {message}.", { message: state.message })}</p>;
   return (
-    <div data-scroll-frame className="h-full space-y-3 overflow-auto rounded-lg bg-neutral-200 p-3 dark:bg-neutral-800">
+    <div data-scroll-frame className="h-full space-y-3 overflow-auto rounded-lg bg-fill-strong p-3">
       {Array.from({ length: state.pdf.numPages }, (_, i) => (
         <PdfPage key={i} pdf={state.pdf} pageNumber={i + 1} width={Math.round(baseWidth * zoom)} />
       ))}
@@ -345,12 +345,12 @@ function useOfficeRender(fileUrl: string, draw: (bytes: ArrayBuffer, host: HTMLE
 
 function OfficeStatus({ status, what }: { status: { state: string; message?: string }; what: string }) {
   if (status.state === 'loading') return <Spinner label={t('Rendering {what}…', { what: t(what) })} />;
-  if (status.state === 'error') return <p className="p-4 text-sm text-neutral-600 dark:text-neutral-400">{t("Couldn't render this file ({what}): {message}.", { what: t(what), message: status.message ?? '' })}</p>;
+  if (status.state === 'error') return <p className="p-4 text-sm text-muted">{t("Couldn't render this file ({what}): {message}.", { what: t(what), message: status.message ?? '' })}</p>;
   return null;
 }
 
-const frameBase = 'overflow-auto rounded-lg border border-neutral-300 dark:border-neutral-700';
-const officeFrame = `${frameBase} h-full bg-neutral-200 p-3 dark:bg-neutral-800 [&>div]:[zoom:var(--z)]`;
+const frameBase = 'overflow-auto rounded-lg border border-separator';
+const officeFrame = `${frameBase} h-full bg-fill-strong p-3 [&>div]:[zoom:var(--z)]`;
 const zoomVar = (zoom: number) => ({ ['--z' as string]: zoom }) as React.CSSProperties;
 
 // A document names its fonts only ("Aptos", Word's default since 2023, or Calibri, Cambria...). A Mac or Linux browser
@@ -473,7 +473,7 @@ function ExcelViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
               aria-selected={i === active}
               onClick={() => setActive(i)}
               className={`rounded-md px-3 py-1 text-sm ${
-                i === active ? 'bg-accent-600 text-white' : 'bg-neutral-200 text-neutral-700 hover:bg-neutral-300 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
+                i === active ? 'bg-accent-600 text-white' : 'bg-fill text-label hover:bg-fill-strong'
               }`}
             >
               {n}
@@ -488,7 +488,7 @@ function ExcelViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
         </div>
       </div>
       {sheet.cut > 0 && (
-        <p className="shrink-0 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="shrink-0 text-xs text-muted">
           {t('Showing the first {shown} of {total} rows.', { shown: MAX_SHEET_ROWS.toLocaleString(), total: sheet.cut.toLocaleString() })}
         </p>
       )}
@@ -590,7 +590,7 @@ export function SheetTable({ xlsx, ws, layout, xfs, dxfs = [] }: { xlsx: typeof 
     return () => observer.disconnect();
   }, [ws, layout, drawings.length]);
 
-  if (!ref && !drawings.length) return <p className="p-4 text-sm text-neutral-500">{t('This sheet is empty.')}</p>;
+  if (!ref && !drawings.length) return <p className="p-4 text-sm text-muted">{t('This sheet is empty.')}</p>;
 
   // Merged cells: the top-left one spans, the others are not drawn.
   const span = new Map<string, { rows: number; cols: number }>();
@@ -604,6 +604,7 @@ export function SheetTable({ xlsx, ws, layout, xfs, dxfs = [] }: { xlsx: typeof 
   const rows: number[] = [];
   for (let r = firstRow; r <= lastRow; r++) if (!layout?.rows.get(r)?.hidden && !ws['!rows']?.[r]?.hidden) rows.push(r);
   const widthOf = (c: number) => layout?.cols.get(c)?.widthPx ?? (ws['!cols']?.[c]?.wpx ? Math.round(ws['!cols'][c].wpx!) : defaultCol);
+  // A spreadsheet is drawn as paper (light in both themes), so its headers keep fixed light grays.
   const header = 'sticky bg-neutral-100 px-1.5 text-center text-[11px] font-normal text-neutral-500 border border-neutral-300';
 
   return (
@@ -793,14 +794,14 @@ function PptxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
 
 function UnsupportedViewer({ fileUrl, fileName, note }: { fileUrl: string; fileName: string; note?: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 p-6 rounded-lg border border-neutral-300 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800">
-      <UiIcon name="file" className="h-10 w-10 text-neutral-400" />
-      <p className="text-sm text-neutral-600 dark:text-neutral-400">{fileName}</p>
-      {note && <p className="max-w-md text-center text-xs text-neutral-500 dark:text-neutral-400">{note}</p>}
+    <div className="flex flex-col items-center gap-3 p-6 rounded-lg bg-fill">
+      <UiIcon name="file" className="h-10 w-10 text-faint" />
+      <p className="text-sm text-muted">{fileName}</p>
+      {note && <p className="max-w-md text-center text-xs text-muted">{note}</p>}
       <a
         href={fileUrl}
         download={fileName}
-        className="rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700"
+        className={buttonClass('primary', 'lg')}
       >
         {t('Download file')}
       </a>
@@ -893,13 +894,15 @@ const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 const stepZoom = (z: number, dir: 1 | -1) =>
   dir > 0 ? (ZOOM_PRESETS.find((p) => p > z + 1e-6) ?? MAX_ZOOM) : ([...ZOOM_PRESETS].reverse().find((p) => p < z - 1e-6) ?? MIN_ZOOM);
 
-const toolbarButton =
-  'inline-flex items-center gap-1.5 rounded-md border border-neutral-300 px-2.5 py-1 text-sm hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-neutral-700 dark:hover:bg-neutral-800';
-const fieldBox =
-  'flex items-center rounded-md border border-neutral-300 px-2 py-1 text-sm focus-within:ring-2 focus-within:ring-accent-500 dark:border-neutral-700';
+// The page box and the zoom control are gray fills like the toolbar's buttons (h-7.5: the same height), not outlined
+// fields, so the toolbar is one kind of control throughout.
+const fieldBox = 'inline-flex h-7.5 items-center rounded-md bg-fill px-2 text-sm focus-within:ring-2 focus-within:ring-accent-500';
+/** One end of the zoom control: a square button inside its gray fill. */
+const zoomStep =
+  'inline-grid h-7.5 w-7.5 place-items-center rounded-md text-muted transition-colors hover:bg-fill-strong hover:text-label disabled:pointer-events-none disabled:opacity-30';
 
 /** A small whole-number box: type a value, Enter (or leaving the box) applies it, Escape cancels. */
-function NumberField({ value, onCommit, ariaLabel, title, width = 'w-10' }: { value: number; onCommit: (n: number) => void; ariaLabel: string; title?: string; width?: string }) {
+function NumberField({ value, onCommit, ariaLabel, title, className = 'w-10 text-right' }: { value: number; onCommit: (n: number) => void; ariaLabel: string; title?: string; className?: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   const cancelled = useRef(false);
   const commit = () => {
@@ -934,23 +937,24 @@ function NumberField({ value, onCommit, ariaLabel, title, width = 'w-10' }: { va
         }
       }}
       onBlur={commit}
-      className={`${width} bg-transparent text-right tabular-nums outline-hidden`}
+      className={`${className} bg-transparent tabular-nums outline-hidden`}
     />
   );
 }
 
 function ZoomControls({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void }) {
   return (
-    <div className="flex items-center gap-1" role="group" aria-label={t('Zoom')}>
-      <button type="button" aria-label={t('Zoom out')} title={t('Zoom out (-)')} disabled={zoom <= MIN_ZOOM + 1e-6} onClick={() => setZoom(stepZoom(zoom, -1))} className={toolbarButton}>
-        −
+    // One control, like a Mac's zoom stepper: − and + at the ends of a gray fill, the percent (typed into) between them.
+    <div className="inline-flex h-7.5 items-center rounded-md bg-fill text-sm" role="group" aria-label={t('Zoom')}>
+      <button type="button" aria-label={t('Zoom out')} title={t('Zoom out (-)')} disabled={zoom <= MIN_ZOOM + 1e-6} onClick={() => setZoom(stepZoom(zoom, -1))} className={zoomStep}>
+        <UiIcon name="minus" />
       </button>
-      <div className={fieldBox}>
-        <NumberField ariaLabel={t('Zoom percent')} title={t('Type a zoom from 25 to 500, then press Enter (0 resets to 100%)')} value={Math.round(zoom * 100)} onCommit={(n) => setZoom(clampZoom(n / 100))} />
-        <span className="text-neutral-500 dark:text-neutral-400">%</span>
-      </div>
-      <button type="button" aria-label={t('Zoom in')} title={t('Zoom in (+)')} disabled={zoom >= MAX_ZOOM - 1e-6} onClick={() => setZoom(stepZoom(zoom, 1))} className={toolbarButton}>
-        +
+      <label className="inline-flex h-full items-center rounded-sm px-1 focus-within:ring-2 focus-within:ring-accent-500">
+        <NumberField ariaLabel={t('Zoom percent')} title={t('Type a zoom from 25 to 500, then press Enter (0 resets to 100%)')} value={Math.round(zoom * 100)} onCommit={(n) => setZoom(clampZoom(n / 100))} className="w-[3ch] text-right" />
+        <span className="text-muted">%</span>
+      </label>
+      <button type="button" aria-label={t('Zoom in')} title={t('Zoom in (+)')} disabled={zoom >= MAX_ZOOM - 1e-6} onClick={() => setZoom(stepZoom(zoom, 1))} className={zoomStep}>
+        <UiIcon name="plus" />
       </button>
     </div>
   );
@@ -960,11 +964,11 @@ function PageControls({ label, current, total, goTo }: { label: string; current:
   const name = t(label);
   return (
     <div className="flex items-center gap-1.5 text-sm" role="group" aria-label={t('{label} navigation', { label: name })}>
-      <span className="text-neutral-500 dark:text-neutral-400">{name}</span>
+      <span className="text-muted">{name}</span>
       <div className={fieldBox}>
-        <NumberField ariaLabel={t('{label} number', { label: name })} title={t('Type a {label} number and press Enter to jump to it', { label: name.toLowerCase() })} value={current} onCommit={(n) => goTo(Math.min(total, Math.max(1, n)))} width="w-8" />
+        <NumberField ariaLabel={t('{label} number', { label: name })} title={t('Type a {label} number and press Enter to jump to it', { label: name.toLowerCase() })} value={current} onCommit={(n) => goTo(Math.min(total, Math.max(1, n)))} className="w-8 text-center" />
       </div>
-      <span className="text-neutral-500 dark:text-neutral-400">{t('of {total}', { total })}</span>
+      <span className="text-muted">{t('of {total}', { total })}</span>
     </div>
   );
 }
@@ -1118,14 +1122,14 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
     return (
       <Shell title={fileName} onClose={onClose}>
         <div className="flex flex-col items-center gap-3 p-6 text-center">
-          <UiIcon name="file" className="h-10 w-10 text-neutral-400" />
-          <p className="text-sm text-neutral-600 dark:text-neutral-400">{t("This file can't be previewed here.")}</p>
-          <p className="max-w-md text-xs text-neutral-500 dark:text-neutral-400">{state.reason}</p>
+          <UiIcon name="file" className="h-10 w-10 text-faint" />
+          <p className="text-sm text-muted">{t("This file can't be previewed here.")}</p>
+          <p className="max-w-md text-xs text-muted">{state.reason}</p>
           {state.download && (
             <a
               href={state.download.url}
               download={state.download.name}
-              className="rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700"
+              className={buttonClass('primary', 'lg')}
             >
               {t('Download file')}
             </a>
@@ -1148,7 +1152,7 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
             {pages.paged && pages.total > 0 && <PageControls label={pages.label} current={pages.current} total={pages.total} goTo={pages.goTo} />}
             <ZoomControls zoom={zoom} setZoom={setZoom} />
             {/* The only way a file is ever saved: an explicit click. Saves the local copy under its real name. */}
-            <a href={url} download={name} className={`${toolbarButton} bg-accent-600 text-white hover:bg-accent-700 dark:border-accent-600`}>
+            <a href={url} download={name} className={buttonClass('primary', 'sm')}>
               <UiIcon name="download" />
               {t('Download')}
             </a>

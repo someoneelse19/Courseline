@@ -105,7 +105,7 @@ describe('the assignment screen in extension mode', () => {
     expect(text).toContain('10 pts');
     expect(text).toContain('Submit via File upload');
     expect(text).toContain('File types pdf, docx');
-    expect(text).toContain('Submit in Canvas ↗');
+    expect(text).toContain('Submit in Canvas');
     expect(text).not.toContain('Details');
   });
 

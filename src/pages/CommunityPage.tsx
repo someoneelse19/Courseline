@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
-import { CourseIcon } from '../components/icons';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { CourseIcon, UiIcon } from '../components/icons';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -40,7 +40,7 @@ function News({ courseId }: { courseId: number }) {
         <EmptyState>{t('No posts yet.')}</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+          <ul className="divide-y divide-separator">
             {(all ? posts : posts.slice(0, NEWS_FIRST)).map((p) => (
               <Topic key={p.id} topic={p} fresh={!!fresh?.has(`${courseId}:${p.id}`)} />
             ))}
@@ -89,13 +89,13 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('Search resources')}
           aria-label={t('Search resources')}
-          className="mb-3 w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
         />
       )}
       {shown.length === 0 ? (
         <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState>
       ) : (
-        <div className="divide-y divide-neutral-200 dark:divide-neutral-800">
+        <div className="divide-y divide-separator">
           {shown.map((g) => (
             // Keyed on the search too, so a search opens what it found and clearing it restores the defaults.
             <details key={`${g.key}:${needle}`} open={g.open} className="py-2">
@@ -118,7 +118,7 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
 function Header({ courseId, name, children }: { courseId: number; name: string; children: ReactNode }) {
   const colorOf = useCourseColors();
   return (
-    <header className="mb-6 overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
+    <header className="mb-6 overflow-hidden rounded-xl border border-edge bg-surface">
       <div className="flex items-center gap-3 px-4 py-5 text-white" style={{ backgroundColor: colorOf(courseId) }}>
         <CourseIcon courseId={courseId} className="h-8 w-8 opacity-90" />
         <h1 className="text-xl font-bold tracking-tight">{name}</h1>
@@ -128,7 +128,7 @@ function Header({ courseId, name, children }: { courseId: number; name: string; 
   );
 }
 
-const action = 'text-accent-700 hover:underline disabled:opacity-50 dark:text-accent-300';
+const action = 'inline-flex items-center gap-0.5 text-accent-600 hover:underline disabled:opacity-50 dark:text-accent-400';
 
 export function CommunityPage() {
   const courseId = Number(useParams().courseId);
@@ -174,10 +174,13 @@ export function CommunityPage() {
   return (
     <>
       <Header courseId={courseId} name={name}>
-        <Link to="/communities" className={action}>← {t('Communities')}</Link>
+        <Link to="/communities" className={action}>
+          <UiIcon name="chevronLeft" />
+          {t('Communities')}
+        </Link>
         {baseUrl && (
           <a href={`${baseUrl}/courses/${courseId}`} target="_blank" rel="noreferrer" className={action}>
-            {t('Open in Canvas ↗')}
+            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
           </a>
         )}
         {canSync && (
@@ -193,11 +196,11 @@ export function CommunityPage() {
             setKind(courseId, 'class');
             navigate('/communities');
           }}
-          className="ml-auto text-xs text-neutral-500 hover:underline dark:text-neutral-400"
+          className="ml-auto text-xs text-muted hover:underline"
         >
           {t('Not a community')}
         </button>
-        <Link to={`/courses/${courseId}`} className="text-xs text-neutral-500 hover:underline dark:text-neutral-400">
+        <Link to={`/courses/${courseId}`} className="text-xs text-muted hover:underline">
           {t('Course view')}
         </Link>
       </Header>
@@ -212,7 +215,7 @@ export function CommunityPage() {
           {groups.length > 0 && <Resources courseId={courseId} groups={groups} />}
           {topics.length > 0 && (
             <Card title={t('Discussions')}>
-              <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
+              <ul className="divide-y divide-separator">
                 {topics.map((topic) => (
                   <Topic key={topic.id} topic={topic} />
                 ))}

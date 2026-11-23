@@ -128,14 +128,14 @@ export function GradeTrendChart({ data, now = Date.now() }: { data: TrendDatum[]
           >
             {ticks.map((v) => (
               <g key={v}>
-                <line x1={M.left} x2={width - M.right} y1={y(v)} y2={y(v)} strokeWidth={1} shapeRendering="crispEdges" className="stroke-neutral-200 dark:stroke-neutral-800" />
-                <text x={M.left - 8} y={y(v)} dy="0.32em" textAnchor="end" className="fill-neutral-500 text-[11px] tabular-nums dark:fill-neutral-400">
+                <line x1={M.left} x2={width - M.right} y1={y(v)} y2={y(v)} strokeWidth={1} shapeRendering="crispEdges" className="stroke-separator" />
+                <text x={M.left - 8} y={y(v)} dy="0.32em" textAnchor="end" className="fill-muted text-[11px] tabular-nums">
                   {v}%
                 </text>
               </g>
             ))}
             {xTicks.map((tick, k) => (
-              <text key={k} x={xAt(tick.at)} y={H - 8} textAnchor={k === 0 ? 'start' : k === xTicks.length - 1 ? 'end' : 'middle'} className="fill-neutral-500 text-[11px] dark:fill-neutral-400">
+              <text key={k} x={xAt(tick.at)} y={H - 8} textAnchor={k === 0 ? 'start' : k === xTicks.length - 1 ? 'end' : 'middle'} className="fill-muted text-[11px]">
                 {tick.label}
               </text>
             ))}
@@ -143,10 +143,10 @@ export function GradeTrendChart({ data, now = Date.now() }: { data: TrendDatum[]
             <path d={area} style={{ fill: 'rgb(var(--accent-600) / 0.1)' }} />
             <path d={line} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" style={{ stroke: 'rgb(var(--accent-600))' }} />
 
-            {a && <line x1={x(active!)} x2={x(active!)} y1={M.top} y2={M.top + plotH} strokeWidth={1} shapeRendering="crispEdges" className="stroke-neutral-400 dark:stroke-neutral-600" />}
-            {a && <circle cx={x(active!)} cy={y(a.running)} r={5} strokeWidth={2} className="stroke-white dark:stroke-neutral-900" style={{ fill: 'rgb(var(--accent-600))' }} />}
-            <circle cx={x(n - 1)} cy={y(last.running)} r={4.5} strokeWidth={2} className="stroke-white dark:stroke-neutral-900" style={{ fill: 'rgb(var(--accent-600))' }} />
-            <text x={xEnd + 8} y={y(last.running)} dy="0.32em" className="fill-neutral-900 text-xs font-semibold tabular-nums dark:fill-neutral-100">
+            {a && <line x1={x(active!)} x2={x(active!)} y1={M.top} y2={M.top + plotH} strokeWidth={1} shapeRendering="crispEdges" className="stroke-faint" />}
+            {a && <circle cx={x(active!)} cy={y(a.running)} r={5} strokeWidth={2} className="stroke-surface" style={{ fill: 'rgb(var(--accent-600))' }} />}
+            <circle cx={x(n - 1)} cy={y(last.running)} r={4.5} strokeWidth={2} className="stroke-surface" style={{ fill: 'rgb(var(--accent-600))' }} />
+            <text x={xEnd + 8} y={y(last.running)} dy="0.32em" className="fill-label text-xs font-semibold tabular-nums">
               {pct(last.running)}
             </text>
 
@@ -166,12 +166,12 @@ export function GradeTrendChart({ data, now = Date.now() }: { data: TrendDatum[]
           {a && (
             <div
               role="status"
-              className="pointer-events-none absolute top-2 z-10 w-44 rounded-lg border border-neutral-200 bg-white p-2.5 text-xs shadow-lg dark:border-neutral-700 dark:bg-neutral-900"
+              className="pointer-events-none absolute top-2 z-10 w-44 rounded-lg border border-separator bg-surface p-2.5 text-xs shadow-lg"
               style={tipRight ? { left: x(active!) - 12 - 176 } : { left: tipLeft }}
             >
               <p className="text-base font-semibold tabular-nums">{pct(a.running)}</p>
-              <p className="mt-0.5 truncate text-neutral-600 dark:text-neutral-300">{a.name}</p>
-              <p className="text-neutral-500 dark:text-neutral-400">
+              <p className="mt-0.5 truncate text-muted">{a.name}</p>
+              <p className="text-muted">
                 {formatPoints(a.score)} / {formatPoints(a.points)}
                 {a.points > 0 ? ` (${((a.score / a.points) * 100).toFixed(0)}%)` : ''}
                 {a.date ? ` · ${fmtDate(a.date)}` : ''}

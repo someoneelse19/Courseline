@@ -59,3 +59,10 @@ export function sortAssignments(list: Assignment[], now = Date.now(), { missingF
     return (ra === 0 ? ta - tb : tb - ta) || a.name.localeCompare(b.name);
   });
 }
+
+/** Upcoming: not handed in and due from now on, soonest first (undated work is left out). */
+export function upcomingOf(list: Assignment[], now = Date.now()): Assignment[] {
+  return list
+    .filter((a) => a.due_at && new Date(a.due_at).getTime() >= now && !isDone(a))
+    .sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime() || a.name.localeCompare(b.name));
+}

@@ -181,10 +181,42 @@ const uiShapes = {
     </>
   ),
   grades: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  /** Opens outside Courseline, in a new tab (Canvas, a website, a tool): the one "external" icon. */
   newWindow: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   grip: <path strokeWidth={3} d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" />,
   chevronUp: <path d="m18 15-6-6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
+  chevronLeft: <path d="m15 18-6-6 6-6" />,
+  chevronRight: <path d="m9 18 6-6-6-6" />,
+  refresh: <path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />,
+  alignLeft: <path d="M4 6h16M4 10h10M4 14h16M4 18h10" />,
+  alignCenter: <path d="M4 6h16M7 10h10M4 14h16M7 18h10" />,
+  alignRight: <path d="M4 6h16M10 10h10M4 14h16M10 18h10" />,
+  alignJustify: <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />,
+  // The text editor's toolbar.
+  listBullet: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path strokeWidth={3} d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+    </>
+  ),
+  listNumber: <path d="M10 6h11M10 12h11M10 18h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />,
+  indentLess: <path d="m7 8-4 4 4 4M21 12H11M21 6H11M21 18H11" />,
+  indentMore: <path d="m3 8 4 4-4 4M21 12H11M21 6H11M21 18H11" />,
+  quote: <path d="M17 6H3M21 12H8M21 18H8M3 12v6" />,
+  horizontalRule: <path d="M3 12h18M8 8l4-4 4 4M16 16l-4 4-4-4" />,
+  clearFormat: <path d="M4 7V4h16v3M5 20h6M13 4 8 20M15 15l5 5M20 15l-5 5" />,
+  undo: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
+  redo: <path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />,
+  keyboard: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type UiIconName = keyof typeof uiShapes;
@@ -192,6 +224,15 @@ export type UiIconName = keyof typeof uiShapes;
 /** One interface icon, in the surrounding text color. */
 export function UiIcon({ name, className }: { name: UiIconName; className?: string }) {
   return <Icon className={className}>{uiShapes[name]}</Icon>;
+}
+
+/**
+ * The arrow on anything that opens and closes in place (a section, a row, a details panel): points right when closed,
+ * down when open. The one disclosure arrow in the app. Without `open`, it follows the nearest `group` <details>.
+ */
+export function Disclosure({ open, className = 'h-4 w-4' }: { open?: boolean; className?: string }) {
+  const turn = open === undefined ? 'group-open:rotate-90' : open ? 'rotate-90' : '';
+  return <UiIcon name="chevronRight" className={`${className} text-faint transition-transform ${turn}`} />;
 }
 
 // The drawings for each CourseIconKey (names and keys: lib/courseIcons.ts).

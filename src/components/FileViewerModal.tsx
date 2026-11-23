@@ -21,7 +21,7 @@ export function FileViewerModal({ isOpen, fileUrl, fileName, contentType, onClos
     <Overlay onClose={onClose} label={fileName}>
       <Suspense
         fallback={
-          <div className="rounded-lg border border-neutral-200 bg-white px-4 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="rounded-xl border border-edge bg-surface px-4 shadow-xl">
             <Spinner label={t('Opening viewer…')} />
           </div>
         }
