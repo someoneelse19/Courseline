@@ -4,7 +4,7 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { cleanEditorHtml, countWords, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
-import { Card, ErrorMessage, Spinner } from './ui';
+import { buttonClass, Card, ErrorMessage, RemoveButton, Spinner, tabBarClass, tabClass } from './ui';
 import { htmlText } from '../lib/html';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
@@ -127,21 +127,21 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
     }
   };
 
-  const tabClass = (active: boolean) =>
-    `px-3 py-2 text-sm font-medium ${active ? 'border-b-2 border-accent-600 text-accent-700 dark:text-accent-300' : 'text-neutral-600 dark:text-neutral-400'}`;
   const canSubmit = activeTab === 'upload' ? files.length > 0 : !isEditorEmpty(text);
 
   return (
     <Card title={resubmit ? t('Resubmit assignment') : t('Submit assignment')}>
-      <div className="mb-4 flex gap-2 border-b border-neutral-200 dark:border-neutral-800">
+      <div className={`mb-4 ${tabBarClass}`}>
         {canUpload && (
           <button type="button" onClick={() => setTab('upload')} className={tabClass(activeTab === 'upload')}>
-            <span className="flex items-center gap-1.5"><UiIcon name="upload" />{t('File upload')}</span>
+            <UiIcon name="upload" />
+            {t('File upload')}
           </button>
         )}
         {canText && (
           <button type="button" onClick={() => setTab('text')} className={tabClass(activeTab === 'text')}>
-            <span className="flex items-center gap-1.5"><UiIcon name="pencil" />{t('Text entry')}</span>
+            <UiIcon name="pencil" />
+            {t('Text entry')}
           </button>
         )}
       </div>
@@ -149,7 +149,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
       <form onSubmit={handleSubmit} className="space-y-4">
         {activeTab === 'upload' && (
           <>
-            <label className="block cursor-pointer rounded-lg border-2 border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-600 dark:border-neutral-700 dark:text-neutral-400">
+            <label className="block cursor-pointer rounded-lg border-2 border-dashed border-control p-6 text-center text-sm text-muted">
               <span className="font-medium text-accent-600 dark:text-accent-400">{t('Click to choose files')}</span>
               <input
                 type="file"
@@ -168,24 +168,16 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
                 {files.map((item) => (
                   <li
                     key={item.key}
-                    className="flex items-center justify-between rounded-md border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-700 dark:bg-neutral-800"
+                    className="flex items-center justify-between gap-2 rounded-lg bg-fill p-3"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{item.file.name}</p>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">{megabytes(item.file.size)} MB</p>
+                      <p className="text-xs text-muted">{megabytes(item.file.size)} MB</p>
                       {item.status === 'uploading' && <p className="text-xs text-accent-600 dark:text-accent-400">{t('Uploading…')}</p>}
                       {item.status === 'uploaded' && <p className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400"><UiIcon name="check" className="h-3.5 w-3.5" />{t('Uploaded')}</p>}
                       {item.status === 'error' && <p className="text-xs text-red-700 dark:text-red-400">{item.error}</p>}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => removeFile(item.key)}
-                      disabled={item.status === 'uploading'}
-                      aria-label={t('Remove {name}', { name: item.file.name })}
-                      className="ml-2 shrink-0 rounded-sm px-2 py-1 text-sm text-neutral-500 hover:bg-neutral-200 disabled:opacity-50 dark:hover:bg-neutral-700"
-                    >
-                      <UiIcon name="close" />
-                    </button>
+                    <RemoveButton label={t('Remove {name}', { name: item.file.name })} onClick={() => removeFile(item.key)} disabled={item.status === 'uploading'} />
                   </li>
                 ))}
               </ul>
@@ -198,21 +190,21 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
             <button
               type="button"
               onClick={() => setEditorOpen(true)}
-              className="block w-full rounded-lg border-2 border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800/50"
+              className="block w-full rounded-lg border-2 border-dashed border-control p-6 text-center text-sm text-muted hover:bg-fill"
             >
               <span className="inline-flex items-center gap-1.5 font-medium text-accent-600 dark:text-accent-400"><UiIcon name="pencil" />{t('Open the editor')}</span>
               <span className="mt-1 block text-xs">{t('Write your submission with the same tools as Canvas')}</span>
             </button>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <div className="overflow-hidden rounded-lg border border-separator">
               {/* The draft, cut short; a click anywhere on it reopens the editor. */}
               <div onClick={() => setEditorOpen(true)} className="relative max-h-40 cursor-text overflow-hidden px-3 py-2">
                 <div className="pointer-events-none">
                   <HtmlContent html={text} />
                 </div>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white dark:from-neutral-900" />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface" />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 px-3 py-1.5 text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-3 py-1.5 text-xs text-muted">
                 <span>
                   {t('{n} words', { n: countWords(htmlText(text)) })} · {t('Draft kept in this browser')}
                 </span>
@@ -235,14 +227,14 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
                 <div className="space-y-2">
                   {error && <ErrorMessage error={error} />}
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <p className="mr-auto text-xs text-neutral-500 dark:text-neutral-400">{t('Your draft is kept in this browser until you submit it.')}</p>
+                    <p className="mr-auto text-xs text-muted">{t('Your draft is kept in this browser until you submit it.')}</p>
                     <button type="button" onClick={closeEditor} className={overlayButton}>
                       {t('Done')}
                     </button>
                     <button
                       type="submit"
                       disabled={submitting || isEditorEmpty(text)}
-                      className="rounded-md bg-accent-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+                      className={buttonClass('primary')}
                     >
                       {submitting ? t('Submitting…') : resubmit ? t('Resubmit') : t('Submit')}
                     </button>
@@ -271,12 +263,12 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
           <button
             type="submit"
             disabled={submitting || !canSubmit}
-            className="rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+            className={buttonClass('primary')}
           >
             {submitting ? t('Submitting…') : resubmit ? t('Resubmit') : t('Submit')}
           </button>
           {activeTab === 'upload' && allowed.length > 0 && (
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('Allowed: {allowed}', { allowed: allowed.join(', ') })}</p>
+            <p className="text-xs text-muted">{t('Allowed: {allowed}', { allowed: allowed.join(', ') })}</p>
           )}
         </div>
       </form>

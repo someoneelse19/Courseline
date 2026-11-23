@@ -3,12 +3,13 @@ import type { Assignment, ScoreStatistics, Submission, SubmissionComment } from 
 import { useApi, useAuth } from '../context/AuthContext';
 import type { QueryResult } from '../hooks/useQuery';
 import { formatDue, formatPoints } from '../lib/format';
+import { ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
 import { htmlText } from '../lib/html';
 import { Attachments } from './Attachments';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
-import { Card, EmptyState, ErrorMessage, Spinner } from './ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, NewPill, Spinner, fieldClass } from './ui';
 import { t } from '../i18n';
 
 // What was handed in and the feedback on it: the "Your submission" and "Feedback" cards of the assignment page, also
@@ -68,7 +69,7 @@ export function FeedbackCard({
         <ul className="space-y-3">
           {comments.map((c) => (
             <li key={c.id} className={`text-sm ${newCommentIds.has(c.id) ? '-ml-3 border-l-2 border-accent-500 pl-2.5' : ''}`}>
-              <p className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="flex items-center gap-2 text-xs text-muted">
                 <span>
                   {c.author_id === user?.id ? t('You') : c.author_name} · {formatDue(c.created_at)}
                 </span>
@@ -115,18 +116,18 @@ function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assign
   };
 
   return (
-    <form onSubmit={send} className="mt-4 space-y-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+    <form onSubmit={send} className="mt-4 space-y-2 border-t border-separator pt-4">
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={3}
         placeholder={t('Write a reply…')}
-        className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+        className={`w-full px-3 py-2 ${fieldClass}`}
       />
       {error && <ErrorMessage error={error} />}
       <button
         disabled={sending || !text.trim()}
-        className="rounded-md bg-accent-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+        className={buttonClass('primary')}
       >
         {sending ? t('Sending…') : t('Reply')}
       </button>
@@ -159,9 +160,9 @@ export function SubmissionView({
   return (
     <div className="space-y-3 text-sm">
       {graded && newGrade && <NewPill small>{t('New grade')}</NewPill>}
-      {graded && <ScoreRing score={sub.score!} points={points} grade={sub.grade} />}
+      {graded && <AssignmentScoreRing score={sub.score!} points={points} grade={sub.grade} />}
       {graded && stats && <ClassStats stats={stats} score={sub.score!} points={points} />}
-      <p className="text-neutral-500 dark:text-neutral-400">
+      <p className="text-muted">
         {t('Submitted {date}', { date: formatDue(sub.submitted_at) })}
         {sub.late ? ` ${t('(late)')}` : ''}
         {sub.attempt ? ` · ${t('attempt {n}', { n: sub.attempt })}` : ''}
@@ -169,8 +170,8 @@ export function SubmissionView({
       {!isTruncated && <SubmittedWork sub={sub} />}
       {isTruncated && (
         <>
-          {truncatedBody && <p className="text-neutral-700 dark:text-neutral-300">{truncatedBody}</p>}
-          {sub.attachments?.length ? <p className="text-neutral-600 dark:text-neutral-400">{t('+ {n} attachment(s)', { n: sub.attachments.length })}</p> : null}
+          {truncatedBody && <p className="text-label">{truncatedBody}</p>}
+          {sub.attachments?.length ? <p className="text-muted">{t('+ {n} attachment(s)', { n: sub.attachments.length })}</p> : null}
           <button type="button" onClick={() => setFull(true)} className="text-accent-600 hover:underline dark:text-accent-400">
             {t('...view full submission')}
           </button>
@@ -180,7 +181,7 @@ export function SubmissionView({
         <Overlay onClose={() => setFull(false)} label={t('Your submission')}>
           <OverlayPanel title={t('Your submission')} onClose={() => setFull(false)} bodyClassName="px-4 py-4 sm:px-6">
             <div className="mx-auto max-w-3xl space-y-4 text-sm">
-              <p className="text-neutral-500 dark:text-neutral-400">
+              <p className="text-muted">
                 {t('Submitted {date}', { date: formatDue(sub.submitted_at) })}
                 {sub.late ? ` ${t('(late)')}` : ''}
                 {sub.attempt ? ` · ${t('attempt {n}', { n: sub.attempt })}` : ''}
@@ -211,98 +212,20 @@ function SubmittedWork({ sub }: { sub: Submission }) {
   );
 }
 
-/** The marker for feedback not opened before this visit. */
-export function NewPill({ children, small }: { children: string; small?: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full bg-accent-50 font-medium text-accent-700 dark:bg-accent-950 dark:text-accent-300 ${
-        small ? 'px-2 py-0.5 text-[11px]' : 'px-3 py-1 text-sm'
-      }`}
-    >
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent-600 dark:bg-accent-400" />
-      {children}
-    </span>
-  );
-}
-
 const pts = formatPoints;
 
 /** The score inside a ring filled to the share of the points earned, with "Out of N pts" beside it. */
-function ScoreRing({ score, points, grade }: { score: number; points: number | null; grade?: string | null }) {
-  const r = 52;
-  const circumference = 2 * Math.PI * r;
-  const share = points && points > 0 ? Math.min(1, Math.max(0, score / points)) : 0;
+function AssignmentScoreRing({ score, points, grade }: { score: number; points: number | null; grade?: string | null }) {
   return (
-    <div className="flex items-center gap-5">
-      <div className="relative h-32 w-32 shrink-0">
-        <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
-          <circle cx="60" cy="60" r={r} fill="none" strokeWidth="5" className="stroke-neutral-200 dark:stroke-neutral-800" />
-          <circle
-            cx="60"
-            cy="60"
-            r={r}
-            fill="none"
-            strokeWidth="5"
-            strokeLinecap="round"
-            strokeDasharray={`${share * circumference} ${circumference}`}
-            className="stroke-accent-600 dark:stroke-accent-400"
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={`${pts(score).length > 4 ? 'text-2xl' : 'text-3xl'} font-semibold tabular-nums`}>{pts(score)}</span>
-          <span className="text-xs text-neutral-500 dark:text-neutral-400">{t('Points')}</span>
-        </div>
-      </div>
-      <div className="text-neutral-500 dark:text-neutral-400">
-        <p>{points != null ? t('Out of {n} pts', { n: points }) : null}</p>
-        {/* Canvas's grade text, unless it is just the score again (a number, maybe with float noise). */}
-        {grade && Number.isNaN(Number(grade)) && <p className="mt-1 font-medium text-neutral-800 dark:text-neutral-100">{grade}</p>}
-      </div>
-    </div>
+    <ScoreRing share={points && points > 0 ? score / points : 0} value={pts(score)} unit={t('Points')}>
+      <p>{points != null ? t('Out of {n} pts', { n: points }) : null}</p>
+      {/* Canvas's grade text, unless it is just the score again (a number, maybe with float noise). */}
+      {grade && Number.isNaN(Number(grade)) && <p className="mt-1 font-medium text-label">{grade}</p>}
+    </ScoreRing>
   );
 }
 
-/**
- * The class's low, mean, median and high for this assignment, like the Canvas app's grade card: a track from 0 to the
- * points possible with ticks at both ends and at the low and high, a heavier band between them, a line each at the mean
- * (amber) and the median, and a dot for your score. Canvas leaves the statistics out when the instructor hides them.
- */
+/** The class's low, mean, median and high for this assignment (Canvas leaves them out when the instructor hides them). */
 function ClassStats({ stats, score, points }: { stats: ScoreStatistics; score: number; points: number | null }) {
-  // The track runs from 0 to the points possible (or further, if someone scored above it).
-  const top = Math.max(points ?? 0, stats.max, score);
-  const at = (n: number) => `${top > 0 ? Math.min(100, Math.max(0, (n / top) * 100)) : 0}%`;
-  const tick = (n: number) => (
-    <div className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400 dark:bg-neutral-500" style={{ left: at(n) }} />
-  );
-  return (
-    <div className="rounded-md bg-neutral-50 px-4 pb-3 pt-5 dark:bg-black">
-      <div
-        className="relative mx-1 h-4"
-        role="img"
-        aria-label={t('Your score {score}; class low {low}, mean {mean}, median {median}, high {high}', { score: pts(score), low: pts(stats.min), mean: pts(stats.mean), median: pts(stats.median), high: pts(stats.max) })}
-      >
-        <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-neutral-300 dark:bg-neutral-600" />
-        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 bg-neutral-400 dark:bg-neutral-500" style={{ left: at(stats.min), right: `calc(100% - ${at(stats.max)})` }} />
-        {tick(0)}
-        {tick(stats.min)}
-        {tick(stats.max)}
-        {tick(top)}
-        <div className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 bg-neutral-900 dark:bg-white" style={{ left: at(stats.median) }} />
-        <div className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 bg-amber-500 dark:bg-amber-400" style={{ left: at(stats.mean) }} />
-        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-600 ring-2 ring-neutral-50 dark:bg-neutral-400 dark:ring-black" style={{ left: at(score) }} />
-      </div>
-      <div className="mt-4 flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
-        <span>{t('Low: {n}', { n: pts(stats.min) })}</span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-1 bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
-          {t('Mean: {n}', { n: pts(stats.mean) })}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-1 bg-neutral-900 dark:bg-white" aria-hidden="true" />
-          {t('Median: {n}', { n: pts(stats.median) })}
-        </span>
-        <span>{t('High: {n}', { n: pts(stats.max) })}</span>
-      </div>
-    </div>
-  );
+  return <StatsTrack low={stats.min} mean={stats.mean} median={stats.median} high={stats.max} you={score} top={points ?? 0} format={pts} />;
 }

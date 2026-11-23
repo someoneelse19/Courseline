@@ -69,7 +69,7 @@ same file on both, so anything that exists only on `extension-edition` is marked
 | Pages tab (pages + modules merged, collapse, reorder, saved per course) | Works |
 | File viewer: PDF, DOCX, XLSX/XLS/CSV/ODS, PPTX, images, code | Works (tested in headless Chrome against a mock Canvas). `.xlsx`/`.xlsm` also show their own fills, fonts, borders and column widths (`lib/xlsxStyles.ts`, unit-tested in `xlsxStyles.test.ts` and `SheetTable.test.tsx`); `.xls`, `.ods` and `.csv` show their values. `.xlsx` conditional formatting (`lib/xlsxConditional.ts`) and charts, pictures and text boxes; charts in Word and PowerPoint files too, all drawn by one renderer (`lib/officeChart.ts`, `lib/docxCharts.ts`, `lib/pptxCharts.ts`; checked in headless Chrome Nov 19, 2026 against a real student workbook and generated Word and PowerPoint files) |
 | Old `.doc` / `.ppt` | Not previewable (no browser renderer exists): shows a message + Download button |
-| Grades page, what-if, goal calculator, trend chart, class median estimate | Works (tested against a mock Canvas; maths unit-tested). Clicking an assignment's row opens your submission and the feedback below it (the same cards as the assignment page, in a box of limited height that does not scroll: what does not fit fades out (the reply box is always there, even where it is cut off), and **View assignment →** under it leads to the rest), which marks the feedback read; rows with unread feedback have a dot and say what is new: **New grade**, **New feedback** (comments) or both. The median is an estimate from each assignment's class median (`score_statistics`), since Canvas publishes no course median |
+| Grades page, what-if, goal calculator, trend chart, class median estimate | Works (tested against a mock Canvas; maths unit-tested). One grade card (current grade ring, estimated class percentile, the class's estimated low/mean/median/high) beside the trend; every category with its share of the grade, empty ones too. Clicking an assignment's row opens your submission and the feedback below it (the same cards as the assignment page, in a box of limited height that does not scroll: what does not fit fades out (the reply box is always there, even where it is cut off), and **View assignment** leads to the rest: a fade band at the bottom of every panel is that link), which marks the feedback read; rows with unread feedback have a dot and say what is new: **New grade**, **New feedback** (comments) or both. The median is an estimate from each assignment's class median (`score_statistics`), since Canvas publishes no course median |
 | Settings: language (English, Spanish, Portuguese), theme, accent color, course selection, course colors and icons | Works. The extension cards on the Connection tab are `extension-edition` only |
 | Assignment detail page, rubric, comments, **Reply box** | Works; in use by the author on real coursework; unit-tested |
 | **Submitting text** | Works; in use by the author on real coursework; unit-tested |
@@ -120,6 +120,56 @@ extension (`extension-edition`) only talks to the app on ports 5173–5180 and 4
 `npm run e2e` expects 5173 (`APP_URL` overrides it). `start-courseline.command` uses `--strictPort`, so it stops instead
 of moving. Its "already running" check looks for the page title `<title>Courseline</title>` (both editions have it) and
 Vite's dev client.
+
+### On Windows
+
+Courseline runs on Windows 10 and 11 the same way: it is plain Node and Vite, and nothing in the build needs macOS.
+There is no double-click launcher like `start-courseline.command` (that one is macOS only), so start it from a terminal.
+(These steps follow from how the project is built; they have not yet been run on a Windows machine. If one fails, add
+what fixed it here.)
+
+1. **Install Node 22 LTS** (22.13 or newer): the Windows Installer (`.msi`) from <https://nodejs.org>, or in a terminal
+   `winget install OpenJS.NodeJS.LTS`. **Close and reopen the terminal**, then check with `node -v`.
+2. **Get the code**: `git clone` it (Git for Windows: `winget install Git.Git`), or download the ZIP from GitHub and
+   unzip it.
+3. **Put it in a folder OneDrive does not sync**, such as `C:\dev\courseline`. When OneDrive backs up Documents or
+   Desktop, it can hold or offload the ~25,000 files in `node_modules`, which makes `npm install` fail or everything
+   slow (the same problem as iCloud on a Mac; see [11](#11-troubleshooting)).
+4. **Install, configure and start**, in PowerShell:
+
+   ```powershell
+   cd C:\dev\courseline
+   npm install
+   Copy-Item .env.example .env    # then edit it: notepad .env  (see below)
+   npm run dev                    # prints the address, usually http://localhost:5173
+   ```
+
+   In Command Prompt (`cmd`) the copy is `copy .env.example .env`; the rest is the same.
+5. Open the printed address in Chrome, Edge or Firefox. Stop the server with **Ctrl+C** (Command Prompt then asks
+   "Terminate batch job (Y/N)?": answer `Y`).
+
+To get what the macOS launcher does (port 5173 exactly, and stop instead of moving to another port when it is taken):
+`npm run dev -- --port 5173 --strictPort`.
+
+**Setting a variable for one command.** The `NAME=value npm run …` form in this guide is macOS/Linux shell syntax. On
+Windows, put the variable in `.env` (it is read from there too), or:
+
+| macOS / Linux | PowerShell | Command Prompt |
+|---|---|---|
+| `COURSELINE_EDITION=api npm run build` | `$env:COURSELINE_EDITION = "api"; npm run build` | `set "COURSELINE_EDITION=api" && npm run build` |
+| `VITE_USE_DEV_PROXY=false npm run dev` | `$env:VITE_USE_DEV_PROXY = "false"; npm run dev` | `set "VITE_USE_DEV_PROXY=false" && npm run dev` |
+
+A variable set this way stays for the rest of that terminal window (PowerShell: `Remove-Item Env:COURSELINE_EDITION`
+clears it). In Command Prompt keep the quotes: without them `set X=api && …` stores `"api "`, with a trailing space.
+
+**What differs on Windows**
+
+- **Times and the calendar's first weekday** come from the browser's language and region, not from Windows's clock
+  settings: only `npm run dev` on macOS reads the computer's 12/24-hour and first-weekday settings
+  (`lib/systemClockServer.ts` returns nothing on other systems).
+- **`npm run e2e`** (`extension-edition` only) looks for Chrome in its macOS place; set `CHROME_PATH` to Chrome's path, for
+  example `$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`. Not tried on Windows.
+- Everything else (`npm test`, `npm run typecheck`, `npm run build`, `npm run preview`, `npm run connector`) is the same.
 
 ### Environment variables (`.env`)
 
@@ -310,7 +360,7 @@ Config files sit in the project root.
 | `tsconfig.json` | Strict TypeScript, **`noUnusedLocals` and `noUnusedParameters` on** (an unused import fails the build). |
 | `.env`, `.env.example` | Environment (see [3](#3-run-it)). |
 | `package.json`, `package-lock.json` | Scripts (`dev`, `build`, `preview`, `typecheck`, `test`, `test:watch`, and `e2e` on `extension-edition` only), dependencies, and Node 22.13 or newer (`engines`). The lock file pins the exact versions `npm ci` installs. |
-| `start-courseline.command` | macOS launcher (double-click it, or `./start-courseline.command`). Finds Node 22.13 or newer (on `PATH`, then nvm, Volta, fnm, Homebrew, `/usr/local` and Raycast's bundled Node), says so and stops if Courseline is already running on the port (the page has the title `<title>Courseline</title>`, which both editions have, and Vite's client answers), stops if something else holds the port, and starts Vite on 5173 with `--strictPort` (the extension only talks to 5173-5180 and 4173). `PORT=` picks another port; `OPEN=1` also opens a browser tab. Gives Vite an input that stays open when there is no terminal. It runs whichever edition the checked-out branch has. |
+| `start-courseline.command` | macOS launcher (double-click it, or `./start-courseline.command`; on Windows see [On Windows](#on-windows)). Finds Node 22.13 or newer (on `PATH`, then nvm, Volta, fnm, Homebrew, `/usr/local` and Raycast's bundled Node), says so and stops if Courseline is already running on the port (the page has the title `<title>Courseline</title>`, which both editions have, and Vite's client answers), stops if something else holds the port, and starts Vite on 5173 with `--strictPort` (the extension only talks to 5173-5180 and 4173). `PORT=` picks another port; `OPEN=1` also opens a browser tab. Gives Vite an input that stays open when there is no terminal. It runs whichever edition the checked-out branch has. |
 | `e2e/` | End-to-end test of the extension in a real Chrome (`npm run e2e`, with `npm run dev` already running; `CHROME_PATH` if Chrome is not in the usual macOS place). `run.mjs` holds the checks, `harness.mjs` starts Chrome with the unpacked extension and drives it, `cdp.mjs` is a dependency-free DevTools Protocol client, and `mock-canvas.mjs` is a fake Canvas over HTTPS. The certificate, browser profile and screenshots it makes are git-ignored. `extension-edition` only: `main` has no `e2e/` (nor the extension it tests). |
 | `public/favicon.svg` | The browser-tab icon (`index.html` links it). |
 | `DEVELOPER_GUIDE.md` | This guide: architecture, every file, how to change things, Canvas quirks, the security model and known gaps. The same file on `main` and `extension-edition`. |
@@ -336,10 +386,10 @@ Config files sit in the project root.
 | `AuthContext.tsx` | Sign-in and where data comes from; builds the `api` object. With a token: credentials in localStorage, the token encrypted (`courseline.credentials`, sealed and opened by `lib/tokenVault.ts`; else the `.env` values), the profile check, `createCanvasApi`, and logout on any 401. With the extension installed, no token saved and the extension not skipped (`extension-edition` only): the extension's snapshot through `src/extension/bridge.ts`, loaded again 1.5 s after the extension reports a change, and `createExtensionApi` (see "Extension mode (app side)" below). Exposes `source` (`'token'` or `'extension'`), `snapshot`, `dataVersion` (changes with each new snapshot), `extensionAvailable` and `enableExtension()`. `useAuth()`, `useApi()`. In the API-token edition `extensionInstalled()` is always false, so only the token path runs. |
 | `DataContext.tsx` | The keyed response cache behind `useQuery` (`QueryStore`; freshness, `ensure` and `prime` in [6.4](#64-cache-and-hooks)). `refreshAll()` marks everything stale, then reloads what is on screen in place, for when the extension captured something new. `useQueryStore()`. |
 | `ThemeContext.tsx` | Dark/light mode **and** custom accent color. `useTheme()`. |
-| `CourseStyleContext.tsx` | The user's own color and icon per course (Settings → Course order, colors and icons, which lists only the courses selected under Choose your courses), saved in localStorage. `useCourseStyles()`; read through `useCourseColors()` / `useCourseIcons()`. |
+| `CourseStyleContext.tsx` | The user's own color, icon and nickname per course (Settings → Course order, names, colors and icons, which lists only the courses selected under Choose your courses; clicking a course opens its color swatches, from `COURSE_COLORS` in `lib/courseColor.ts`, plus a custom color, and its icons), saved in localStorage. `useCourseStyles()`; read through `useCourseColors()` / `useCourseIcons()`. A nickname (the course's open panel, saved on leaving the field or Enter; **Back to the automatic color and icon** keeps it) replaces `name` in `useCourses()` and `useCourse()`, so every screen shows it; Canvas's name moves to `original_name`, shown under the nickname in Settings. It never goes to Canvas (the Claude desktop connector reads Canvas directly and does not see it). |
 | `LanguageContext.tsx` | The app language (English, Spanish or Brazilian Portuguese): saved choice, else the browser's. `useLanguage()`. Changing it remounts the tree so every `t()` call re-renders. |
 | `src/i18n/index.ts`, `src/i18n/es.ts`, `src/i18n/pt.ts` (not in `context/`) | `t('English text', { vars })` and the Spanish and Brazilian Portuguese dictionaries; `getLocale()` gives the date/number locale (`pt-BR` for Portuguese). English text is the key; a missing key falls back to English. |
-| `CourseFilterContext.tsx` | Which courses to show (Settings → Choose your courses), saved as `courseline.selected-courses`, and the order they go in (Settings → Course order, colors and icons: drag, or the ▲ ▼ buttons; **Reset order**), saved as `courseline.course-order` and applied by `useVisibleCourses` (`orderCourses`: the ordered ones first, any others after as they came). `useCourseFilter()`; `useOptionalCourseFilter()` returns null outside the provider (the login page). In extension mode `components/ExtensionPinnedSync.tsx` sends the same choice to the extension, and Sync now plans only those courses (not in the API-token edition). |
+| `CourseFilterContext.tsx` | Which courses to show (Settings → Choose your courses), saved as `courseline.selected-courses`, and the order they go in (Settings → Course order, names, colors and icons: drag (a line shows where it will land), or the up/down arrows; **Reset order**), saved as `courseline.course-order` and applied by `useVisibleCourses` (`orderCourses`: the ordered ones first, any others after as they came). `useCourseFilter()`; `useOptionalCourseFilter()` returns null outside the provider (the login page). In extension mode `components/ExtensionPinnedSync.tsx` sends the same choice to the extension, and Sync now plans only those courses (not in the API-token edition). |
 | `FileViewerContext.tsx` | The shared viewer modal. `useFileViewer().openFile(...)`. In extension mode (no token, so no download) it opens the file in Canvas in a new tab instead. |
 | `PullContext.tsx` | Sync now, for the extension (`extension-edition` only). Every request that makes the extension open Canvas pages goes through it: `requestSync` (the chosen courses; with "everything" it then opens the pages they link to, round after round, until nothing new turns up), `requestDeepSync` (Pull linked pages), `refreshCourse`, `refreshKind` (one kind of data) and `pullAddress` (one address typed in Settings). Shows the plan, Start, the live preview and Stop in `components/PullPanel.tsx`; plans come from `extension/pullPlan.ts` and `extension/linkDiscovery.ts`. `usePull()`. Mounted in `main.tsx` outside the auth gate. In the API-token edition the buttons that open it are hidden and it ignores the extension's "open the plan" request, but Settings → Connection with `?sync=1` still calls `requestSync`. |
 
@@ -348,7 +398,7 @@ Config files sit in the project root.
 | File | Purpose |
 |---|---|
 | `useQuery.ts` | Generic fetch-and-cache hook. |
-| `useCanvasData.ts` | One-line hooks per resource: `useCourses`, `useVisibleCourses`, `useCourse`, `useAssignments`, `useAllAssignments`, `useAssignment`, `useMySubmission`, `useModules`, `useModuleItems`, `usePage`, `usePages`, `useCourseFiles`, `useAssignmentGroups`, `useUpcoming`, `useAnnouncements`, `useDiscussions`, and for Messages `useConversations(scope)`, `useConversation`, `useUnreadCount`, `useCourseRecipients` (extension mode), `useCourseStaff` and `useClassmates` (token mode: New message's teachers, and its search, given-ids or first-by-name classmates; key `classmates:<course>:term=…` / `ids=…`), and `useCourseTabs` (the course's Canvas menu, key `tabs:<course>`; fails in extension mode). Also `useCourseColors()` / `useCourseIcons()`. |
+| `useCanvasData.ts` | One-line hooks per resource: `useCourses`, `useVisibleCourses`, `useCourse`, `useAssignments`, `useAllAssignments`, `useAssignment`, `useMySubmission`, `useModules`, `useModuleItems`, `usePage`, `usePages`, `useCourseFiles`, `useAssignmentGroups`, `useAnnouncements`, `useDiscussions`, and for Messages `useConversations(scope)`, `useConversation`, `useUnreadCount`, `useCourseRecipients` (extension mode), `useCourseStaff` and `useClassmates` (token mode: New message's teachers, and its search, given-ids or first-by-name classmates; key `classmates:<course>:term=…` / `ids=…`), and `useCourseTabs` (the course's Canvas menu, key `tabs:<course>`; fails in extension mode). Also `useCourseColors()` / `useCourseIcons()`. |
 | `useCanvasTab.ts` | `useCanvasTab()`: `open(url)` opens a Canvas page (a quiz, an external tool, a tool's result) in a new tab (`lib/canvasTab.ts`), relative to the Canvas address; `blocked` when the browser stopped the pop-up (show `TabBlocked` from `ui.tsx`). |
 | `useReadState.ts` | Unread markers with Canvas as the source of truth ([6.16](#616-unread-markers-canvas-is-the-source-of-truth)): `useCanvasDecides` (a token), `useIsNewPost` / `useMarkPostsRead` (announcements), `useSubmissionReadStates` / `canvasFeedbackState` / `useUnreadFeedback(me, courseIds)` / `useMarkFeedbackRead` (feedback); `useNewFeedbackKind(me, courseIds)` / `resolveNewGrade` (what is new on a list row: the grade, comments or both); `useOpenFeedback(courseId, assignmentId, submission, fallback)` for a screen that shows an assignment's feedback (the assignment page, a Grades row): which grade and comments are new, kept for the visit, then all marked read. |
 
@@ -356,7 +406,7 @@ Config files sit in the project root.
 
 | File | Purpose |
 |---|---|
-| `grades.ts` | The grade maths (group weights, drop rules, what-if, trend, goal solver, `medianComparison`, the class median estimate, and `classPercentile`, your estimated percentile) and `toModel` (Canvas assignment groups → the model). See [6.10](#610-grades). Fully unit-testable. |
+| `grades.ts` | The grade maths (group weights, drop rules, what-if, trend, goal solver, `medianComparison`, the class median estimate, `classPercentile`, your estimated percentile, `classGradeEstimate`, the class's course grade at its low/mean/median/high, and `groupShares`, each category's share of the grade) and `toModel` (Canvas assignment groups → the model). See [6.10](#610-grades). Fully unit-testable. |
 | `accent.ts` | Accent presets and the function that turns one hex color into a full 11-step palette. |
 | `pptxFix.ts` | `applyMasterBodyStyles()`: before a PowerPoint file is previewed, copies the master's body text style (bullets, sizes) into empty body placeholders and top-anchors them, because pptx-preview never reads `<p:bodyStyle>` (it only does titles). Returns the original bytes if there is nothing to do or the file can't be read. |
 | `htmlToMarkdown.ts` | Canvas HTML → Markdown (headings, lists, tables, links, equations as LaTeX, image descriptions). |
@@ -374,7 +424,7 @@ Config files sit in the project root.
 | `courseColor.ts` | Unique per-course colors: handed out by a course's position among all the user's courses (12 curated, then generated), so no two courses share one. Read through the `useCourseColors()` hook; used by course cards, the sidebar, the calendar and multi-course assignment lists. |
 | `html.ts` | Reading Canvas HTML without rendering it: `linkedFiles` (file links in a description or page), `fileLinkName`, `htmlText`. |
 | `editorHtml.ts` | The text-entry editor's HTML: `cleanEditorHtml` (DOMPurify allow-list of the tags Canvas's editor writes, then only the inline styles `color`, `background-color`, `font-size`, `text-align`, `padding-left`, `list-style-type` and the classes `equation_image`, `instructure_file_link` are kept; always run output through it), `isEditorEmpty`, `equationImageHtml` (Canvas's `/equation_images/<LaTeX encoded twice>` image), `countWords`, and the per-assignment draft (`loadDraft` / `saveDraft`, `courseline.draft.<courseId>.<assignmentId>`). |
-| `assignmentState.ts` | The one color scheme for assignments: `assignmentTone` and `TONE_CLASSES` (red missing, blue to do, green handed in), `isDone`, `isMissing` (marked missing by Canvas and still not handed in), `isFaded` (finished work that is past due or undated), `assignmentDate` (due date, else when it was handed in, else when it was posted), and `sortAssignments` (upcoming soonest first, then past most recent first, fully undated last; with `missingFirst`, missing work ahead of all of it, as the Pending tab uses). Used by the calendar, the grades page and assignment lists. |
+| `assignmentState.ts` | The one color scheme for assignments: `assignmentTone` and `TONE_CLASSES` (red missing, blue to do, green handed in), `isDone`, `isMissing` (marked missing by Canvas and still not handed in), `isFaded` (finished work that is past due or undated), `assignmentDate` (due date, else when it was handed in, else when it was posted), `sortAssignments` (upcoming soonest first, then past most recent first, fully undated last; with `missingFirst`, missing work ahead of all of it, as the Pending tab uses), and `upcomingOf` (not handed in and due from now on, soonest first, undated left out: the dashboard's cards). Used by the calendar, the grades page, the dashboard and assignment lists. |
 | `calendar.ts` | `monthGrid(year, month, weekStart)`: the whole weeks a month view shows, starting on the given weekday (the calendar passes `weekStartDay()`). `dateKey()`: a local-time `YYYY-MM-DD` key, never UTC. |
 | `communities.ts` | Communities: the courses a student is in besides their course list that are not classes. `looksLikeClass` tells them apart (a class has start/end dates and a section code at the end of its name; a community's name or code may say "COM"; checked on the owner's Canvas, Nov 17, 2026), and `setCourseKind` / `useCourseKinds` keep the student's corrections (`courseline.communities.kind`). `useHiddenCommunities` keeps the ones hidden from the feed and the count (`courseline.communities.hidden`). `buildFeed` (every shown community's posts, newest first), `newCount`, `lastPostAt`, `useFreshOnOpen` (what was new keeps its **New** label for the visit; opening the screen marks it seen). Data comes from `useCommunities` / `useCommunityNews` in `hooks/useCanvasData.ts` (the first load marks everything seen except Canvas-unread posts from the last two weeks). |
 | `csp.ts` | `contentSecurityPolicy(dev)`: the Content-Security-Policy that `vite.config.ts` puts first in `<head>`, plus the reasons for what it cannot block (`'unsafe-inline'` scripts, `connect-src https:`), and `VIDEO_EMBEDS` (the video players a page may embed: `frame-src` and the sanitizer both use it). Loosen it here if a viewer breaks; add a video host to `VIDEO_EMBEDS`. |
@@ -391,8 +441,8 @@ Config files sit in the project root.
 |---|---|
 | `CommunitiesPage.tsx` | `/communities` — the communities hub (sidebar **Communities**, with a count of new posts): one feed of every shown community's announcements (`Topic` from `CourseAnnouncementsPage.tsx`, with the community above each post), a directory with each community's last post and new count, hide/show per community, "It's a class / It's a community" corrections, and other classes not in the course list. In extension mode, **Sync communities** pulls them (`planCommunities`). |
 | `CommunityPage.tsx` | `/communities/:courseId` — one community on one page: its posts, then what it keeps (front page, modules, files, assignments) and its discussions; sections it does not use are left out, there is no grade, and the full course view is one link away. |
-| `MessagesPage.tsx` | Messages (`/messages`, `/messages/:id`, `/messages/new`; Canvas's `/conversations?context_id=…&user_id=…` compose link redirects here). One conversation list, received and sent together like a texting app (`mergeFolders`: Canvas's inbox and sent folder, each conversation once, newest activity first), the thread as bubbles (yours on the right, day separators, runs by one person), a reply box that sends on Enter (Shift+Enter for a new line) with a paperclip for attachments (up to 10 files, 25 MB in all), and New message (course → its teachers and classmates → subject → message). With a token the class list is never read in full (a university-wide course has thousands): teachers and TAs in full (`getCourseStaff`), then at most 30 classmates (`findClassmates`, one request each): while typing, Canvas's own name search (`search_term`, two characters or more, 250 ms after the last key); otherwise the classmates the student has written with (`contactedIds` over the inbox and sent folder, looked up with `user_ids[]`) and the first by name. `pickRecipients` (`lib/messages.ts`) orders them: people written with first (most recent first), then names starting with the query, then by name; the screen does not say how they are ordered. In extension mode, the captured class list, ordered the same way. A conversation is named by its subject, like a group chat (`chatName`), with who it is with underneath. Shown full-bleed (`Layout` drops the page padding for it). Opening an unread conversation marks it read, with a token only (the extension version leaves read state to Canvas). Attached images that have a link show as thumbnails and every other attachment as a file card, both opened through `openFile` (the viewer with a token, Canvas in a new tab in extension mode); a card with no file link (the extension version leaves those out) opens the Canvas Inbox. In extension mode, opening Messages first has the extension read the inbox (see "Messages (extension mode)" below). Layout helpers in `lib/messages.ts`. |
-| `DashboardPage.tsx` | `/` — welcome, upcoming assignments, first four courses, grades card. |
+| `MessagesPage.tsx` | Messages (`/messages`, `/messages/:id`, `/messages/new`; Canvas's `/conversations?context_id=…&user_id=…` compose link redirects here). One conversation list, received and sent together like a texting app (`mergeFolders`: Canvas's inbox and sent folder, each conversation once, newest activity first), the thread as bubbles (yours on the right, day separators, runs by one person), a reply box that sends on Enter (Shift+Enter for a new line) with a paperclip for attachments (up to 10 files, 25 MB in all), and New message (course → its teachers and classmates → subject → message). With a token the class list is never read in full (a university-wide course has thousands): teachers and TAs in full (`getCourseStaff`), then at most 30 classmates (`findClassmates`, one request each): while typing, Canvas's own name search (`search_term`, two characters or more, 250 ms after the last key); otherwise the classmates the student has written with (`contactedIds` over the inbox and sent folder, looked up with `user_ids[]`) and the first by name. `pickRecipients` (`lib/messages.ts`) orders them: people written with first (most recent first), then names starting with the query, then by name; the screen does not say how they are ordered. In extension mode, the captured class list, ordered the same way. A conversation is named by its subject, like a group chat (`chatName`), with who it is with underneath. Shown full-bleed (`Layout` drops the page padding for it), in two panes like macOS Messages: the list on `bg-surface-2` (light gray / the lighter gray in dark mode) and the thread on `bg-surface` (white / the darker gray), with no line between them in light mode. Opening an unread conversation marks it read, with a token only (the extension version leaves read state to Canvas). Attached images that have a link show as thumbnails and every other attachment as a file card, both opened through `openFile` (the viewer with a token, Canvas in a new tab in extension mode); a card with no file link (the extension version leaves those out) opens the Canvas Inbox. In extension mode, opening Messages first has the extension read the inbox (see "Messages (extension mode)" below). Layout helpers in `lib/messages.ts`. |
+| `DashboardPage.tsx` | `/` — welcome, then one card per chosen course, two to a row (one on narrow screens), kept plain by the owner's choice (Nov 23, 2026): on top the course's `MiniRing` (`large`, in its color, Canvas's grade from the course list; a link to its Grades screen when there is a grade) and its name (a link to the course); below, its upcoming assignments (`upcomingOf`, the first 4, then **+N more** to its Assignments tab). They are read from the course's assignment groups, the cache entry the Grades screen shares, which also works in courses whose Assignments tab is hidden. The whole card is the course's link: the name's link is stretched over it (`after:absolute after:inset-0`, a link cannot hold another), and the ring, each assignment row (name and date) and **+N more** sit above it (`relative z-10`) as their own links. The card, the ring and each row have their own hover. The full grade card is on the Grades screen only. |
 | `CoursesPage.tsx` | `/courses` — all visible courses as cards. |
 | `AssignmentsPage.tsx` | `/assignments` — Pending / Missing / Done tabs across all visible courses. Pending lists missing work first (`missingFirst`), then the usual order; Missing is only that work (it stays under Pending too), its count red when not zero, "Nothing missing." when empty; a dot on a tab holding unread feedback (`lib/feedback.ts`). |
 | `CalendarPage.tsx` | `/calendar` — month grid of assignments due across the visible courses (via `useAllAssignments`); click a day to list it. Weeks start on the computer's first weekday (`weekStartDay()` in `lib/systemClock.ts`), else the region's; if neither is known, Monday in Spanish and Sunday otherwise. Pure date maths in `lib/calendar.ts`; item colors come from `lib/assignmentState.ts` (red = missing, pastel blue = to do, pastel green = submitted/graded/excused; submitted work past its due date is faded). Lists are ordered by `sortAssignments()` (upcoming soonest first, then past most recent first; an undated assignment is placed by its post date, one handed in with no due date by when it was handed in and shown grayed out, fully undated ones last). The same scheme colors the status badges in every assignment list and the per-course grades table. |
@@ -412,22 +462,23 @@ Config files sit in the project root.
 | File | Purpose |
 |---|---|
 | `Layout.tsx` | App shell (header, sidebar, routed page). **The only place page padding lives.** Messages (`/messages…`) gets none: it is shown full-bleed and its panes scroll on their own. |
-| `icons.tsx` | Shared inline-SVG icons: `navIcons` for the sidebar, the course icon set, `<CourseIcon courseId>` (the chosen icon in the chosen color), and `<UiIcon name>` for everything else (file kinds, lock, pencil, close, download, sun/moon…). **No emoji in the interface**: they look different on every system; add a drawing to `uiShapes` instead. Add a course icon: key in `lib/courseIcons.ts`, drawing here. |
-| `Header.tsx`, `Sidebar.tsx` | Top bar (menu, user, log out); left navigation: Dashboard, All assignments, Calendar and Messages (with an unread badge, up to "99+", refetched every 60 s while the tab is visible and when it becomes visible again: Canvas's unread count with a token, the captured unread inbox conversations in extension mode), the chosen courses, `ExtensionStatus` under them (left out of the API-token edition), and Settings at the bottom. Sidebar icons are inline SVGs in `navIcons` in `components/icons.tsx` (no icon library); add one there for a new item. The dark/light toggle lives only on the Settings page. |
+| `icons.tsx` | Shared inline-SVG icons (24px grid, 2px round strokes, in the text color): `navIcons` for the sidebar, the course icon set, `<CourseIcon courseId>` (the chosen icon in the chosen color), `<UiIcon name>` for everything else (file kinds, lock, pencil, close, download, sun/moon, the text editor's toolbar…), and `<Disclosure open>`, the one arrow on anything that opens in place (a chevron pointing right, turned down when open; without `open` it follows the nearest `group` `<details>`). **One icon per meaning, and no typed characters or emoji as icons** (no ↗ ← ▾ × ↑ ↓ ↻): `newWindow` opens outside Courseline, `chevronLeft` goes back, `chevronUp`/`chevronDown` move an item (`MoveButtons`), `close` removes (`RemoveButton`), `refresh` refreshes. Add a drawing to `uiShapes` for anything new. Add a course icon: key in `lib/courseIcons.ts`, drawing here. |
+| `Header.tsx`, `Sidebar.tsx` | Top bar (menu, user, log out); left navigation: Dashboard, All assignments, Calendar and Messages (with an unread badge, up to "99+", refetched every 60 s while the tab is visible and when it becomes visible again: Canvas's unread count with a token, the captured unread inbox conversations in extension mode), the chosen courses (`CourseRow`: the icon and name link to the course; a `MiniRing` on the right, in the course's color, is a second link to its Grades screen, the two side by side since a link cannot hold another; the ring is Canvas's current grade from the course list via `getGrade`, so no extra request; no grade yet, no ring), `ExtensionStatus` under them (left out of the API-token edition), and Settings at the bottom. Sidebar icons are inline SVGs in `navIcons` in `components/icons.tsx` (no icon library); add one there for a new item. The dark/light toggle lives only on the Settings page. |
 | `CourseLayout.tsx`, `CourseTabs.tsx` | Per-course title/grade header and the tab strip. **Add course tabs in `CourseTabs.tsx`.** Tabs: Pages, Assignments, Announcements, Discussions (only when the course's Canvas menu has it), People, Files, Grades, Tools (only when the course has quizzes or external tools). The menu comes from `useCourseTabs` (`GET /courses/:id/tabs`, token mode). A dot on **Assignments** and **Announcements** when the course has something new there (`useNewInCourse`, see `lib/seen.ts`), and on **Grades** when an assignment has feedback not looked at yet (`useUnreadFeedback`). |
-| `AssignmentFeedback.tsx` | `SubmissionCard` (score ring, class statistics, what was handed in) and `FeedbackCard` (comments, new ones marked, reply box with a token, left out with `readOnly`), plus `SubmissionView` and `NewPill`: the assignment page's right column, also opened under a row on the Grades page. Scores go through `formatPoints`. A submission made in a tool (`submission_type: 'basic_lti_launch'`, a New Quiz) shows a **Your answers** card (`ToolCard`), which opens its `url` in a new tab, instead of that address. A long submission (over 300 characters of text or more than two files) is cut short, and **…view full submission** opens it whole in the overlay (`Overlay`), not on another page. Files are `Attachments` cards. Which feedback is new comes from `useOpenFeedback`. |
-| `CourseCard.tsx`, `GradeSummary.tsx`, `AssignmentList.tsx` | Reusable list/card pieces. `AssignmentList` also exports `assignmentStatus()`, and marks rows with unread feedback (a dot and "New feedback"). |
+| `GradeCard.tsx` | The grade card's pieces: `ScoreRing` (a value in a ring filled to a share), `StatsTrack` (the class's low/mean/median/high on a track with a dot for you), `MiniRing` (a 28px ring for lists, 40px with `large`, in a given color or the accent, the figure in its tooltip, the empty track for no grade; the sidebar's courses and the dashboard's cards) and `CourseGradeCard` (a course's: Canvas's current grade in the ring, the estimated class percentile beside it, `classGradeEstimate` on the track, in percent; the Grades screen). |
+| `AssignmentFeedback.tsx` | `SubmissionCard` (score ring, class statistics, what was handed in; the ring and track are `GradeCard.tsx`'s) and `FeedbackCard` (comments, new ones marked, reply box with a token, left out with `readOnly`), plus `SubmissionView` (the "New" marker is `NewPill` in `ui.tsx`): the assignment page's right column, also opened under a row on the Grades page. Scores go through `formatPoints`. A submission made in a tool (`submission_type: 'basic_lti_launch'`, a New Quiz) shows a **Your answers** card (`ToolCard`), which opens its `url` in a new tab, instead of that address. A long submission (over 300 characters of text or more than two files) is cut short, and **…view full submission** opens it whole in the overlay (`Overlay`), not on another page. Files are `Attachments` cards. Which feedback is new comes from `useOpenFeedback`. |
+| `CourseCard.tsx`, `AssignmentList.tsx` | Reusable list/card pieces. `AssignmentList` also exports `assignmentStatus()`, and marks rows with unread feedback (a dot and "New feedback"). |
 | `HtmlContent.tsx` | Sanitized rendering of Canvas HTML; intercepts file links. |
 | `FileViewer.tsx` | The viewer: all file-type renderers, zoom, page tracking (~1,000 lines; only `src/extension/extensionApi.ts` is longer). Also exports `SheetTable`, the spreadsheet grid (see [6.9](#69-the-file-viewer)). |
 | `FileViewerModal.tsx` | Puts the viewer in the `Overlay`. Loads `FileViewer` the first time a file is opened. |
 | `Overlay.tsx` | The app's one overlay: `Overlay` (dimmed backdrop, Esc, click outside, body scroll lock) and `OverlayPanel` (header with title, actions and Close; optional footer; `tall` fills 90% of the screen). Used by the file viewer, the full submission and the text-entry editor. |
-| `Attachments.tsx` | Files shown as Messages shows them: images as thumbnails (only for signed links; `thumbnails={false}` for plain Canvas file links, which need a session to load), other files as cards with a kind icon (`attachmentKind`), name and size, opening through `openFile`. `tone`: `plain` (bordered, on a page), `bubble` / `mine` (inside a message bubble). |
+| `Attachments.tsx` | Files shown as Messages shows them: images as thumbnails (only for signed links; `thumbnails={false}` for plain Canvas file links, which need a session to load), other files as cards with a kind icon (`attachmentKind`), name and size, opening through `openFile`. `tone`: `plain` (a gray tile, on a page or card), `bubble` / `mine` (inside a message bubble). `fileIcon(file)` is the kind icon and color (PDF red, Word blue, Excel green, PowerPoint orange) every file list uses, the Files tab included. |
 | `ToolCard.tsx` | A quiz or an external tool drawn like an `Attachments` file card (kind icon, name, a detail line, an open-in-new-tab mark), never as a link; a click opens it in a new tab (`useCanvasTab`). Used by the Tools tab, the assignment page's **Quiz** / **Activity** card, quiz and tool rows in modules, and a tool submission's **Your answers**. |
 | `GradeTrendChart.tsx` | The SVG grade-over-time chart on the grades page (time axis, 0-100%). |
 | `SubmissionForm.tsx` | Text / file submission UI. Uploads every file, then submits all their ids together. The text tab shows the draft (or **Open the editor**) and opens `RichTextEditor` in the overlay, with Done and Submit in its footer; the draft is kept in this browser until it is submitted (`lib/editorHtml.ts`). |
 | `RichTextEditor.tsx` | The text-entry editor, with the tools of Canvas's Rich Content Editor (see [6.11](#611-assignments-and-submissions)). Built on Tiptap; lazy-loaded (its own ~160 KB gzipped chunk) the first time the editor opens. `BlockExtras` adds the attributes Tiptap lacks (`dir`, paragraph `indent` as 40px steps of `padding-left`, list `listStyleType`); `CanvasImage` keeps the equation attributes. Output goes through `cleanEditorHtml()`. |
 | `ErrorBoundary.tsx` | Catches render crashes. |
-| `ui.tsx` | `Spinner`, `ErrorMessage` (shows a `CanvasApiError` of kind `hidden`, a tab missing from Canvas's course menu, as a neutral note, not an error), `Card`, `EmptyState`, `PageTitle`, `TabBlocked` (the note shown when the browser blocked a new tab). |
+| `ui.tsx` | The shared pieces every screen is built from, so one kind of control looks the same everywhere: `buttonClass(kind, size)` (`primary` / `secondary` gray fill / `ghost`; sizes `xs`, `sm` for toolbars, `md`, `lg`; for `<button>`, `<Link>` and `<a>`), `iconButtonClass()`, `fieldClass` (text fields and selects), `linkClass`, `tabBarClass` + `tabClass(selected)` (underlined tabs; the row scrolls sideways on a phone), `pillClass(on)` (filter and toggle pills), `chipClass`, `cardClass` / `Card`, `MoveButtons` (move up / down), `RemoveButton` (the small ×), `BackLink`, `ExternalLabel` (text + the external icon), `NewPill` ("New", "New grade", "New feedback"), and `Spinner`, `ErrorMessage` (shows a `CanvasApiError` of kind `hidden`, a tab missing from Canvas's course menu, as a neutral note, not an error), `EmptyState`, `PageTitle`, `TabBlocked` (the note shown when the browser blocked a new tab). Use these rather than writing the classes again. |
 | `TokenForm.tsx` | Sign in with a Canvas URL (prefilled from `VITE_CANVAS_BASE_URL`) and an access token (`login()`), with a warning that the token is saved (encrypted, see `lib/tokenVault.ts`) in this browser. Used on the login page and in Settings → Connection. |
 | `CanvasConnection.tsx` | Getting data in through the extension. Without it: the install steps. `variant="login"`: **Your Canvas address → Connect** (saves the address, switches to the extension, loads the essentials in background tabs when nothing is captured, signs straight in when data is already there). `variant="settings"`: a checklist (extension connected, Canvas address with Save address, your Canvas data with Sync now, the courses to sync). Not shown in the API-token edition. |
 | `PullPanel.tsx` | The Sync now panel, bottom right, never blocking the page; rendered by `PullProvider` (`context/PullContext.tsx`). Phases: confirm (the plan, **Essentials only**, Start, Cancel), running (a line per page with sample names, Stop), done (what happened). |
@@ -591,18 +642,18 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/seen.test.ts` | What counts as new for the tab dots (seen here, read in Canvas, dated before the record, Canvas's unread), Canvas's read state winning with a token (falling back when it sent none), and how it is kept. |
 | `lib/feedback.test.ts` | What counts as unread feedback (the grade and others' comments, never your own; nothing before the course's record; newer feedback after a visit), marks never moving back, storage (including a broken value), and which grade and comments are new from Canvas's read state (`newFeedbackFromCanvas`). |
 | `lib/canvasRead.test.ts` | What was marked read here, per kind and course; `runLimited` keeps to its limit and goes past failures. |
-| `lib/grades.test.ts` | Weights, current vs final, every drop rule, excused/omitted/extra credit, what-if, trend replay, goal solver, Canvas→model mapping (including never-drop ids sent as strings), the class-median comparison (`medianComparison`) and the class percentile (`classPercentile`). |
+| `lib/grades.test.ts` | Weights, current vs final, every drop rule, excused/omitted/extra credit, what-if, trend replay, goal solver, Canvas→model mapping (including never-drop ids sent as strings), the class-median comparison (`medianComparison`) and the class percentile (`classPercentile`), the categories' shares of the grade (`groupShares`, empty ones included) and the class's estimated course grade at its low/mean/median/high (`classGradeEstimate`). |
 | `lib/accent.test.ts`, `lib/format.test.ts` | Palette generation and contrast rule, CSS variable application, grade/byte formatting. |
 | `lib/html.test.ts` | File links found in Canvas HTML: names, `data-id`, duplicates, unnamed links. |
 | `components/HtmlContent.test.ts` | Sanitizer: scripts/handlers/iframes removed (except known video players, sandboxed), links made absolute, Canvas file links made inert; `isVideoEmbed`. |
 | `components/SubmissionForm.test.tsx` | Upload-then-submit order, failure submits nothing, retry skips already-uploaded files, allowed extensions; text entry (with a stand-in editor): writing in the overlay and submitting from it, sanitizing, empty check, the draft kept, shown and restored, submitting a draft from the card. |
-| `components/RichTextEditor.test.tsx` | The real Tiptap editor in jsdom: bold, headings, alignment, indent, list marker styles, text color, right-to-left, tables (and the table tools), the HTML view. |
+| `components/RichTextEditor.test.tsx` | The real Tiptap editor in jsdom: bold, headings, alignment, indent, list marker styles, text color, right-to-left, tables (and the table tools), the HTML view, the dark-mode white page (`.force-light`, remembered). |
 | `lib/editorHtml.test.ts` | `cleanEditorHtml` keeps Canvas's formatting and drops other styles, unsafe values, classes, scripts; `isEditorEmpty`; equation image addresses; `countWords`; drafts. |
 | `components/AssignmentFeedback.test.tsx` | Submitted files as cards that open in the viewer; a long submission opens whole in the overlay and closes on Esc. |
 | `context/DataContext.test.tsx` | Cache: single request per key, error capture, 5-minute freshness, refetch keeps old data visible, only the changed key re-renders, `ensure` and `prime`, and `refreshAll` (reloads what is on screen in place, marks the rest stale, and a reload that reads another key through `ensure` gets it fresh). |
-| `context/CourseStyleContext.test.tsx` | Per-course color/icon: save, merge, reset, ignore invalid saved values. |
+| `context/CourseStyleContext.test.tsx` | Per-course color/icon/nickname: save, merge, reset (which keeps the nickname), a blank nickname clearing it, ignore invalid saved values. |
 | `lib/courseColor.test.ts` | Colors are unique at any count, order-independent, and stable when a course is added. |
-| `lib/assignmentState.test.ts` | The one color scheme for assignments (red missing / pastel blue to do / pastel green handed in), which finished work fades, that the list badges use it, and `isMissing`, the list order from `sortAssignments` (missing first with `missingFirst`; including undated work and work handed in with no due date). |
+| `lib/assignmentState.test.ts` | The one color scheme for assignments (red missing / pastel blue to do / pastel green handed in), which finished work fades, that the list badges use it, and `isMissing`, the list order from `sortAssignments` (missing first with `missingFirst`; including undated work and work handed in with no due date), and `upcomingOf` (handed-in, past and undated work left out). |
 | `lib/pptxFix.test.ts` | Body style copied onto masters and layouts, titles and placeholders with their own style untouched, top anchoring, same bytes back when nothing to do or on garbage. |
 | `lib/htmlToMarkdown.test.ts`, `lib/extractText.test.ts`, `lib/courseExport.test.ts`, `lib/courseExportRunner.test.ts` | The AI-export code (its tab is gone; the connector uses it, and `scanCourse` / `packExport` / `buildExportZip` are now used only by these tests): Markdown conversion, text from Word/PowerPoint/plain files, the document set and link rewriting, scanning, packing, size limits, failures and cancelling (with a fake Canvas API). |
 | `lib/calendar.test.ts` | Month grid (week start, whole weeks, year rollover) and local date keys. |
@@ -648,7 +699,7 @@ development, but those scripts were not saved).
 |---|---|
 | `src/main.tsx` | Entry point, provider stack. |
 | `src/App.tsx` | The router and auth gate. |
-| `src/index.css` | **Tailwind configuration** and global CSS: `@theme` (the `accent-*` colors), `@custom-variant dark`, `@source` (what Tailwind scans), two base fixes, the default accent CSS variables, and styles for rendered Canvas HTML (`.canvas-html`). |
+| `src/index.css` | **Tailwind configuration** and global CSS: the **color roles** (`@theme inline`: `page`, `surface`, `surface-2`, `fill`, `fill-strong`, `separator`, `edge`, `control`, `label`, `muted`, `faint`, with their light and dark values; see 6.6), the `tint` utility, `@theme` (the `accent-*` colors), `@custom-variant dark`, `@source` (what Tailwind scans), base fixes (pointer cursor, placeholder color, one accent focus ring), the default accent CSS variables, and styles for rendered Canvas HTML (`.canvas-html`). |
 | `src/vite-env.d.ts` | Types for `import.meta.env`, the `__API_ONLY__` constant `vite.config.ts` defines (read it through `src/edition.ts`), and the PDF.js legacy build imports. |
 
 ---
@@ -764,7 +815,7 @@ write that works (through the extension).
 | `uploadSubmissionFile` | `POST /courses/:id/assignments/:aid/submissions/self/files`, then the returned upload URL, then the confirmation URL | submission form |
 | `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids } }`) | submission form |
 | `uploadEditorFile` | `POST /users/self/files` (`parent_folder_path: Uploaded Media`, as Canvas's editor does), then the three upload steps | images and documents in the text-entry editor; embedded at `/users/:uid/files/:id/preview?verifier=<uuid>`, linked at `/users/:uid/files/:id?verifier=<uuid>&wrap=1` |
-| `getUpcoming` | `GET /users/self/upcoming_events` | dashboard |
+| `getUpcoming` | `GET /users/self/upcoming_events` | the Claude desktop connector's `get_upcoming` (the dashboard reads each course's assignment groups instead, since Nov 23, 2026) |
 | `getAnnouncements` | `GET /courses/:id/discussion_topics?only_announcements=true&order_by=recent_activity` (not the account-wide `/announcements`, which only returns a window around today) | Announcements tab |
 | `getDiscussions` | `GET /courses/:id/discussion_topics?order_by=recent_activity` | Discussions tab |
 | `getCourseTabs` | `GET /courses/:id/tabs` (hidden entries dropped, by `position`); `needsToken` in extension mode | whether the Discussions and Tools tabs show; the Tools tab's external tools |
@@ -846,7 +897,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.accent` | custom accent `#rrggbb` (absent = default) | `ThemeContext` |
 | `courseline.accent-vars` | the computed palette, so `index.html` can apply it before first paint | `ThemeContext` |
 | `courseline.pages.<courseId>` | `{order: string[], collapsed: string[]}` for the Pages tab | `CoursePagesPage` |
-| `courseline.course-styles` | `{ [courseId]: { color?: "#rrggbb", icon?: <key> } }` (Settings → Course order, colors and icons; absent = automatic) | `CourseStyleContext` |
+| `courseline.course-styles` | `{ [courseId]: { color?: "#rrggbb", icon?: <key>, nickname?: string } }` (Settings → Course order, names, colors and icons; absent = automatic / Canvas's name) | `CourseStyleContext` |
 | `courseline.course-order` | course ids in the order the student put them (absent = Canvas's order) | `CourseFilterContext` |
 | `courseline.seen` | `{ "<courseId>:announcements" \| "<courseId>:assignments": { ids, since } }`: what was seen per course, for the tab dots (announcements: only the fallback when Canvas's read state is not known) | `lib/seen.ts` |
 | `courseline.feedbackSeen` | `{ since: { "<courseId>": ms }, seen: { "<courseId>:<assignmentId>": ms } }`: when each course's record started, and the newest feedback seen per assignment (the fallback when Canvas's read state is not known) | `lib/feedback.ts` |
@@ -854,14 +905,17 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.skip-extension` | `"1"` after logging out of extension mode, so the token form shows; removed by `enableExtension()`. Never written in the API-token edition | `AuthContext` |
 | `courseline.extension-status-open` | `"1"` / `"0"`: whether the sidebar's extension status is opened (full edition only) | `ExtensionStatus` |
 | `courseline.draft.<courseId>.<assignmentId>` | the unsent text entry (cleaned HTML); removed when it is submitted or emptied | `SubmissionForm` (`lib/editorHtml.ts`) |
+| `courseline.editor-light-page` | `"1"` while the text-entry editor's **White page** is on (only offered in dark mode) | `RichTextEditor` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
 browsers or devices. The app used to be called Better Canvas: on load, the inline script in `index.html` moves any
 `better-canvas.*` key to its `courseline.*` name (unless that already exists) and deletes the old one, so nobody is
 signed out by the rename.
 
-**Dark mode:** class-based: `@custom-variant dark (&:where(.dark, .dark *))` in `src/index.css` makes every `dark:` utility follow the `.dark` class (not the OS setting). `ThemeContext` toggles the `dark` class on `<html>`. `index.html` applies the
+**Dark mode:** class-based: the `@custom-variant dark` line in `src/index.css` makes every `dark:` utility follow the `.dark` class (not the OS setting), except inside an element with the `.force-light` class, where `dark:` styles are off again and the color roles below take their light values (the text-entry editor's white page; give that element its own light colors, e.g. `force-light bg-white text-neutral-900`). `ThemeContext` toggles the `dark` class on `<html>`. `index.html` applies the
 saved/system choice before React loads.
+
+**Colors (Apple's light and dark looks, Nov 23, 2026):** the interface uses a few color roles, not the `neutral-*` scale, so a screen has a handful of grays that each mean something. Each role is one class with a light and a dark value (`src/index.css`; the values are Apple's system colors): `bg-page` (the window: grouped gray / black), `bg-surface` (cards, sidebar, header, menus, fields: white / `#1c1c1e`), `bg-surface-2` (an opaque raised or inset area: the open grades row, the conversation list), `bg-fill` and `bg-fill-strong` (translucent grays for chips, secondary buttons, hovered rows, tiles inside a card), `border-separator` (lines between rows and sections), `border-edge` (a card's outline: **none in light mode**, where the white card on the gray page is enough, a faint line in dark mode), `border-control` (text fields), and `text-label` / `text-muted` / `text-faint`. In light mode things are told apart by their base color rather than outlines: header and sidebar are white next to the gray page with no line between, cards have no border, items inside a card are gray tiles (`bg-fill`) rather than outlined boxes. A hover over an opaque surface uses `hover:tint` (the fill laid over the surface) so the page never shows through. Paper renderings (a PDF page, a spreadsheet, the editor's white page) keep fixed light colors in both themes.
 
 **Accent color:** `@theme` in `src/index.css` maps `--color-accent-50 … --color-accent-950` to the CSS variables `--accent-50 … --accent-950` (space-separated RGB), so every `accent-*` class follows the chosen color. The defaults (Tailwind's blue) are in `:root` in the same file. `lib/accent.ts` generates all 11 steps from one hex (that hex is shade 600; if it is too light for white text it is darkened until contrast ≥ 3), and `ThemeContext` writes the variables onto `<html>`.
 
@@ -893,7 +947,9 @@ in the course's Files area that no unit links to are listed last under "Not in a
 from the course's Canvas menu (kind `hidden`) or a Files list not synced yet (kind `not_found`) do not stop the other
 part from showing. Modules with more than 50 items come back from Canvas **without** `items`; `getModules` refetches
 those separately. If the course's Files tab is disabled, the loose-files section is skipped (`getCourseFiles` returns
-`null`) — files are still reachable through modules.
+`null`) — files are still reachable through modules. A file row has the same kind icon and color as the file's card
+elsewhere (`fileIcon` in `components/Attachments.tsx`). A unit's sub-headers (`SubHeader` items) are the instructor's own
+text, often a whole sentence, so they keep their case (semibold, muted) rather than being set in capitals.
 
 ### 6.9 The file viewer
 
@@ -929,7 +985,9 @@ so the viewer is always used.
 | `.doc`, `.ppt`, anything else | Message + Download button | No browser renderer exists for the old binary formats. |
 
 **Toolbar:** page/slide indicator (PDF, DOCX, PPTX) with type-to-jump; zoom `− [100]% +` (type 25–500, Enter);
-Download. Keys: `+`/`-` zoom, `0` resets, `Esc` closes (or cancels an edit in a field). Shortcuts are ignored while
+Download (the one primary button). Everything in it is a gray fill of the toolbar buttons' height (30px, `h-7.5`): the
+page number box and the zoom control, which is one piece with the minus and plus icons at its ends, not outlined fields
+between buttons. Keys: `+`/`-` zoom, `0` resets, `Esc` closes (or cancels an edit in a field). Shortcuts are ignored while
 typing in an input.
 
 **Zoom mechanics:** PDF re-renders at the new width (sharp); DOCX/PPTX/XLSX use CSS `zoom` (needs Firefox ≥ 126);
@@ -957,15 +1015,37 @@ visible one as current. It re-measures on scroll, resize, zoom and DOM changes.
 - Functions: `toModel` (Canvas JSON → model), `computeGrade` (current, final, per-group stats, supports what-if
   `overrides` and `onlyGraded`), `gradeTrend` (replays the grade assignment by assignment in grading order),
   `neededAverage` (binary search for the average score needed on remaining work to reach a target; not on the page
-  since Oct 31, 2026, kept tested), `medianComparison` (your graded work re-scored at each assignment's class median)
-  and `classPercentile` (your estimated percentile; see below).
+  since Oct 31, 2026, kept tested), `medianComparison` (your graded work re-scored at each assignment's class median),
+  `classPercentile` (your estimated percentile; see below), `classGradeEstimate` (the same re-scoring at each
+  assignment's min, mean, median and max, for the grade card's track) and `groupShares` (each group's share of the
+  total: its weight in a weighted course, its share of the points possible otherwise; empty groups included).
 
-**Page — `CourseGradesPage.tsx`:** on top, grade over time (`GradeTrendChart`, two thirds wide) with three tiles stacked
-beside it: current grade, work status, and the class percentile (estimate); below, the assignment table with filters and
-per-row what-if inputs (the what-if bar also shows "if the rest were zero"). A click on a row (anywhere but the what-if
-box) opens `GradeRowDetails` under it, one row at a time: `SubmissionCard` and `FeedbackCard` side by side in a box at
-most 28rem high that never scrolls: what does not fit is cut off under a fade (shown only when something is cut off,
-watched with a `ResizeObserver`), and **View assignment →** below leads to the rest. The reply box (with a token) is
+**Page — `CourseGradesPage.tsx`:** on top, grade over time (`GradeTrendChart`, two thirds wide) with the grade card
+(`CourseGradeCard` in `components/GradeCard.tsx`: current grade ring, letter, estimated class percentile, and the class's
+estimated low/mean/median/high on a track) and the work status card beside it; below, the assignment table with filters
+and per-row what-if inputs (the what-if bar also shows "if the rest were zero"). Each category heads its rows in a
+rounded band with its share of the grade (`groupShares`) and your current percent in it; in the **All** view empty
+categories show too ("Nothing in this category yet."). The table uses separate borders (`border-separate
+border-spacing-0`) so cells can be rounded: backgrounds and row lines are on the cells. A hovered row gets rounded outer corners, and the
+lines above and below it are hidden while it is hovered (`[tr:hover+tr>&]:border-transparent`) so they do not cut across
+the rounded ends. The assignment's name is a link to
+the assignment (underlined on hover); a click anywhere else on the row (the arrow before the name included, but not the
+what-if box) opens `GradeRowDetails` under it, one row at a time; the open row and its panel share one background
+(`OPEN_BG`: `bg-surface-2`, opaque so the fade band can blend into it: lighter than the card in dark mode so it reads
+as raised rather than a hole, the page's gray in light mode) with rounded outer corners and the cards' `edge` around the
+two (`OPEN_BORDER`: a faint line in dark mode, none in light; set per side so a row line's color does not tint a cell's
+other sides; every row's first and last cells carry a transparent side border so opening one does not shift the
+columns): `SubmissionCard` and `FeedbackCard` side by side in a box at
+most 28rem high that never scrolls: what does not fit is cut off, and **View assignment** leads to the rest. Every
+panel ends the same way (the owner's call, Nov 23, 2026): a band at the bottom (`h-16`) that fades the content out and
+is that link, its text centered at its foot; on hover the band darkens in both themes (`hover:brightness-95`, `dark:hover:brightness-75`). The box keeps the band's height free under
+its content (`pb-16`), so when everything fits the band lies over that empty space only (nothing faded, the reply
+button still clickable); when it does not, the band lies over the cut-off part, which is what you click to read on (what
+lies under it, such as a cut-off reply box, cannot be clicked there). No measuring is needed to draw the band. The box is
+`overflow-clip`, not `overflow-hidden`, so nothing can scroll it (focus moving into a hidden reply box, a drag that
+selects text, a script), which used to slide cut-off content up under the band where it could be clicked; and
+`useInertBelow` makes every control that is cut off or under the band `inert`, so Tab skips it too (re-checked when the
+box or its content changes size or content). The reply box (with a token) is
 always rendered, by the owner's choice (Nov 19, 2026), even when the panel's height cuts it off partly or completely.
 (Showing it only when it fit was tried first and dropped.) `w-0 min-w-full` keeps it from
 widening the table's columns when it opens. Opening it is reading the feedback (`useOpenFeedback`). Rows with unread feedback have a dot and
@@ -985,13 +1065,13 @@ and says "Worked out by Courseline from the scores it has seen" under the curren
 `estimated`. What-if scores live only in component
 state — they are never sent to Canvas.
 
-**Class percentile (estimate).** When any graded assignment has `score_statistics`, the third tile shows your
+**Class percentile (estimate).** When any graded assignment has `score_statistics`, the grade card shows your
 estimated percentile in the class (`classPercentile`: the class's grade at the lowest, lower quartile, median, upper
 quartile and highest score of every assignment, each worked out like the median below, with your grade placed between
 them; the quartiles only when every assignment has them; as if students kept the same rank on every assignment, so it
-spreads the class out more than it really is). Its note gives the class median grade (`medianComparison`: the grade
-you would have if every graded assignment had scored exactly its class median) and how many points you are above or
-below it. The assignment table then also gets a **Class median** column (wide screens) with
+spreads the class out more than it really is). Under it the track shows the class's estimated low, mean, median and
+high course grade (`classGradeEstimate`: the grade you would have if every graded assignment had scored exactly that
+statistic) and how many points you are above or below the median. The assignment table then also gets a **Class median** column (wide screens) with
 each median and your difference. With a token the statistics come from `include[]=score_statistics` (absent when the
 instructor hides distributions or the school's Canvas rejects the include). With the extension they are read from the
 Grades page's statistics table and kept only when `sensibleStatistics(stats, points)` accepts them (every number in
@@ -1023,8 +1103,8 @@ the card stretches to the tiles beside it), never under 240 px tall. Tested in `
   as `Attachments` cards; long text or more than two files is cut short, and **…view full submission** opens it whole
   in the overlay; feedback: comments with a **Reply** box
   (`postSubmissionComment`). A graded submission shows its score in a
-  ring filled to the share of the points (`ScoreRing`, "Out of N pts" beside it) and, when the assignment has
-  `score_statistics`, the class bar modelled on the Canvas app's grade card (`ClassStats`): a track from 0 to the
+  ring filled to the share of the points (`ScoreRing` from `GradeCard.tsx`, "Out of N pts" beside it) and, when the assignment has
+  `score_statistics`, the class bar modelled on the Canvas app's grade card (`ClassStats`, drawing `StatsTrack`): a track from 0 to the
   points possible (or the highest score, if above), ticks at the low and high with a heavier band between them, a line
   at the mean (amber) and one at the median, a dot for your score, and "Low / Mean / Median / High" under it. With a token the statistics come from
   `getAssignment`; in extension mode from the Grades page's statistics (merged in through `assignmentsOf`), so they
@@ -1048,7 +1128,9 @@ the card stretches to the tiles beside it), never under 240 px tall. Tested in `
   text or "decorative"), documents (uploaded, then linked), equations (LaTeX with a symbol palette and a preview drawn by
   Canvas; a selected equation opens for editing), alignment, bulleted and numbered lists with marker styles,
   indent/outdent, left-to-right / right-to-left, quote, tables (rows, columns, header row, merge/split, delete), horizontal
-  line, clear formatting, undo/redo, an HTML view, the element path, a word count and a keyboard-shortcut list. Pasting
+  line, clear formatting, undo/redo, an HTML view, the element path, a word count and a keyboard-shortcut list. In dark
+  mode, **White page** (next to the word count) writes on white with black text instead, and keeps the text colors the
+  student picked visible (dark mode otherwise mutes them); remembered as `courseline.editor-light-page`. Pasting
   keeps formatting the editor knows. Not there (Canvas-only): recording media, apps (LTI tools), links to course
   content, the accessibility checker. For files: pick several, see each with its size, remove any; files whose extension is not in the
   assignment's `allowed_extensions` are flagged and block the submit. On Submit it uploads the files one at a time,
@@ -1086,16 +1168,25 @@ component.**
   `src/**/*.{ts,tsx}` (the `@source` lines), so write **complete class names** in source; names assembled from pieces
   (`` `bg-${color}-600` ``) are never generated.
 - **Tailwind 4 differences worth knowing** (the project migrated from 3): borders default to `currentColor`, so always give
-  a border its color (`border border-neutral-200`); utilities were renamed (`shadow-sm`→`shadow-xs`, `shadow`→`shadow-sm`,
+  a border its color (`border border-separator`); utilities were renamed (`shadow-sm`→`shadow-xs`, `shadow`→`shadow-sm`,
   `rounded`→`rounded-sm`, `outline-none`→`outline-hidden`); buttons no longer get a pointer cursor and placeholders no longer
-  get a gray color, so two small rules in `@layer base` restore both. `@apply` only works inside `src/index.css`.
-- **Grays are Tailwind `neutral-*`** (true gray). Do not use `slate`/`gray`/`zinc` — the UI is deliberately
+  get a gray color, so small rules in `@layer base` restore both (and draw one accent focus ring for everything).
+  `@apply` only works inside `src/index.css`.
+- **Grays are the color roles**, not a scale: `bg-page`, `bg-surface`, `bg-surface-2`, `bg-fill`, `bg-fill-strong`,
+  `border-separator`, `border-edge`, `border-control`, `text-label`, `text-muted`, `text-faint` (see 6.6). They carry
+  their own dark values, so they need no `dark:` twin. Do not reach for `neutral-*` (or `slate`/`gray`/`zinc`) in the
+  interface; the only `neutral-*` left are paper renderings that stay light in both themes. The UI is deliberately
   color-neutral so the accent is the only brand color.
+- **Controls come from `components/ui.tsx`** (`buttonClass`, `iconButtonClass`, `fieldClass`, `tabClass`, `pillClass`,
+  `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
+  so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields keep
+  an outline (`border-control`).
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.
-- **Dark mode:** every colored class needs a `dark:` twin. One deliberate exception: the viewer's spreadsheet page is
-  white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made.
+- **Dark mode:** every colored class that is not a color role needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is
+  white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made; and
+  the text-entry editor's optional white page, which uses `.force-light` to switch every `dark:` style inside it off.
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below): `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
@@ -1316,7 +1407,7 @@ are special: they read CSS variables so users can change them at run time (see [
 ### Change the grade calculation
 
 Edit `lib/grades.ts` only; the page just displays results. Rules live in `computeGrade` (weights/final/current),
-`applyDrops` (drop rules), `medianComparison` and `classPercentile` (the class percentile tile). With a token, the headline numbers come from
+`applyDrops` (drop rules), `classPercentile` and `classGradeEstimate` (the grade card's percentile and class track), `groupShares` (the categories' shares). With a token, the headline numbers come from
 Canvas when it sends them, and the mismatch note on the grades page will tell you how far your maths diverges. In
 extension mode the headline *is* `computeGrade`'s result (`extensionApi.ts` fills `computed_current_score` /
 `computed_final_score` with it when Canvas's own totals were not captured), so nothing on screen flags a mistake: rely
@@ -1412,7 +1503,7 @@ produces is cleaned by `cleanEditorHtml()` in `lib/editorHtml.ts`.
 
 Automatic colors: `BASE` (12 curated colors) and `colorAt` (generated ones after those) in `lib/courseColor.ts`, handed
 out by a course's position among all the student's courses (`buildCourseColors`), so no two share one. A color or icon
-the student picks in Settings → Courses → Course order, colors and icons is saved in `courseline.course-styles`
+the student picks in Settings → Courses → Course order, names, colors and icons is saved in `courseline.course-styles`
 (`context/CourseStyleContext.tsx`) and wins. Cards, the sidebar, the calendar and lists all read it through
 `useCourseColors()` in `hooks/useCanvasData.ts`. Canvas's own per-course colors (`/users/self/colors`) are not used
 (the extension captures them as kind `colors`, but no screen reads them).
@@ -1679,6 +1770,9 @@ its popup (4–7, 11, 12, 15), but the app never reads what it holds.
 | Messages in extension mode look out of date, or show **Load latest messages** | The extension reads messages only after a click, and at most every two minutes | Click **Load latest messages**, or open Messages again after two minutes |
 | Sending or loading messages in extension mode says "You are not signed in to Canvas in this browser" | The background Canvas tab landed on Canvas's login page | Sign in to Canvas in the same browser, then try again |
 | `EBADENGINE` warning on install | Node < 22.13 | Upgrade Node (works with a warning on 20) |
+| Windows: `'npm' is not recognized` / `npm : The term 'npm' is not recognized` | Node is not installed, or the terminal was open before it was installed | Install Node 22 LTS, then close and reopen the terminal ([On Windows](#on-windows)) |
+| Windows PowerShell: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | PowerShell's execution policy blocks npm's PowerShell wrapper | Use Command Prompt, or type `npm.cmd` instead of `npm` (`npm.cmd run dev`). To allow it for your user from then on: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Windows: `npm install` fails with `EPERM`, `EBUSY` or `operation not permitted`, or everything is slow | OneDrive (or antivirus) is holding files in `node_modules` | Stop the dev server and close editors that have the folder open, then retry; best, move the project to a folder OneDrive does not sync (e.g. `C:\dev\`) |
 | Login keeps returning to the login screen | Token invalid/expired, or school returns 401 | Generate a new token; check the base URL has no trailing path |
 | A course is missing | Not selected in Settings, or restricted by date | Settings → Choose your courses |
 | Grades tile shows "—" | Instructor hides totals or nothing graded | Expected |

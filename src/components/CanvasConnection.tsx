@@ -6,16 +6,18 @@ import { usePull } from '../context/PullContext';
 import { useExtensionSetup } from '../extension/useExtensionSetup';
 import { t, tn } from '../i18n';
 import { formatAgo } from '../lib/format';
+import { buttonClass, fieldClass } from './ui';
+import { UiIcon } from './icons';
 
-const input = 'w-full min-w-0 rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-950';
-const primary = 'rounded-md bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-60';
-const secondary = 'rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 disabled:opacity-60 dark:border-neutral-700 dark:hover:bg-neutral-800';
+const input = `w-full min-w-0 px-3 py-2 ${fieldClass}`;
+const primary = buttonClass('primary', 'lg');
+const secondary = buttonClass();
 
 function InstallSteps() {
   return (
     <div className="space-y-2 text-sm">
       <p>{t('To use Courseline without an access token, install the Courseline browser extension:')}</p>
-      <ol className="list-decimal space-y-1 pl-5 text-neutral-600 dark:text-neutral-300">
+      <ol className="list-decimal space-y-1 pl-5 text-muted">
         <li>{t('Open chrome://extensions and turn on Developer mode.')}</li>
         <li>{t('Choose “Load unpacked” and pick the extension folder inside the Courseline project.')}</li>
         <li>{t('Reload this page.')}</li>
@@ -30,10 +32,10 @@ function Step({ done, title, children }: { done: boolean; title: string; childre
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-          done ? 'bg-green-600 text-white' : 'border border-neutral-300 text-neutral-400 dark:border-neutral-600'
+          done ? 'bg-green-600 text-white' : 'border border-control text-faint'
         }`}
       >
-        {done ? '✓' : ''}
+        {done && <UiIcon name="check" className="h-3.5 w-3.5" />}
       </span>
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="text-sm font-medium">
@@ -134,7 +136,7 @@ export function CanvasConnection({ variant }: { variant: 'login' | 'settings' })
     </div>
   );
   const messageLine = message && (
-    <p role={message.error ? 'alert' : 'status'} className={`text-xs ${message.error ? 'text-red-700 dark:text-red-300' : 'text-neutral-600 dark:text-neutral-300'}`}>
+    <p role={message.error ? 'alert' : 'status'} className={`text-xs ${message.error ? 'text-red-700 dark:text-red-300' : 'text-muted'}`}>
       {message.text}
     </p>
   );
@@ -142,7 +144,7 @@ export function CanvasConnection({ variant }: { variant: 'login' | 'settings' })
   if (variant === 'login') {
     return (
       <form onSubmit={connect} className="space-y-3">
-        <p className="text-sm text-neutral-600 dark:text-neutral-300">
+        <p className="text-sm text-muted">
           {t('The Courseline extension is installed. Enter your Canvas address and Courseline will load your courses from it. No access token is needed.')}
         </p>
         <label className="block text-sm font-medium">
@@ -154,7 +156,7 @@ export function CanvasConnection({ variant }: { variant: 'login' | 'settings' })
           {busy ? t('Checking…') : hasData ? t('Sign in with the extension') : t('Connect and load my courses')}
         </button>
         {(waiting || (hasData === false && setup.canvasHost)) && (
-          <p role="status" className="text-xs text-neutral-600 dark:text-neutral-300">
+          <p role="status" className="text-xs text-muted">
             {t('Loading your Canvas data in the background. You will be signed in as soon as it arrives.')}
           </p>
         )}
@@ -167,12 +169,12 @@ export function CanvasConnection({ variant }: { variant: 'login' | 'settings' })
     <ol className="space-y-4">
       <Step done title={t('The Courseline extension is connected')} />
       <Step done={!!setup.canvasHost} title={t('Your Canvas address')}>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">{t('The address you use to open Canvas, for example school.instructure.com. Courseline only reads this address.')}</p>
+        <p className="text-xs text-muted">{t('The address you use to open Canvas, for example school.instructure.com. Courseline only reads this address.')}</p>
         {addressField}
         {messageLine}
       </Step>
       <Step done={hasData} title={t('Your Canvas data')}>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-muted">
           {hasData
             ? tn(setup.recordCount, '{n} response captured, last {when}.', '{n} responses captured, last {when}.', { when: setup.lastCapturedAt ? formatAgo(setup.lastCapturedAt) : '—' })
             : t('Nothing captured yet. Press Sync now, or open Canvas in another tab and use it for a moment.')}
@@ -181,13 +183,13 @@ export function CanvasConnection({ variant }: { variant: 'login' | 'settings' })
           <button type="button" onClick={() => requestSync()} className={secondary}>
             {t('Sync now')}
           </button>
-          <span className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+          <span className="ml-2 text-xs text-muted">
             {t('You confirm in this page. It loads your courses’ pages one at a time in background tabs, and you can stop it.')}
           </span>
         </div>
       </Step>
       <Step done={chosen > 0} title={t('The courses to sync')}>
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-muted">
           {chosen > 0
             ? tn(chosen, '{n} course chosen.', '{n} courses chosen.')
             : t('None chosen yet, so the courses on your Canvas dashboard are used.')}{' '}

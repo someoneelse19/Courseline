@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
@@ -31,11 +31,7 @@ function RoleChip({ label, n, active, onClick }: { label: string; n: number | st
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-3 py-1 text-xs font-medium ${
-        active
-          ? 'border-accent-600 bg-accent-50 text-accent-700 dark:border-accent-400 dark:bg-accent-950 dark:text-accent-300'
-          : 'border-neutral-300 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800'
-      }`}
+      className={pillClass(active)}
     >
       {label} <span className="tabular-nums opacity-70">{n}</span>
     </button>
@@ -54,7 +50,7 @@ function Avatar({ person }: { person: CoursePerson }) {
   return real ? (
     <img src={person.avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" loading="lazy" />
   ) : (
-    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fill-strong text-xs font-semibold text-muted">
       {initials}
     </span>
   );
@@ -116,14 +112,14 @@ export function CoursePeoplePage() {
   return (
     <Card
       title={t('People')}
-      action={<span className="text-xs text-neutral-500 dark:text-neutral-400">{t('{n} people', { n: plus(rows.length) })}</span>}
+      action={<span className="text-xs text-muted">{t('{n} people', { n: plus(rows.length) })}</span>}
     >
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t('Search people…')}
         aria-label={t('Search people…')}
-        className="mb-3 w-full rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+        className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
       />
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Role')}>
         <RoleChip label={t('Everyone')} n={plus(rows.length)} active={role === null} onClick={() => setRole(null)} />
@@ -132,7 +128,7 @@ export function CoursePeoplePage() {
         ))}
       </div>
       {(offerEveryone || loadingEveryone || loadError || all.error) && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600 dark:bg-neutral-800/50 dark:text-neutral-300">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fill px-3 py-2 text-xs text-muted">
           <span className="min-w-0 flex-1">
             {loadingEveryone
               ? t('Loading everyone… A very big class can take a few minutes.')
@@ -145,7 +141,7 @@ export function CoursePeoplePage() {
           {!loadingEveryone && (offerEveryone || loadError || all.error) && (
             <button
               onClick={() => (all.error ? all.refetch() : void loadEveryone())}
-              className="rounded-md border border-neutral-300 px-2.5 py-1 font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+              className={buttonClass('secondary', 'sm')}
             >
               {loadError || all.error ? t('Try again') : t('Load everyone')}
             </button>
@@ -157,7 +153,7 @@ export function CoursePeoplePage() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-neutral-500 dark:text-neutral-400">
+            <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="py-2 pr-3 font-medium">{t('Name')}</th>
                 <th className="px-3 py-2 font-medium">{t('Role')}</th>
@@ -166,7 +162,7 @@ export function CoursePeoplePage() {
                 <th className="py-2 pl-3" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+            <tbody className="divide-y divide-separator">
               {shown.slice(0, limit).map((p) => (
                 <tr key={p.id}>
                   <td className="py-2 pr-3">
@@ -175,13 +171,13 @@ export function CoursePeoplePage() {
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
                           {p.name}
-                          {p.self && <span className="ml-1.5 text-xs font-normal text-neutral-500 dark:text-neutral-400">({t('you')})</span>}
+                          {p.self && <span className="ml-1.5 text-xs font-normal text-muted">({t('you')})</span>}
                         </span>
                       </span>
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-neutral-600 dark:text-neutral-300">{roleLabel(p.role)}</td>
-                  {hasId && <td className="hidden px-3 py-2 tabular-nums text-neutral-600 dark:text-neutral-300 sm:table-cell">{p.student_id ?? '—'}</td>}
+                  <td className="px-3 py-2 text-muted">{roleLabel(p.role)}</td>
+                  {hasId && <td className="hidden px-3 py-2 tabular-nums text-muted sm:table-cell">{p.student_id ?? '—'}</td>}
                   {hasEmail && (
                     <td className="hidden px-3 py-2 md:table-cell">
                       {p.email ? (
@@ -189,7 +185,7 @@ export function CoursePeoplePage() {
                           {p.email}
                         </a>
                       ) : (
-                        <span className="text-neutral-400">—</span>
+                        <span className="text-faint">—</span>
                       )}
                     </td>
                   )}
@@ -198,7 +194,7 @@ export function CoursePeoplePage() {
                       <Link
                         to={`/messages/new?context_id=course_${courseId}&user_id=${p.id}`}
                         aria-label={t('Message {name}', { name: p.name })}
-                        className="rounded-md border border-neutral-300 px-2.5 py-1 text-xs font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                        className={buttonClass('secondary', 'xs')}
                       >
                         {t('Message')}
                       </Link>
@@ -216,7 +212,7 @@ export function CoursePeoplePage() {
         </div>
       )}
       {othersHidden && (
-        <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-3 text-xs text-muted">
           {hasId || hasEmail
             ? t('Your school’s Canvas does not show students other people’s student IDs or emails, so only yours is listed.')
             : t('Your school’s Canvas does not show students other people’s student IDs or emails.')}

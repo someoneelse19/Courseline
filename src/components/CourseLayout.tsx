@@ -17,7 +17,7 @@ export function CourseLayout() {
   return (
     <>
       <PageTitle>{course.data.name}</PageTitle>
-      <p className="-mt-3 mb-4 text-sm text-neutral-500 dark:text-neutral-400">{t('Current grade: {grade}', { grade: formatGrade(getGrade(course.data)) })}</p>
+      <p className="-mt-3 mb-4 text-sm text-muted">{t('Current grade: {grade}', { grade: formatGrade(getGrade(course.data)) })}</p>
       <CourseTabs courseId={courseId} />
       {/* Tabs load on first visit; keep the course header up meanwhile. */}
       <Suspense fallback={<Spinner />}>

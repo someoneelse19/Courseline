@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { API_ONLY } from '../edition';
 import { extensionInstalled } from '../extension/bridge';
 import { t } from '../i18n';
+import { Disclosure } from '../components/icons';
+import { cardClass } from '../components/ui';
 
 export function LoginPage() {
   const { error } = useAuth();
@@ -11,7 +13,7 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-neutral-200 bg-white p-6 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
+      <div className={`w-full max-w-md space-y-4 p-6 ${cardClass}`}>
         <h1 className="text-2xl font-bold">Courseline</h1>
 
         {error && (
@@ -25,8 +27,11 @@ export function LoginPage() {
         ) : installed ? (
           <>
             <CanvasConnection variant="login" />
-            <details className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-              <summary className="cursor-pointer text-sm font-medium">{t('Sign in with an access token instead')}</summary>
+            <details className="group rounded-lg bg-fill p-3">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <Disclosure />
+                {t('Sign in with an access token instead')}
+              </summary>
               <div className="mt-3">
                 <TokenForm />
               </div>
@@ -35,8 +40,11 @@ export function LoginPage() {
         ) : (
           <>
             <TokenForm />
-            <details className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-              <summary className="cursor-pointer text-sm font-medium">{t('No access token? Use the browser extension')}</summary>
+            <details className="group rounded-lg bg-fill p-3">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+                <Disclosure />
+                {t('No access token? Use the browser extension')}
+              </summary>
               <div className="mt-3">
                 <CanvasConnection variant="login" />
               </div>

@@ -12,7 +12,9 @@ import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import type { UploadedFile } from '../api/client';
 import { cleanEditorHtml, countWords, equationImageHtml } from '../lib/editorHtml';
 import { t } from '../i18n';
-import { UiIcon } from './icons';
+import { useIsDark } from '../context/ThemeContext';
+import { UiIcon, type UiIconName } from './icons';
+import { buttonClass, fieldClass } from './ui';
 
 // The text-entry editor, with the tools of Canvas's Rich Content Editor: block formats (paragraph, headings 2–4,
 // preformatted), font size, bold/italic/underline/strikethrough, text and highlight color, superscript/subscript,
@@ -97,6 +99,16 @@ const SHORTCUTS: [string, string][] = [
   [`${mod}+Z`, 'Undo'], [`${mod}+Shift+Z`, 'Redo'], ['Shift+Enter', 'Line break'], ['Esc', 'Close the editor (the draft is kept)'],
 ];
 
+// In dark mode the page you write on can be white with black text instead (the switch next to the word count).
+const LIGHT_PAGE_KEY = 'courseline.editor-light-page';
+function savedLightPage(): boolean {
+  try {
+    return localStorage.getItem(LIGHT_PAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 type MenuId = 'block' | 'size' | 'color' | 'highlight' | 'align' | 'bullets' | 'numbers' | 'link' | 'image' | 'document' | 'equation' | 'table' | 'shortcuts';
 
 interface RichTextEditorProps {
@@ -117,6 +129,18 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [htmlMode, setHtmlMode] = useState(false);
   const [rawHtml, setRawHtml] = useState('');
+  const dark = useIsDark();
+  const [lightPage, setLightPage] = useState(savedLightPage);
+  const toggleLightPage = () => {
+    const next = !lightPage;
+    setLightPage(next);
+    try {
+      if (next) localStorage.setItem(LIGHT_PAGE_KEY, '1');
+      else localStorage.removeItem(LIGHT_PAGE_KEY);
+    } catch {
+      /* not remembered; still switched for now */
+    }
+  };
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
@@ -184,7 +208,7 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
     <div className="flex h-full min-h-0 flex-col">
       {!htmlMode && <Toolbar editor={editor} menu={menu} setMenu={setMenu} baseUrl={baseUrl} userId={userId} upload={upload} />}
       {!htmlMode && editor.isActive('table') && <TableBar editor={editor} />}
-      <div className="min-h-0 flex-1 overflow-y-auto bg-white dark:bg-neutral-950">
+      <div className={`min-h-0 flex-1 overflow-y-auto ${dark && lightPage ? 'force-light bg-white text-neutral-900' : 'bg-surface'}`}>
         {htmlMode ? (
           <textarea
             aria-label={t('HTML editor')}
@@ -200,12 +224,24 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
           <EditorContent editor={editor} className="h-full" />
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral-200 px-3 py-1 text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-separator px-3 py-1 text-xs text-muted">
         <span className="min-w-0 flex-1 truncate font-mono" aria-label={t('Element path')}>
           {htmlMode ? 'html' : elementPath(editor)}
         </span>
         <span aria-live="polite">{words === 1 ? t('1 word') : t('{n} words', { n: words })}</span>
-        <Menu id="shortcuts" menu={menu} setMenu={setMenu} title={t('Keyboard shortcuts')} label="⌨" align="right" up>
+        {dark && (
+          <button
+            type="button"
+            onClick={toggleLightPage}
+            aria-pressed={lightPage}
+            title={t('Write on a white page with black text')}
+            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-fill ${lightPage ? 'bg-fill-strong text-label' : ''}`}
+          >
+            <UiIcon name="sun" className="h-3.5 w-3.5" />
+            {t('White page')}
+          </button>
+        )}
+        <Menu id="shortcuts" menu={menu} setMenu={setMenu} title={t('Keyboard shortcuts')} label={<UiIcon name="keyboard" />} align="right" up>
           <table className="text-xs">
             <tbody>
               {SHORTCUTS.map(([keys, what]) => (
@@ -222,9 +258,9 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
           onClick={toggleHtml}
           aria-pressed={htmlMode}
           title={htmlMode ? t('Back to the rich text editor') : t('Edit the HTML')}
-          className={`rounded px-1.5 py-0.5 font-mono hover:bg-neutral-100 dark:hover:bg-neutral-800 ${htmlMode ? 'bg-neutral-200 dark:bg-neutral-700' : ''}`}
+          className={`inline-flex items-center rounded px-1.5 py-0.5 hover:bg-fill ${htmlMode ? 'bg-fill-strong text-label' : ''}`}
         >
-          {'</>'}
+          <UiIcon name="code" />
         </button>
       </div>
     </div>
@@ -267,7 +303,7 @@ function Toolbar({
   };
   const fontSize = (editor.getAttributes('textStyle').fontSize as string | undefined) ?? '12pt';
   const align = (['center', 'right', 'justify'] as const).find((a) => editor.isActive({ textAlign: a })) ?? 'left';
-  const alignIcon = { left: '⇤', center: '↔', right: '⇥', justify: '☰' }[align];
+  const alignIcon = ALIGN_ICONS[align];
 
   const setList = (kind: 'bulletList' | 'orderedList', style: string | null) => {
     const c = chain();
@@ -282,15 +318,15 @@ function Toolbar({
   };
 
   return (
-    <div role="toolbar" aria-label={t('Text formatting')} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-neutral-200 bg-neutral-50 px-2 py-1 dark:border-neutral-800 dark:bg-neutral-900">
-      <Menu id="block" menu={menu} setMenu={setMenu} title={t('Blocks')} label={<span className="inline-block w-24 text-left">{t(blockNames[block])} ▾</span>}>
+    <div role="toolbar" aria-label={t('Text formatting')} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-separator bg-fill px-2 py-1">
+      <Menu id="block" menu={menu} setMenu={setMenu} title={t('Blocks')} label={<span className="inline-flex w-24 items-center justify-between gap-1">{t(blockNames[block])}<Caret /></span>}>
         {Object.entries(blockNames).map(([b, name]) => (
           <MenuItem key={b} active={b === block} onClick={() => setBlock(b)}>
             <span className={b === 'p' ? '' : b === 'pre' ? 'font-mono' : `font-semibold ${b === 'h2' ? 'text-lg' : b === 'h3' ? 'text-base' : ''}`}>{t(name)}</span>
           </MenuItem>
         ))}
       </Menu>
-      <Menu id="size" menu={menu} setMenu={setMenu} title={t('Font size')} label={<span className="inline-block w-12 text-left">{fontSize} ▾</span>}>
+      <Menu id="size" menu={menu} setMenu={setMenu} title={t('Font size')} label={<span className="inline-flex w-12 items-center justify-between gap-1">{fontSize}<Caret /></span>}>
         {FONT_SIZES.map((size) => (
           <MenuItem
             key={size}
@@ -345,13 +381,13 @@ function Toolbar({
       {upload && <DocumentMenu editor={editor} menu={menu} setMenu={setMenu} baseUrl={baseUrl} userId={userId} upload={upload} />}
       {baseUrl && <EquationMenu editor={editor} menu={menu} setMenu={setMenu} baseUrl={baseUrl} />}
       <Sep />
-      <Menu id="align" menu={menu} setMenu={setMenu} title={t('Align')} label={`${alignIcon} ▾`}>
+      <Menu id="align" menu={menu} setMenu={setMenu} title={t('Align')} label={<span className="inline-flex items-center gap-0.5"><UiIcon name={alignIcon} /><Caret /></span>}>
         {(
           [
-            ['left', '⇤', 'Align left'],
-            ['center', '↔', 'Align center'],
-            ['right', '⇥', 'Align right'],
-            ['justify', '☰', 'Justify'],
+            ['left', ALIGN_ICONS.left, 'Align left'],
+            ['center', ALIGN_ICONS.center, 'Align center'],
+            ['right', ALIGN_ICONS.right, 'Align right'],
+            ['justify', ALIGN_ICONS.justify, 'Justify'],
           ] as const
         ).map(([a, icon, name]) => (
           <MenuItem
@@ -362,7 +398,7 @@ function Toolbar({
               setMenu(null);
             }}
           >
-            <span className="mr-2 inline-block w-4 text-center">{icon}</span>
+            <UiIcon name={icon} className="mr-2 inline h-4 w-4 align-[-3px]" />
             {t(name)}
           </MenuItem>
         ))}
@@ -374,7 +410,7 @@ function Toolbar({
         title={t('Bulleted list')}
         active={editor.isActive('bulletList')}
         onMain={() => chain().toggleBulletList().run()}
-        main="•≡"
+        main={<UiIcon name="listBullet" />}
       >
         {BULLET_STYLES.map(([style, name]) => (
           <MenuItem key={name} active={editor.isActive('bulletList') && (editor.getAttributes('bulletList').listStyleType ?? null) === style} onClick={() => setList('bulletList', style)}>
@@ -389,7 +425,7 @@ function Toolbar({
         title={t('Numbered list')}
         active={editor.isActive('orderedList')}
         onMain={() => chain().toggleOrderedList().run()}
-        main="1≡"
+        main={<UiIcon name="listNumber" />}
       >
         {NUMBER_STYLES.map(([style, name]) => (
           <MenuItem key={name} active={editor.isActive('orderedList') && (editor.getAttributes('orderedList').listStyleType ?? null) === style} onClick={() => setList('orderedList', style)}>
@@ -398,10 +434,10 @@ function Toolbar({
         ))}
       </SplitMenu>
       <Btn title={t('Decrease indent')} onClick={() => changeIndent(editor, -1)}>
-        ⇠
+        <UiIcon name="indentLess" />
       </Btn>
       <Btn title={t('Increase indent')} onClick={() => changeIndent(editor, 1)}>
-        ⇢
+        <UiIcon name="indentMore" />
       </Btn>
       <Btn title={t('Left-to-right')} active={!isRtl(editor)} onClick={() => setDir('ltr')}>
         <span className="text-xs">LTR</span>
@@ -411,21 +447,21 @@ function Toolbar({
       </Btn>
       <Sep />
       <Btn title={t('Quote')} active={editor.isActive('blockquote')} onClick={() => chain().toggleBlockquote().run()}>
-        “ ”
+        <UiIcon name="quote" />
       </Btn>
       <TableMenu editor={editor} menu={menu} setMenu={setMenu} />
       <Btn title={t('Horizontal line')} onClick={() => chain().setHorizontalRule().run()}>
-        ―
+        <UiIcon name="horizontalRule" />
       </Btn>
       <Btn title={t('Clear formatting')} onClick={() => chain().unsetAllMarks().clearNodes().run()}>
-        <span className="text-xs">T<sub>×</sub></span>
+        <UiIcon name="clearFormat" />
       </Btn>
       <Sep />
       <Btn title={`${t('Undo')} (${mod}+Z)`} disabled={!editor.can().undo()} onClick={() => chain().undo().run()}>
-        ↶
+        <UiIcon name="undo" />
       </Btn>
       <Btn title={`${t('Redo')} (${mod}+Shift+Z)`} disabled={!editor.can().redo()} onClick={() => chain().redo().run()}>
-        ↷
+        <UiIcon name="redo" />
       </Btn>
     </div>
   );
@@ -446,10 +482,10 @@ function TableBar({ editor }: { editor: Editor }) {
     ['Delete table', () => chain().deleteTable().run()],
   ];
   return (
-    <div role="toolbar" aria-label={t('Table')} className="flex shrink-0 flex-wrap items-center gap-1 border-b border-neutral-200 bg-neutral-50 px-2 py-1 text-xs dark:border-neutral-800 dark:bg-neutral-900">
-      <span className="mr-1 font-medium text-neutral-500 dark:text-neutral-400">{t('Table')}:</span>
+    <div role="toolbar" aria-label={t('Table')} className="flex shrink-0 flex-wrap items-center gap-1 border-b border-separator bg-fill px-2 py-1 text-xs">
+      <span className="mr-1 font-medium text-muted">{t('Table')}:</span>
       {items.map(([name, run]) => (
-        <button key={name} type="button" onMouseDown={(e) => e.preventDefault()} onClick={run} className="rounded px-1.5 py-0.5 hover:bg-neutral-200 dark:hover:bg-neutral-700">
+        <button key={name} type="button" onMouseDown={(e) => e.preventDefault()} onClick={run} className="rounded px-1.5 py-0.5 hover:bg-fill-strong">
           {t(name)}
         </button>
       ))}
@@ -567,7 +603,7 @@ function ImageMenu({ editor, menu, setMenu, baseUrl, userId, upload }: UploadMen
       <Form onSubmit={apply}>
         {upload && (
           <label className="block text-xs">
-            <span className="mb-1 block text-neutral-500 dark:text-neutral-400">{t('Upload an image')}</span>
+            <span className="mb-1 block text-muted">{t('Upload an image')}</span>
             <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-xs" />
           </label>
         )}
@@ -615,7 +651,7 @@ function DocumentMenu({ editor, menu, setMenu, baseUrl, userId, upload }: Upload
     <Menu id="document" menu={menu} setMenu={setMenu} title={t('Document')} label={<UiIcon name="fileText" />} panel>
       <Form onSubmit={apply}>
         <label className="block text-xs">
-          <span className="mb-1 block text-neutral-500 dark:text-neutral-400">{t('Upload a document to link to')}</span>
+          <span className="mb-1 block text-muted">{t('Upload a document to link to')}</span>
           <input type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-xs" />
         </label>
         {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
@@ -660,27 +696,27 @@ function EquationMenu({ editor, menu, setMenu, baseUrl }: MenuProps & { baseUrl:
       <Form onSubmit={apply}>
         <div className="flex flex-wrap gap-1">
           {EQUATION_SNIPPETS.map((s) => (
-            <button key={s} type="button" onClick={() => insert(s)} className="rounded border border-neutral-300 px-1.5 py-0.5 font-mono text-[11px] hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
+            <button key={s} type="button" onClick={() => insert(s)} className="rounded border border-transparent bg-fill px-1.5 py-0.5 font-mono text-[11px] hover:bg-fill-strong">
               {s}
             </button>
           ))}
         </div>
         <label className="block text-xs">
-          <span className="mb-1 block text-neutral-500 dark:text-neutral-400">{t('LaTeX')}</span>
+          <span className="mb-1 block text-muted">{t('LaTeX')}</span>
           <textarea
             ref={box}
             autoFocus
             rows={3}
             value={latex}
             onChange={(e) => setLatex(e.target.value)}
-            className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+            className="w-full rounded-md border border-control bg-surface px-2 py-1 font-mono text-xs"
           />
         </label>
-        <div className="flex min-h-12 items-center justify-center rounded-md border border-dashed border-neutral-300 bg-white p-2 dark:border-neutral-700">
+        <div className="flex min-h-12 items-center justify-center rounded-md border border-dashed border-control bg-white p-2">
           {preview ? (
             <img src={`${baseUrl.replace(/\/+$/, '')}/equation_images/${encodeURIComponent(encodeURIComponent(preview))}?scale=1`} alt={preview} className="max-w-full" />
           ) : (
-            <span className="text-xs text-neutral-400">{t('Preview')}</span>
+            <span className="text-xs text-faint">{t('Preview')}</span>
           )}
         </div>
         <PrimaryButton disabled={!latex.trim()}>{selected ? t('Update equation') : t('Insert equation')}</PrimaryButton>
@@ -718,8 +754,8 @@ function TableMenu({ editor, menu, setMenu }: MenuProps) {
 // --- Small parts ------------------------------------------------------------------------------------------------
 
 const btnClass = (active?: boolean) =>
-  `inline-flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-sm hover:bg-neutral-200 disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-neutral-700 ${
-    active ? 'bg-neutral-200 text-accent-700 dark:bg-neutral-700 dark:text-accent-300' : ''
+  `inline-flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-sm hover:bg-fill-strong disabled:opacity-40 disabled:hover:bg-transparent ${
+    active ? 'bg-fill-strong text-accent-700 dark:text-accent-300' : ''
   }`;
 
 function Btn({ title, active, disabled, onClick, children }: { title: string; active?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
@@ -740,7 +776,12 @@ function Btn({ title, active, disabled, onClick, children }: { title: string; ac
   );
 }
 
-const Sep = () => <span aria-hidden className="mx-1 h-5 w-px bg-neutral-300 dark:bg-neutral-700" />;
+const Sep = () => <span aria-hidden className="mx-1 h-5 w-px bg-separator" />;
+
+/** The small arrow on a toolbar button that opens a menu. */
+const Caret = () => <UiIcon name="chevronDown" className="h-3 w-3 opacity-70" />;
+
+const ALIGN_ICONS = { left: 'alignLeft', center: 'alignCenter', right: 'alignRight', justify: 'alignJustify' } as const satisfies Record<string, UiIconName>;
 
 /**
  * A toolbar button that opens a dropdown. One open at a time; a click outside or Escape closes it (Escape stops there,
@@ -808,7 +849,7 @@ function Menu({
         <div
           role={panel ? 'dialog' : 'menu'}
           aria-label={title}
-          className={`absolute z-20 rounded-md border border-neutral-200 bg-white text-sm text-neutral-900 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 ${
+          className={`absolute z-20 rounded-lg border border-separator bg-surface text-sm text-label shadow-lg ${
             up ? 'bottom-full mb-1' : 'top-full mt-1'
           } ${align === 'right' ? 'right-0' : 'left-0'} ${panel ? `${wide ? 'w-96' : 'w-72'} max-w-[85vw] p-3` : 'min-w-36 py-1'}`}
         >
@@ -827,7 +868,7 @@ function MenuItem({ active, onClick, children }: { active?: boolean; onClick: ()
       aria-checked={!!active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`block w-full px-3 py-1 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 ${active ? 'text-accent-700 dark:text-accent-300' : ''}`}
+      className={`block w-full px-3 py-1 text-left hover:bg-fill ${active ? 'text-accent-700 dark:text-accent-300' : ''}`}
     >
       {children}
     </button>
@@ -835,13 +876,13 @@ function MenuItem({ active, onClick, children }: { active?: boolean; onClick: ()
 }
 
 /** A list button: the main part toggles the list, the arrow picks the marker style. */
-function SplitMenu({ id, menu, setMenu, title, active, onMain, main, children }: { id: MenuId; menu: MenuId | null; setMenu: (m: MenuId | null) => void; title: string; active: boolean; onMain: () => void; main: string; children: ReactNode }) {
+function SplitMenu({ id, menu, setMenu, title, active, onMain, main, children }: { id: MenuId; menu: MenuId | null; setMenu: (m: MenuId | null) => void; title: string; active: boolean; onMain: () => void; main: ReactNode; children: ReactNode }) {
   return (
     <span className="inline-flex items-center">
       <Btn title={title} active={active} onClick={onMain}>
-        <span className="text-xs">{main}</span>
+        {main}
       </Btn>
-      <Menu id={id} menu={menu} setMenu={setMenu} title={`${title}: ${t('style')}`} label={<span className="text-[10px]">▾</span>}>
+      <Menu id={id} menu={menu} setMenu={setMenu} title={`${title}: ${t('style')}`} label={<Caret />}>
         {children}
       </Menu>
     </span>
@@ -864,7 +905,7 @@ function ColorMenu({ id, menu, setMenu, title, current, onPick, children }: { id
             aria-label={c}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(c)}
-            className={`h-7 w-7 rounded border ${current === c ? 'ring-2 ring-accent-500' : 'border-neutral-300 dark:border-neutral-600'}`}
+            className={`h-7 w-7 rounded border ${current === c ? 'ring-2 ring-accent-500' : 'border-control'}`}
             style={{ backgroundColor: c }}
           />
         ))}
@@ -874,7 +915,7 @@ function ColorMenu({ id, menu, setMenu, title, current, onPick, children }: { id
           {t('Custom')}
           <input type="color" value={current && /^#[0-9a-f]{6}$/i.test(current) ? current : '#000000'} onChange={(e) => onPick(e.target.value)} className="h-7 w-10 cursor-pointer" />
         </label>
-        <button type="button" onClick={() => pick(null)} className="rounded px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+        <button type="button" onClick={() => pick(null)} className="rounded px-2 py-1 hover:bg-fill">
           {t('Remove color')}
         </button>
       </div>
@@ -905,7 +946,7 @@ const FormContext = createContext<() => void>(() => {});
 function PrimaryButton({ disabled, children }: { disabled?: boolean; children: ReactNode }) {
   const submit = useContext(FormContext);
   return (
-    <button type="button" disabled={disabled} onClick={submit} className="rounded-md bg-accent-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-700 disabled:opacity-50">
+    <button type="button" disabled={disabled} onClick={submit} className={buttonClass('primary', 'sm')}>
       {children}
     </button>
   );
@@ -913,7 +954,7 @@ function PrimaryButton({ disabled, children }: { disabled?: boolean; children: R
 
 function SecondaryButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800">
+    <button type="button" onClick={onClick} className={buttonClass('secondary', 'sm')}>
       {children}
     </button>
   );
@@ -922,14 +963,14 @@ function SecondaryButton({ onClick, children }: { onClick: () => void; children:
 function Field({ label, value, onChange, placeholder, autoFocus, disabled }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean; disabled?: boolean }) {
   return (
     <label className="block text-xs">
-      <span className="mb-1 block text-neutral-500 dark:text-neutral-400">{label}</span>
+      <span className="mb-1 block text-muted">{label}</span>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         autoFocus={autoFocus}
         disabled={disabled}
-        className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-950"
+        className={`w-full px-2 py-1 disabled:opacity-50 ${fieldClass}`}
       />
     </label>
   );
@@ -938,14 +979,14 @@ function Field({ label, value, onChange, placeholder, autoFocus, disabled }: { l
 function NumberInput({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   return (
     <label className="block flex-1 text-xs">
-      <span className="mb-1 block text-neutral-500 dark:text-neutral-400">{label}</span>
+      <span className="mb-1 block text-muted">{label}</span>
       <input
         type="number"
         min={1}
         max={20}
         value={value}
         onChange={(e) => onChange(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
-        className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+        className={`w-full px-2 py-1 ${fieldClass}`}
       />
     </label>
   );

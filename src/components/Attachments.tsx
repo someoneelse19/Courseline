@@ -29,6 +29,12 @@ const KIND_COLOR: Partial<Record<AttachmentKind, string>> = {
   slides: 'text-orange-600 dark:text-orange-400',
 };
 
+/** The icon and color a file gets wherever it is listed (an attachment card, a row on the Files tab): by its type or name. */
+export function fileIcon(a: Pick<AttachmentLike, 'display_name' | 'content-type' | 'mime_class'>): { name: UiIconName; className: string } {
+  const kind = attachmentKind(a);
+  return { name: KIND_ICON[kind], className: KIND_COLOR[kind] ?? 'text-muted' };
+}
+
 /**
  * `tone`: `plain` on a page or card (bordered), `bubble` inside someone else's message bubble, `mine` inside your own
  * (accent-colored) one. `thumbnails`: show images as pictures; only for signed links (a plain Canvas file link needs a
@@ -56,8 +62,8 @@ export function Attachments({
     tone === 'mine'
       ? 'bg-white/15 hover:bg-white/25'
       : tone === 'bubble'
-        ? 'bg-white hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-950'
-        : 'border border-neutral-200 bg-white hover:bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:bg-neutral-800';
+        ? 'bg-surface hover:tint'
+        : 'bg-fill hover:bg-fill-strong';
   return (
     <div className="space-y-1.5">
       {images.length > 0 && (
@@ -85,12 +91,12 @@ export function Attachments({
           title={a.url ? t('Open {name}', { name: a.display_name }) : t('Open in Canvas to see this file')}
           className={`flex w-full min-w-[12rem] items-center gap-2.5 rounded-xl px-3 py-2 text-left ${card}`}
         >
-          <span className={tone === 'mine' ? '' : (KIND_COLOR[attachmentKind(a)] ?? 'text-neutral-500 dark:text-neutral-400')}>
+          <span className={tone === 'mine' ? '' : (KIND_COLOR[attachmentKind(a)] ?? 'text-muted')}>
             <UiIcon name={KIND_ICON[attachmentKind(a)]} className="h-6 w-6" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium">{a.display_name}</span>
-            {meta && <span className={`block text-[11px] ${tone === 'mine' ? 'text-white/80' : 'text-neutral-500 dark:text-neutral-400'}`}>{meta}</span>}
+            {meta && <span className={`block text-[11px] ${tone === 'mine' ? 'text-white/80' : 'text-muted'}`}>{meta}</span>}
           </span>
         </button>
         );

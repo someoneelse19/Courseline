@@ -2,15 +2,16 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { CourseFile, Module, ModuleItem } from '../api/types';
 import { CanvasApiError } from '../api/client';
-import { EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useCourseFiles, useModules, usePage } from '../hooks/useCanvasData';
 import { useFileViewer } from '../context/FileViewerContext';
 import { formatBytes, formatDay } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
-import { UiIcon, type UiIconName } from '../components/icons';
+import { Disclosure, UiIcon, type UiIconName } from '../components/icons';
 import { ToolCard } from '../components/ToolCard';
+import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
 
 // The "Files" tab (grouped by unit). Header + tabs come from CourseLayout.
@@ -70,12 +71,12 @@ export function CourseFilesPage() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('Search…')}
-          className="min-w-0 flex-1 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-950"
+          className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
         />
         <select
           value={mode}
           onChange={(e) => setMode(e.target.value as Mode)}
-          className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          className={`px-3 py-1.5 ${fieldClass}`}
         >
           <option value="files">{t('Files only')}</option>
           <option value="all">{t('Everything in each unit')}</option>
@@ -101,11 +102,14 @@ export function CourseFilesPage() {
         ))}
 
         {mode === 'files' && loose.length > 0 && (
-          <details open className="rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-            <summary className="cursor-pointer px-4 py-3 font-semibold">
-              {t('Not in a unit')} <span className="font-normal text-neutral-500 dark:text-neutral-400">· {loose.length}</span>
+          <details open className={`group ${cardClass}`}>
+            <summary className={summary}>
+              <Disclosure />
+              <span>
+                {t('Not in a unit')} <span className="font-normal text-muted">· {loose.length}</span>
+              </span>
             </summary>
-            <ul className="divide-y divide-neutral-200 px-4 dark:divide-neutral-800">
+            <ul className="divide-y divide-separator px-4">
               {loose.map((f) => (
                 <FileRow key={f.id} courseId={courseId} title={f.display_name} file={f} />
               ))}
@@ -116,7 +120,7 @@ export function CourseFilesPage() {
 
       {moduleList.length > 0 && units.length === 0 && loose.length === 0 && <EmptyState>{t('Nothing matches.')}</EmptyState>}
       {hiddenUnits > 0 && units.length > 0 && !q && (
-        <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="mt-3 text-xs text-muted">
           {hiddenUnits === 1
             ? t('1 unit hidden because it contains no files. Switch to “Everything” to see it.')
             : t('{n} units hidden because they contain no files. Switch to “Everything” to see them.', { n: hiddenUnits })}
@@ -126,12 +130,18 @@ export function CourseFilesPage() {
   );
 }
 
+/** A unit's (or the loose files') heading: the disclosure arrow, the name and the count. */
+const summary = 'flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden';
+
 function Unit({ module, items, courseId, fileById }: { module: Module; items: ModuleItem[]; courseId: number; fileById: Map<number, CourseFile> }) {
   const count = items.filter((i) => i.type !== 'SubHeader').length;
   return (
-    <details open className="rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
-      <summary className="cursor-pointer px-4 py-3 font-semibold">
-        {module.name} <span className="font-normal text-neutral-500 dark:text-neutral-400">· {count}</span>
+    <details open className={`group ${cardClass}`}>
+      <summary className={summary}>
+        <Disclosure />
+        <span>
+          {module.name} <span className="font-normal text-muted">· {count}</span>
+        </span>
         {module.state === 'locked' && <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-amber-700 dark:text-amber-400"><UiIcon name="lock" className="h-3.5 w-3.5" />{t('locked')}</span>}
       </summary>
       <UnitItems items={items} courseId={courseId} fileById={fileById} className="px-4" />
@@ -152,11 +162,12 @@ export function UnitItems({
   className?: string;
 }) {
   return (
-    <ul className={`divide-y divide-neutral-200 dark:divide-neutral-800 ${className}`}>
+    <ul className={`divide-y divide-separator ${className}`}>
       {items.map((item) => {
         if (item.type === 'SubHeader')
           return (
-            <li key={item.id} className="py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
+            // The instructor's own heading inside a unit, often a whole sentence: in its own case, not forced to capitals.
+            <li key={item.id} className="pb-1.5 pt-3 text-sm font-semibold text-muted">
               {item.title}
             </li>
           );
@@ -168,13 +179,13 @@ export function UnitItems({
   );
 }
 
-function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode, meta?: string) {
+function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode, meta?: string, iconClass = 'text-muted') {
   return (
     <li className="flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: indent * 16 }}>
-      <span className="text-neutral-500 dark:text-neutral-400">{icon ? <UiIcon name={icon} /> : <span className="block h-4 w-4" />}</span>
+      <span className={iconClass}>{icon ? <UiIcon name={icon} /> : <span className="block h-4 w-4" />}</span>
       <span className="min-w-0 flex-1">
         {body}
-        {meta && <span className="block text-xs text-neutral-500 dark:text-neutral-400">{meta}</span>}
+        {meta && <span className="block text-xs text-muted">{meta}</span>}
       </span>
     </li>
   );
@@ -195,9 +206,11 @@ function FileRow({ courseId, title, file, item }: { courseId: number; title: str
   // `title` is the unit's own label for the item (instructors rename items), which is what
   // Canvas shows in modules; for loose files the caller passes the file's display name.
   const name = title;
+  // The same kind icon and color as the file's card in Messages or on an assignment (PDF red, Word blue…).
+  const kind = fileIcon({ display_name: file?.display_name ?? name, 'content-type': file?.['content-type'] });
   const body =
     locked || !href ? (
-      <span className="text-neutral-500 dark:text-neutral-400">
+      <span className="text-muted">
         {name} {locked && <UiIcon name="lock" className="inline h-3.5 w-3.5 align-[-2px]" />}
       </span>
     ) : (
@@ -213,7 +226,7 @@ function FileRow({ courseId, title, file, item }: { courseId: number; title: str
         {name}
       </button>
     );
-  return rowShell(icons.File, item?.indent ?? 0, body, meta);
+  return rowShell(kind.name, item?.indent ?? 0, body, meta, kind.className);
 }
 
 function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
@@ -244,7 +257,7 @@ function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
     indent,
     href ? (
       <a href={href} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-        {item.title} <span className="text-neutral-400">↗</span>
+        {item.title} <UiIcon name="newWindow" className="inline h-3.5 w-3.5 align-[-2px] text-faint" />
       </a>
     ) : (
       <span>{item.title}</span>
@@ -264,12 +277,12 @@ function PageItemRow({ item, courseId, pageUrl, indent }: { item: ModuleItem; co
         icons.Page,
         indent,
         <a href={item.html_url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-          {item.title} <span className="text-neutral-400">↗</span>
+          {item.title} <UiIcon name="newWindow" className="inline h-3.5 w-3.5 align-[-2px] text-faint" />
         </a>,
       )}
       {files.map((file) => (
         <li key={file.id} className="flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: (indent + 1) * 16 }}>
-          <span className="text-neutral-500 dark:text-neutral-400"><UiIcon name="file" /></span>
+          <span className={fileIcon({ display_name: file.name }).className}><UiIcon name={fileIcon({ display_name: file.name }).name} /></span>
           <span className="min-w-0 flex-1">
             <button type="button" onClick={() => openFile(file.url, file.name)} className="text-left font-medium hover:underline">
               {file.name}

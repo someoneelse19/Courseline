@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Assignment } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
-import { assignmentDate, assignmentTone, isDone, isFaded, isMissing, sortAssignments, TONE_CLASSES } from './assignmentState';
+import { assignmentDate, assignmentTone, isDone, isFaded, isMissing, sortAssignments, TONE_CLASSES, upcomingOf } from './assignmentState';
 
 const DAY = 86_400_000;
 const make = (submission: Partial<NonNullable<Assignment['submission']>> | undefined, dueOffsetDays: number): Assignment =>
@@ -112,5 +112,16 @@ describe('submitted work with no due date', () => {
     const dated = (name: string, iso: string) => ({ id: name.length + 100, course_id: 1, name, due_at: iso, points_possible: 1, html_url: '' }) as Assignment;
     const list = [dated('older', '2026-10-01T00:00:00Z'), undated('handed-in', '2026-10-05T00:00:00Z'), dated('newer', '2026-10-07T00:00:00Z')];
     expect(sortAssignments(list, NOW).map((a) => a.name)).toEqual(['newer', 'handed-in', 'older']);
+  });
+});
+
+describe('upcomingOf', () => {
+  it('keeps work still to hand in that is due from now on, soonest first', () => {
+    const later = { ...make(undefined, 5), id: 2, name: 'Later' };
+    const soon = { ...make({ workflow_state: 'unsubmitted' }, 1), id: 3, name: 'Soon' };
+    const handedIn = { ...make({ workflow_state: 'submitted' }, 2), id: 4 };
+    const past = { ...make(undefined, -1), id: 5 };
+    const undated = { ...make(undefined, 3), id: 6, due_at: null };
+    expect(upcomingOf([later, handedIn, past, soon, undated]).map((a) => a.name)).toEqual(['Soon', 'Later']);
   });
 });

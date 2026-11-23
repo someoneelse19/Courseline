@@ -1,11 +1,14 @@
 import { useEffect, useMemo } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { useCommunities, useCommunityNews, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
+import { useCommunities, useCommunityNews, useCourseColors, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
+import type { Course } from '../api/types';
 import { newCount, useHiddenCommunities } from '../lib/communities';
 import { useIsNewPost } from '../hooks/useReadState';
 import { API_ONLY } from '../edition';
 import { ExtensionStatus } from './ExtensionStatus';
 import { CourseIcon, navIcons } from './icons';
+import { MiniRing } from './GradeCard';
+import { getGrade } from '../lib/format';
 import { Spinner } from './ui';
 import { t, tn } from '../i18n';
 
@@ -13,12 +16,12 @@ import { t, tn } from '../i18n';
 // Settings pinned to the bottom. Fixed column on desktop, slide-over drawer on mobile.
 // TODO: add Inbox, Announcements here as features land.
 
-const item = (active: boolean) =>
-  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${
-    active
-      ? 'bg-accent-50 text-accent-700 dark:bg-accent-950 dark:text-accent-300'
-      : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
-  }`;
+const itemColors = (active: boolean) =>
+  active
+    ? 'bg-accent-50 text-accent-700 dark:bg-accent-950 dark:text-accent-300'
+    : 'text-label hover:bg-fill';
+// The icon takes the label's color (only course rows have colored icons, their own).
+const item = (active: boolean) => `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${itemColors(active)}`;
 
 /** Small count pill on a sidebar row. */
 function CountBadge({ n, label }: { n: number; label: string }) {
@@ -38,6 +41,33 @@ function useCommunityNewCount(): number {
   const { hidden } = useHiddenCommunities();
   const isNewPost = useIsNewPost();
   return (news ?? []).reduce((sum, n) => sum + (hidden.has(n.courseId) ? 0 : newCount(n.posts, (p) => isNewPost(n.courseId, p))), 0);
+}
+
+/**
+ * A course in the list: its icon and name lead to the course; the grade ring on the right (Canvas's current grade from
+ * the course list, so no extra request; none yet, no ring), in the course's color, leads to its Grades screen. Two
+ * links side by side (a link cannot hold another), sharing the row's background.
+ */
+function CourseRow({ course: c, active }: { course: Course; active: boolean }) {
+  const colorOf = useCourseColors();
+  const score = getGrade(c).score;
+  return (
+    <div className={`flex items-center rounded-md text-sm font-medium ${itemColors(active)}`}>
+      <Link to={`/courses/${c.id}`} title={c.name} className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-3 pr-1">
+        <CourseIcon courseId={c.id} />
+        <span className="truncate">{c.name}</span>
+      </Link>
+      {score != null && (
+        <Link
+          to={`/courses/${c.id}/grades`}
+          aria-label={t('Grades for {name}', { name: c.name ?? '' })}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-fill-strong"
+        >
+          <MiniRing score={score} color={colorOf(c.id)} />
+        </Link>
+      )}
+    </div>
+  );
 }
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -63,7 +93,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       {/* Mobile backdrop */}
       {open && <div className="absolute inset-0 z-20 bg-black/40 md:hidden" onClick={onClose} aria-hidden />}
       <aside
-        className={`absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-neutral-200 bg-white transition-transform dark:border-neutral-800 dark:bg-neutral-900 md:static md:translate-x-0 ${
+        className={`absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-edge bg-surface transition-transform md:static md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -92,21 +122,18 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             {!!communityNew && <CountBadge n={communityNew} label={tn(communityNew, '{n} new post', '{n} new posts')} />}
           </NavLink>
 
-          <h3 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">{t('Courses')}</h3>
+          <h3 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Courses')}</h3>
           {error ? (
             <p className="px-3 text-xs text-red-600 dark:text-red-400">{t('Couldn’t load courses.')}</p>
           ) : !courses ? (
             <Spinner label="" />
           ) : courses.length === 0 ? (
-            <p className="px-3 text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="px-3 text-xs text-muted">
               {t('None selected.')} <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
             </p>
           ) : (
             courses.map((c) => (
-              <Link key={c.id} to={`/courses/${c.id}`} title={c.name} className={item(currentCourseId === String(c.id))}>
-                <CourseIcon courseId={c.id} />
-                <span className="truncate">{c.name}</span>
-              </Link>
+              <CourseRow key={c.id} course={c} active={currentCourseId === String(c.id)} />
             ))
           )}
 
@@ -114,7 +141,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           {!API_ONLY && <ExtensionStatus />}
         </nav>
 
-        <div className="border-t border-neutral-200 p-3 dark:border-neutral-800">
+        <div className="border-t border-edge p-3">
           <NavLink to="/settings" className={({ isActive }) => item(isActive)}>
             {navIcons.settings}
             <span className="truncate">{t('Settings')}</span>

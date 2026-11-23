@@ -39,6 +39,9 @@ export interface Course {
   // QUIRK: courses restricted by date (e.g. a past term) come back WITHOUT a
   // name and with access_restricted_by_date: true. We filter those out.
   name?: string;
+  // Canvas's own name when `name` is a nickname (Canvas sends it for its own nicknames; Courseline sets it for the
+  // nicknames chosen in Settings).
+  original_name?: string;
   course_code?: string;
   workflow_state?: string;
   access_restricted_by_date?: boolean;

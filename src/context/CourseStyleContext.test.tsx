@@ -43,9 +43,21 @@ describe('course styles', () => {
     expect(api.styles[2]).toEqual({ icon: 'code' });
   });
 
-  it('loads what was saved and ignores invalid entries', async () => {
-    localStorage.setItem('courseline.course-styles', JSON.stringify({ 1: { color: '#ABCDEF', icon: 'globe' }, 2: { color: 'red', icon: 'nope' } }));
+  it('keeps a trimmed nickname, clears it when blank, and keeps it through a reset', async () => {
     await mount();
-    expect(api.styles).toEqual({ 1: { color: '#abcdef', icon: 'globe' } });
+    await act(async () => api.setStyle(3, { color: '#112233' }));
+    await act(async () => api.setNickname(3, '  Bio  '));
+    expect(api.styles[3]).toEqual({ color: '#112233', nickname: 'Bio' });
+    await act(async () => api.reset(3));
+    expect(api.styles[3]).toEqual({ nickname: 'Bio' });
+    await act(async () => api.setNickname(3, '   '));
+    expect(api.styles[3]).toBeUndefined();
+    expect(JSON.parse(localStorage.getItem('courseline.course-styles')!)).toEqual({});
+  });
+
+  it('loads what was saved and ignores invalid entries', async () => {
+    localStorage.setItem('courseline.course-styles', JSON.stringify({ 1: { color: '#ABCDEF', icon: 'globe' }, 2: { color: 'red', icon: 'nope' }, 3: { nickname: ' Maths ' }, 4: { nickname: 7 } }));
+    await mount();
+    expect(api.styles).toEqual({ 1: { color: '#abcdef', icon: 'globe' }, 3: { nickname: 'Maths' } });
   });
 });

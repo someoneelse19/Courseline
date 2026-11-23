@@ -1,13 +1,13 @@
 import { Fragment, useEffect, useMemo } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import type { Assignment, RubricCriterion, Submission } from '../api/types';
-import { FeedbackCard, NewPill, SubmissionCard } from '../components/AssignmentFeedback';
+import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ToolCard } from '../components/ToolCard';
-import { Card, EmptyState, ErrorMessage, Spinner, TabBlocked } from '../components/ui';
+import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignment, useMySubmission } from '../hooks/useCanvasData';
 import { useOpenFeedback } from '../hooks/useReadState';
@@ -68,7 +68,7 @@ export function AssignmentDetailPage() {
 
   const submitCard = readOnly ? (
     <Card title={t('Submit your work')}>
-      <p className="text-sm text-neutral-600 dark:text-neutral-300">
+      <p className="text-sm text-muted">
         {t('Submitting and replying need a Canvas access token, which you are not using. Use the Canvas button at the top to do it in Canvas, or add a token in Settings → Connection.')}
       </p>
     </Card>
@@ -88,9 +88,7 @@ export function AssignmentDetailPage() {
 
   return (
     <>
-      <Link to={`/courses/${courseId}/assignments`} className="text-sm text-accent-600 hover:underline dark:text-accent-400">
-        {t('← All assignments')}
-      </Link>
+      <BackLink to={`/courses/${courseId}/assignments`}>{t('All assignments')}</BackLink>
       <div className="mb-4 mt-1">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="text-xl font-bold tracking-tight">{a.name}</h2>
@@ -99,7 +97,7 @@ export function AssignmentDetailPage() {
             <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
             {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
             {isToolAssignment(a) ? (
-              <button type="button" onClick={() => canvasTab.open(a.html_url)} className="shrink-0 rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700">
+              <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
                 {isQuiz(a) ? t('Open quiz') : t('Open activity')}
               </button>
             ) : (
@@ -107,9 +105,9 @@ export function AssignmentDetailPage() {
                 href={a.html_url}
                 target="_blank"
                 rel="noreferrer"
-                className="shrink-0 rounded-md bg-accent-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-700"
+                className={buttonClass('primary')}
               >
-                {submitted ? t('Open in Canvas ↗') : t('Submit in Canvas ↗')}
+                <ExternalLabel>{submitted ? t('Open in Canvas') : t('Submit in Canvas')}</ExternalLabel>
               </a>
             )}
           </div>
@@ -184,12 +182,12 @@ function Facts({ a, formShown }: { a: Assignment; formShown: boolean }) {
     if (a.allowed_extensions && a.allowed_extensions.length > 0) facts.push({ label: t('File types'), value: a.allowed_extensions.join(', ') });
   }
   return (
-    <ul className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-neutral-600 dark:text-neutral-300">
+    <ul className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted">
       {facts.map((f, i) => (
         <li key={f.label ?? f.value} className="min-w-0 break-words">
-          {i > 0 && <span aria-hidden="true" className="mr-1 text-neutral-400 dark:text-neutral-600">·</span>}
-          {f.label && <span className="text-neutral-500 dark:text-neutral-400">{f.label} </span>}
-          <span className="font-medium text-neutral-800 dark:text-neutral-100">{f.value}</span>
+          {i > 0 && <span aria-hidden="true" className="mr-1 text-faint">·</span>}
+          {f.label && <span className="text-muted">{f.label} </span>}
+          <span className="font-medium text-label">{f.value}</span>
         </li>
       ))}
     </ul>
@@ -216,10 +214,10 @@ function Rubric({ criteria, sub }: { criteria: RubricCriterion[]; sub: Submissio
                 return (
                   <span
                     key={r.id}
-                    className={`rounded-md border px-2 py-1 text-xs ${
+                    className={`rounded-md px-2 py-1 text-xs ${
                       chosen
-                        ? 'border-accent-500 bg-accent-50 font-medium text-accent-800 dark:bg-accent-950 dark:text-accent-200'
-                        : 'border-neutral-200 text-neutral-600 dark:border-neutral-700 dark:text-neutral-300'
+                        ? 'bg-accent-50 font-medium text-accent-800 ring-1 ring-accent-500 dark:bg-accent-950 dark:text-accent-200'
+                        : 'bg-fill text-muted'
                     }`}
                   >
                     {r.description} · {r.points}
@@ -227,7 +225,7 @@ function Rubric({ criteria, sub }: { criteria: RubricCriterion[]; sub: Submissio
                 );
               })}
             </div>
-            {result?.comments && <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">“{result.comments}”</p>}
+            {result?.comments && <p className="mt-1.5 text-xs text-muted">“{result.comments}”</p>}
           </li>
         );
       })}

@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ThemeProvider } from '../context/ThemeContext';
 import { RichTextEditor } from './RichTextEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -104,5 +105,34 @@ describe('RichTextEditor', () => {
     await click('Back to the rich text editor');
     expect(host.querySelector('[contenteditable]')!.innerHTML).toContain('new <em>text</em>');
     expect(last()).not.toContain('script');
+  });
+
+  it('has no white-page switch in light mode', () => {
+    expect(host.querySelector('button[title^="Write on a white page"]')).toBeNull();
+  });
+
+  it('in dark mode, switches the page to black on white, and remembers it', async () => {
+    localStorage.setItem('theme', 'dark');
+    try {
+      const page = () => host.querySelector('[contenteditable]')!.closest('.overflow-y-auto')!;
+      await act(async () =>
+        root.render(
+          <ThemeProvider>
+            <RichTextEditor value="<p>hello</p>" onChange={onChange} ariaLabel="Answer" baseUrl="https://school.test" userId={5} />
+          </ThemeProvider>,
+        ),
+      );
+      expect(page().classList.contains('force-light')).toBe(false);
+      await click('Write on a white page');
+      expect(page().classList.contains('force-light')).toBe(true);
+      expect(localStorage.getItem('courseline.editor-light-page')).toBe('1');
+      await click('Write on a white page');
+      expect(page().classList.contains('force-light')).toBe(false);
+      expect(localStorage.getItem('courseline.editor-light-page')).toBeNull();
+    } finally {
+      localStorage.removeItem('theme');
+      localStorage.removeItem('courseline.editor-light-page');
+      document.documentElement.classList.remove('dark');
+    }
   });
 });

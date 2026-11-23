@@ -1,0 +1,196 @@
+import { useMemo, type ReactNode } from 'react';
+import type { AssignmentGroup, Course } from '../api/types';
+import { classGradeEstimate, computeGrade, toModel, type FullStats } from '../lib/grades';
+import { t } from '../i18n';
+import { cardClass } from './ui';
+
+// The grade card: a score inside a ring, with the class's low, mean, median and high on a track below it. One
+// assignment's version is in AssignmentFeedback (points); CourseGradeCard is the whole course's (percent, the class
+// figures estimated from each assignment's statistics, and your estimated percentile), on the Grades screen. MiniRing
+// is the small ring of the sidebar and the dashboard.
+
+const pct = (n: number | null | undefined, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`);
+const sign = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`;
+
+/** A value inside a ring filled to `share` (0 to 1), with whatever goes beside it. */
+export function ScoreRing({ share, value, unit, children }: { share: number; value: string; unit?: string; children?: ReactNode }) {
+  const r = 52;
+  const circumference = 2 * Math.PI * r;
+  const filled = Math.min(1, Math.max(0, share));
+  const big = value.length > 4 ? 'text-2xl' : 'text-3xl';
+  return (
+    <div className="flex items-center gap-5">
+      <div className="relative h-32 w-32 shrink-0">
+        <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" className="stroke-fill-strong" />
+          {/* Nothing drawn at 0 (a round cap would leave a dot). */}
+          {filled > 0 && <circle
+            cx="60"
+            cy="60"
+            r={r}
+            fill="none"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={`${filled * circumference} ${circumference}`}
+            className="stroke-accent-600 dark:stroke-accent-400"
+          />}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className={`${big} font-semibold tabular-nums`}>{value}</span>
+          {unit && <span className="text-xs text-muted">{unit}</span>}
+        </div>
+      </div>
+      {children && <div className="min-w-0 text-sm text-muted">{children}</div>}
+    </div>
+  );
+}
+
+/**
+ * A small ring filled to a grade (0 to 100), for lists such as the sidebar (28px) and the dashboard's cards (`large`,
+ * 40px); the figure is in its tooltip and for screen readers. `color` (a course's) fills it; the accent color otherwise.
+ * No grade yet (null): the empty track.
+ */
+export function MiniRing({ score, color, large, className = '' }: { score: number | null; color?: string; large?: boolean; className?: string }) {
+  const r = 8;
+  const circumference = 2 * Math.PI * r;
+  const filled = score == null ? 0 : Math.min(1, Math.max(0, score / 100));
+  const label = score == null ? t('No grade yet') : t('Current grade: {grade}', { grade: pct(score) });
+  return (
+    <span title={label} className={`inline-flex shrink-0 ${className}`}>
+      <svg viewBox="0 0 20 20" className={`${large ? 'h-10 w-10' : 'h-7 w-7'} -rotate-90`} aria-hidden="true">
+        <circle cx="10" cy="10" r={r} fill="none" strokeWidth="3" className="stroke-fill-strong" />
+        {filled > 0 && (
+          <circle cx="10" cy="10" r={r} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${filled * circumference} ${circumference}`} style={color ? { stroke: color } : undefined} className={color ? '' : 'stroke-accent-600 dark:stroke-accent-400'} />
+        )}
+      </svg>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/**
+ * The class's low, mean, median and high, like the Canvas app's grade card: a track from 0 to `top` with ticks at both
+ * ends and at the low and high, a heavier band between them, a line each at the mean (amber) and the median, and a dot
+ * for you.
+ */
+export function StatsTrack({
+  low,
+  mean,
+  median,
+  high,
+  you,
+  top,
+  format,
+  compact,
+}: {
+  low: number;
+  mean: number;
+  median: number;
+  high: number;
+  you: number;
+  top: number;
+  format: (n: number) => string;
+  /** A narrow card: the four figures in two columns. */
+  compact?: boolean;
+}) {
+  const end = Math.max(top, high, you);
+  const at = (n: number) => `${end > 0 ? Math.min(100, Math.max(0, (n / end) * 100)) : 0}%`;
+  const tick = (n: number) => (
+    <div className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-faint" style={{ left: at(n) }} />
+  );
+  return (
+    <div className="rounded-lg bg-surface-2 px-4 pb-3 pt-5">
+      <div
+        className="relative mx-1 h-4"
+        role="img"
+        aria-label={t('Your score {score}; class low {low}, mean {mean}, median {median}, high {high}', { score: format(you), low: format(low), mean: format(mean), median: format(median), high: format(high) })}
+      >
+        <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control" />
+        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 bg-faint" style={{ left: at(low), right: `calc(100% - ${at(high)})` }} />
+        {tick(0)}
+        {tick(low)}
+        {tick(high)}
+        {tick(end)}
+        <div className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 bg-label" style={{ left: at(median) }} />
+        <div className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 bg-amber-500 dark:bg-amber-400" style={{ left: at(mean) }} />
+        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-600 ring-2 ring-surface-2 dark:bg-accent-400" style={{ left: at(you) }} />
+      </div>
+      <div className={`mt-4 gap-x-3 gap-y-1 text-xs tabular-nums text-muted ${compact ? 'grid grid-cols-2' : 'flex flex-wrap justify-between'}`}>
+        <span>{t('Low: {n}', { n: format(low) })}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-1 bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
+          {t('Mean: {n}', { n: format(mean) })}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-1 bg-label" aria-hidden="true" />
+          {t('Median: {n}', { n: format(median) })}
+        </span>
+        <span>{t('High: {n}', { n: format(high) })}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A course's grade card: the current grade in a ring (Canvas's own figure when it gave one), your estimated class
+ * percentile beside it, and the class's estimated low / mean / median / high below. `groups` (with scores and
+ * statistics) is optional: without it the card shows Canvas's grade alone. On the Grades screen.
+ */
+export function CourseGradeCard({ course, groups }: { course: Course; groups: AssignmentGroup[] | undefined }) {
+  const weighted = !!course.apply_assignment_group_weights;
+  const numbers = useMemo(() => {
+    if (!groups) return null;
+    const model = toModel(groups);
+    const real = computeGrade(model.groups, model.items, { weighted });
+    const stats = new Map<number, FullStats>();
+    for (const g of groups) for (const a of g.assignments ?? []) if (a.score_statistics) stats.set(a.id, a.score_statistics);
+    return { real, estimate: stats.size ? classGradeEstimate(model.groups, model.items, weighted, stats) : null };
+  }, [groups, weighted]);
+
+  const enrollment = course.enrollments?.find((e) => e.type === 'student');
+  // An estimate (the extension worked it out, Canvas's own total was not seen) is not Canvas's figure.
+  const canvasCurrent = enrollment?.estimated ? null : (enrollment?.computed_current_score ?? null);
+  const rebuilt = numbers?.real.current ?? null;
+  const headline = canvasCurrent ?? rebuilt ?? enrollment?.computed_current_score ?? null;
+  // Our maths mirrors Canvas, but if it ever disagrees (rules we don't model), say so instead of hiding it.
+  const mismatch = canvasCurrent != null && rebuilt != null && Math.abs(canvasCurrent - rebuilt) > 0.6;
+  const e = numbers?.estimate;
+  const showTrack = e && e.you != null && e.low != null && e.mean != null && e.median != null && e.high != null;
+  const letter = enrollment?.computed_current_grade;
+
+  const body = (
+    <>
+      <ScoreRing share={(headline ?? 0) / 100} value={pct(headline)}>
+        {letter && <p className="text-lg font-semibold text-label">{letter}</p>}
+        <p>{headline == null ? t('No grade yet') : t('graded work only')}</p>
+        {mismatch && <p className="mt-1 text-xs">{t('Rebuilt here from your scores: {value}', { value: pct(rebuilt) })}</p>}
+        {enrollment?.estimated && <p className="mt-1 text-xs">{t('Worked out by Courseline from the scores it has seen')}</p>}
+        {e?.percentile != null && (
+          <div className="mt-2">
+            <p className="text-xs">{t('Class percentile (estimate)')}</p>
+            <p className="text-2xl font-semibold tabular-nums text-label">{Math.round(e.percentile)}</p>
+          </div>
+        )}
+      </ScoreRing>
+      {showTrack && (
+        <div className="mt-4 space-y-2">
+          <StatsTrack low={e.low!} mean={e.mean!} median={e.median!} high={e.high!} you={e.you!} top={100} format={(n) => pct(n)} compact />
+          <p className="text-xs text-muted">
+            {t('Class figures are estimates from each assignment’s statistics.')}{' '}
+            {t('You are {delta} points vs the median', { delta: sign(e.you! - e.median!) })}
+            {e.covered < e.graded && (
+              <span className="block">{t('Based on {n} of {total} graded assignments that show class statistics', { n: e.covered, total: e.graded })}</span>
+            )}
+          </p>
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <section className={`${cardClass} p-4`}>
+      <h2 className="mb-3 text-base font-semibold">{t('Current grade')}</h2>
+      {body}
+    </section>
+  );
+}

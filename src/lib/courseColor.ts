@@ -4,11 +4,11 @@
 // change the others' colors; a newly added course (Canvas ids only go up) takes the next free color.
 
 // Twelve hues chosen to stay apart from each other (and readable on light and dark backgrounds).
-const BASE = ['#2563eb', '#16a34a', '#e11d48', '#d97706', '#0891b2', '#c026d3', '#65a30d', '#7c3aed', '#ea580c', '#0d9488', '#db2777', '#4b5563'];
+export const COURSE_COLORS = ['#2563eb', '#16a34a', '#e11d48', '#d97706', '#0891b2', '#c026d3', '#65a30d', '#7c3aed', '#ea580c', '#0d9488', '#db2777', '#4b5563'];
 
 /** The `index`-th color: curated for the first twelve, then golden-angle hues (alternating lightness) so it never runs out. */
 export function colorAt(index: number): string {
-  if (index < BASE.length) return BASE[index];
+  if (index < COURSE_COLORS.length) return COURSE_COLORS[index];
   return hslToHex(Math.round((index * 137.508) % 360), 0.65, index % 2 ? 0.4 : 0.58);
 }
 

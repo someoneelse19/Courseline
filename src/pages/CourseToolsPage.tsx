@@ -58,7 +58,7 @@ export function CourseToolsPage() {
         <Card title={t('Quizzes')}>{assignments.data ? <Quizzes list={quizzes} /> : <Spinner />}</Card>
       )}
       <Card title={t('Tools')}>
-        <p className="-mt-1 mb-3 text-sm text-neutral-500 dark:text-neutral-400">{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
+        <p className="-mt-1 mb-3 text-sm text-muted">{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
         {tabs.error ? (
           <ErrorMessage error={tabs.error} onRetry={tabs.refetch} />
         ) : !tabs.data ? (

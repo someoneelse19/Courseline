@@ -128,7 +128,7 @@ async function until(...texts: string[]) {
 
 describe('screens', () => {
   it.each([
-    ['/', ['Welcome, Sam', 'Essay', 'BIO101', '85.0% (B)']],
+    ['/', ['Welcome, Sam', 'Biology', 'Upcoming assignments', 'Nothing due soon.']],
     ['/courses', ['BIO101 · Fall']],
     ['/assignments', ['Pending (1)', 'Done (2)', 'Essay']],
     ['/courses/1', ['Week 1', 'Slides.pdf', 'Welcome to Bio']],
@@ -144,7 +144,7 @@ describe('screens', () => {
     ['/calendar', ['Calendar', 'Today']],
     ['/communities', ['Communities', 'No communities.']],
     ['/settings', ['Appearance', 'Accent color']],
-    ['/settings?tab=courses', ['Choose your courses', '1 of 1 selected', 'Course order, colors and icons']],
+    ['/settings?tab=courses', ['Choose your courses', '1 of 1 selected', 'Course order, names, colors and icons']],
     ['/nowhere', ['Page not found']],
   ])('%s', async (at, texts) => {
     await show(at);
@@ -195,7 +195,8 @@ describe('communities', () => {
   it('a community: news, resources and discussions on one page, with no grade', async () => {
     await show('/communities/2');
     await until('News', 'Extended opening hours', 'Resources', 'Opening hours and loans', 'Discussions', 'Study groups');
-    expect(host.textContent).not.toContain('Current grade');
+    // The page itself (the sidebar shows the classes' grades).
+    expect(host.querySelector('main')!.textContent).not.toContain('Current grade');
     expect(host.textContent).not.toContain('Activities'); // it has no assignments
     expect(host.querySelector('a[href="https://school.test/courses/2"]')).not.toBeNull();
   }, 15_000);
@@ -285,12 +286,14 @@ describe('unread markers come from Canvas (with a token)', () => {
     expect(tab.textContent).toContain('2 new');
     expect(puts()).toEqual([]);
 
-    const row = [...host.querySelectorAll('button[aria-expanded]')].find((b) => b.textContent?.includes('Lab report'))!;
+    // The name is a link to the assignment; the arrow beside it (named after it) opens the row.
+    expect(nameCell('Lab report').querySelector('a')?.getAttribute('href')).toBe('/courses/1/assignments/5');
+    const row = [...host.querySelectorAll('button[aria-expanded]')].find((b) => b.getAttribute('aria-label')?.includes('Lab report'))!;
     expect(row.getAttribute('aria-expanded')).toBe('false');
     await act(async () => (row as HTMLElement).click());
-    await until('Your submission', 'Nice work', 'View assignment →');
+    await until('Your submission', 'Nice work', 'View assignment');
     expect(row.getAttribute('aria-expanded')).toBe('true');
-    expect(host.querySelector('a[href="/courses/1/assignments/5"]')?.textContent).toBe('View assignment →');
+    expect([...host.querySelectorAll('a[href="/courses/1/assignments/5"]')].map((a) => a.textContent)).toContain('View assignment');
     for (let i = 0; i < 20 && !puts().length; i++) await act(() => new Promise((r) => setTimeout(r, 25)));
     expect(puts()).toContain('/api/v1/courses/1/assignments/5/submissions/42/read');
     // Read now: the row's marker goes, the comment keeps its own for this visit.
@@ -300,7 +303,7 @@ describe('unread markers come from Canvas (with a token)', () => {
 
     // A second click closes it.
     await act(async () => (row as HTMLElement).click());
-    expect(host.textContent).not.toContain('View assignment →');
+    expect(host.textContent).not.toContain('View assignment');
   }, 15_000);
 });
 
@@ -361,6 +364,8 @@ describe('data loading', () => {
     await show('/');
     await until('Welcome, Sam');
     const link = [...host.querySelectorAll('aside a')].find((a) => a.textContent === 'Biology') as HTMLAnchorElement;
+    // Beside it, its grade ring leads to its Grades screen.
+    expect(host.querySelector('aside a[href="/courses/1/grades"]')?.textContent).toBe('Current grade: 85.0%');
     await act(async () => link.click());
     await until('Current grade: 85.0% (B)', 'Welcome to Bio');
   }, 15_000);

@@ -2,8 +2,39 @@
 @source '../index.html';
 @source './**/*.{ts,tsx}';
 
-/* Dark mode is a `.dark` class on <html> (ThemeContext), not the operating system setting. */
-@custom-variant dark (&:where(.dark, .dark *));
+/* Dark mode is a `.dark` class on <html> (ThemeContext), not the operating system setting. Inside a `.force-light`
+   element (the text-entry editor's white page) every `dark:` style is off again. Both in :where(), so `dark:` adds no
+   specificity. */
+@custom-variant dark (&:where(.dark, .dark *):where(:not(.force-light, .force-light *)));
+
+/*
+ * The interface's grays: a handful of roles, each with a light and a dark value (Apple's system colors), so every
+ * screen uses the same few shades instead of picking from the whole neutral scale. Use these, not neutral-*:
+ *   bg-page          the window behind everything (light: grouped gray; dark: black)
+ *   bg-surface       cards, the sidebar, the header, menus, dialogs, inputs (light: white; dark: #1c1c1e)
+ *   bg-surface-2     a raised or inset area that must be opaque (the open row on the grades page, a hovered card)
+ *   bg-fill          translucent gray: chips, secondary buttons, hover on a row, inset panels inside a card
+ *   bg-fill-strong   one step more: hover on a fill, pressed or selected states, progress tracks
+ *   border-separator lines between rows and sections
+ *   border-edge      a card's outline: none in light mode (the white card on the gray page is enough), a faint line in dark
+ *   border-control   the outline of inputs and other fields you type into
+ *   text-label / text-muted / text-faint   primary, secondary and tertiary text
+ * `@theme inline` makes the utilities read the variables where they are used, so `.force-light` (the text-entry
+ * editor's white page) can switch them back to the light values inside a dark page.
+ */
+@theme inline {
+  --color-page: var(--ui-page);
+  --color-surface: var(--ui-surface);
+  --color-surface-2: var(--ui-surface-2);
+  --color-fill: var(--ui-fill);
+  --color-fill-strong: var(--ui-fill-strong);
+  --color-separator: var(--ui-separator);
+  --color-edge: var(--ui-edge);
+  --color-control: var(--ui-control);
+  --color-label: var(--ui-label);
+  --color-muted: var(--ui-muted);
+  --color-faint: var(--ui-faint);
+}
 
 @theme {
   /* The accent color is user-configurable (Settings, src/lib/accent.ts): this scale reads CSS variables. */
@@ -20,6 +51,12 @@
   --color-accent-950: rgb(var(--accent-950));
 }
 
+/* The fill laid over an element's own background instead of replacing it: hover on a card (hover:tint) darkens the
+   card a step in both themes, where hover:bg-fill would let the page show through. */
+@utility tint {
+  background-image: linear-gradient(var(--ui-fill), var(--ui-fill));
+}
+
 @layer base {
   /* Tailwind 4 no longer gives buttons a pointer cursor or grays out placeholders; keep the previous look. */
   button:not(:disabled),
@@ -28,7 +65,46 @@
   }
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-neutral-400);
+    color: var(--ui-faint);
+  }
+  /* One focus ring everywhere (keyboard focus, and a text field being typed in): the accent, as on a Mac, instead of
+     each browser's own. Elements that draw their own (outline-none plus a ring) are unaffected. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent-500) / 0.6);
+    outline-offset: 2px;
+  }
+  :where(input, textarea, select):focus-visible {
+    outline-offset: 0;
+  }
+
+  /* The roles above (light values; .dark below). Kept to Apple's: grouped background, secondary grouped background,
+     tertiary fill, system fill, separator, gray 4, label, secondary label, tertiary label. */
+  :root,
+  .dark .force-light {
+    --ui-page: #f2f2f7;
+    --ui-surface: #ffffff;
+    --ui-surface-2: #f2f2f7;
+    --ui-fill: rgb(118 118 128 / 0.12);
+    --ui-fill-strong: rgb(120 120 128 / 0.2);
+    --ui-separator: #e5e5ea;
+    --ui-edge: transparent;
+    --ui-control: #d1d1d6;
+    --ui-label: #1d1d1f;
+    --ui-muted: #6e6e73;
+    --ui-faint: #aeaeb2;
+  }
+  .dark {
+    --ui-page: #000000;
+    --ui-surface: #1c1c1e;
+    --ui-surface-2: #2c2c2e;
+    --ui-fill: rgb(118 118 128 / 0.24);
+    --ui-fill-strong: rgb(120 120 128 / 0.36);
+    --ui-separator: #38383a;
+    --ui-edge: #2c2c2e;
+    --ui-control: #3a3a3c;
+    --ui-label: #f5f5f7;
+    --ui-muted: #98989d;
+    --ui-faint: #636366;
   }
 
   /* Default accent (blue). Settings overrides these on <html>; index.html applies them before first paint. */
@@ -46,7 +122,7 @@
     --accent-950: 15 23 42;
   }
   body {
-    @apply bg-neutral-50 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
+    @apply bg-page text-label antialiased;
   }
 }
 
@@ -59,7 +135,7 @@
   .canvas-html h1 { @apply text-xl; }
   .canvas-html h2 { @apply text-lg; }
   .canvas-html h3 { @apply text-base; }
-  .canvas-html hr { @apply border-neutral-300 dark:border-neutral-700; }
+  .canvas-html hr { @apply border-separator; }
   .canvas-html img.equation_image { @apply inline align-middle; }
   .canvas-html ul { @apply list-disc pl-6; }
   .canvas-html ol { @apply list-decimal pl-6; }
@@ -68,28 +144,30 @@
   /* Embedded players and pages (the only iframes kept): never wider than the card. */
   .canvas-html iframe { @apply max-w-full border-0; }
   /* An embed Courseline does not show inline, as a link to it; and the "open in a new tab" link under one it does. */
-  .canvas-html a.canvas-embed { @apply my-2 flex items-center gap-2 rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm no-underline dark:border-neutral-700 dark:bg-neutral-800/50; }
+  .canvas-html a.canvas-embed { @apply my-2 flex items-center gap-2 rounded-lg bg-fill px-3 py-2 text-sm no-underline hover:bg-fill-strong; }
   .canvas-html a.canvas-embed::after { content: '\2197'; @apply ml-auto; }
   .canvas-html a.canvas-embed-open { @apply mt-1 block text-xs; }
   .canvas-html a.canvas-embed-open::after { content: '\00a0\2197'; }
   .canvas-html table { @apply border-collapse; }
-  .canvas-html th, .canvas-html td { @apply border border-neutral-300 px-2 py-1 dark:border-neutral-700; }
+  .canvas-html th, .canvas-html td { @apply border border-separator px-2 py-1; }
   /* Canvas marks up file/external links with SVG icons (stripped by sanitizing) and screenreader-only labels. */
   .canvas-html .screenreader-only { @apply sr-only; }
   .canvas-html .file_download_btn { @apply no-underline; }
   .canvas-html .file_download_btn::after { content: '\2193'; }
   .canvas-html .external_link_icon::after { content: '\00a0\2197'; }
-  .canvas-html blockquote { @apply border-l-4 border-neutral-300 pl-3 dark:border-neutral-700; }
-  .canvas-html pre { @apply overflow-x-auto rounded-sm bg-neutral-100 p-2 dark:bg-neutral-800; }
+  .canvas-html blockquote { @apply border-l-4 border-separator pl-3; }
+  .canvas-html pre { @apply overflow-x-auto rounded-md bg-fill p-2; }
   /* The text-entry editor (components/RichTextEditor.tsx): placeholder, selected image and table cells. */
-  .rce-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-neutral-400; }
+  .rce-content p.is-editor-empty:first-child::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-faint; }
   .rce-content .ProseMirror-selectednode { @apply outline-2 outline-accent-500; }
   .rce-content .selectedCell { @apply bg-accent-50 dark:bg-accent-950; }
   .rce-content table { @apply my-2 w-full table-fixed; }
-  .rce-content th { @apply bg-neutral-50 text-left font-semibold dark:bg-neutral-800/60; }
+  .rce-content th { @apply bg-fill text-left font-semibold; }
   .rce-content a { @apply cursor-text; }
-  /* Instructors paste inline colors that are unreadable in dark mode; let the theme win. */
-  .dark .canvas-html [style*="color"] { color: inherit !important; }
-  .dark .canvas-html [style*="background"] { background: transparent !important; }
+  /* Instructors paste inline colors that are unreadable in dark mode; let the theme win. Not on a white page
+     (.force-light), where the colors are readable and, in the editor, are what the student picked. */
+  .dark .canvas-html:where(:not(.force-light *)) [style*="color"] { color: inherit !important; }
+  .dark .canvas-html:where(:not(.force-light *)) [style*="background"] { background: transparent !important; }
+  .force-light { color-scheme: light; }
 }
 

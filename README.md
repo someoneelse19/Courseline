@@ -134,6 +134,21 @@ message if something else has that port, rather than moving to another one.
 
 If you start it with `npm run dev` and port 5173 is busy, Vite moves to the next one and prints it. Use the address it prints.
 
+**On Windows** (10 or 11): install Node 22 LTS from <https://nodejs.org> (or `winget install OpenJS.NodeJS.LTS`),
+reopen the terminal, put the project in a folder OneDrive does not sync (for example `C:\dev\courseline`), then in
+PowerShell:
+
+```powershell
+npm install
+Copy-Item .env.example .env    # then edit it: notepad .env
+npm run dev                    # add  -- --port 5173 --strictPort  to stay on 5173, like the macOS launcher
+```
+
+If PowerShell says running scripts is disabled, type `npm.cmd` instead of `npm`, or use Command Prompt (where the copy
+is `copy .env.example .env`). Commands written `NAME=value npm run …` below become `$env:NAME = "value"; npm run …` in
+PowerShell; or put the setting in `.env`. More in
+[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#on-windows).
+
 Needs a current browser (Chrome/Edge 111+, Safari 16.4+, Firefox 128+; Word/PowerPoint zoom needs Firefox 126+),
 because Tailwind 4 uses modern CSS.
 

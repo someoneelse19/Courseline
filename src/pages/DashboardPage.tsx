@@ -1,87 +1,114 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { CourseCard } from '../components/CourseCard';
-import { GradeSummary } from '../components/GradeSummary';
-import { Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import type { Course } from '../api/types';
+import { MiniRing } from '../components/GradeCard';
+import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useCourseFilter } from '../context/CourseFilterContext';
-import { useVisibleCourses, useUpcoming } from '../hooks/useCanvasData';
-import { courseIdFromContext, formatDue } from '../lib/format';
+import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
+import { upcomingOf } from '../lib/assignmentState';
+import { formatDue, getGrade } from '../lib/format';
 import { t } from '../i18n';
+
+// The dashboard: one card per chosen course, two to a row. Each has the course's grade ring (in its color, leading to
+// its Grades screen) and name on top, and its next assignments below (each leading to the assignment); a click
+// anywhere else on the card leads to the course. Kept plain on purpose:
+// the full grade card, with the class's statistics, is on each course's Grades screen.
+
+/** How many upcoming assignments a card lists before "+N more". */
+const SHOWN = 4;
 
 export function DashboardPage() {
   const { user } = useAuth();
   const courses = useVisibleCourses();
-  const upcoming = useUpcoming();
-  const { isVisible } = useCourseFilter();
-  const upcomingVisible = upcoming.data?.filter((e) => isVisible(courseIdFromContext(e.context_code)));
-
-  const courseName = (code?: string) => {
-    const id = courseIdFromContext(code);
-    return courses.data?.find((c) => c.id === id)?.name;
-  };
 
   return (
     <>
       <PageTitle>{user ? t('Welcome, {name}', { name: user.short_name ?? user.name }) : t('Welcome')}</PageTitle>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card title={t('Upcoming assignments')}>
-            {upcoming.error ? (
-              <ErrorMessage error={upcoming.error} onRetry={upcoming.refetch} />
-            ) : !upcomingVisible ? (
-              <Spinner />
-            ) : upcomingVisible.length === 0 ? (
-              <EmptyState>{t('Nothing due soon.')}</EmptyState>
-            ) : (
-              <ul className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                {upcomingVisible.map((e) => (
-                  <li key={e.id} className="py-3">
-                    {e.assignment ? (
-                      <Link to={`/courses/${e.assignment.course_id}/assignments/${e.assignment.id}`} className="font-medium hover:underline">
-                        {e.title}
-                      </Link>
-                    ) : (
-                      <a href={e.html_url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-                        {e.title}
-                      </a>
-                    )}
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                      {[courseName(e.context_code), formatDue(e.assignment?.due_at ?? e.start_at)].filter(Boolean).join(' · ')}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
-          <Card title={t('Courses')} action={<Link to="/courses" className="text-sm text-accent-600 hover:underline dark:text-accent-400">{t('View all')}</Link>}>
-            {courses.error ? (
-              <ErrorMessage error={courses.error} onRetry={courses.refetch} />
-            ) : !courses.data ? (
-              <Spinner />
-            ) : courses.data.length === 0 ? (
-              <EmptyState>{t('No active courses.')}</EmptyState>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                {courses.data.slice(0, 4).map((c) => (
-                  <CourseCard key={c.id} course={c} />
-                ))}
-              </div>
-            )}
-          </Card>
+      {courses.error ? (
+        <ErrorMessage error={courses.error} onRetry={courses.refetch} />
+      ) : !courses.data ? (
+        <Spinner />
+      ) : courses.data.length === 0 ? (
+        <EmptyState>{t('No active courses.')}</EmptyState>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          {courses.data.map((c) => (
+            <CourseCard key={c.id} course={c} />
+          ))}
         </div>
-
-        <Card title={t('Grades')}>
-          {courses.error ? (
-            <ErrorMessage error={courses.error} onRetry={courses.refetch} />
-          ) : !courses.data ? (
-            <Spinner />
-          ) : (
-            <GradeSummary courses={courses.data} />
-          )}
-        </Card>
-      </div>
+      )}
     </>
+  );
+}
+
+function CourseCard({ course: c }: { course: Course }) {
+  const colorOf = useCourseColors();
+  const groups = useAssignmentGroups(c.id);
+  // From the course's assignment groups: the request the Grades screen shares, and one that works in courses whose
+  // Assignments tab is hidden.
+  const upcoming = useMemo(() => (groups.data ? upcomingOf(groups.data.flatMap((g) => g.assignments ?? [])) : undefined), [groups.data]);
+  const score = getGrade(c).score;
+  const ring = <MiniRing score={score} color={colorOf(c.id)} large />;
+  const name = c.name ?? c.course_code ?? `Course ${c.id}`;
+
+  // The whole card is the course's link (its name's link stretched over the card, after:inset-0); the ring, each
+  // assignment and "+N more" sit above it (relative z-10) as links of their own, each with its own hover.
+  const above = 'relative z-10';
+  return (
+    <section className={`relative min-w-0 p-5 transition-colors hover:tint ${cardClass}`}>
+      <div className="flex items-center gap-3">
+        {score != null ? (
+          <Link
+            to={`/courses/${c.id}/grades`}
+            aria-label={t('Grades for {name}', { name })}
+            className={`${above} -m-1 grid h-12 w-12 shrink-0 place-items-center rounded-lg hover:bg-fill-strong`}
+          >
+            {ring}
+          </Link>
+        ) : (
+          ring
+        )}
+        <h2 className="min-w-0 text-lg font-semibold">
+          <Link to={`/courses/${c.id}`} title={name} className="block truncate after:absolute after:inset-0 after:rounded-xl">
+            {name}
+          </Link>
+        </h2>
+      </div>
+
+      <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">{t('Upcoming assignments')}</h3>
+      {groups.error ? (
+        <div className={above}>
+          <ErrorMessage error={groups.error} onRetry={groups.refetch} />
+        </div>
+      ) : !upcoming ? (
+        <Spinner />
+      ) : upcoming.length === 0 ? (
+        <EmptyState>{t('Nothing due soon.')}</EmptyState>
+      ) : (
+        <ul className="-mx-2 mt-1.5 space-y-0.5">
+          {upcoming.slice(0, SHOWN).map((a) => (
+            <li key={a.id}>
+              <Link
+                to={`/courses/${c.id}/assignments/${a.id}`}
+                className={`${above} flex items-baseline justify-between gap-3 rounded-md px-2 py-2 text-sm hover:bg-fill-strong`}
+              >
+                <span className="min-w-0 truncate font-medium">{a.name}</span>
+                <span className="shrink-0 text-xs text-muted">{formatDue(a.due_at)}</span>
+              </Link>
+            </li>
+          ))}
+          {upcoming.length > SHOWN && (
+            <li>
+              <Link
+                to={`/courses/${c.id}/assignments`}
+                className={`${above} inline-block rounded-md px-2 py-1.5 text-sm text-accent-600 hover:bg-fill-strong dark:text-accent-400`}
+              >
+                {t('+{n} more', { n: upcoming.length - SHOWN })}
+              </Link>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
   );
 }

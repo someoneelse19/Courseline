@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAssignments, useCourseTabs, useNewInCourse } from '../hooks/useCanvasData';
 import { externalTools, isQuiz } from '../lib/canvasTab';
 import { t } from '../i18n';
+import { tabBarClass, tabClass } from './ui';
 
 // Per-course sub-navigation. Add a tab here when a course gets a new section.
 export function CourseTabs({ courseId }: { courseId: number }) {
@@ -27,16 +28,12 @@ export function CourseTabs({ courseId }: { courseId: number }) {
     ...(tools ? [{ to: `${base}/tools`, label: t('Tools'), active: pathname.startsWith(`${base}/tools`) }] : []),
   ] as Array<{ to: string; label: string; active: boolean; fresh?: number }>;
   return (
-    <nav className="mb-4 flex gap-1 border-b border-neutral-200 dark:border-neutral-800">
+    <nav className={`mb-4 ${tabBarClass}`}>
       {tabs.map((tab) => (
         <Link
           key={tab.to}
           to={tab.to}
-          className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium ${
-            tab.active
-              ? 'border-accent-600 text-accent-700 dark:border-accent-400 dark:text-accent-300'
-              : 'border-transparent text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
-          }`}
+          className={tabClass(tab.active)}
         >
           {tab.label}
           {/* Something new since the student last opened this tab (see lib/seen.ts), or feedback not looked at yet (Grades). */}

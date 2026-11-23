@@ -284,3 +284,67 @@ export function classPercentile(groups: GradeGroup[], items: GradeItem[], weight
   const percentile = crossings.length ? (Math.min(...crossings) + Math.max(...crossings)) / 2 : null;
   return { percentile, ...out };
 }
+
+/**
+ * How much of the course total each assignment group carries, in percent, for every group (empty ones included). A
+ * weighted course uses the instructor's weights (a weight of 0 carries nothing); a points course uses each group's share
+ * of all the points possible (excused and omitted work left out). Weights that do not add up to 100 are shown as set:
+ * Canvas scales the total by the weights of the groups that have work.
+ */
+export function groupShares(groups: GradeGroup[], items: GradeItem[], weighted: boolean): Map<number, number> {
+  const out = new Map<number, number>();
+  if (weighted && groups.some((g) => g.weight > 0)) {
+    for (const g of groups) out.set(g.id, Math.max(0, g.weight));
+    return out;
+  }
+  const counted = items.filter((i) => !i.excused && !i.omitted);
+  const total = counted.reduce((n, i) => n + i.points, 0);
+  for (const g of groups) {
+    const mine = counted.filter((i) => i.groupId === g.id).reduce((n, i) => n + i.points, 0);
+    out.set(g.id, total > 0 ? (mine / total) * 100 : 0);
+  }
+  return out;
+}
+
+/** An assignment's class statistics with the mean (Canvas's score_statistics). */
+export interface FullStats extends QuantileStats {
+  mean: number;
+}
+
+export interface ClassGradeEstimate {
+  /** Your current grade over the work that has statistics (like for like with the class figures). */
+  you: number | null;
+  low: number | null;
+  mean: number | null;
+  median: number | null;
+  high: number | null;
+  percentile: number | null;
+  covered: number;
+  graded: number;
+}
+
+/**
+ * The class's course grade estimated at its low, mean, median and high, plus your percentile: your graded work
+ * re-scored at that statistic of every assignment (see medianComparison for why this is only an approximation).
+ */
+export function classGradeEstimate(groups: GradeGroup[], items: GradeItem[], weighted: boolean, stats: Map<number, FullStats>): ClassGradeEstimate {
+  const { percentile, covered, graded } = classPercentile(groups, items, weighted, stats);
+  const none = { you: null, low: null, mean: null, median: null, high: null, percentile, covered, graded };
+  if (!covered) return none;
+  const only = new Set(items.filter((i) => i.score != null && !i.excused && !i.omitted && stats.has(i.id)).map((i) => i.id));
+  const at = (key: 'min' | 'mean' | 'median' | 'max') => {
+    const overrides: Record<number, number | null> = {};
+    for (const i of items) overrides[i.id] = only.has(i.id) ? stats.get(i.id)![key] : null;
+    return computeGrade(groups, items, { weighted, overrides }).current;
+  };
+  return {
+    you: computeGrade(groups, items, { weighted, onlyGraded: only }).current,
+    low: at('min'),
+    mean: at('mean'),
+    median: at('median'),
+    high: at('max'),
+    percentile,
+    covered,
+    graded,
+  };
+}
