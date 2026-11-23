@@ -226,7 +226,13 @@ const server = https.createServer({ key: fs.readFileSync(path.join(dir, 'key.pem
   }
   if (url.pathname === '/api/graphql' && req.method === 'POST') {
     let body = '';
-    for await (const c of req) body += c;
+    try {
+      for await (const c of req) body += c;
+    } catch {
+      // The tab closed mid-request (Stop closes the tabs it opened): nobody is waiting for an answer, and an
+      // unhandled "aborted" here would end the whole test run.
+      return;
+    }
     const op = JSON.parse(body).operationName;
     apiLog.push({ method: 'POST', path: url.pathname, search: '', status: 200, op, at: Date.now() });
     res.writeHead(200, { 'content-type': 'application/json' });

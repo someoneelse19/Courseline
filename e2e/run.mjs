@@ -12,6 +12,11 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : detail ? `   (${detail})` : ''}`);
 };
 const section = (t) => console.log(`\n--- ${t}`);
+// The screen's own text, without the sidebar and the sync panel (for checks whose failure detail should show the screen).
+const screen = (page) => page.eval(`document.querySelector('main')?.innerText ?? ''`);
+// Discussions has its own course tab (/courses/:id/discussions). The extension cannot read the course menu the way a
+// token can, so in extension mode the tab is always there and the list itself says whether it was synced.
+const discussionsTab = (page, courseId) => page.eval(`!!document.querySelector('main a[href="/courses/${courseId}/discussions"]')`);
 const shot = (page, name) => {
   fs.mkdirSync(`${dir}/screenshots`, { recursive: true });
   return page.screenshot(`${dir}/screenshots/${name}.png`);
@@ -132,10 +137,10 @@ try {
     const at = (p) => Object.entries(st.visited ?? {}).find(([u]) => u.endsWith(p))?.[1] ?? 0;
     check('a sync on Everything opens Discussions although the menu hides it, and skips Quizzes', at('/courses/4/discussion_topics') >= syncStart && at('/courses/4/quizzes') < syncStart, JSON.stringify({ syncStart, discussions: at('/courses/4/discussion_topics'), quizzes: at('/courses/4/quizzes') }));
   }
-  await go(app, '/courses/4/announcements');
+  await go(app, '/courses/4/discussions');
   await sleep(1500);
-  t = await text(app);
-  check('Discussions opened although not in the menu: empty, not hidden', /No discussions\./.test(t) && !/Discussions is not in this course/.test(t), t.slice(0, 300));
+  t = await screen(app);
+  check('Discussions opened although not in the menu: empty, not hidden', (await discussionsTab(app, 4)) && /No discussions\./.test(t) && !/Discussions is not in this course/.test(t), t.slice(0, 300));
   await go(app, '/courses/4/grades');
   await sleep(1500);
   t = await text(app);
@@ -182,7 +187,10 @@ try {
   await sleep(1500);
   t = await text(app);
   check('the announcements screen shows the announcement', /Welcome to Biology/.test(t), t.slice(0, 200));
-  check('a list that was never pulled says "not synced", not "empty"', /Discussions has not been synced yet/.test(t) && !/No discussions\./.test(t), t.slice(0, 300));
+  await go(app, '/courses/1/discussions');
+  await sleep(1500);
+  t = await screen(app);
+  check('a list that was never pulled says "not synced", not "empty"', (await discussionsTab(app, 1)) && /Discussions has not been synced yet/.test(t) && !/No discussions\./.test(t), t.slice(0, 300));
   // Pull the discussions page too, from Settings.
   await go(app, '/settings?tab=connection');
   await sleep(1200);
@@ -192,9 +200,13 @@ try {
   await click(app, /^Close$/);
   await go(app, '/courses/1/announcements');
   await sleep(1500);
-  t = await text(app);
-  check('both lists show once both pages were pulled', /Welcome to Biology/.test(t) && /Week 2 discussion/.test(t), t.slice(0, 200));
+  t = await screen(app);
   await shot(app, '03-announcements');
+  await go(app, '/courses/1/discussions');
+  await sleep(1500);
+  const d = await screen(app);
+  check('both lists show once both pages were pulled', /Welcome to Biology/.test(t) && /Week 2 discussion/.test(d), `${t.slice(0, 150)} | ${d.slice(0, 150)}`);
+  await shot(app, '03-discussions');
 
   await go(app, '/courses/1/grades');
   await sleep(1200);
