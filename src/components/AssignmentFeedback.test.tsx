@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Submission } from '../api/types';
 import { SubmissionView } from './AssignmentFeedback';
@@ -25,7 +26,7 @@ afterEach(() => {
 
 const sub = (o: Partial<Submission>): Submission =>
   ({ id: 1, assignment_id: 5, user_id: 9, workflow_state: 'submitted', submitted_at: '2026-11-01T10:00:00Z', attempt: 1, ...o }) as Submission;
-const render = (s: Submission) => act(async () => root.render(<SubmissionView sub={s} points={10} />));
+const render = (s: Submission) => act(async () => root.render(<MemoryRouter><SubmissionView sub={s} points={10} /></MemoryRouter>));
 const dialog = () => document.querySelector('[role=dialog]');
 
 describe('SubmissionView', () => {

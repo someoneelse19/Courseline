@@ -13,7 +13,7 @@ export function ToolCard({ url, name, icon, detail, aside }: { url: string; name
     <div>
       <button
         type="button"
-        onClick={() => open(url)}
+        onClick={() => open(url, { clear: true })}
         title={t('Opens in a new tab')}
         className="flex w-full min-w-[12rem] items-center gap-2.5 rounded-xl bg-fill px-3 py-2 text-left transition-colors hover:bg-fill-strong"
       >

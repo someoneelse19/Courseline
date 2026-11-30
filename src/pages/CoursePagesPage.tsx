@@ -1,9 +1,12 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import type { Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
+import { LinkedAssignments } from '../components/LinkedAssignments';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure } from '../components/icons';
+import { useApi, useAuth } from '../context/AuthContext';
+import { useQueryStore } from '../context/DataContext';
 import { useCourseFiles, useModules, usePages } from '../hooks/useCanvasData';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
@@ -12,6 +15,8 @@ import { t } from '../i18n';
 // wiki pages are shown side by side as collapsible, reorderable sections, so a course
 // built from pages and one built from modules look the same here.
 // Order + collapsed state are per-course UI preferences, kept in localStorage.
+// A link from one page to another expands the linked page and scrolls to it; ?page=<slug> does the same on arrival
+// (a page link clicked anywhere else in Courseline lands here that way).
 
 type Section = { key: string; title: string; html_url?: string } & ({ kind: 'page'; page: Page } | { kind: 'module'; module: Module });
 
@@ -39,6 +44,7 @@ export function CoursePagesPage() {
   const pages = usePages(courseId);
   const modules = useModules(courseId);
   const files = useCourseFiles(courseId);
+  const { baseUrl } = useAuth();
   const [prefs, setPrefs] = useState(() => loadPrefs(courseId));
 
   // Units first (course structure), then pages; the user's saved order wins over both.
@@ -62,19 +68,88 @@ export function CoursePagesPage() {
 
   const fileById = useMemo(() => new Map((files.data ?? []).map((f) => [f.id, f])), [files.data]);
 
+  const save = useCallback(
+    (next: Prefs) => {
+      setPrefs(next);
+      try {
+        localStorage.setItem(storageKey(courseId), JSON.stringify(next));
+      } catch {
+        // private mode / storage full: the change still applies for this session
+      }
+    },
+    [courseId],
+  );
+
+  // Following a link to a page: expand it (it stays expanded, as if the student had opened it), then scroll to it and
+  // mark it for a moment once it has drawn.
+  const cards = useRef(new Map<string, HTMLDivElement>());
+  const [focus, setFocus] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const keyOfPage = useCallback(
+    (slug: string) => {
+      const want = slug.toLowerCase();
+      return sections.find((s) => s.kind === 'page' && (s.page.url?.toLowerCase() === want || String(s.page.page_id) === slug))?.key ?? null;
+    },
+    [sections],
+  );
+  const showPage = useCallback(
+    (key: string) => {
+      setMissing(null);
+      if (prefs.collapsed.includes(key)) save({ ...prefs, collapsed: prefs.collapsed.filter((k) => k !== key) });
+      setFocus(key);
+    },
+    [prefs, save],
+  );
+  // A link may still use a page's old address (the teacher renamed it; Canvas follows the old one): Canvas says which
+  // page it is now, and that is the one shown. Not one listed here: a note says so, with a link to it in Canvas.
+  const api = useApi();
+  const store = useQueryStore();
+  const openSlug = useCallback(
+    async (slug: string) => {
+      const key = keyOfPage(slug);
+      if (key) return showPage(key);
+      try {
+        const page = await store.ensure(`page:${courseId}:${slug}`, () => api.getPage(courseId, encodeURIComponent(slug)));
+        const now = (page.url && keyOfPage(page.url)) || (page.page_id != null ? keyOfPage(String(page.page_id)) : null);
+        if (now) return showPage(now);
+      } catch {
+        // gone, or hidden from students: the note below
+      }
+      setMissing(slug);
+    },
+    [keyOfPage, showPage, store, api, courseId],
+  );
+  const onPageLink = (linkCourse: number, slug: string) => {
+    if (linkCourse !== courseId) return false; // another course: its own Pages tab opens it (?page=)
+    void openSlug(slug);
+    return true;
+  };
+  useEffect(() => {
+    if (!focus) return;
+    cards.current.get(focus)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setFlash(focus);
+    setFocus(null);
+    const timer = setTimeout(() => setFlash(null), 1600);
+    return () => clearTimeout(timer);
+  }, [focus]);
+
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get('page');
+  const ready = (pages.data !== undefined || pages.error !== undefined) && (modules.data !== undefined || modules.error !== undefined);
+  const handled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wanted) handled.current = null; // the param is gone: the same page can be asked for again
+    if (!wanted || !ready || handled.current === wanted) return;
+    handled.current = wanted;
+    void openSlug(wanted);
+    setParams((p) => (p.delete('page'), p), { replace: true });
+  }, [wanted, ready, openSlug, setParams]);
+
   // Either source can legitimately be unavailable (hidden Pages tab, no modules); only fail if both are.
   if (pages.error && modules.error) return <ErrorMessage error={pages.error} onRetry={() => (pages.refetch(), modules.refetch())} />;
   if ((!pages.data && !pages.error) || (!modules.data && !modules.error)) return <Spinner />;
   if (sections.length === 0) return <EmptyState>{t('No pages or units found for this course.')}</EmptyState>;
-
-  const save = (next: Prefs) => {
-    setPrefs(next);
-    try {
-      localStorage.setItem(storageKey(courseId), JSON.stringify(next));
-    } catch {
-      // private mode / storage full: the change still applies for this session
-    }
-  };
 
   const keys = sections.map((s) => s.key);
   const move = (index: number, delta: -1 | 1) => {
@@ -96,10 +171,23 @@ export function CoursePagesPage() {
           {allCollapsed ? t('Expand all') : t('Collapse all')}
         </button>
       </div>
+      {missing && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fill px-3 py-2 text-xs text-muted">
+          <span className="min-w-0 flex-1">{t('The linked page is not in this course’s Pages list.')}</span>
+          <a href={`${baseUrl ?? ''}/courses/${courseId}/pages/${encodeURIComponent(missing)}`} target="_blank" rel="noreferrer" className={linkClass}>
+            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+          </a>
+          <button onClick={() => setMissing(null)} className={linkClass}>
+            {t('Dismiss')}
+          </button>
+        </div>
+      )}
       <div className="space-y-4">
         {sections.map((s, i) => (
           <SectionCard
             key={s.key}
+            cardRef={(el) => (el ? cards.current.set(s.key, el) : cards.current.delete(s.key))}
+            highlight={flash === s.key}
             title={s.title}
             htmlUrl={s.html_url}
             badge={s.kind === 'module' ? (s.module.items ?? []).filter((it) => it.type !== 'SubHeader').length : undefined}
@@ -109,7 +197,14 @@ export function CoursePagesPage() {
             onDown={i < sections.length - 1 ? () => move(i, 1) : undefined}
           >
             {s.kind === 'page' ? (
-              s.page.body ? <HtmlContent html={s.page.body} /> : <EmptyState>{t('This page is empty.')}</EmptyState>
+              s.page.body ? (
+                <>
+                  <HtmlContent html={s.page.body} onPageLink={onPageLink} />
+                  <LinkedAssignments html={s.page.body} />
+                </>
+              ) : (
+                <EmptyState>{t('This page is empty.')}</EmptyState>
+              )
             ) : (
               <UnitItems items={s.module.items ?? []} courseId={courseId} fileById={fileById} />
             )}
@@ -121,6 +216,8 @@ export function CoursePagesPage() {
 }
 
 function SectionCard({
+  cardRef,
+  highlight,
   title,
   htmlUrl,
   badge,
@@ -130,6 +227,9 @@ function SectionCard({
   onDown,
   children,
 }: {
+  cardRef?: (el: HTMLDivElement | null) => void;
+  /** Just scrolled to from a link: ringed for a moment. */
+  highlight?: boolean;
   title: string;
   htmlUrl?: string;
   badge?: number;
@@ -140,6 +240,7 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
+    <div ref={cardRef} className={`scroll-mt-4 rounded-xl transition-shadow duration-500 ${highlight ? 'ring-2 ring-accent-500' : 'ring-0'}`}>
     <Card>
       <div className="flex items-center gap-2">
         <button onClick={onToggle} aria-expanded={!collapsed} className="flex min-w-0 flex-1 items-center gap-2 text-left">
@@ -156,5 +257,6 @@ function SectionCard({
       </div>
       {!collapsed && <div className="mt-3 border-t border-separator pt-3">{children}</div>}
     </Card>
+    </div>
   );
 }

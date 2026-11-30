@@ -11,6 +11,7 @@ import { CourseFilterProvider } from './context/CourseFilterContext';
 import { CourseStyleProvider } from './context/CourseStyleContext';
 import { DataProvider, useQueryStore } from './context/DataContext';
 import { FileViewerProvider } from './context/FileViewerContext';
+import { LeaveProvider } from './context/LeaveContext';
 import { CoursesPage } from './pages/CoursesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
@@ -21,6 +22,7 @@ function lazyPage<K extends string, M extends Record<K, ComponentType>>(load: ()
   return lazy(() => load().then((m) => ({ default: m[name] })));
 }
 const AssignmentDetailPage = lazyPage(() => import('./pages/AssignmentDetailPage'), 'AssignmentDetailPage');
+const QuizRedirect = lazyPage(() => import('./pages/QuizRedirect'), 'QuizRedirect');
 const AssignmentsPage = lazyPage(() => import('./pages/AssignmentsPage'), 'AssignmentsPage');
 const CalendarPage = lazyPage(() => import('./pages/CalendarPage'), 'CalendarPage');
 const MessagesPage = lazyPage(() => import('./pages/MessagesPage'), 'MessagesPage');
@@ -76,6 +78,7 @@ export default function App() {
       <RefreshOnNewData version={dataVersion} />
       <CourseFilterProvider>
       <CourseStyleProvider>
+      <LeaveProvider>
       <FileViewerProvider>
       {!API_ONLY && <ExtensionPinnedSync />}
       <Routes>
@@ -96,6 +99,8 @@ export default function App() {
             <Route path="grades" element={<CourseGradesPage />} />
             <Route path="tools" element={<CourseToolsPage />} />
             <Route path="assignments/:assignmentId" element={<AssignmentDetailPage />} />
+            {/* A quiz linked from a page opens the assignment it is graded as (pages/QuizRedirect.tsx). */}
+            <Route path="quizzes/:quizId" element={<QuizRedirect />} />
             {/* The full submission opens in an overlay on the assignment now (Nov 19, 2026); old links land there. */}
             <Route path="assignments/:assignmentId/submission" element={<Navigate to=".." relative="path" replace />} />
           </Route>
@@ -120,6 +125,7 @@ export default function App() {
         </Route>
       </Routes>
       </FileViewerProvider>
+      </LeaveProvider>
       </CourseStyleProvider>
       </CourseFilterProvider>
     </DataProvider>

@@ -116,8 +116,9 @@ export function BackLink({ to, children }: { to: string; children: ReactNode }) 
 
 /** "Open in Canvas" and other links that leave Courseline: the text, then the external-link icon. */
 export function ExternalLabel({ children }: { children: ReactNode }) {
+  // data-leave-label: a link with this label says it leaves, so it opens without asking first (context/LeaveContext.tsx).
   return (
-    <span className="inline-flex items-center gap-1">
+    <span data-leave-label className="inline-flex items-center gap-1">
       {children}
       <UiIcon name="newWindow" className="h-3.5 w-3.5" />
     </span>

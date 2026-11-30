@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { STUDENTS_FIRST } from '../api/canvas';
+import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
-import { useCoursePeople } from '../hooks/useCanvasData';
+import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
@@ -59,6 +59,18 @@ function Avatar({ person }: { person: CoursePerson }) {
 /** Rows drawn at first, and per "Show more": a university-wide list is tens of thousands. Search and counts use all. */
 const ROWS_PAGE = 300;
 
+/** Waits until `value` has stopped changing for `ms`. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+const matches = (p: CoursePerson, q: string) => `${p.name} ${p.email ?? ''} ${p.student_id ?? ''}`.toLowerCase().includes(q);
+
 export function CoursePeoplePage() {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
@@ -85,6 +97,14 @@ export function CoursePeoplePage() {
     if (!result.ok) setLoadError(result.error);
   };
 
+  // A list cut short (token mode) is searched in Canvas too, as New message does, so a search reaches the whole class:
+  // what Canvas finds joins the rows already loaded that match.
+  const typed = query.trim().toLowerCase();
+  const settled = useSettled(typed, 250);
+  const searchCanvas = source === 'token' && !!people.data?.more;
+  const found = useCoursePeopleSearch(courseId, settled, searchCanvas);
+  const searchingCanvas = searchCanvas && typed.length >= 2 && (typed !== settled || (!found.data && !found.error));
+
   // The student's own row: what their profile knows (their email, and their login, which is the student id at many schools).
   const rows = useMemo(
     () =>
@@ -93,6 +113,12 @@ export function CoursePeoplePage() {
       ),
     [people.data, user],
   );
+  // Found by Canvas's search and not among the rows loaded (only while the search box still says what was searched).
+  const extra = useMemo(() => {
+    if (!searchCanvas || !found.data || settled !== typed) return [];
+    const have = new Set(rows.map((p) => p.id));
+    return found.data.people.filter((p) => !have.has(p.id)).map((p) => ({ ...p, self: !!user && p.id === user.id }));
+  }, [searchCanvas, found.data, settled, typed, rows, user]);
 
   if (people.error) return <ErrorMessage error={people.error} onRetry={people.refetch} />;
   if (!people.data) return <Spinner />;
@@ -103,8 +129,10 @@ export function CoursePeoplePage() {
 
   const counts = new Map<Role, number>();
   for (const p of rows) counts.set(roleOf(p.role), (counts.get(roleOf(p.role)) ?? 0) + 1);
-  const q = query.trim().toLowerCase();
-  const shown = rows.filter((p) => (!role || roleOf(p.role) === role) && (!q || `${p.name} ${p.email ?? ''} ${p.student_id ?? ''}`.toLowerCase().includes(q)));
+  const q = typed;
+  // Canvas's search may match on more than the name (a login, an email it does not show): its finds are kept as found.
+  const shown = [...rows.filter((p) => !q || matches(p, q)), ...extra].filter((p) => !role || roleOf(p.role) === role);
+  const searchCapped = searchCanvas && q.length >= 2 && !!found.data?.more && settled === typed;
   const hasId = rows.some((p) => p.student_id);
   const hasEmail = rows.some((p) => p.email);
   const othersHidden = !rows.some((p) => !p.self && (p.student_id || p.email));
@@ -148,8 +176,21 @@ export function CoursePeoplePage() {
           )}
         </div>
       )}
+      {searchCanvas && q && (
+        <p role="status" className="mb-3 text-xs text-muted">
+          {searchingCanvas
+            ? t('Searching the whole class…')
+            : q.length < 2
+              ? t('Type another letter to search the whole class.')
+              : found.error
+                ? t('Could not search the class: {error}', { error: found.error.message })
+                : searchCapped
+                  ? t('Showing the first {n} matches in the class. Type more to narrow it down.', { n: PEOPLE_SEARCH_MAX })
+                  : t('Searched the whole class.')}
+        </p>
+      )}
       {shown.length === 0 ? (
-        <EmptyState>{t('No people found.')}</EmptyState>
+        searchingCanvas ? null : <EmptyState>{t('No people found.')}</EmptyState>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">

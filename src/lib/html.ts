@@ -52,3 +52,64 @@ export function embeddedImages(html: string): EmbeddedImage[] {
 export function htmlText(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 }
+
+/** A link in Canvas HTML to something Courseline shows itself: an assignment, a classic quiz or a wiki page. */
+export type CanvasLink =
+  | { kind: 'assignment'; courseId: number; assignmentId: number }
+  | { kind: 'quiz'; courseId: number; quizId: number }
+  | { kind: 'page'; courseId: number; slug: string };
+
+/**
+ * What a link points at, when it is this Canvas's assignment (/courses/1/assignments/2), quiz (/courses/1/quizzes/3)
+ * or page (/courses/1/pages/some-slug, or the older /wiki/). Root-relative links count; a query or #anchor is ignored.
+ */
+export function canvasLink(href: string | null | undefined, baseUrl: string | null): CanvasLink | null {
+  if (!href || !baseUrl) return null;
+  let u: URL;
+  try {
+    u = new URL(href, baseUrl);
+    if (u.origin !== new URL(baseUrl).origin) return null;
+  } catch {
+    return null;
+  }
+  const m = /^\/courses\/(\d+)\/(assignments|quizzes|pages|wiki)\/([^/]+)\/?$/.exec(u.pathname);
+  if (!m) return null;
+  const courseId = Number(m[1]);
+  if (m[2] === 'pages' || m[2] === 'wiki') {
+    let slug: string;
+    try {
+      slug = decodeURIComponent(m[3]);
+    } catch {
+      slug = m[3];
+    }
+    return { kind: 'page', courseId, slug };
+  }
+  if (!/^\d+$/.test(m[3])) return null; // "syllabus", "new"…: not one assignment
+  return m[2] === 'assignments' ? { kind: 'assignment', courseId, assignmentId: Number(m[3]) } : { kind: 'quiz', courseId, quizId: Number(m[3]) };
+}
+
+/** Where Courseline shows a Canvas link's target (a quiz goes through its redirect to the assignment it belongs to). */
+export function canvasLinkRoute(link: CanvasLink): string {
+  if (link.kind === 'assignment') return `/courses/${link.courseId}/assignments/${link.assignmentId}`;
+  if (link.kind === 'quiz') return `/courses/${link.courseId}/quizzes/${link.quizId}`;
+  return `/courses/${link.courseId}?page=${encodeURIComponent(link.slug)}`;
+}
+
+export interface LinkedAssignment {
+  link: Extract<CanvasLink, { kind: 'assignment' | 'quiz' }>;
+  /** The link's text, for when the assignment itself cannot be loaded. */
+  text: string;
+}
+
+/** Assignments and quizzes linked from Canvas HTML, once each, in document order. */
+export function linkedAssignments(html: string, baseUrl: string | null): LinkedAssignment[] {
+  if (!html || !baseUrl) return [];
+  const found = new Map<string, LinkedAssignment>();
+  new DOMParser().parseFromString(html, 'text/html').querySelectorAll('a[href]').forEach((a) => {
+    const link = canvasLink(a.getAttribute('href'), baseUrl);
+    if (!link || link.kind === 'page') return;
+    const key = link.kind === 'assignment' ? `a:${link.courseId}:${link.assignmentId}` : `q:${link.courseId}:${link.quizId}`;
+    if (!found.has(key)) found.set(key, { link, text: (a.textContent ?? '').trim() });
+  });
+  return [...found.values()];
+}

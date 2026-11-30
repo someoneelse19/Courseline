@@ -71,8 +71,8 @@ describe('sanitize: untrusted instructor HTML', () => {
 
 describe('sanitize: links', () => {
   it('makes root-relative links and images absolute against Canvas', () => {
-    const root = dom(sanitize('<a href="/courses/1/pages/intro">p</a><img src="/files/9/preview">', BASE));
-    expect(root.querySelector('a')?.getAttribute('href')).toBe('https://school.test/courses/1/pages/intro');
+    const root = dom(sanitize('<a href="/courses/1/discussion_topics/4">p</a><img src="/files/9/preview">', BASE));
+    expect(root.querySelector('a')?.getAttribute('href')).toBe('https://school.test/courses/1/discussion_topics/4');
     expect(root.querySelector('img')?.getAttribute('src')).toBe('https://school.test/files/9/preview');
   });
 
@@ -88,6 +88,32 @@ describe('sanitize: links', () => {
     expect(a.hasAttribute('download')).toBe(false);
     expect(a.hasAttribute('target')).toBe(false);
     expect(a.getAttribute('data-canvas-file')).toBe('https://school.test/courses/1/files/201/download?download_frd=1');
+  });
+
+  it('points Canvas assignment, quiz and page links at Courseline, in the same tab', () => {
+    const root = dom(sanitize('<a href="/courses/1/assignments/7" target="_blank">A</a><a href="https://school.test/courses/1/quizzes/8?module_item_id=2">Q</a><a href="/courses/2/pages/week-1%20intro#top">P</a>', BASE));
+    const [a, q, p] = [...root.querySelectorAll('a')];
+    expect(a.getAttribute('href')).toBe('/courses/1/assignments/7');
+    expect(a.hasAttribute('target')).toBe(false);
+    expect(a.getAttribute('data-canvas-href')).toBe('https://school.test/courses/1/assignments/7');
+    expect(q.getAttribute('href')).toBe('/courses/1/quizzes/8');
+    expect(p.getAttribute('href')).toBe('/courses/2?page=week-1%20intro');
+    expect([p.getAttribute('data-canvas-kind'), p.getAttribute('data-canvas-course'), p.getAttribute('data-canvas-page')]).toEqual(['page', '2', 'week-1 intro']);
+  });
+
+  it('leaves links to another site’s assignments, and Canvas lists, as ordinary links', () => {
+    const root = dom(sanitize('<a href="https://other.test/courses/1/assignments/7">x</a><a href="/courses/1/assignments">all</a><a href="/courses/1/assignments/syllabus">s</a>', BASE));
+    for (const a of root.querySelectorAll('a')) {
+      expect(a.getAttribute('target')).toBe('_blank');
+      expect(a.hasAttribute('data-canvas-kind')).toBe(false);
+    }
+  });
+
+  it('never lets instructor HTML skip the leaving question; only the “Open in a new tab” under an embed does', () => {
+    const root = dom(sanitize('<a href="https://example.com" data-leave-ok>x</a><a href="https://example.com" class="canvas-embed"><span data-leave-label>y</span></a>', BASE));
+    expect(root.querySelector('[data-leave-ok], [data-leave-label]')).toBeNull();
+    const guide = dom(sanitize('<iframe src="https://lgapi-eu.libapps.com/widget_c.php?site_id=1&guide_id=2"></iframe>', BASE)).querySelector('a.canvas-embed-open');
+    expect(guide?.hasAttribute('data-leave-ok')).toBe(true);
   });
 
   it('strips download attributes from every link', () => {

@@ -253,6 +253,14 @@ export function useCoursePeople(courseId: number, everyone = false) {
   return useQuery(`people:${courseId}${everyone ? ':everyone' : ''}`, () => api.getCoursePeople(courseId, everyone));
 }
 
+/** Canvas's own search of a course's students (token mode; the People tab once its list was cut short). */
+export function useCoursePeopleSearch(courseId: number, term: string, enabled = true) {
+  const api = useApi();
+  const q = term.trim().toLowerCase();
+  const on = enabled && q.length >= 2;
+  return useQuery(on ? `people-search:${courseId}:${q}` : 'people-search:none', async () => (on ? api.searchCoursePeople(courseId, q) : null));
+}
+
 /** The course's Canvas menu (token mode; in extension mode it fails, and screens show what they did before). */
 export function useCourseTabs(courseId: number) {
   const api = useApi();

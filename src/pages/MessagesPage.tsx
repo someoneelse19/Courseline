@@ -7,7 +7,7 @@ import { buttonClass, ErrorMessage, iconButtonClass, pillClass, RemoveButton, Sp
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { refreshMail } from '../extension/bridge';
-import { useClassmates, useConversation, useConversations, useCourseRecipients, useCourseStaff, useVisibleCourses } from '../hooks/useCanvasData';
+import { useClassmates, useConversation, useConversations, useCourseColors, useCourseRecipients, useCourseStaff, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, dayHeading, linkify, listTime, otherPeople, peopleLabel, threadDays, timeOf } from '../lib/messages';
 import { t } from '../i18n';
 
@@ -133,7 +133,7 @@ function ConversationList({ openId }: { openId: number | null }) {
               aria-current={active ? 'page' : undefined}
               className={`flex gap-3 px-4 py-3 ${active ? 'bg-accent-50 dark:bg-accent-950' : 'hover:bg-fill'}`}
             >
-              <Avatar name={chatName(c, people)} />
+              <Avatar name={chatName(c, people)} contextCode={c.context_code} />
               <span className="min-w-0 flex-1">
                 {/* Named like a group chat: the subject, with who it is with underneath. */}
                 <span className="flex items-baseline justify-between gap-2">
@@ -154,11 +154,27 @@ function ConversationList({ openId }: { openId: number | null }) {
   );
 }
 
-function Avatar({ name }: { name: string }) {
+/** The course a conversation is about ("course_123" -> 123), or null for one with no course or a group. */
+const courseOfContext = (code: string | undefined): number | null => {
+  const m = /^course_(\d+)$/.exec(code ?? '');
+  return m ? Number(m[1]) : null;
+};
+
+/** Initials in a circle, filled with the color of the course the conversation is about (gray when it has none). */
+function Avatar({ name, contextCode }: { name: string; contextCode?: string }) {
   // Initials from the words that start with a letter ("Class 30 Oct." -> "CO").
   const initials = name.split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+  const colorOf = useCourseColors();
+  const { data: courses } = useCourses();
+  const courseId = courseOfContext(contextCode);
+  // Only a course of the student's own has a color; an old or unknown one stays gray.
+  const color = courseId !== null && courses?.some((c) => c.id === courseId) ? colorOf(courseId) : null;
   return (
-    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fill-strong text-xs font-semibold text-label">
+    <span
+      aria-hidden
+      style={color ? { backgroundColor: color } : undefined}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${color ? 'text-white' : 'bg-fill-strong text-label'}`}
+    >
       {initials}
     </span>
   );
@@ -237,7 +253,7 @@ function Thread({ id }: { id: number }) {
         <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
-        <Avatar name={chatName(data, people)} />
+        <Avatar name={chatName(data, people)} contextCode={data.context_code} />
         {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
         <div className="min-w-0">
           <h2 className="truncate text-lg font-semibold leading-tight">{chatName(data, people)}</h2>

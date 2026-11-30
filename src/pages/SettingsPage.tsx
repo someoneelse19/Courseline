@@ -12,6 +12,7 @@ import { useSearchParams } from 'react-router-dom';
 import { buttonClass, Card, MoveButtons, tabBarClass, tabClass, EmptyState, ErrorMessage, PageTitle, Spinner, fieldClass } from '../components/ui';
 import { useCourseFilter } from '../context/CourseFilterContext';
 import { useTheme } from '../context/ThemeContext';
+import { useLeave } from '../context/LeaveContext';
 import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../lib/accent';
 import { CourseIconShape } from '../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../context/CourseStyleContext';
@@ -63,6 +64,7 @@ export function SettingsPage() {
             <LanguagePicker />
             <ThemePicker />
             <AccentPicker />
+            <TrustedSites />
           </>
         ) : (
           <>
@@ -209,6 +211,32 @@ function LanguagePicker() {
           </option>
         ))}
       </select>
+    </Card>
+  );
+}
+
+/** The sites the student said not to ask about again before leaving Courseline (context/LeaveContext.tsx). */
+function TrustedSites() {
+  const { trusted, forget } = useLeave();
+  return (
+    <Card title={t('Leaving Courseline')}>
+      <p className="-mt-1 mb-3 text-sm text-muted">
+        {t('Before a link takes you to another site, Canvas included, Courseline asks first. These sites open without asking:')}
+      </p>
+      {trusted.length === 0 ? (
+        <p className="text-sm text-faint">{t('None yet. Tick “Don’t ask again” when Courseline asks to add one.')}</p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {trusted.map((host) => (
+            <li key={host} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span className="min-w-0 truncate">{host}</span>
+              <button type="button" onClick={() => forget(host)} className={buttonClass('secondary', 'xs')}>
+                {t('Ask again')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

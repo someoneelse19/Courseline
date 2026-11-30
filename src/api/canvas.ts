@@ -1,11 +1,38 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, UpcomingEvent, UserProfile } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, UpcomingEvent, UserProfile } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
 /** A safety valve even for "everyone": 1,000 pages of 100. */
 const PEOPLE_SAFETY_MAX = 100_000;
+
+/** At most this many students per People search (searchCoursePeople): a search that finds more needs more letters. */
+export const PEOPLE_SEARCH_MAX = 200;
+
+/** A user of /courses/:id/users as the People tab asks for them (PERSON_INCLUDE). */
+type CanvasPersonUser = { id: number; name: string; sortable_name?: string; avatar_url?: string; email?: string; login_id?: string; sis_user_id?: string; enrollments?: Array<{ type: string }> };
+const PERSON_INCLUDE = ['enrollments', 'email', 'avatar_url'];
+
+/** Email and student id (sis_user_id, else login_id) only when this Canvas gives them to students. */
+function toCoursePerson(u: CanvasPersonUser): CoursePerson & { sortable: string } {
+  const types = u.enrollments?.map((e) => e.type) ?? [];
+  return {
+    id: u.id,
+    name: u.name,
+    role: types.includes('TeacherEnrollment') ? 'teacher' : types.includes('TaEnrollment') ? 'ta' : 'student',
+    sortable: u.sortable_name ?? u.name,
+    ...(u.avatar_url ? { avatar_url: u.avatar_url } : {}),
+    ...(u.email ? { email: u.email } : {}),
+    ...(u.sis_user_id || u.login_id ? { student_id: u.sis_user_id || u.login_id } : {}),
+  };
+}
+
+/** Teachers first, then TAs, then students, each by sortable name. */
+function sortPeople(list: (CoursePerson & { sortable: string })[]): CoursePerson[] {
+  const rank: Record<string, number> = { teacher: 0, ta: 1, student: 2 };
+  return [...list].sort((a, b) => rank[a.role ?? 'student'] - rank[b.role ?? 'student'] || a.sortable.localeCompare(b.sortable)).map(({ sortable: _sortable, ...p }) => p);
+}
 
 /** One submission's read state in Canvas (see getSubmissionReadStates). */
 export interface SubmissionReadState {
@@ -358,31 +385,32 @@ export function createCanvasApi(config: ClientConfig) {
      * TAs are read apart and always in full, so they are never the ones cut off.
      */
     getCoursePeople: async (courseId: number, everyone = false): Promise<CourseRoster> => {
-      type User = { id: number; name: string; sortable_name?: string; avatar_url?: string; email?: string; login_id?: string; sis_user_id?: string; enrollments?: Array<{ type: string }> };
       const path = `/courses/${courseId}/users`;
-      const include = ['enrollments', 'email', 'avatar_url'];
+      const include = PERSON_INCLUDE;
       const [staff, students] = await Promise.all([
-        client.getAll<User>(path, { enrollment_type: ['teacher', 'ta'], include }),
-        client.getUpTo<User>(path, { enrollment_type: ['student'], include }, everyone ? PEOPLE_SAFETY_MAX : STUDENTS_FIRST),
+        client.getAll<CanvasPersonUser>(path, { enrollment_type: ['teacher', 'ta'], include }),
+        client.getUpTo<CanvasPersonUser>(path, { enrollment_type: ['student'], include }, everyone ? PEOPLE_SAFETY_MAX : STUDENTS_FIRST),
       ]);
-      const roleOf = (types: string[]) => (types.includes('TeacherEnrollment') ? 'teacher' : types.includes('TaEnrollment') ? 'ta' : 'student');
-      const rank = { teacher: 0, ta: 1, student: 2 } as Record<string, number>;
       // Someone in both lists (a TA who is also enrolled as a student) is listed once, by their staff role.
-      const byId = new Map<number, User>();
+      const byId = new Map<number, CanvasPersonUser>();
       for (const u of [...students.items, ...staff]) byId.set(u.id, { ...u, enrollments: [...(byId.get(u.id)?.enrollments ?? []), ...(u.enrollments ?? [])] });
-      const people = [...byId.values()]
-        .map((u) => ({
-          id: u.id,
-          name: u.name,
-          role: roleOf(u.enrollments?.map((e) => e.type) ?? []),
-          sortable: u.sortable_name ?? u.name,
-          ...(u.avatar_url ? { avatar_url: u.avatar_url } : {}),
-          ...(u.email ? { email: u.email } : {}),
-          ...(u.sis_user_id || u.login_id ? { student_id: u.sis_user_id || u.login_id } : {}),
-        }))
-        .sort((a, b) => rank[a.role] - rank[b.role] || a.sortable.localeCompare(b.sortable))
-        .map(({ sortable: _sortable, ...p }) => p);
-      return { people, complete: !students.more, more: students.more };
+      return { people: sortPeople([...byId.values()].map(toCoursePerson)), complete: !students.more, more: students.more };
+    },
+
+    /**
+     * A course's students that Canvas's own search finds for `term` (two characters or more): the name, and the login,
+     * SIS id or email where this Canvas lets students search by them. For the People tab when its list was cut short
+     * (see getCoursePeople), so a search still reaches the whole class without reading it. At most PEOPLE_SEARCH_MAX.
+     */
+    searchCoursePeople: async (courseId: number, term: string): Promise<CourseRoster> => {
+      const q = term.trim();
+      if (q.length < 2) return { people: [], complete: true, more: false };
+      const found = await client.getUpTo<CanvasPersonUser>(
+        `/courses/${courseId}/users`,
+        { enrollment_type: ['student'], include: PERSON_INCLUDE, search_term: q },
+        PEOPLE_SEARCH_MAX,
+      );
+      return { people: sortPeople(found.items.map(toCoursePerson)), complete: !found.more, more: found.more };
     },
 
     // --- Read state (what Canvas shows as unread) ------------------------------------------------------------------

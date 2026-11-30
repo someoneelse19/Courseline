@@ -1333,6 +1333,7 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     getCourseStaff: needsToken,
     getCourseTabs: needsToken,
     findClassmates: needsToken,
+    searchCoursePeople: needsToken,
 
     getCourseRecipients: async (courseId: number) => {
       const found = peopleFrom(snapshot.records, courseId);

@@ -1,9 +1,10 @@
 import { useMemo, type MouseEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { useAuth } from '../context/AuthContext';
 import { useFileViewer } from '../context/FileViewerContext';
 import { EMBEDS, type Embed } from '../lib/csp';
-import { fileLinkName } from '../lib/html';
+import { canvasLink, canvasLinkRoute, fileLinkName } from '../lib/html';
 import { t } from '../i18n';
 
 // Canvas gives us HTML written by instructors (assignment descriptions, submission
@@ -84,15 +85,35 @@ export function sanitize(html: string, baseUrl: string | null): string {
   };
 
   const hook = (node: Element) => {
+    // The markers that let a link open without asking first (context/LeaveContext.tsx) are never the instructor's.
+    node.removeAttribute('data-leave-label');
     if (node.tagName === 'A') {
       const href = node.getAttribute('href');
       node.removeAttribute('download');
+      // Only the "Open in a new tab" link drawn under an embed says it leaves; instructor HTML cannot opt out of asking.
+      if (node.classList.contains('canvas-embed-open')) node.setAttribute('data-leave-ok', '');
+      else node.removeAttribute('data-leave-ok');
       if (href && isCanvasFileLink(absolute(href), baseUrl)) {
         // A real href could download (or open a page that does) on any click, middle-click or
         // ctrl-click. File links get a dead href; the app opens them in the viewer instead.
         node.setAttribute('data-canvas-file', absolute(href));
         node.setAttribute('href', '#');
         node.removeAttribute('target');
+        return;
+      }
+      const link = href ? canvasLink(absolute(href), baseUrl) : null;
+      if (href && link) {
+        // An assignment, quiz or page of this Canvas opens in Courseline: the href is the app's own address (so a
+        // middle-click opens it in a new Courseline tab), and a plain click is routed in place (see HtmlContent).
+        node.setAttribute('href', canvasLinkRoute(link));
+        node.setAttribute('data-canvas-href', absolute(href));
+        node.setAttribute('data-canvas-kind', link.kind);
+        if (link.kind === 'page') {
+          node.setAttribute('data-canvas-course', String(link.courseId));
+          node.setAttribute('data-canvas-page', link.slug);
+        }
+        node.removeAttribute('target');
+        node.removeAttribute('rel');
         return;
       }
       if (href) node.setAttribute('href', absolute(href));
@@ -127,17 +148,31 @@ export function sanitize(html: string, baseUrl: string | null): string {
   }
 }
 
-export function HtmlContent({ html }: { html: string }) {
+/**
+ * `onPageLink`: called for a plain click on a link to a Canvas page, before Courseline goes to the Pages tab for it.
+ * Returns true when it showed the page itself (the Pages tab, already open, expands and scrolls to it).
+ */
+export function HtmlContent({ html, onPageLink }: { html: string; onPageLink?: (courseId: number, slug: string) => boolean }) {
   const { baseUrl } = useAuth();
   const { openFile } = useFileViewer();
+  const navigate = useNavigate();
   const clean = useMemo(() => sanitize(html, baseUrl), [html, baseUrl]);
 
-  // Canvas file links open in the in-app viewer, whatever the click (plain, ctrl, shift).
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
-    const link = (e.target as HTMLElement).closest('a[data-canvas-file]');
-    if (!link) return;
+    const target = e.target as HTMLElement;
+    // Canvas file links open in the in-app viewer, whatever the click (plain, ctrl, shift).
+    const file = target.closest('a[data-canvas-file]');
+    if (file) {
+      e.preventDefault();
+      openFile(file.getAttribute('data-canvas-file') ?? '', fileLinkName(file) || 'File');
+      return;
+    }
+    // Assignments, quizzes and pages open in the app. A modified click keeps the browser's own behavior (new tab…).
+    const link = target.closest('a[data-canvas-kind]');
+    if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    openFile(link.getAttribute('data-canvas-file') ?? '', fileLinkName(link) || 'File');
+    if (link.getAttribute('data-canvas-kind') === 'page' && onPageLink?.(Number(link.getAttribute('data-canvas-course')), link.getAttribute('data-canvas-page') ?? '')) return;
+    navigate(link.getAttribute('href') ?? '/');
   };
 
   return <div className="canvas-html" onClick={onClick} dangerouslySetInnerHTML={{ __html: clean }} />;
