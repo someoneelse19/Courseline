@@ -81,6 +81,9 @@
      tertiary fill, system fill, separator, gray 4, label, secondary label, tertiary label. */
   :root,
   .dark .force-light {
+    /* Native parts the browser draws itself (scrollbars when macOS is set to always show them, form controls) follow
+       the theme class, not the operating system. */
+    color-scheme: light;
     --ui-page: #f2f2f7;
     --ui-surface: #ffffff;
     --ui-surface-2: #f2f2f7;
@@ -94,6 +97,7 @@
     --ui-faint: #aeaeb2;
   }
   .dark {
+    color-scheme: dark;
     --ui-page: #000000;
     --ui-surface: #1c1c1e;
     --ui-surface-2: #2c2c2e;
@@ -168,6 +172,5 @@
      (.force-light), where the colors are readable and, in the editor, are what the student picked. */
   .dark .canvas-html:where(:not(.force-light *)) [style*="color"] { color: inherit !important; }
   .dark .canvas-html:where(:not(.force-light *)) [style*="background"] { background: transparent !important; }
-  .force-light { color-scheme: light; }
 }
 
