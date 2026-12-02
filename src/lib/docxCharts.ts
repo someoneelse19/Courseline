@@ -86,7 +86,7 @@ export async function drawDocxCharts(zip: JSZip): Promise<number> {
 }
 
 /** A `pic:pic` showing the image behind `relId` at cx x cy EMU. */
-function picture(doc: Document, relId: string, cx: number, cy: number, n: number): Element {
+export function picture(doc: Document, relId: string, cx: number, cy: number, n: number): Element {
   const el = (ns: string, name: string, attrs: Record<string, string> = {}, ...children: Element[]) => {
     const e = doc.createElementNS(ns, name);
     for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
@@ -112,7 +112,7 @@ function picture(doc: Document, relId: string, cx: number, cy: number, n: number
 }
 
 /** Makes sure [Content_Types].xml gives .svg files the SVG type. */
-async function declareSvg(zip: JSZip) {
+export async function declareSvg(zip: JSZip) {
   const xml = await zip.file('[Content_Types].xml')?.async('string');
   if (!xml) return;
   const doc = parse(xml);

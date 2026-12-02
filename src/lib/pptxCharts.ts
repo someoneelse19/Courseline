@@ -16,13 +16,13 @@ const EMU_PER_PX = 9525;
 
 const parse = (xml: string) => new DOMParser().parseFromString(xml, 'application/xml');
 
-interface Rel {
+export interface Rel {
   type: string;
   target: string;
 }
 
 /** A part's relationships: id -> type and the target's path inside the zip. */
-async function relsOf(zip: JSZip, partPath: string): Promise<Map<string, Rel>> {
+export async function relsOf(zip: JSZip, partPath: string): Promise<Map<string, Rel>> {
   const dir = partPath.slice(0, partPath.lastIndexOf('/') + 1);
   const xml = await zip.file(`${dir}_rels/${partPath.slice(dir.length)}.rels`)?.async('string');
   const out = new Map<string, Rel>();
@@ -40,7 +40,7 @@ function ancestor(el: Element, name: string): Element | undefined {
   return undefined;
 }
 
-const relOfType = (rels: Map<string, Rel>, type: string) => [...rels.values()].find((r) => r.type.endsWith(`/${type}`))?.target;
+export const relOfType = (rels: Map<string, Rel>, type: string) => [...rels.values()].find((r) => r.type.endsWith(`/${type}`))?.target;
 
 /**
  * The charts on each slide (in the deck's order) as SVG markup, in the order they appear on the slide, at their size

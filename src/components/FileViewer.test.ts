@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withFontFallback } from './FileViewer';
+import { withFontFallback } from '../lib/officeFonts';
 
 describe('withFontFallback: a Word document\'s fonts on a computer that lacks them', () => {
   it('gives an Office sans font (Aptos, Calibri) sans-serif stand-ins, not the browser\'s default serif', () => {

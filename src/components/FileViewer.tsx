@@ -7,8 +7,11 @@ import { t } from '../i18n';
 import { readWorkbookStyles, type CellAnchor, type CellStyle, type SheetDrawing, type SheetLayout, type WorkbookStyles } from '../lib/xlsxStyles';
 import { evaluateConditionalFormats, type CellValue, type ConditionalResult } from '../lib/xlsxConditional';
 import { renderChartSvg, svgDataUrl } from '../lib/officeChart';
-import { applyMasterBodyStyles } from '../lib/pptxFix';
+import { withFontFallback } from '../lib/officeFonts';
+import { fixPictures } from '../lib/officePictures';
+import { prepareDeck, tidySlides } from '../lib/pptxPrepare';
 import { drawDocxCharts } from '../lib/docxCharts';
+import { prepareDocument, tidyDocument } from '../lib/docxPrepare';
 import { replaceChartNodes, slideChartSvgs } from '../lib/pptxCharts';
 import { pdfjsAssets } from '../lib/pdfjsAssets';
 import { UiIcon } from './icons';
@@ -353,29 +356,19 @@ const frameBase = 'overflow-auto rounded-lg border border-separator';
 const officeFrame = `${frameBase} h-full bg-fill-strong p-3 [&>div]:[zoom:var(--z)]`;
 const zoomVar = (zoom: number) => ({ ['--z' as string]: zoom }) as React.CSSProperties;
 
-// A document names its fonts only ("Aptos", Word's default since 2023, or Calibri, Cambria...). A Mac or Linux browser
-// usually has none of them and would fall back to its default serif, so each gets stand-ins of the same kind.
-const GENERIC_FONT = /\b(serif|sans-serif|monospace|cursive|fantasy|system-ui)\b/i;
-const SERIF_FONT = /cambria|georgia|times|garamond|palatino|book antiqua|constantia|baskerville|bookman|century schoolbook/i;
-const MONO_FONT = /consolas|courier|mono|menlo|lucida console/i;
-export function withFontFallback(family: string): string {
-  if (!family.trim() || GENERIC_FONT.test(family)) return family;
-  if (MONO_FONT.test(family)) return `${family}, Menlo, Consolas, "Courier New", monospace`;
-  if (SERIF_FONT.test(family)) return `${family}, Cambria, Georgia, "Times New Roman", serif`;
-  return `${family}, Aptos, Calibri, Carlito, "Helvetica Neue", Arial, sans-serif`;
-}
-
 /** The rendered document's fonts with fallbacks: inline styles and docx-preview's own stylesheet. */
 function addFontFallbacks(host: HTMLElement) {
   host.querySelectorAll<HTMLElement>('[style*="font-family"]').forEach((el) => {
-    el.style.fontFamily = withFontFallback(el.style.fontFamily);
+    if (!el.style.fontFamily.startsWith('var(')) el.style.fontFamily = withFontFallback(el.style.fontFamily);
   });
   host.querySelectorAll('style').forEach((style) => {
     // Not inside @font-face, where font-family names the embedded font and takes no list.
     const faces: string[] = [];
     const css = (style.textContent ?? '').replace(/@font-face\s*{[^}]*}/g, (face) => `\u0000${faces.push(face) - 1}\u0000`);
     style.textContent = css
-      .replace(/font-family:\s*([^;}]+)/g, (_, family: string) => `font-family: ${withFontFallback(family.trim())}`)
+      // The theme's fonts are variables (--docx-minorHAnsi-font): those get their stand-ins where they are set.
+      .replace(/(--docx-[\w-]+-font:)\s*([^;}]+)/g, (_, name: string, family: string) => `${name} ${withFontFallback(family.trim())}`)
+      .replace(/font-family:\s*([^;}]+)/g, (all, family: string) => (/^var\(/.test(family.trim()) ? all : `font-family: ${withFontFallback(family.trim())}`))
       .replace(/\u0000(\d+)\u0000/g, (_, i: string) => faces[Number(i)]);
   });
 }
@@ -383,16 +376,18 @@ function addFontFallbacks(host: HTMLElement) {
 function DocxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
   const { ref, status } = useOfficeRender(fileUrl, async (bytes, host) => {
     const [{ renderAsync }, { default: JSZip }] = await Promise.all([import('docx-preview'), import('jszip')]);
-    // docx-preview leaves charts out; they go in as SVG pictures (lib/docxCharts.ts). Only re-zipped when there are any.
+    // docx-preview leaves charts out; they go in as SVG pictures (lib/docxCharts.ts).
     const zip = await JSZip.loadAsync(bytes);
-    const doc = (await drawDocxCharts(zip)) ? await zip.generateAsync({ type: 'arraybuffer' }) : bytes;
-    await renderAsync(doc, host, undefined, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true });
+    await drawDocxCharts(zip);
+    // The rest of what it leaves out or misreads: see lib/docxPrepare.ts.
+    const look = await prepareDocument(zip).catch((err) => {
+      console.warn('[file viewer] could not prepare the document; drawing it as it is', err);
+      return null;
+    });
+    await renderAsync(look ? await zip.generateAsync({ type: 'arraybuffer', compression: 'STORE' }) : bytes, host, undefined, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true });
     addFontFallbacks(host);
-    // docx-preview hyphenates every paragraph; Word does not (unless the document turns it on), so words would break
-    // where they do not in Word ("PRELIMI-NARY").
-    const words = document.createElement('style');
-    words.textContent = '.docx { hyphens: manual; }';
-    host.append(words);
+    if (look) tidyDocument(host, look);
+    await fixPictures(host);
     // Hyperlinks come straight from the document: keep only web/mail links, never javascript: and co.
     host.querySelectorAll('a').forEach((a) => {
       const href = a.getAttribute('href') ?? '';
@@ -756,12 +751,20 @@ function PptxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
     const width = Math.max(320, Math.min(host.clientWidth || 800, 1100));
     const height = Math.round(width * (await slideAspect(bytes)));
     const previewer = init(host, { width, height, mode: 'list' });
-    const deck = await applyMasterBodyStyles(bytes);
-    // The charts are drawn by lib/officeChart.ts instead of the library's ECharts (see lib/pptxCharts.ts).
     const { default: JSZip } = await import('jszip');
-    const charts = await slideChartSvgs(await JSZip.loadAsync(deck)).catch(() => []);
-    await previewer.preview(deck);
-    replaceChartNodes(Array.from(host.querySelectorAll<HTMLElement>('.pptx-preview-slide-wrapper')), charts, t('Chart'));
+    const zip = await JSZip.loadAsync(bytes);
+    // The charts are drawn by lib/officeChart.ts instead of the library's ECharts (see lib/pptxCharts.ts).
+    const charts = await slideChartSvgs(zip).catch(() => []);
+    // The texts are drawn by lib/pptxText.ts, from a copy of the deck the library can read (see lib/pptxPrepare.ts).
+    const deck = await prepareDeck(zip).catch((err) => {
+      console.warn('[file viewer] could not prepare the presentation; drawing it as it is', err);
+      return null;
+    });
+    await previewer.preview(deck ? await zip.generateAsync({ type: 'arraybuffer', compression: 'STORE' }) : bytes);
+    const slides = Array.from(host.querySelectorAll<HTMLElement>('.pptx-preview-slide-wrapper'));
+    replaceChartNodes(slides, charts, t('Chart'));
+    if (deck) tidySlides(slides, deck);
+    await fixPictures(host);
     // The library boxes all slides into a wrapper one slide tall that scrolls on its own. Let the
     // slides stack instead, so the viewer's single scroll area (and its page tracking) covers them all.
     const wrapper = host.querySelector<HTMLElement>('.pptx-preview-wrapper');
