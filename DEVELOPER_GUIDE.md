@@ -242,7 +242,7 @@ was renamed and the direction flipped; older commits say "Merge branch 'dev'".
 
 ### Publishing to GitHub
 
-`.gitignore` excludes `node_modules`, `dist`, `coverage`, `.env` (secrets), `.claude/` (local Claude Code settings), the
+`.gitignore` excludes `node_modules`, `dist`, `coverage`, `.env` (secrets), `.claude/` (local Claude Code settings), sample Office files in `src/test/` (personal documents used to check the viewer by eye), the
 e2e test's generated files (`e2e/*.pem`, `e2e/.san.cnf`, `e2e/.profile/`, `e2e/screenshots/`) and editor/OS files.
 
 The repository is on GitHub as `origin`, with both `main` and `extension-edition` pushed. To put it in a new repository, push both
@@ -389,7 +389,7 @@ Config files sit in the project root.
 | `DEVELOPER_GUIDE.md` | This guide: architecture, every file, how to change things, Canvas quirks, the security model and known gaps. The same file on `main` and `extension-edition`. |
 | `README.md` | The public overview: the two editions (`main` is API-token only, `extension-edition` adds the extension), what it does, screenshots, using it without a token (`extension-edition` only), setup, security, status, Canvas API notes, license and contributing. |
 | `.github/workflows/ci.yml` | CI: `npm ci`, typecheck, tests, build on Node 22, on pushes to `main` and on every pull request (a push to `extension-edition` alone does not run it). The build step builds whichever edition the branch's `edition.json` says; the tests always run the full app. |
-| `.gitignore` | Keeps `.env` (and `.env.local` variants), `node_modules`, `dist`, `coverage`, `.claude/`, logs, OS/editor files and the e2e test's generated certificate, browser profile and screenshots out of Git. |
+| `.gitignore` | Keeps `.env` (and `.env.local` variants), `node_modules`, `dist`, `coverage`, `.claude/`, logs, OS/editor files, sample Office files in `src/test/`, and the e2e test's generated certificate, browser profile and screenshots out of Git. |
 | `.claude/` | Claude Code settings for this folder (git-ignored; not part of the app). |
 | `docs/screenshots/` | The README's images. They were taken from a fake Canvas with made-up course data. |
 | `LICENSE.md` | Courseline Personal Use License 1.0.0: PolyForm Noncommercial 1.0.0 with the noncommercial-purpose and noncommercial-organization grants replaced by personal use by individuals only. Organizations (schools, edtech companies, non-profits, governments) need a separate written license. |

@@ -25,3 +25,8 @@ e2e/screenshots/
 # Courseline connector build output (node connector/build.mjs)
 connector/server/
 connector/*.mcpb
+
+# sample documents for checking the file viewer by eye: personal files, kept on this computer only
+src/test/*.docx
+src/test/*.pptx
+src/test/*.xlsx
