@@ -700,4 +700,12 @@ export const es: Record<string, string> = {
   'None yet. Tick “Don’t ask again” when Courseline asks to add one.': 'Ninguno todavía. Marca «No volver a preguntar» cuando Courseline pregunte para añadir uno.',
   'Ask again': 'Volver a preguntar',
   'Canvas': 'Canvas',
+  'Export and import settings': 'Exportar e importar ajustes',
+  'Save your theme, accent color, language, chosen courses, course order, nicknames, colors and icons, and trusted sites to a file, then import it in another browser. Your sign-in is not included.': 'Guarda en un archivo tu tema, color de acento, idioma, cursos elegidos, orden de los cursos, apodos, colores e iconos, y sitios de confianza, y luego impórtalo en otro navegador. Tu inicio de sesión no se incluye.',
+  'Replace your settings with the ones in {name}? The page will reload.': '¿Reemplazar tus ajustes por los de {name}? La página se volverá a cargar.',
+  'Replace settings': 'Reemplazar ajustes',
+  'Export settings': 'Exportar ajustes',
+  'Import settings…': 'Importar ajustes…',
+  'Settings file': 'Archivo de ajustes',
+  '{name} is not a Courseline settings file.': '{name} no es un archivo de ajustes de Courseline.',
 };
