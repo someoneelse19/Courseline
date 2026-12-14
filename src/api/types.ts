@@ -27,6 +27,15 @@ export interface Enrollment {
   computed_current_grade?: string | null; // letter grade, if the course uses a scheme
   computed_final_grade?: string | null;
   estimated?: boolean; // extension mode only: worked out by Courseline, not Canvas's own total
+  // Grades area: with include[]=current_grading_period_scores (and total_scores), on courses that have grading periods.
+  has_grading_periods?: boolean;
+  totals_for_all_grading_periods_option?: boolean; // whether students may see the "All grading periods" total
+  current_grading_period_id?: CanvasId | null;
+  current_grading_period_title?: string | null;
+  current_period_computed_current_score?: number | null;
+  current_period_computed_current_grade?: string | null;
+  // GET /courses/:id/enrollments (grading_period_id=… gives that period's figures).
+  grades?: { current_score?: number | null; final_score?: number | null; current_grade?: string | null; final_grade?: string | null };
 }
 
 export interface Term {
@@ -52,6 +61,11 @@ export interface Course {
   apply_assignment_group_weights?: boolean;
   enrollments?: Enrollment[]; // present on /users/self/courses
   syllabus_body?: string | null; // HTML; only with include[]=syllabus_body
+  // Grades area.
+  hide_final_grades?: boolean; // the teacher hides the course total from students (Canvas then sends no total)
+  restrict_quantitative_data?: boolean; // include[]=restrict_quantitative_data: students see letters, not points or percents
+  grading_standard_id?: CanvasId | null; // the course's grading scheme (0 or absent with a letter grade: Canvas's default)
+  weighted_grading_periods?: boolean; // when known: the course's grading periods are weighted
 }
 
 export interface SubmissionComment {
@@ -407,4 +421,30 @@ export interface NewMessage {
   body: string;
   contextCode?: string; // "course_123": which course the message is about
   files?: File[]; // attached: uploaded to the student's "conversation attachments" folder first
+}
+
+// --- Grades area: grading periods and grading schemes ---
+
+export interface GradingPeriod {
+  id: CanvasId;
+  title: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  close_date?: string | null;
+  weight?: number | null; // percent of the course total, when the periods are weighted
+  is_closed?: boolean;
+}
+
+/** GET /courses/:id/grading_periods, with whether the periods are weighted when Canvas says so (null: not said). */
+export interface GradingPeriodList {
+  periods: GradingPeriod[];
+  weighted: boolean | null;
+}
+
+export interface GradingStandard {
+  id: CanvasId;
+  title: string;
+  points_based?: boolean;
+  scaling_factor?: number;
+  grading_scheme: { name: string; value: number }[]; // value: the lowest score for the name, as a fraction (0.9 = 90%)
 }
