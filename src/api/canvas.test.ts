@@ -360,3 +360,35 @@ describe('markConversationRead', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ conversation: { workflow_state: 'read' } });
   });
 });
+
+// messages area
+describe('Inbox folders, filters and thread actions', () => {
+  it('reads a folder narrowed to a course and a person with filter[] and filter_mode=and', async () => {
+    const api = createCanvasApi({ baseUrl: 'https://school.test', token: 't' });
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/conversations' ? json([]) : undefined));
+    await api.getConversations('starred', ['course_12', 'user_5']);
+    expect(calls[0].url.searchParams.get('scope')).toBe('starred');
+    expect(calls[0].url.searchParams.getAll('filter[]')).toEqual(['course_12', 'user_5']);
+    expect(calls[0].url.searchParams.get('filter_mode')).toBe('and');
+  });
+
+  it('sends no filter when none is chosen', async () => {
+    const api = createCanvasApi({ baseUrl: 'https://school.test', token: 't' });
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/conversations' ? json([]) : undefined));
+    await api.getConversations('archived');
+    expect(calls[0].url.searchParams.has('filter[]')).toBe(false);
+    expect(calls[0].url.searchParams.has('filter_mode')).toBe(false);
+  });
+
+  it('stars, archives or marks unread with PUT conversation[...], and deletes with DELETE', async () => {
+    const api = createCanvasApi({ baseUrl: 'https://school.test', token: 't' });
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/conversations/8' ? json({ id: 8 }) : undefined));
+    await api.updateConversation(8, { starred: true });
+    await api.updateConversation(8, { workflow_state: 'archived' });
+    await api.deleteConversation(8);
+    expect(calls.map((c) => c.init?.method)).toEqual(['PUT', 'PUT', 'DELETE']);
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ conversation: { starred: true } });
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ conversation: { workflow_state: 'archived' } });
+    expect(calls[2].init?.body).toBeUndefined();
+  });
+});

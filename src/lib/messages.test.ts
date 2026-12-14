@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, textToHtml } from './messages';
+import type { Conversation } from '../api/types';
+import { actionChange, correspondents, listAfterAction, mailFilter, matchesMailFilter, searchConversations, unreadDelta } from './messages';
 
 const msg = (id: number, author: number, at: string, body = 'x') => ({ id, author_id: author, created_at: at, body });
 
@@ -98,5 +100,65 @@ describe('New message recipients', () => {
 describe('textToHtml', () => {
   it('escapes everything, links web addresses and keeps line breaks', () => {
     expect(textToHtml(' a <b> & "c"\nsee https://x.test/?a=1&b=2. \n')).toBe('<p>a &lt;b&gt; &amp; &quot;c&quot;<br>see <a href="https://x.test/?a=1&amp;b=2">https://x.test/?a=1&amp;b=2</a>.</p>');
+  });
+});
+
+// messages area
+describe('folders, thread actions, filters and search', () => {
+  const conv = (id: number, extra: Record<string, unknown> = {}) =>
+    ({ id, subject: `S${id}`, workflow_state: 'read', last_message: null, last_message_at: null, message_count: 1, participants: [], ...extra }) as Conversation;
+
+  it('actionChange: the PUT body for each action, none for delete', () => {
+    expect(actionChange('star')).toEqual({ starred: true });
+    expect(actionChange('unstar')).toEqual({ starred: false });
+    expect(actionChange('archive')).toEqual({ workflow_state: 'archived' });
+    expect(actionChange('unarchive')).toEqual({ workflow_state: 'read' });
+    expect(actionChange('unread')).toEqual({ workflow_state: 'unread' });
+    expect(actionChange('delete')).toBeNull();
+  });
+
+  it('listAfterAction: changes the conversation, or drops it when it leaves the folder or is deleted', () => {
+    const list = [conv(1), conv(2, { starred: true })];
+    expect(listAfterAction(list, 'inbox', 1, 'star')[0]).toMatchObject({ id: 1, starred: true });
+    expect(listAfterAction(list, 'inbox', 1, 'archive').map((c) => c.id)).toEqual([2]);
+    expect(listAfterAction(list, 'starred', 2, 'unstar').map((c) => c.id)).toEqual([1]);
+    expect(listAfterAction(list, 'sent', 1, 'delete').map((c) => c.id)).toEqual([2]);
+    expect(listAfterAction([conv(1, { workflow_state: 'archived' })], 'archived', 1, 'unarchive')).toEqual([]);
+    expect(listAfterAction([conv(1, { workflow_state: 'unread' })], 'unread', 1, 'archive')).toEqual([]);
+    expect(listAfterAction(list, 'inbox', 9, 'delete')).toEqual(list); // not loaded here: left for the reload
+  });
+
+  it('unreadDelta: how the badge moves', () => {
+    expect(unreadDelta({ workflow_state: 'read' }, 'unread')).toBe(1);
+    expect(unreadDelta({ workflow_state: 'unread' }, 'unread')).toBe(0);
+    expect(unreadDelta({ workflow_state: 'unread' }, 'archive')).toBe(-1);
+    expect(unreadDelta({ workflow_state: 'unread' }, 'delete')).toBe(-1);
+    expect(unreadDelta({ workflow_state: 'unread' }, 'star')).toBe(0);
+    expect(unreadDelta({ workflow_state: 'archived' }, 'unarchive')).toBe(0);
+  });
+
+  it('mailFilter and matchesMailFilter: Canvas filter[] values, and the same test on loaded data', () => {
+    expect(mailFilter(null, null)).toEqual([]);
+    expect(mailFilter(12, 5)).toEqual(['course_12', 'user_5']);
+    const c = conv(1, { context_code: 'course_12', participants: [{ id: 5, name: 'Ana' }] });
+    expect(matchesMailFilter(c, ['course_12', 'user_5'])).toBe(true);
+    expect(matchesMailFilter(c, ['course_13'])).toBe(false);
+    expect(matchesMailFilter(c, ['user_6'])).toBe(false);
+  });
+
+  it('correspondents: everyone but the student, once each, by name', () => {
+    const list = [conv(1, { participants: [{ id: 1, name: 'Me' }, { id: 7, name: 'Zoe' }] }), conv(2, { participants: [{ id: 3, name: 'Ana' }, { id: 7, name: 'Zoe' }] })];
+    expect(correspondents(list, 1).map((p) => p.name)).toEqual(['Ana', 'Zoe']);
+  });
+
+  it('searchConversations: every word, accents and case ignored, over subject, last message, people and course', () => {
+    const list = [
+      conv(1, { subject: 'Lab report', participants: [{ id: 2, name: 'José Gómez' }] }),
+      conv(2, { subject: 'Exam', last_message: 'See you Monday', context_name: 'Biología' }),
+    ];
+    expect(searchConversations(list, '').map((c) => c.id)).toEqual([1, 2]);
+    expect(searchConversations(list, 'gomez lab').map((c) => c.id)).toEqual([1]);
+    expect(searchConversations(list, 'BIOLOGIA monday').map((c) => c.id)).toEqual([2]);
+    expect(searchConversations(list, 'lab monday')).toEqual([]);
   });
 });

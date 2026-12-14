@@ -1,6 +1,6 @@
 // Pure helpers for the Messages screen: thread layout (days, runs of messages by one person), who a conversation is
 // with, and plain-text bodies with clickable links. No React.
-import type { Conversation, ConversationMessage, ConversationParticipant, MessageAttachment, Recipient } from '../api/types';
+import type { Conversation, ConversationChange, ConversationMessage, ConversationParticipant, MailScope, MessageAttachment, Recipient } from '../api/types';
 import { getLocale, t } from '../i18n';
 import { withClock } from './systemClock';
 
@@ -219,4 +219,110 @@ export function pickRecipients<T extends Recipient>(people: readonly T[], query:
     })
     .slice(0, limit)
     .map((x) => x.p);
+}
+
+// --- messages area: folders, thread actions, filters and search -------------------------------------------------------
+
+/**
+ * Which list Messages shows. `all` is the inbox and the sent folder together (`mergeFolders`); the others are Canvas's
+ * own folders (`scope=`), read with a token only.
+ */
+export type MailView = 'all' | 'unread' | 'starred' | 'archived' | 'sent';
+export const MAIL_VIEWS: readonly MailView[] = ['all', 'unread', 'starred', 'archived', 'sent'];
+
+/** What the student can do to a conversation from its thread. */
+export type ConversationAction = 'star' | 'unstar' | 'archive' | 'unarchive' | 'unread' | 'delete';
+
+/** The PUT body for an action (`delete` is a DELETE instead, so null). Unarchiving puts it back as read, as Canvas does. */
+export function actionChange(action: ConversationAction): ConversationChange | null {
+  switch (action) {
+    case 'star':
+      return { starred: true };
+    case 'unstar':
+      return { starred: false };
+    case 'archive':
+      return { workflow_state: 'archived' };
+    case 'unarchive':
+      return { workflow_state: 'read' };
+    case 'unread':
+      return { workflow_state: 'unread' };
+    case 'delete':
+      return null;
+  }
+}
+
+/** A conversation after an action, or null when it is gone (deleted). */
+export function applyAction<C extends Pick<Conversation, 'workflow_state' | 'starred'>>(c: C, action: ConversationAction): C | null {
+  const change = actionChange(action);
+  return change ? { ...c, ...change } : null;
+}
+
+/** Whether a conversation still belongs in a folder after a change (an archived one leaves the inbox, and so on). */
+export function belongsIn(c: Pick<Conversation, 'workflow_state' | 'starred'>, scope: MailScope): boolean {
+  switch (scope) {
+    case 'inbox':
+      return c.workflow_state !== 'archived';
+    case 'unread':
+      return c.workflow_state === 'unread';
+    case 'archived':
+      return c.workflow_state === 'archived';
+    case 'starred':
+      return c.starred !== false;
+    case 'sent':
+      return true;
+  }
+}
+
+/**
+ * A loaded folder after an action on conversation `id`, at once (the server copy follows): the conversation changed,
+ * or dropped when it no longer belongs there. Conversations it does not hold are left for the reload to add.
+ */
+export function listAfterAction<C extends Conversation>(list: readonly C[], scope: MailScope, id: number, action: ConversationAction): C[] {
+  return list.flatMap((c) => {
+    if (Number(c.id) !== id) return [c];
+    const next = applyAction(c, action);
+    return next && belongsIn(next, scope) ? [next] : [];
+  });
+}
+
+/** How the inbox's unread count moves when an action changes a conversation from `before`. */
+export function unreadDelta(before: Pick<Conversation, 'workflow_state'>, action: ConversationAction): number {
+  const was = before.workflow_state === 'unread';
+  const after = applyAction({ workflow_state: before.workflow_state, starred: undefined }, action);
+  const is = after?.workflow_state === 'unread';
+  return was === is ? 0 : is ? 1 : -1;
+}
+
+/** Canvas's `filter[]` values for a course and/or a person ("course_12", "user_5"). */
+export function mailFilter(courseId: number | null, userId: number | null): string[] {
+  return [...(courseId ? [`course_${courseId}`] : []), ...(userId ? [`user_${userId}`] : [])];
+}
+
+/** Whether a conversation passes every `filter[]` value (for data Canvas did not filter itself: the extension's). */
+export function matchesMailFilter(c: Pick<Conversation, 'context_code' | 'participants'>, filter: readonly string[]): boolean {
+  return filter.every((f) => {
+    const user = /^user_(\d+)$/.exec(f);
+    if (user) return c.participants.some((p) => Number(p.id) === Number(user[1]));
+    return c.context_code === f;
+  });
+}
+
+/** Everyone the student has conversations with (in what is loaded), each once, by name: the person filter's choices. */
+export function correspondents(conversations: readonly Pick<Conversation, 'participants'>[], meId: number | null): ConversationParticipant[] {
+  const byId = new Map<number, ConversationParticipant>();
+  for (const c of conversations) for (const p of c.participants) if (Number(p.id) !== meId && p.name && !byId.has(Number(p.id))) byId.set(Number(p.id), p);
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The loaded conversations matching a search, in their order: every word of the query (accents and case ignored) must
+ * be in the subject, the last message, a participant's name or the course name.
+ */
+export function searchConversations<C extends Pick<Conversation, 'subject' | 'last_message' | 'participants' | 'context_name'>>(list: readonly C[], query: string): C[] {
+  const words = foldName(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [...list];
+  return list.filter((c) => {
+    const text = foldName([c.subject ?? '', c.last_message ?? '', c.context_name ?? '', ...c.participants.map((p) => p.name)].join(' '));
+    return words.every((w) => text.includes(w));
+  });
 }

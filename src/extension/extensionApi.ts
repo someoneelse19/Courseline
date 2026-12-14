@@ -8,6 +8,7 @@ import { CanvasApiError } from '../api/client';
 import type { CanvasApi } from '../api/canvas';
 import type { Assignment, AssignmentGroup, Conversation, ConversationMessage, Course, CourseFile, DiscussionTopic, Enrollment, MailScope, Module, ModuleItem, Page, Recipient, Submission, UpcomingEvent, UserProfile } from '../api/types';
 import { computeGrade, toModel } from '../lib/grades';
+import { matchesMailFilter } from '../lib/messages'; // messages area
 import { getLanguage, t } from '../i18n';
 import { filesForExtension, sendMessage, type CapturedRecord, type Snapshot } from './bridge';
 import { checkedInstant, checkedNumber, checkedStatistics, dedupeIssues, ignoreIssues, looksLikeAssignmentOf, normalizeInstant, type IssueContext, type IssueSink, type ValueIssue } from './valueChecks';
@@ -1281,12 +1282,17 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
       return fromList;
     },
 
-    getConversations: async (scope: MailScope) => {
+    getConversations: async (scope: MailScope, filter: readonly string[] = []) => {
+      // messages area: starred and archived are not in what the extension reads; unread is the captured inbox's.
+      if (scope === 'starred' || scope === 'archived') return needsToken();
       const all = mail('all');
       if (!all.size) throw notSynced(t('Your inbox'));
       const me = profile('self').id;
+      const folder: MailScope = scope === 'unread' ? 'inbox' : scope;
       return [...all.values()]
-        .filter((e) => e.scopes.has(scope) || (scope === 'sent' && [...e.messages.values()].some((m) => m.author_id === me)))
+        .filter((e) => e.scopes.has(folder) || (folder === 'sent' && [...e.messages.values()].some((m) => m.author_id === me)))
+        .filter((e) => scope !== 'unread' || e.conversation.workflow_state === 'unread')
+        .filter((e) => matchesMailFilter(e.conversation, filter))
         .map((e) => e.conversation)
         .sort((a, b) => String(b.last_message_at ?? '').localeCompare(String(a.last_message_at ?? '')));
     },
@@ -1299,6 +1305,10 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
 
     // The extension version leaves read state to Canvas (its threads are read without marking anything read).
     markConversationRead: async (id: number) => ({ id }) as unknown as Conversation,
+
+    // messages area: thread actions change Canvas's own state, which the extension leaves alone.
+    updateConversation: needsToken,
+    deleteConversation: needsToken,
 
     getUnreadCount: async () => [...mail('all').values()].filter((e) => e.scopes.has('inbox') && e.conversation.workflow_state === 'unread').length,
 

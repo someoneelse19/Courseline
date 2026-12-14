@@ -217,6 +217,15 @@ const uiShapes = {
       <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
     </>
   ),
+  // messages area: thread actions.
+  star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />,
+  mailUnread: (
+    <>
+      <path d="M14 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6" />
+      <path d="m2 8 10 6 4-2.4" />
+      <circle cx="19" cy="5" r="3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type UiIconName = keyof typeof uiShapes;

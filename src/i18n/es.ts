@@ -726,4 +726,18 @@ export const es: Record<string, string> = {
   'Import settings…': 'Importar ajustes…',
   'Settings file': 'Archivo de ajustes',
   '{name} is not a Courseline settings file.': '{name} no es un archivo de ajustes de Courseline.',
+  // messages area: folders, filters, search and thread actions.
+  'Starred': 'Destacados',
+  'Archived': 'Archivados',
+  'Folders': 'Carpetas',
+  'Search messages': 'Buscar mensajes',
+  'Person': 'Persona',
+  'No conversations match.': 'Ninguna conversación coincide.',
+  'Unstar': 'Quitar destacado',
+  'Star': 'Destacar',
+  'Mark as unread': 'Marcar como no leído',
+  'Move to inbox': 'Mover a la bandeja de entrada',
+  'Archive': 'Archivar',
+  'Delete': 'Eliminar',
+  'Delete this conversation? It goes from your messages only; the others keep it.': '¿Eliminar esta conversación? Solo se elimina de tus mensajes; los demás la conservan.',
 };
