@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment, Recipient } from '../api/types';
 import { Attachments } from '../components/Attachments';
+import { ChatBubbles } from '../components/ChatBubbles';
+import { Composer, useAttachments } from '../components/Composer';
 import { UiIcon } from '../components/icons';
 import { buttonClass, ErrorMessage, iconButtonClass, pillClass, RemoveButton, Spinner, fieldClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { refreshMail } from '../extension/bridge';
 import { useClassmates, useConversation, useConversations, useCourseColors, useCourseRecipients, useCourseStaff, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
-import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, dayHeading, linkify, listTime, otherPeople, peopleLabel, threadDays, timeOf } from '../lib/messages';
+import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, linkify, listTime, otherPeople, peopleLabel, threadDays } from '../lib/messages';
 import { t } from '../i18n';
 
 // Messages, made to feel like texting: every conversation (received or sent) in one list on the left, the open one as a thread of bubbles on the right
@@ -270,122 +272,19 @@ function Thread({ id }: { id: number }) {
             {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
           </p>
         )}
-        {days.map((d) => (
-          <div key={d.day} className="space-y-1">
-            <p className="py-2 text-center text-xs font-medium text-muted">{dayHeading(d.day)}</p>
-            {d.bubbles.map(({ message: m, mine, first, last }) => (
-              <div key={String(m.id)} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                {group && !mine && first && <span className="mb-0.5 px-3 text-xs text-muted">{byId.get(Number(m.author_id)) ?? m.author_name ?? ''}</span>}
-                <div
-                  className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm ${
-                    mine ? 'bg-accent-600 text-white' : 'bg-fill text-label'
-                  } ${mine ? (last ? 'rounded-br-md' : '') : last ? 'rounded-bl-md' : ''}`}
-                >
-                  <Body text={m.body} />
-                  {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
-                </div>
-                {last && <span className="mt-0.5 px-2 text-[11px] text-muted">{timeOf(m.created_at)}</span>}
-              </div>
-            ))}
-          </div>
-        ))}
+        <ChatBubbles days={days} nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}>
+          {(m, mine) => (
+            <>
+              <div className="whitespace-pre-wrap"><Body text={m.body} /></div>
+              {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
+            </>
+          )}
+        </ChatBubbles>
         <div ref={bottom} />
       </div>
 
       <ReplyBox conversation={data} onSent={(m) => setPending((p) => [...p, m])} />
     </>
-  );
-}
-
-const MAX_FILES = 10;
-const MAX_FILES_BYTES = 25 * 1024 * 1024; // the extension takes the same (extension/lib/message.js)
-
-/** Files to attach: adding (within the limits), removing, and an error when a limit is hit. */
-function useAttachments() {
-  const [files, setFiles] = useState<File[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
-  const add = (picked: FileList | null) => {
-    if (!picked?.length) return;
-    const next = [...files, ...Array.from(picked)];
-    if (next.length > MAX_FILES) return setProblem(t('Up to {n} files per message.', { n: MAX_FILES }));
-    if (next.reduce((n, f) => n + f.size, 0) > MAX_FILES_BYTES) return setProblem(t('Attachments can be up to 25 MB in all.'));
-    setProblem(null);
-    setFiles(next);
-  };
-  const remove = (i: number) => setFiles((list) => list.filter((_, j) => j !== i));
-  return { files, add, remove, clear: () => setFiles([]), problem };
-}
-
-function AttachButton({ onPick, disabled }: { onPick: (files: FileList | null) => void; disabled: boolean }) {
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => input.current?.click()}
-        aria-label={t('Attach files')}
-        title={t('Attach files')}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-label disabled:opacity-50"
-      >
-        <UiIcon name="paperclip" className="h-5 w-5" />
-      </button>
-      <input
-        ref={input}
-        type="file"
-        multiple
-        hidden
-        onChange={(e) => {
-          onPick(e.target.files);
-          e.target.value = ''; // the same file can be picked again after removing it
-        }}
-      />
-    </>
-  );
-}
-
-function AttachedFiles({ files, onRemove, disabled }: { files: File[]; onRemove: (i: number) => void; disabled: boolean }) {
-  if (!files.length) return null;
-  return (
-    <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={t('Attached files')}>
-      {files.map((f, i) => (
-        <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full bg-fill py-0.5 pl-2.5 pr-1 text-xs">
-          <UiIcon name="paperclip" className="h-3.5 w-3.5" />
-          <span className="max-w-[12rem] truncate">{f.name}</span>
-          <RemoveButton label={t('Remove {name}', { name: f.name })} onClick={() => onRemove(i)} disabled={disabled} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** A textarea that sends on Enter (Shift+Enter for a new line) and grows with its text. */
-function MessageInput({ value, onChange, onSend, disabled, label }: { value: string; onChange: (v: string) => void; onSend: () => void; disabled: boolean; label: string }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [value]);
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      onSend();
-    }
-  };
-  return (
-    <textarea
-      ref={ref}
-      rows={1}
-      value={value}
-      disabled={disabled}
-      aria-label={label}
-      placeholder={label}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={onKeyDown}
-      className="max-h-40 min-h-[2.5rem] w-full resize-none rounded-2xl border border-control bg-surface px-3.5 py-2 text-sm"
-    />
   );
 }
 
@@ -417,22 +316,15 @@ function ReplyBox({ conversation, onSent }: { conversation: Conversation; onSent
       setSending(false);
     }
   };
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void send();
-  };
-
   return (
-    <form onSubmit={onSubmit} className="border-t border-separator px-4 py-3">
-      {(error ?? attach.problem) && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{error ?? attach.problem}</p>}
-      <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
-      <div className="flex items-end gap-2">
-        <AttachButton onPick={attach.add} disabled={sending} />
-        <MessageInput value={text} onChange={setText} onSend={() => void send()} disabled={sending} label={t('Message')} />
-        <button type="submit" disabled={sending || !text.trim()} className="shrink-0 rounded-full bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50">
-          {sending ? t('Sending…') : t('Send')}
-        </button>
-      </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+      className="border-t border-separator px-4 py-3"
+    >
+      <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} onSend={() => void send()} label={t('Message')} />
     </form>
   );
 }
@@ -654,15 +546,7 @@ function NewMessage({ search }: { search: string }) {
         </label>
       </div>
       <div className="border-t border-separator px-4 py-3">
-        {(error ?? attach.problem) && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{error ?? attach.problem}</p>}
-        <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
-        <div className="flex items-end gap-2">
-          <AttachButton onPick={attach.add} disabled={sending} />
-          <MessageInput value={body} onChange={setBody} onSend={() => void send()} disabled={sending} label={t('Message')} />
-          <button type="submit" disabled={sending || !to.length || !body.trim()} className="shrink-0 rounded-full bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50">
-            {sending ? t('Sending…') : t('Send')}
-          </button>
-        </div>
+        <Composer text={body} onText={setBody} attach={attach} sending={sending} error={error} canSend={to.length > 0} onSend={() => void send()} label={t('Message')} />
       </div>
     </form>
   );

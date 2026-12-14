@@ -1,13 +1,16 @@
 // What this visit marked read in Canvas (an announcement opened, feedback looked at). Canvas is the source of truth
 // for what is unread, but the copy of its lists the app holds was fetched before: until those lists are fetched again
 // they still say "unread". This set covers that gap, for this visit only (it is not saved: after a reload Canvas's own
-// answer is all there is). Keys: `topic:<courseId>:<id>`, `submission:<courseId>:<assignmentId>`.
+// answer is all there is). Keys: `topic:<courseId>:<id>`, `submission:<courseId>:<assignmentId>`,
+// `replies:<courseId>:<topicId>:<last reply>` (a later reply makes another key, so it shows as new) and `reply:<courseId>:<id>`.
 import { useSyncExternalStore } from 'react';
 
 let readHere: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
 export const topicKey = (courseId: number, topicId: number) => `topic:${courseId}:${topicId}`;
+export const repliesKey = (courseId: number, topic: { id: number; last_reply_at?: string | null }) => `replies:${courseId}:${topic.id}:${topic.last_reply_at ?? ''}`;
+export const replyKey = (courseId: number, replyId: number) => `reply:${courseId}:${replyId}`;
 export const submissionKey = (courseId: number, assignmentId: number) => `submission:${courseId}:${assignmentId}`;
 
 export function markReadHere(keys: string[]): void {

@@ -159,6 +159,11 @@
   .canvas-html .file_download_btn { @apply no-underline; }
   .canvas-html .file_download_btn::after { content: '\2193'; }
   .canvas-html .external_link_icon::after { content: '\00a0\2197'; }
+  /* In the student's own chat bubble (accent-colored, white text): links and code readable on it, pasted colors dropped. */
+  .bubble-mine .canvas-html a:not(.canvas-embed) { @apply text-white; }
+  .bubble-mine .canvas-html pre { @apply bg-white/15; }
+  .bubble-mine .canvas-html [style*="color"] { color: inherit !important; }
+  .bubble-mine .canvas-html [style*="background"] { background: transparent !important; }
   .canvas-html blockquote { @apply border-l-4 border-separator pl-3; }
   .canvas-html pre { @apply overflow-x-auto rounded-md bg-fill p-2; }
   /* The text-entry editor (components/RichTextEditor.tsx): placeholder, selected image and table cells. */

@@ -4,8 +4,15 @@ import type { Conversation, ConversationMessage, ConversationParticipant, Messag
 import { getLocale, t } from '../i18n';
 import { withClock } from './systemClock';
 
-export interface Bubble {
-  message: ConversationMessage;
+/** What a thread needs to know of a message (Messages' own, or a reply to an announcement or discussion). */
+export interface Threaded {
+  id: number | string;
+  created_at: string;
+  author_id?: number; // unknown for an anonymous reply
+}
+
+export interface Bubble<M extends Threaded = ConversationMessage> {
+  message: M;
   mine: boolean;
   /** First of a run by the same person: show their name above (in group threads). */
   first: boolean;
@@ -13,9 +20,9 @@ export interface Bubble {
   last: boolean;
 }
 
-export interface DayGroup {
+export interface DayGroup<M extends Threaded = ConversationMessage> {
   day: string; // YYYY-MM-DD, local time
-  bubbles: Bubble[];
+  bubbles: Bubble<M>[];
 }
 
 const RUN_GAP_MS = 10 * 60e3; // a gap longer than this starts a new run, even from the same person
@@ -26,16 +33,16 @@ const localDay = (iso: string) => {
 };
 
 /** Oldest first, grouped by day, each message marked as the start / end of a run by one author. */
-export function threadDays(messages: readonly ConversationMessage[], meId: number | null): DayGroup[] {
+export function threadDays<M extends Threaded>(messages: readonly M[], meId: number | null): DayGroup<M>[] {
   const sorted = [...messages].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const days: DayGroup[] = [];
+  const days: DayGroup<M>[] = [];
   sorted.forEach((m, i) => {
     const day = localDay(m.created_at);
     if (days.at(-1)?.day !== day) days.push({ day, bubbles: [] });
     const prev = sorted[i - 1];
     const next = sorted[i + 1];
-    const sameRun = (a?: ConversationMessage, b?: ConversationMessage) =>
-      !!a && !!b && a.author_id === b.author_id && localDay(a.created_at) === localDay(b.created_at) && Math.abs(Date.parse(b.created_at) - Date.parse(a.created_at)) < RUN_GAP_MS;
+    const sameRun = (a?: M, b?: M) =>
+      !!a && !!b && a.author_id !== undefined && a.author_id === b.author_id && localDay(a.created_at) === localDay(b.created_at) && Math.abs(Date.parse(b.created_at) - Date.parse(a.created_at)) < RUN_GAP_MS;
     days.at(-1)!.bubbles.push({ message: m, mine: meId !== null && Number(m.author_id) === meId, first: !sameRun(prev, m), last: !sameRun(m, next) });
   });
   return days;
@@ -120,6 +127,13 @@ export function linkify(text: string): Segment[] {
   }
   if (at < text.length) out.push({ text: text.slice(at) });
   return out;
+}
+
+/** Plain text as the HTML Canvas wants for a reply to a post: everything escaped, web links clickable, line breaks kept. */
+export function textToHtml(text: string): string {
+  const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const body = linkify(text.trim()).map((s) => ('href' in s ? `<a href="${escape(s.href)}">${escape(s.text)}</a>` : escape(s.text)));
+  return `<p>${body.join('').replace(/\r?\n/g, '<br>')}</p>`;
 }
 
 /** For the list: the time today, the weekday this week, the date before that. */

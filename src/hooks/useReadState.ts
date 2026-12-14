@@ -5,11 +5,11 @@
 // own records decide (lib/seen.ts, lib/feedback.ts), as they do for anything Canvas has no read state for (assignments).
 // Between marking something read and the next fetch of Canvas's lists, lib/canvasRead.ts covers the gap.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Assignment, DiscussionTopic, Submission } from '../api/types';
+import type { Assignment, DiscussionTopic, Submission, TopicReply } from '../api/types';
 import type { SubmissionReadState } from '../api/canvas';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { isReadHere, markReadHere, runLimited, submissionKey, topicKey, useReadHere } from '../lib/canvasRead';
+import { isReadHere, markReadHere, repliesKey, replyKey, runLimited, submissionKey, topicKey, useReadHere } from '../lib/canvasRead';
 import {
   gradedAt,
   isUnseenFeedback,
@@ -64,6 +64,40 @@ export function useMarkPostsRead(): (courseId: number, posts: DiscussionTopic[])
     },
     [api, canvasDecides],
   );
+}
+
+// --- Replies to announcements and discussions ------------------------------------------------------------------------
+
+/** `unreadReplies(courseId, topic)`: how many replies Canvas has unread (always 0 without a token). Kept current. */
+export function useUnreadReplies(): (courseId: number, topic: DiscussionTopic) => number {
+  const canvasDecides = useCanvasDecides();
+  const readHere = useReadHere();
+  return useCallback(
+    (courseId: number, topic: DiscussionTopic) => (!canvasDecides || readHere.has(repliesKey(courseId, topic)) ? 0 : (topic.unread_count ?? 0)),
+    [canvasDecides, readHere],
+  );
+}
+
+/**
+ * The student opened these replies (undefined until they load): which ones were unread, kept for the visit so their
+ * markers stay while they are read. They are marked read in Canvas at once, all in one request.
+ */
+export function useFreshReplies(courseId: number, topic: DiscussionTopic, replies: TopicReply[] | undefined): ReadonlySet<number> {
+  const api = useApi();
+  const { user } = useAuth();
+  const [fresh, setFresh] = useState<ReadonlySet<number>>(new Set());
+  const meId = user ? Number(user.id) : null;
+  const listKey = repliesKey(courseId, topic);
+  const listed = topic.unread_count ?? 0;
+  useEffect(() => {
+    if (!replies) return;
+    const unread = replies.filter((r) => r.unread && r.author_id !== meId && !isReadHere(replyKey(courseId, r.id))).map((r) => r.id);
+    if (unread.length) setFresh((before) => new Set([...before, ...unread]));
+    if (!unread.length && (!listed || isReadHere(listKey))) return;
+    markReadHere([listKey, ...unread.map((id) => replyKey(courseId, id))]);
+    api.markRepliesRead(courseId, topic.id).catch(() => {});
+  }, [api, courseId, topic.id, listKey, listed, replies, meId]);
+  return fresh;
 }
 
 // --- Feedback --------------------------------------------------------------------------------------------------------

@@ -230,6 +230,63 @@ describe('announcements and discussions', () => {
     expect((await api().getDiscussions(7))[0].title).toBe('D');
     expect(calls[1].url.searchParams.get('only_announcements')).toBeNull();
   });
+
+  it('lists announcements newest first, whatever order Canvas sends (a new reply lifts an old one there)', async () => {
+    installFetch(() => json([{ id: 1, title: 'Old', posted_at: '2026-09-01T10:00:00Z' }, { id: 2, title: 'No date', posted_at: null }, { id: 3, title: 'New', posted_at: '2026-10-01T10:00:00Z' }]));
+    expect((await api().getAnnouncements(7)).map((a) => a.title)).toEqual(['New', 'Old', 'No date']);
+  });
+
+  it('reads the replies as one list: names, what each answers, newer ones merged in, deleted ones left out', async () => {
+    const { calls } = installFetch(() =>
+      json({
+        participants: [{ id: 1, display_name: 'Ana' }, { id: 2, display_name: 'Prof Ruiz' }],
+        view: [
+          { id: 12, user_id: 1, created_at: '2026-10-02T10:00:00Z', message: '<p>Second</p>' },
+          { id: 10, user_id: 1, created_at: '2026-10-01T10:00:00Z', message: '<p>Which room?</p>', replies: [{ id: 11, user_id: 2, parent_id: 10, created_at: '2026-10-01T11:00:00Z', message: '<p>B12</p>' }] },
+          { id: 13, deleted: true, created_at: '2026-10-03T10:00:00Z' },
+          { id: 14, deleted: true, created_at: '2026-10-04T10:00:00Z', replies: [{ id: 15, user_id: 1, parent_id: 14, created_at: '2026-10-04T11:00:00Z', message: 'ok' }] },
+        ],
+        unread_entries: [11, 16],
+        new_entries: [
+          { id: 16, user_id: 1, parent_id: 11, created_at: '2026-10-05T10:00:00Z', message: '<p>Thanks</p>' },
+          { id: 10, user_id: 1, parent_id: null, created_at: '2026-10-01T10:00:00Z', message: '<p>Which room is it?</p>' },
+          { id: 17, user_id: 99, parent_id: null, created_at: '2026-10-06T10:00:00Z', message: 'Hi', attachment: { id: 5, display_name: 'map.pdf', url: 'https://school.test/files/5' } },
+        ],
+      }),
+    );
+    const replies = await api().getTopicReplies(7, 91);
+    expect(calls[0].url.pathname).toBe('/api/v1/courses/7/discussion_topics/91/view');
+    expect(calls[0].url.searchParams.get('include_new_entries')).toBe('1');
+    // 15 answers a deleted reply: it stays, and its parent is not in the list.
+    expect(replies.map((r) => [r.id, r.parent_id])).toEqual([[10, undefined], [11, 10], [12, undefined], [15, 14], [16, 11], [17, undefined]]);
+    expect(replies[0]).toMatchObject({ author: 'Ana', author_id: 1, message: '<p>Which room is it?</p>' });
+    expect(replies[1].author).toBe('Prof Ruiz');
+    expect(replies.filter((r) => r.unread).map((r) => r.id)).toEqual([11, 16]);
+    expect(replies[5].author).toBeUndefined();
+    expect(replies[5].attachments).toMatchObject([{ display_name: 'map.pdf' }]);
+  });
+
+  it('posts a reply, with its file in the request itself', async () => {
+    const { calls } = installFetch(() => json({ id: 30, user_id: 42, user_name: 'Sam', parent_id: 10, created_at: '2026-10-01T10:00:00Z', message: '<p>hi</p>', attachment: { id: 5, display_name: 'a.txt', url: 'u' } }, { status: 201 }));
+    expect(await api().postReply(7, 91, '<p>hi</p>', { parentId: 10, file: new File(['x'], 'a.txt') })).toMatchObject({ id: 30, author: 'Sam', author_id: 42, parent_id: 10, attachments: [{ display_name: 'a.txt' }] });
+    expect(calls[0].url.pathname).toBe('/api/v1/courses/7/discussion_topics/91/entries/10/replies');
+    const body = calls[0].init!.body as FormData;
+    expect(body.get('message')).toBe('<p>hi</p>');
+    expect((body.get('attachment') as File).name).toBe('a.txt');
+    expect(calls[0].headers['Content-Type']).toBeUndefined(); // the browser sets it, with the boundary
+    await api().postReply(7, 91, '<p>hi</p>');
+    expect(calls[1].url.pathname).toBe('/api/v1/courses/7/discussion_topics/91/entries');
+    expect(calls[1].init?.body).toBe('{"message":"<p>hi</p>"}');
+  });
+
+  it('asks again while Canvas is still preparing the replies (503), but not after other failures', async () => {
+    let n = 0;
+    installFetch(() => (n++ === 0 ? new Response('', { status: 503 }) : json({ view: [{ id: 1, created_at: '2026-10-01T10:00:00Z', message: 'hi' }] })));
+    expect(await api().getTopicReplies(7, 91)).toHaveLength(1);
+    const { calls } = installFetch(() => new Response('"require_initial_post"', { status: 403 }));
+    await expect(api().getTopicReplies(7, 91)).rejects.toMatchObject({ kind: 'forbidden', message: expect.stringContaining('require_initial_post') });
+    expect(calls).toHaveLength(1);
+  });
 });
 
 describe('writes', () => {

@@ -152,6 +152,166 @@ describe('screens', () => {
   }, 15_000);
 });
 
+describe('replies to an announcement', () => {
+  const canvas = (view: () => Response) =>
+    ({ calls } = installFetch((c) => {
+      if (path(c) === '/api/v1/courses/1/discussion_topics/91/view') return view();
+      if (path(c) === '/api/v1/courses/1/discussion_topics') return json([{ id: 91, title: 'Midterm moved', message: '<p>Friday.</p>', posted_at: '2026-10-01T10:00:00Z', discussion_subentry_count: 2 }]);
+      return path(c) in routes ? json(routes[path(c)]) : undefined;
+    }));
+  const open = async (view: () => Response) => {
+    canvas(view);
+    await show('/courses/1/announcements');
+    await until('Midterm moved', '2 replies', 'Show replies');
+    expect(calls.some((c) => path(c).endsWith('/view'))).toBe(false); // only when asked for
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show replies')!.click());
+  };
+
+  // Ana asks, the teacher answers, the student (id 42) thanks them.
+  const thread = () =>
+    json({
+      participants: [{ id: 1, display_name: 'Ana' }, { id: 2, display_name: 'Prof Rivera' }, { id: 42, display_name: 'Sam Student' }],
+      view: [
+        { id: 10, user_id: 1, created_at: '2026-10-01T11:00:00Z', message: '<p>Which room?</p>', replies: [{ id: 11, user_id: 2, created_at: '2026-10-01T12:00:00Z', message: '<p>B12</p>' }] },
+        { id: 12, user_id: 42, created_at: '2026-10-01T13:00:00Z', message: '<p>Thanks!</p>' },
+      ],
+    });
+
+  it('opens on its own page from its title, with the replies as a conversation', async () => {
+    canvas(thread);
+    await show('/courses/1/announcements');
+    await until('Midterm moved');
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/courses/1/announcements/91"]')!.click());
+    await until('Friday.', '2 replies', 'Which room?', 'B12', 'Thanks!');
+    expect(host.querySelector('h2')?.textContent).toBe('Midterm moved');
+    // Like Messages: the student's own in the accent bubble, and an answer quotes what it answers.
+    const bubbles = [...host.querySelectorAll('.rounded-2xl:not(textarea)')];
+    expect(bubbles.map((b) => b.textContent)).toEqual(['Which room?', 'AnaWhich room?B12', 'Thanks!']);
+    expect(bubbles.map((b) => b.classList.contains('bubble-mine'))).toEqual([false, false, true]);
+    expect([...host.querySelectorAll('main a')].some((a) => a.getAttribute('href') === '/courses/1/announcements' && a.textContent === 'Announcements')).toBe(true);
+  }, 15_000);
+
+  it('unread replies: marked on the list and the tab, then in the conversation, and read in Canvas once opened', async () => {
+    ({ calls } = installFetch((c) => {
+      const p = path(c);
+      if (c.init?.method === 'PUT') return new Response(null, { status: 204 });
+      if (p.endsWith('/91/view')) return json({ unread_entries: [11], participants: [{ id: 2, display_name: 'Prof Rivera' }], view: [10, 11].map((id) => ({ id, user_id: 2, created_at: `2026-10-01T${id}:00:00Z`, message: `<p>Reply ${id}</p>` })) });
+      if (p === '/api/v1/courses/1/discussion_topics') return json([{ id: 91, title: 'Midterm moved', message: '<p>Friday.</p>', posted_at: '2026-10-01T10:00:00Z', last_reply_at: '2026-10-01T11:00:00Z', read_state: 'read', discussion_subentry_count: 2, unread_count: 1 }]);
+      return p in routes ? json(routes[p]) : undefined;
+    }));
+    const tab = () => [...host.querySelectorAll('nav a')].find((a) => a.textContent?.startsWith('Announcements'))!.textContent;
+    const puts = () => calls.filter((c) => c.init?.method === 'PUT').map(path);
+    await show('/courses/1/announcements');
+    await until('Midterm moved', '1 new reply');
+    expect(tab()).toContain('1 new');
+    expect(puts()).toEqual([]); // seeing the list does not read the replies
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/courses/1/announcements/91"]')!.click());
+    await until('Reply 11', '1 new reply');
+    expect([...host.querySelectorAll('[data-message]')].map((m) => m.textContent?.includes('New'))).toEqual([false, true]);
+    expect(puts()).toEqual(['/api/v1/courses/1/discussion_topics/91/read_all']);
+    expect(tab()).not.toContain('new');
+    // Back on the list, and opened again: nothing is new anymore, and Canvas is not told twice.
+    await act(async () => [...host.querySelectorAll<HTMLAnchorElement>('main a')].find((a) => a.textContent === 'Announcements' && !a.closest('nav'))!.click());
+    await until('Show replies');
+    expect(host.textContent).not.toContain('new reply');
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/courses/1/announcements/91"]')!.click());
+    await until('Reply 11');
+    expect(host.textContent).not.toContain('new reply');
+    expect(puts()).toHaveLength(1);
+  }, 15_000);
+
+  it('writes a reply to the class, and an answer to one of them', async () => {
+    const entries = [{ id: 10, user_id: 1, created_at: '2026-10-01T11:00:00Z', message: '<p>Which room?</p>' }];
+    let last = '2026-10-01T11:00:00Z';
+    ({ calls } = installFetch((c) => {
+      const p = path(c);
+      if (c.init?.method === 'POST' && p.includes('/91/entries')) {
+        last = `2026-10-02T1${entries.length}:00:00Z`;
+        const entry = { id: 20 + entries.length, user_id: 42, parent_id: p.endsWith('/replies') ? 10 : null, created_at: last, message: JSON.parse(String(c.init.body)).message as string };
+        entries.push(entry);
+        return json({ ...entry, user_name: 'Sam Student' }, { status: 201 });
+      }
+      if (p.endsWith('/91/view')) return json({ participants: [{ id: 1, display_name: 'Ana' }], view: entries });
+      if (p === '/api/v1/courses/1/discussion_topics') return json([{ id: 91, title: 'Midterm moved', message: '<p>Friday.</p>', posted_at: '2026-10-01T10:00:00Z', last_reply_at: last, discussion_subentry_count: entries.length, permissions: { reply: true } }]);
+      return p in routes ? json(routes[p]) : undefined;
+    }));
+    const posts = () => calls.filter((c) => c.init?.method === 'POST' && path(c).includes('/entries')).map((c) => [path(c).replace('/api/v1/courses/1/discussion_topics/91', ''), JSON.parse(String(c.init!.body)).message]);
+    const write = async (text: string) => {
+      const box = host.querySelector('textarea')!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, text);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    };
+    const bubbles = () => [...host.querySelectorAll('.rounded-2xl:not(textarea)')].map((b) => [b.textContent, b.classList.contains('bubble-mine')]);
+
+    await show('/courses/1/announcements/91');
+    await until('1 reply', 'Which room?');
+    expect(host.querySelector('button[aria-label="Attach a file"]')).toBeNull(); // the course does not let students attach
+    await write('Same <time>?');
+    await until('2 replies'); // the list was read again
+    expect(posts()).toEqual([['/entries', '<p>Same &lt;time&gt;?</p>']]);
+    expect(host.querySelector('textarea')!.value).toBe('');
+    expect(bubbles()).toEqual([['Which room?', false], ['Same <time>?', true]]);
+
+    await act(async () => host.querySelector<HTMLElement>('button[aria-label="Reply to Ana"]')!.click());
+    await write('B12');
+    await until('3 replies');
+    expect(posts()[1]).toEqual(['/entries/10/replies', '<p>B12</p>']);
+    expect(bubbles()[2]).toEqual(['AnaWhich room?B12', true]);
+    expect(bubbles()).toHaveLength(3); // once each: not again when Canvas's copy arrives
+  }, 15_000);
+
+  const oneReply = (locked: boolean) =>
+    ({ calls } = installFetch((c) => {
+      const p = path(c);
+      if (c.init?.method === 'POST') return new Response('', { status: 500 });
+      if (p.endsWith('/91/view')) return json({ view: [{ id: 10, user_id: 1, created_at: '2026-10-01T11:00:00Z', message: 'Hi' }] });
+      if (p === '/api/v1/courses/1/discussion_topics') return json([{ id: 91, title: 'Midterm moved', locked, posted_at: '2026-10-01T10:00:00Z', discussion_subentry_count: 1 }]);
+      return p in routes ? json(routes[p]) : undefined;
+    }));
+
+  it('a closed post shows its replies but no box', async () => {
+    oneReply(true);
+    await show('/courses/1/announcements/91');
+    await until('Hi', 'Replies are closed.');
+    expect(host.querySelector('textarea')).toBeNull();
+  }, 15_000);
+
+  it('a reply that fails keeps its text', async () => {
+    oneReply(false);
+    await show('/courses/1/announcements/91');
+    await until('Send');
+    const box = host.querySelector('textarea')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'hello');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Send')!.click());
+    await until('Canvas had a server error');
+    expect(box.value).toBe('hello');
+  }, 15_000);
+
+  it('a page for a post that is gone says so', async () => {
+    canvas(thread);
+    await show('/courses/1/announcements/999');
+    await until('This post is not in the course anymore');
+  }, 15_000);
+
+  it('shows them in the list too, and hides them again', async () => {
+    await open(thread);
+    await until('Ana', 'Which room?', 'Prof Rivera', 'B12', 'Hide replies');
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Hide replies')!.click());
+    expect(host.textContent).not.toContain('Which room?');
+  }, 15_000);
+
+  it('says so when the teacher wants a reply first', async () => {
+    await open(() => new Response('"require_initial_post"', { status: 403 }));
+    await until('you have to reply before', 'Send');
+  }, 15_000);
+});
+
 describe('communities', () => {
   const library = { id: 2, name: 'Biblioteca Campus Madrid', enrollments: [enrollment] };
   const calculus2 = { id: 3, name: 'CÁLCULO II (2026PBOK001108M1100)', start_at: '2026-09-01T00:00:00Z', enrollments: [enrollment] };

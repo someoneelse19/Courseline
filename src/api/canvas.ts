@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, UpcomingEvent, UserProfile } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -51,6 +51,55 @@ const SUBMISSION_READ_STATES = `query CourselineSubmissionReadStates($courseId: 
     }
   }
 }`;
+
+/** An entry of a topic's /view, as Canvas sends it. `new_entries` has no `replies`: those name their `parent_id`. */
+interface TopicEntry {
+  id: number;
+  user_id?: number;
+  parent_id?: number | null;
+  created_at: string;
+  message?: string;
+  deleted?: boolean;
+  attachment?: FileAttachment;
+  attachments?: FileAttachment[];
+  replies?: TopicEntry[];
+}
+interface TopicView {
+  participants?: { id: number; display_name?: string }[];
+  view?: TopicEntry[];
+  new_entries?: TopicEntry[];
+  /** Ids the student has not read. */
+  unread_entries?: number[];
+}
+
+const toTopicReply = (e: TopicEntry, author: string | undefined, parent?: number): TopicReply => ({
+  id: e.id,
+  author_id: e.user_id,
+  author,
+  created_at: e.created_at,
+  message: e.message ?? '',
+  attachments: e.attachments ?? (e.attachment ? [e.attachment] : []),
+  parent_id: parent ?? e.parent_id ?? undefined,
+});
+
+/** Every reply in one list, oldest first, with its author's name and which reply it answers. Deleted ones are left out. */
+function toTopicReplies({ participants = [], view = [], new_entries = [], unread_entries = [] }: TopicView): TopicReply[] {
+  const names = new Map(participants.map((p) => [p.id, p.display_name]));
+  const unread = new Set(unread_entries);
+  const byId = new Map<number, TopicReply>();
+  const add = (e: TopicEntry, parent?: number) => {
+    if (e.deleted) byId.delete(e.id);
+    else byId.set(e.id, { ...toTopicReply(e, e.user_id === undefined ? undefined : names.get(e.user_id), parent), unread: unread.has(e.id) });
+    e.replies?.forEach((r) => add(r, e.id));
+  };
+  view.forEach((e) => add(e));
+  // Written, edited or deleted since Canvas built the view: these win.
+  new_entries.forEach((e) => add(e));
+  return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+/** How long to wait before asking again for replies Canvas is still putting together (see getTopicReplies). */
+const REPLIES_RETRY_MS = [1000, 2500];
 
 export function createCanvasApi(config: ClientConfig) {
   const client = createClient(config);
@@ -461,6 +510,25 @@ export function createCanvasApi(config: ClientConfig) {
     /** Marks an announcement or discussion read in Canvas, as opening it there does. */
     markTopicRead: (courseId: number, topicId: number) => client.send<void>('PUT', `/courses/${courseId}/discussion_topics/${topicId}/read`),
 
+    /**
+     * Reply to an announcement or discussion (the whole class sees it), or with `parentId` to one of its replies.
+     * `html` is the text (textToHtml). Canvas takes one file, in the request itself rather than through an upload.
+     */
+    postReply: async (courseId: number, topicId: number, html: string, { parentId, file }: { parentId?: number; file?: File } = {}): Promise<TopicReply> => {
+      const path = `/courses/${courseId}/discussion_topics/${topicId}/entries${parentId ? `/${parentId}/replies` : ''}`;
+      let body: FormData | { message: string } = { message: html };
+      if (file) {
+        body = new FormData();
+        body.append('message', html);
+        body.append('attachment', file);
+      }
+      const entry = await client.send<TopicEntry & { user_name?: string }>('POST', path, body);
+      return toTopicReply(entry, entry.user_name);
+    },
+
+    /** Marks an announcement or discussion and every reply to it read in Canvas. */
+    markRepliesRead: (courseId: number, topicId: number) => client.send<void>('PUT', `/courses/${courseId}/discussion_topics/${topicId}/read_all`),
+
     postSubmissionComment: (courseId: number, assignmentId: number, userId: number, text: string) =>
       client.send<Submission>('PUT', `/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`, {
         comment: { text_comment: text },
@@ -502,9 +570,12 @@ export function createCanvasApi(config: ClientConfig) {
      * Announcements for one course. QUIRK: the account-wide /announcements endpoint only returns a window around today
      * (two weeks back, four ahead) unless dates are given, so older ones would silently vanish; the course's own
      * topic list with only_announcements has no such window.
+     * Newest first by the date they were posted: Canvas's own orders follow the last reply or the teacher's arrangement.
      */
-    getAnnouncements: (courseId: number) =>
-      client.getAll<DiscussionTopic>(`/courses/${courseId}/discussion_topics`, { only_announcements: true, order_by: 'recent_activity' }),
+    getAnnouncements: async (courseId: number) =>
+      (await client.getAll<DiscussionTopic>(`/courses/${courseId}/discussion_topics`, { only_announcements: true, order_by: 'recent_activity' })).sort((a, b) =>
+        (b.posted_at ?? '').localeCompare(a.posted_at ?? ''),
+      ),
 
     /** The course's Canvas menu as the student sees it: what the school hides is left out, external tools included. */
     getCourseTabs: async (courseId: number): Promise<CourseTab[]> =>
@@ -513,7 +584,23 @@ export function createCanvasApi(config: ClientConfig) {
     /** Discussion topics for one course (Canvas leaves announcements out of this list). */
     getDiscussions: (courseId: number) => client.getAll<DiscussionTopic>(`/courses/${courseId}/discussion_topics`, { order_by: 'recent_activity' }),
 
-    // TODO(discussions): /discussion_topics/:id/view for threaded replies
+    /**
+     * The replies to an announcement or discussion, in one list (see toTopicReplies).
+     * QUIRK: Canvas serves a copy it prepares in the background: 503 until the first one is ready (so it is asked again),
+     * and replies newer than the copy come apart, in `new_entries`.
+     * QUIRK: 403 "require_initial_post" when the teacher wants students to reply before reading the others.
+     */
+    getTopicReplies: async (courseId: number, topicId: number): Promise<TopicReply[]> => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return toTopicReplies(await client.get<TopicView>(`/courses/${courseId}/discussion_topics/${topicId}/view`, { include_new_entries: 1 }));
+        } catch (err) {
+          if (!(err instanceof CanvasApiError) || err.status !== 503 || attempt >= REPLIES_RETRY_MS.length) throw err;
+          await new Promise((r) => setTimeout(r, REPLIES_RETRY_MS[attempt]));
+        }
+      }
+    },
+
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
     // TODO(folders): GET /courses/:id/folders for a folder-tree view of files
     // TODO(inbox): GET /conversations

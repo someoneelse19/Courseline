@@ -8,9 +8,9 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
-import type { Course, MailScope } from '../api/types';
+import type { Course, DiscussionTopic, MailScope } from '../api/types';
 import { isNew, markSeen, useSeen, useSeenAll } from '../lib/seen';
-import { useIsNewPost, useUnreadFeedback } from './useReadState';
+import { useIsNewPost, useUnreadFeedback, useUnreadReplies } from './useReadState';
 import { startFeedbackRecord } from '../lib/feedback';
 import { useCourseKinds, type CommunityNews } from '../lib/communities';
 import { useQuery } from './useQuery';
@@ -196,6 +196,15 @@ export function useDiscussions(courseId: number) {
 }
 
 /**
+ * The replies to one announcement or discussion (token mode only). Kept per last reply: when the course's list says there
+ * is a newer one, they are read again instead of showing the older copy.
+ */
+export function useTopicReplies(courseId: number, topic: Pick<DiscussionTopic, 'id' | 'last_reply_at'>) {
+  const api = useApi();
+  return useQuery(`topicReplies:${courseId}:${topic.id}:${topic.last_reply_at ?? ''}`, () => api.getTopicReplies(courseId, topic.id));
+}
+
+/**
  * How many announcements, assignments and pieces of feedback in a course are new to the student, for the dots on the
  * course tabs.
  * Announcements: Canvas's read state with a token (hooks/useReadState.ts), else lib/seen.ts. Assignments: lib/seen.ts
@@ -208,6 +217,7 @@ export function useNewInCourse(courseId: number) {
   const seenAnnouncements = useSeen(courseId, 'announcements');
   const seenAssignments = useSeen(courseId, 'assignments');
   const isNewPost = useIsNewPost();
+  const unreadReplies = useUnreadReplies();
   const courseIds = useMemo(() => [courseId], [courseId]);
   const unreadFeedback = useUnreadFeedback(useAuth().user?.id, courseIds);
   useEffect(() => startFeedbackRecord(courseIds), [courseIds]);
@@ -218,7 +228,8 @@ export function useNewInCourse(courseId: number) {
     if (assignments.data && !seenAssignments) markSeen(courseId, 'assignments', assignments.data.map((a) => a.id));
   }, [courseId, assignments.data, seenAssignments]);
   return {
-    announcements: (announcements.data ?? []).filter((a) => isNewPost(courseId, a)).length,
+    /** New posts, and older ones with replies not read yet. */
+    announcements: (announcements.data ?? []).filter((a) => isNewPost(courseId, a) || unreadReplies(courseId, a) > 0).length,
     assignments: (assignments.data ?? []).filter((a) => isNew({ id: a.id, date: a.created_at }, seenAssignments)).length,
     /** Assignments with feedback not looked at yet (shown on the Grades tab). */
     feedback: (assignments.data ?? []).filter(unreadFeedback).length,

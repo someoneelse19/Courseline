@@ -1,24 +1,33 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
+import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { TopicReplies } from '../components/TopicReplies';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
 import { Disclosure } from '../components/icons';
+import { useAuth } from '../context/AuthContext';
 import { useAnnouncements, useDiscussions } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
 import { htmlText } from '../lib/html';
-import { useIsNewPost, useMarkPostsRead } from '../hooks/useReadState';
+import { useIsNewPost, useMarkPostsRead, useUnreadReplies } from '../hooks/useReadState';
 import { t, tn } from '../i18n';
 
 // Per-course announcements (what the instructor posted) and, on their own tab, discussions (conversations). Messages
-// are instructor-written HTML, so they go through HtmlContent. Replies are not loaded here: "Open in Canvas" goes to them.
+// are instructor-written HTML, so they go through HtmlContent. A post's title opens it on its own page (TopicPage.tsx);
+// the rest of its row opens it in place. Replies load when asked for ("Show replies"), with a token;
+// in extension mode "Open in Canvas" goes to them.
 
 /**
  * One announcement or discussion: title, author and date, and a short preview; opening it swaps the preview for the full
  * message in its own panel, so the start of the text is not shown twice. `context` goes above the title (the community
- * a post comes from, in the communities feed).
+ * a post comes from, in the communities feed). `to` is the post's own page.
  */
-export function Topic({ topic, fresh = false, context }: { topic: DiscussionTopic; fresh?: boolean; context?: ReactNode }) {
+export function Topic({ courseId, to, topic, fresh = false, context }: { courseId: number; to: string; topic: DiscussionTopic; fresh?: boolean; context?: ReactNode }) {
+  const { source } = useAuth();
+  const [showReplies, setShowReplies] = useState(false);
+  const replies = topic.discussion_subentry_count ?? 0;
+  const unread = useUnreadReplies()(courseId, topic);
   const preview = useMemo(() => htmlText(topic.message ?? '').slice(0, 140), [topic.message]);
   return (
     <li className="py-3">
@@ -29,33 +38,51 @@ export function Topic({ topic, fresh = false, context }: { topic: DiscussionTopi
             <Disclosure />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="font-medium">{topic.title}</span>
+            <Link to={to} className="font-medium hover:underline">{topic.title}</Link>
             {fresh && <NewPill small className="ml-2 align-middle">{t('New')}</NewPill>}
             <span className="ml-2 text-xs text-muted">
-              {[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}
+              {[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ')}
             </span>
+            {unread > 0 && <NewPill small className="ml-2 align-middle">{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
             {preview && <p className="mt-0.5 line-clamp-2 text-sm text-muted group-open:hidden">{preview}</p>}
           </span>
         </summary>
         <div className="ml-6 mt-2 rounded-lg bg-fill p-3">
           {topic.message ? <HtmlContent html={topic.message} /> : <EmptyState>{t('No message.')}</EmptyState>}
+          {!!topic.attachments?.length && (
+            <div className="mt-3 max-w-sm">
+              <Attachments list={topic.attachments} tone="bubble" thumbnails={false} onMissing={() => topic.html_url && window.open(topic.html_url, '_blank', 'noopener,noreferrer')} />
+            </div>
+          )}
           <p className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
-            {typeof topic.discussion_subentry_count === 'number' && <span>{tn(topic.discussion_subentry_count, '{n} reply', '{n} replies')}</span>}
+            <Link to={to} className={linkClass}>
+              {t('Open page')}
+            </Link>
+            {replies > 0 && source === 'token' && (
+              <button type="button" onClick={() => setShowReplies(!showReplies)} aria-expanded={showReplies} className={linkClass}>
+                {showReplies ? t('Hide replies') : t('Show replies')}
+              </button>
+            )}
             {topic.html_url && (
               <a href={topic.html_url} target="_blank" rel="noreferrer" className={linkClass}>
                 <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
               </a>
             )}
           </p>
+          {showReplies && (
+            <div className="mt-3 border-t border-separator pt-3">
+              <TopicReplies courseId={courseId} topic={topic} onPanel />
+            </div>
+          )}
         </div>
       </details>
     </li>
   );
 }
 
-function Section({ title, empty, query, fresh }: { title?: string; empty: string; query: ReturnType<typeof useAnnouncements>; fresh?: ReadonlySet<number> }) {
+function Section({ courseId, tab, empty, query, fresh }: { courseId: number; tab: 'announcements' | 'discussions'; empty: string; query: ReturnType<typeof useAnnouncements>; fresh?: ReadonlySet<number> }) {
   return (
-    <Card title={title}>
+    <Card>
       {query.error ? (
         <ErrorMessage error={query.error} onRetry={query.refetch} />
       ) : !query.data ? (
@@ -65,7 +92,7 @@ function Section({ title, empty, query, fresh }: { title?: string; empty: string
       ) : (
         <ul className="divide-y divide-separator">
           {query.data.map((topic) => (
-            <Topic key={topic.id} topic={topic} fresh={fresh?.has(topic.id)} />
+            <Topic key={topic.id} courseId={courseId} to={`/courses/${courseId}/${tab}/${topic.id}`} topic={topic} fresh={fresh?.has(topic.id)} />
           ))}
         </ul>
       )}
@@ -86,11 +113,11 @@ export function CourseAnnouncementsPage() {
     setFresh(new Set(announcements.data.filter((a) => isNewPost(courseId, a)).map((a) => a.id)));
     markPostsRead(courseId, announcements.data);
   }, [courseId, announcements.data, isNewPost, markPostsRead, fresh]);
-  return <Section empty={t('No announcements.')} query={announcements} fresh={fresh ?? undefined} />;
+  return <Section courseId={courseId} tab="announcements" empty={t('No announcements.')} query={announcements} fresh={fresh ?? undefined} />;
 }
 
 /** The Discussions tab, shown only when the course's Canvas menu has Discussions (see CourseTabs). */
 export function CourseDiscussionsPage() {
   const courseId = Number(useParams().courseId);
-  return <Section empty={t('No discussions.')} query={useDiscussions(courseId)} />;
+  return <Section courseId={courseId} tab="discussions" empty={t('No discussions.')} query={useDiscussions(courseId)} />;
 }

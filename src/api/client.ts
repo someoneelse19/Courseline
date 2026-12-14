@@ -190,12 +190,15 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     return res.json() as Promise<T>;
   }
 
-  /** Write to Canvas (JSON body). Canvas accepts nested JSON like {comment:{text_comment}} for its form-style params. */
+  /**
+   * Write to Canvas (JSON body). Canvas accepts nested JSON like {comment:{text_comment}} for its form-style params.
+   * A FormData body goes as it is, for the few endpoints that take a file in the request itself.
+   */
   async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
     const res = await fetchUrl(`${apiRoot}${path}`, {
       method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
     // Some writes answer 204 with no body (marking things read).
     const text = await res.text();

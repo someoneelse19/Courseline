@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import type { Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
 import { LinkedAssignments } from '../components/LinkedAssignments';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -159,18 +159,9 @@ export function CoursePagesPage() {
   };
   const toggle = (key: string) =>
     save({ ...prefs, collapsed: prefs.collapsed.includes(key) ? prefs.collapsed.filter((k) => k !== key) : [...prefs.collapsed, key] });
-  const allCollapsed = keys.every((k) => prefs.collapsed.includes(k));
 
   return (
     <>
-      <div className="mb-4 flex justify-end">
-        <button
-          onClick={() => save({ ...prefs, collapsed: allCollapsed ? [] : keys })}
-          className={buttonClass()}
-        >
-          {allCollapsed ? t('Expand all') : t('Collapse all')}
-        </button>
-      </div>
       {missing && (
         <div role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fill px-3 py-2 text-xs text-muted">
           <span className="min-w-0 flex-1">{t('The linked page is not in this course’s Pages list.')}</span>

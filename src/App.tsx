@@ -30,6 +30,8 @@ const CommunitiesPage = lazyPage(() => import('./pages/CommunitiesPage'), 'Commu
 const CommunityPage = lazyPage(() => import('./pages/CommunityPage'), 'CommunityPage');
 const CourseAnnouncementsPage =lazyPage(() => import('./pages/CourseAnnouncementsPage'), 'CourseAnnouncementsPage');
 const CourseDiscussionsPage = lazyPage(() => import('./pages/CourseAnnouncementsPage'), 'CourseDiscussionsPage');
+const AnnouncementPage = lazyPage(() => import('./pages/TopicPage'), 'AnnouncementPage');
+const DiscussionPage = lazyPage(() => import('./pages/TopicPage'), 'DiscussionPage');
 const CourseToolsPage = lazyPage(() => import('./pages/CourseToolsPage'), 'CourseToolsPage');
 const CourseDetailPage = lazyPage(() => import('./pages/CourseDetailPage'), 'CourseDetailPage');
 const CourseFilesPage = lazyPage(() => import('./pages/CourseFilesPage'), 'CourseFilesPage');
@@ -92,6 +94,8 @@ export default function App() {
             <Route path="assignments" element={<CourseDetailPage />} />
             <Route path="announcements" element={<CourseAnnouncementsPage />} />
             <Route path="discussions" element={<CourseDiscussionsPage />} />
+            <Route path="announcements/:topicId" element={<AnnouncementPage />} />
+            <Route path="discussions/:topicId" element={<DiscussionPage />} />
             <Route path="people" element={<CoursePeoplePage />} />
             <Route path="files" element={<CourseFilesPage />} />
             {/* The AI export tab was removed (Nov 19, 2026); old links land on the course. */}
@@ -111,6 +115,8 @@ export default function App() {
           <Route path="messages/:conversationId" element={<MessagesPage />} />
           <Route path="communities" element={<CommunitiesPage />} />
           <Route path="communities/:courseId" element={<CommunityPage />} />
+          <Route path="communities/:courseId/announcements/:topicId" element={<AnnouncementPage />} />
+          <Route path="communities/:courseId/discussions/:topicId" element={<DiscussionPage />} />
           {/* Canvas's own Inbox address (its "message the teacher" links): the same screen, compose filled in. */}
           <Route path="conversations" element={<ComposeRedirect />} />
           <Route path="settings" element={<SettingsPage />} />

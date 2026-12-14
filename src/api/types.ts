@@ -284,9 +284,28 @@ export interface DiscussionTopic {
   html_url?: string;
   is_announcement?: boolean;
   discussion_subentry_count?: number; // replies
+  unread_count?: number; // replies the student has not read in Canvas
+  locked?: boolean; // closed for replies
+  locked_for_user?: boolean;
+  permissions?: { reply?: boolean; attach?: boolean }; // what the student may do here
+  discussion_type?: string; // "not_threaded": replies cannot be answered one by one
+  group_category_id?: CanvasId | null; // each group talks in its own copy of the topic
   author?: { display_name?: string };
   context_code?: string; // "course_123"; on /announcements results
+  attachments?: FileAttachment[];
   read_state?: 'read' | 'unread'; // the student's own read state in Canvas
+}
+
+/** A reply to an announcement or discussion (see getTopicReplies). */
+export interface TopicReply {
+  id: CanvasId;
+  author_id?: CanvasId; // left out, like the name, when Canvas does not say who (an anonymous discussion)
+  author?: string;
+  created_at: string;
+  message: string; // HTML written by whoever replied: render it through HtmlContent
+  attachments: FileAttachment[];
+  unread?: boolean; // the student has not read it in Canvas
+  parent_id?: CanvasId; // the reply this one answers; not in the list when that one was deleted
 }
 
 // Page content (HTML) with embedded files and links.

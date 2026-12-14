@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays } from './messages';
+import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, textToHtml } from './messages';
 
 const msg = (id: number, author: number, at: string, body = 'x') => ({ id, author_id: author, created_at: at, body });
 
@@ -92,5 +92,11 @@ describe('New message recipients', () => {
     expect(pickRecipients(people, 'gom', [4], 30).map((p) => p.id)).toEqual([4, 2, 3]); // "gom" matches Gómez without the accent
     expect(pickRecipients(people, 'alv', [], 30).map((p) => p.id)).toEqual([1]);
     expect(pickRecipients(people, '', [], 2)).toHaveLength(2);
+  });
+});
+
+describe('textToHtml', () => {
+  it('escapes everything, links web addresses and keeps line breaks', () => {
+    expect(textToHtml(' a <b> & "c"\nsee https://x.test/?a=1&b=2. \n')).toBe('<p>a &lt;b&gt; &amp; &quot;c&quot;<br>see <a href="https://x.test/?a=1&amp;b=2">https://x.test/?a=1&amp;b=2</a>.</p>');
   });
 });
