@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import type { Assignment, CalendarEvent, Course } from '../api/types';
+import type { Assignment, CalendarEvent, Course, PlannerNote } from '../api/types';
+import { NewNote } from '../components/TodoCard';
 import { AssignmentList } from '../components/AssignmentList';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, RemoveButton, Spinner } from '../components/ui';
 import { HtmlContent } from '../components/HtmlContent';
-import { useAuth } from '../context/AuthContext';
+import { useApi, useAuth } from '../context/AuthContext';
 import { UiIcon } from '../components/icons';
-import { useAllAssignments, useCalendarEvents, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
+import { useAllAssignments, useCalendarEvents, useCourseColors, usePlannerNotes, useVisibleCourses } from '../hooks/useCanvasData';
 import { getLanguage, getLocale, t } from '../i18n';
 import { assignmentTone, isFaded, TONE_CLASSES, type Tone } from '../lib/assignmentState';
 import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, monthGrid } from '../lib/calendar';
@@ -46,6 +47,9 @@ function Month({ courses }: { courses: Course[] }) {
   const contexts = useMemo(() => calendarContexts(courses.map((c) => c.id), user?.id), [courses, user?.id]);
   const events = useCalendarEvents(contexts, range.start, range.end);
   const eventsByDay = useMemo(() => byDayOf(events.data ?? [], eventDays), [events.data]);
+  const notes = usePlannerNotes(range.start, range.end);
+  const notesByDay = useMemo(() => byDayOf(notes.data ?? [], (n) => [dateKey(new Date(n.todo_date))]), [notes.data]);
+  const { source } = useAuth();
   const eventColor = (e: CalendarEvent) => {
     const id = courseIdFromContext(e.effective_context_code ?? e.context_code);
     return id != null ? colorOf(id) : NEUTRAL_COURSE_COLOR;
@@ -85,6 +89,7 @@ function Month({ courses }: { courses: Course[] }) {
 
   const selectedItems = byDay.get(selected) ?? [];
   const selectedEvents = eventsByDay.get(selected) ?? [];
+  const selectedNotes = notesByDay.get(selected) ?? [];
   const selectedLabel = new Date(`${selected}T12:00:00`).toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
@@ -113,8 +118,10 @@ function Month({ courses }: { courses: Course[] }) {
             const key = dateKey(d);
             const items = byDay.get(key) ?? [];
             const dayEvents = eventsByDay.get(key) ?? [];
+            const dayNotes = notesByDay.get(key) ?? [];
             const shownEvents = dayEvents.slice(0, Math.max(0, MAX_CHIPS - items.length));
-            const hidden = items.length + dayEvents.length - Math.min(items.length, MAX_CHIPS) - shownEvents.length;
+            const shownNotes = dayNotes.slice(0, Math.max(0, MAX_CHIPS - items.length - shownEvents.length));
+            const hidden = items.length + dayEvents.length + dayNotes.length - Math.min(items.length, MAX_CHIPS) - shownEvents.length - shownNotes.length;
             const inMonth = d.getMonth() === cursor.month;
             return (
               <button
@@ -124,7 +131,9 @@ function Month({ courses }: { courses: Course[] }) {
                 aria-pressed={selected === key}
                 aria-label={`${d.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}${
                   items.length ? `, ${items.length === 1 ? t('1 assignment') : t('{n} assignments', { n: items.length })}` : ''
-                }${dayEvents.length ? `, ${dayEvents.length === 1 ? t('1 event') : t('{n} events', { n: dayEvents.length })}` : ''}`}
+                }${dayEvents.length ? `, ${dayEvents.length === 1 ? t('1 event') : t('{n} events', { n: dayEvents.length })}` : ''}${
+                  dayNotes.length ? `, ${dayNotes.length === 1 ? t('1 note') : t('{n} notes', { n: dayNotes.length })}` : ''
+                }`}
                 className={`flex min-h-20 flex-col items-stretch gap-0.5 bg-surface p-1 text-left align-top hover:bg-surface-2 ${
                   inMonth ? '' : '*:opacity-50'
                 } ${selected === key ? 'ring-2 ring-inset ring-accent-500' : ''}`}
@@ -150,6 +159,11 @@ function Month({ courses }: { courses: Course[] }) {
                   <span key={`e${e.id}`} title={e.title} className="flex items-center gap-1 rounded-sm bg-fill px-1 py-0.5 text-[11px] leading-tight">
                     <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-sm" style={{ backgroundColor: eventColor(e) }} />
                     <span className="truncate">{e.title}</span>
+                  </span>
+                ))}
+                {shownNotes.map((n) => (
+                  <span key={`n${n.id}`} title={n.title} className="flex items-center gap-1 rounded-sm border border-dashed border-control px-1 py-0.5 text-[11px] leading-tight">
+                    <span className="truncate">{n.title}</span>
                   </span>
                 ))}
                 {hidden > 0 && <span className="px-1 text-[11px] text-muted">{t('+{n} more', { n: hidden })}</span>}
@@ -184,7 +198,7 @@ function Month({ courses }: { courses: Course[] }) {
       </Card>
 
       <Card title={selectedLabel}>
-        {selectedItems.length === 0 && selectedEvents.length === 0 ? (
+        {selectedItems.length === 0 && selectedEvents.length === 0 && selectedNotes.length === 0 ? (
           <EmptyState>{t('Nothing due on this day.')}</EmptyState>
         ) : (
           <>
@@ -195,9 +209,11 @@ function Month({ courses }: { courses: Course[] }) {
                 ))}
               </ul>
             )}
+            {selectedNotes.length > 0 && <NoteList notes={selectedNotes} names={names} onChange={notes.refetch} />}
             {selectedItems.length > 0 && <AssignmentList assignments={selectedItems} courseNames={names} />}
           </>
         )}
+        {source === 'token' && notes.data !== null && <NewNote courses={courses} onAdded={notes.refetch} day={selected} key={selected} />}
         {events.error && (
           <div className="mt-3">
             <ErrorMessage error={events.error} onRetry={events.refetch} />
@@ -232,5 +248,35 @@ function EventRow({ event: e, color, course }: { event: CalendarEvent; color: st
         )}
       </div>
     </li>
+  );
+}
+
+/** The student's To Do notes for a day, each with a delete button. */
+function NoteList({ notes, names, onChange }: { notes: PlannerNote[]; names: ReadonlyMap<number, string>; onChange: () => void }) {
+  const api = useApi();
+  const [failed, setFailed] = useState<Error | null>(null);
+  const remove = async (id: number) => {
+    setFailed(null);
+    try {
+      await api.deletePlannerNote(id);
+      onChange();
+    } catch (err) {
+      setFailed(err as Error);
+    }
+  };
+  return (
+    <ul className="mb-4 space-y-2" aria-label={t('Notes')}>
+      {failed && <ErrorMessage error={failed} />}
+      {notes.map((n) => (
+        <li key={n.id} className="flex items-start gap-3 rounded-lg border border-dashed border-control p-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">{n.title}</p>
+            <p className="text-xs text-muted">{[t('Note'), n.course_id != null ? names.get(n.course_id) : null].filter(Boolean).join(' · ')}</p>
+            {n.description && <p className="mt-1 whitespace-pre-wrap text-sm">{n.description}</p>}
+          </div>
+          <RemoveButton label={t('Delete note {name}', { name: n.title })} onClick={() => remove(n.id)} />
+        </li>
+      ))}
+    </ul>
   );
 }

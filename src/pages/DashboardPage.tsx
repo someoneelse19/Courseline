@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { MiniRing } from '../components/GradeCard';
+import { TodoCard } from '../components/TodoCard';
 import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
@@ -31,11 +32,14 @@ export function DashboardPage() {
       ) : courses.data.length === 0 ? (
         <EmptyState>{t('No active courses.')}</EmptyState>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
-          {courses.data.map((c) => (
-            <CourseCard key={c.id} course={c} />
-          ))}
-        </div>
+        <>
+          <TodoCard courses={courses.data} />
+          <div className="grid gap-6 md:grid-cols-2">
+            {courses.data.map((c) => (
+              <CourseCard key={c.id} course={c} />
+            ))}
+          </div>
+        </>
       )}
     </>
   );

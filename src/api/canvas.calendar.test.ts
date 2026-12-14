@@ -34,3 +34,30 @@ describe('getCalendarEvents', () => {
     expect(await api().getCalendarEvents(['course_1'], '2026-10-01', '2026-10-31')).toEqual([]);
   });
 });
+
+describe('planner', () => {
+  it('reads the To Do between dates, and is null where the school has no planner', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/planner/items' ? json([{ plannable_id: 1, plannable_type: 'assignment', plannable: { id: 1, title: 'Lab' } }]) : undefined));
+    expect(await api().getPlannerItems('2026-10-01', '2026-10-08')).toHaveLength(1);
+    expect(calls[0].url.searchParams.get('start_date')).toBe('2026-10-01');
+    installFetch(() => err(404, 'not found'));
+    expect(await api().getPlannerItems('2026-10-01', '2026-10-08')).toBeNull();
+  });
+
+  it('ticks through an existing override, or makes one', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname.startsWith('/api/v1/planner/overrides') ? json({ id: 3 }) : undefined));
+    await api().setPlannerDone({ plannable_type: 'quiz', plannable_id: 4, planner_override: null }, true);
+    await api().setPlannerDone({ plannable_type: 'quiz', plannable_id: 4, planner_override: { id: 3, plannable_type: 'quiz', plannable_id: 4, marked_complete: true } }, false);
+    expect(calls.map((c) => `${c.init?.method} ${c.url.pathname}`)).toEqual(['POST /api/v1/planner/overrides', 'PUT /api/v1/planner/overrides/3']);
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ plannable_type: 'quiz', plannable_id: 4, marked_complete: true });
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ marked_complete: false });
+  });
+
+  it('adds and deletes notes', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname.startsWith('/api/v1/planner_notes') ? json({ id: 8, title: 'Read', todo_date: '2026-10-05T10:00:00Z' }) : undefined));
+    await api().createPlannerNote({ title: 'Read', todo_date: '2026-10-05T10:00:00Z', course_id: 1 });
+    await api().deletePlannerNote(8);
+    expect(calls.map((c) => `${c.init?.method} ${c.url.pathname}`)).toEqual(['POST /api/v1/planner_notes', 'DELETE /api/v1/planner_notes/8']);
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ title: 'Read', todo_date: '2026-10-05T10:00:00Z', course_id: 1 });
+  });
+});

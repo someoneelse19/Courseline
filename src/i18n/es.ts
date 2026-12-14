@@ -732,5 +732,17 @@ export const es: Record<string, string> = {
   '{n} events': '{n} eventos',
   'All day': 'Todo el día',
   'Personal': 'Personal',
+  'Nothing to do this week.': 'Nada que hacer esta semana.',
+  'Mark {name} as done': 'Marcar {name} como hecho',
+  'Mark {name} as not done': 'Marcar {name} como no hecho',
+  'Note': 'Nota',
+  'Notes': 'Notas',
+  '1 note': '1 nota',
+  '{n} notes': '{n} notas',
+  'Delete note {name}': 'Eliminar la nota {name}',
+  'Add a note': 'Añadir una nota',
+  'Add note': 'Añadir nota',
+  'Day': 'Día',
+  'No course': 'Sin curso',
   // --- end calendar-dashboard ---
 };
