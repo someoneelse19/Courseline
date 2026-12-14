@@ -1354,6 +1354,25 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     uploadEditorFile: needsToken,
     submitAssignment: needsToken,
 
+    // Courses and groups: token only.
+    getMyGroups: needsToken,
+    getGroup: needsToken,
+    getGroupAnnouncements: needsToken,
+    getGroupDiscussions: needsToken,
+    getGroupPages: needsToken,
+    getGroupFiles: needsToken,
+    getGroupMembers: needsToken,
+    getCourseGroups: needsToken,
+    getOtherCourses: needsToken,
+    answerInvitation: needsToken,
+    getFavoriteCourseIds: needsToken,
+    setFavoriteCourse: needsToken,
+    getPersonProfile: needsToken,
+    getRootFolder: needsToken,
+    getFolder: needsToken,
+    getSubfolders: needsToken,
+    getFolderFiles: needsToken,
+
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.
     getUpcoming: async (): Promise<UpcomingEvent[]> => {
       const now = Date.now();

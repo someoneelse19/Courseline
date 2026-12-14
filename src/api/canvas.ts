@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, CourseState, DiscussionTopic, FileAttachment, Folder, Group, GroupMember, OtherCourse, PersonProfile, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -100,6 +100,16 @@ function toTopicReplies({ participants = [], view = [], new_entries = [], unread
 
 /** How long to wait before asking again for replies Canvas is still putting together (see getTopicReplies). */
 const REPLIES_RETRY_MS = [1000, 2500];
+
+/** (courses-groups) Null instead of an error when Canvas hides something from the student (a tab turned off, no permission). */
+async function orHidden<T>(load: () => Promise<T>): Promise<T | null> {
+  try {
+    return await load();
+  } catch (err) {
+    if (err instanceof CanvasApiError && ['forbidden', 'unauthorized', 'not_found'].includes(err.kind)) return null;
+    throw err;
+  }
+}
 
 export function createCanvasApi(config: ClientConfig) {
   const client = createClient(config);
@@ -600,6 +610,69 @@ export function createCanvasApi(config: ClientConfig) {
         }
       }
     },
+
+    // --- Courses and groups (past and future courses, favorites, student groups, personal files) ---------------------
+
+    /** The student's groups (with Canvas's menu for each). Groups of courses that have ended are left to the caller. */
+    getMyGroups: () => client.getAll<Group>('/users/self/groups', { include: ['tabs'] }),
+
+    getGroup: (groupId: number) => client.get<Group>(`/groups/${groupId}`, { include: ['tabs'] }),
+
+    /** A group's announcements, newest first; null when the group does not show them to the student. */
+    getGroupAnnouncements: (groupId: number) =>
+      orHidden(async () =>
+        (await client.getAll<DiscussionTopic>(`/groups/${groupId}/discussion_topics`, { only_announcements: true, order_by: 'recent_activity' })).sort((a, b) =>
+          (b.posted_at ?? '').localeCompare(a.posted_at ?? ''),
+        ),
+      ),
+
+    getGroupDiscussions: (groupId: number) => orHidden(() => client.getAll<DiscussionTopic>(`/groups/${groupId}/discussion_topics`, { order_by: 'recent_activity' })),
+
+    getGroupPages: (groupId: number) => orHidden(() => client.getAll<Page>(`/groups/${groupId}/pages`, { sort: 'title', include: ['body'] })),
+
+    getGroupFiles: (groupId: number) => orHidden(() => client.getAll<CourseFile>(`/groups/${groupId}/files`, { sort: 'updated_at', order: 'desc' })),
+
+    getGroupMembers: (groupId: number) => orHidden(() => client.getAll<GroupMember>(`/groups/${groupId}/users`, { include: ['avatar_url'] })),
+
+    /** A course's groups (null when Canvas does not list them to students). */
+    getCourseGroups: (courseId: number) => orHidden(() => client.getAll<Group>(`/courses/${courseId}/groups`)),
+
+    /**
+     * Past (`completed`) or future (`invited_or_pending`) courses. Date-restricted stubs (no name) are left out. A course
+     * the student is invited to carries the invitation's enrollment id, from their own enrollments, so it can be accepted.
+     */
+    getOtherCourses: async (state: CourseState): Promise<OtherCourse[]> => {
+      const courses = (await client.getAll<Course>('/courses', { enrollment_state: state, include: ['term'] })).filter((c) => c.name && !c.access_restricted_by_date);
+      if (state !== 'invited_or_pending' || !courses.length) return courses;
+      const invites = await client
+        .getAll<{ id: number; course_id: number; enrollment_state: string }>('/users/self/enrollments', { state: ['invited', 'creation_pending'] })
+        .catch(() => []);
+      const byCourse = new Map(invites.map((e) => [e.course_id, e.id]));
+      return courses.map((c) => (byCourse.has(c.id) ? { ...c, invitation: { enrollmentId: byCourse.get(c.id)! } } : c));
+    },
+
+    /** Accept or decline an invitation to a course. */
+    answerInvitation: (courseId: number, enrollmentId: number, accept: boolean) =>
+      client.send<{ success?: boolean }>('POST', `/courses/${courseId}/enrollments/${enrollmentId}/${accept ? 'accept' : 'reject'}`),
+
+    /**
+     * Ids of the student's favorite (starred) active courses, from GET /courses?include[]=favorites (each says
+     * is_favorite). Not /users/self/favorites/courses: with no favorites chosen it answers with a selection of current
+     * courses instead, which would look as if they were all starred.
+     */
+    getFavoriteCourseIds: async (): Promise<number[]> =>
+      (await client.getAll<Course & { is_favorite?: boolean }>('/courses', { enrollment_state: 'active', include: ['favorites'] })).filter((c) => c.is_favorite === true).map((c) => c.id),
+
+    setFavoriteCourse: (courseId: number, favorite: boolean) => client.send<unknown>(favorite ? 'POST' : 'DELETE', `/users/self/favorites/courses/${courseId}`),
+
+    /** Someone's profile (title, bio, pronouns). Many schools refuse it for anyone but the student: then null. */
+    getPersonProfile: (userId: number) => orHidden(() => client.get<PersonProfile>(`/users/${userId}/profile`)),
+
+    /** The root folder of the student's own files (`users/self`) or of a group's (`groups/<id>`). */
+    getRootFolder: (context: string) => client.get<Folder>(`/${context}/folders/root`),
+    getFolder: (folderId: number) => client.get<Folder>(`/folders/${folderId}`),
+    getSubfolders: (folderId: number) => client.getAll<Folder>(`/folders/${folderId}/folders`),
+    getFolderFiles: (folderId: number) => client.getAll<CourseFile>(`/folders/${folderId}/files`),
 
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
     // TODO(folders): GET /courses/:id/folders for a folder-tree view of files
