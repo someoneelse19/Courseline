@@ -1,4 +1,4 @@
-import type { QuizAnswerData, QuizQuestion } from '../api/types';
+import type { Quiz, QuizAnswerData, QuizQuestion, QuizSubmission, Submission } from '../api/types';
 import { htmlToMarkdown } from './htmlToMarkdown';
 
 // Question-by-question results of one classic-quiz attempt, for the AI export. Pure: the runner fetches
@@ -217,4 +217,45 @@ export function tally(r: QuizResult): string {
   const known = r.questions.length - n('unknown');
   if (!known) return '';
   return [`${n('correct')} of ${known} right`, n('partial') ? `${n('partial')} partly right` : '', n('ungraded') ? `${n('ungraded')} not graded yet` : ''].filter(Boolean).join(', ');
+}
+
+/** The parts of the Canvas API readQuizResult needs (each optional: a caller without one gets less, not an error). */
+export interface QuizReadApi {
+  getMyQuizSubmissions?(courseId: number, quizId: number): Promise<QuizSubmission[]>;
+  getQuizQuestionsForAttempt?(courseId: number, quizId: number, quizSubmissionId: number, attempt: number): Promise<QuizQuestion[]>;
+  getQuizSubmissionQuestions?(quizSubmissionId: number): Promise<QuizQuestion[]>;
+}
+
+/**
+ * One classic quiz's latest finished attempt, question by question; null when the student has not finished it. The
+ * questions come with their weights when Canvas allows it, else from the quiz submission; `history` is the quiz
+ * assignment's submission_history (per-question right/wrong), when there is one. Throws only when the attempt list
+ * itself cannot be read. Used by the AI export, the Claude connector and the assignment page.
+ */
+export async function readQuizResult(
+  api: QuizReadApi,
+  courseId: number,
+  quiz: Pick<Quiz, 'id' | 'title' | 'assignment_id' | 'points_possible'>,
+  history: NonNullable<Submission['submission_history']>,
+): Promise<QuizResult | null> {
+  if (!api.getMyQuizSubmissions) return null;
+  const subs = await api.getMyQuizSubmissions(courseId, quiz.id);
+  const taken = subs.filter((s) => s.workflow_state === 'complete' || s.workflow_state === 'pending_review').sort((a, b) => (b.attempt ?? 0) - (a.attempt ?? 0))[0];
+  if (!taken) return null;
+  // Neither questions call failing is an error worth reporting on its own: the history may be enough.
+  let questions: QuizQuestion[] | null = null;
+  if (api.getQuizQuestionsForAttempt && taken.attempt != null) questions = await api.getQuizQuestionsForAttempt(courseId, quiz.id, taken.id, taken.attempt).catch(() => null);
+  if (!questions?.length && api.getQuizSubmissionQuestions) questions = await api.getQuizSubmissionQuestions(taken.id).catch(() => null);
+  if (!questions?.length) questions = null;
+  const attempt = history.find((h) => h.attempt === taken.attempt) ?? history[history.length - 1];
+  return buildQuizResult({
+    quizId: quiz.id,
+    assignmentId: quiz.assignment_id ?? undefined,
+    title: quiz.title,
+    attempt: taken.attempt ?? undefined,
+    score: taken.kept_score ?? taken.score,
+    pointsPossible: taken.quiz_points_possible ?? quiz.points_possible,
+    questions,
+    data: attempt?.submission_data?.length ? attempt.submission_data : null,
+  });
 }

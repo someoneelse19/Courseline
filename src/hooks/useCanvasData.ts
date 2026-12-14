@@ -8,7 +8,8 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
-import type { Course, DiscussionTopic, MailScope } from '../api/types';
+import type { Course, DiscussionTopic, MailScope, Submission } from '../api/types';
+import { readQuizResult } from '../lib/quizResults';
 import { isNew, markSeen, useSeen, useSeenAll } from '../lib/seen';
 import { useIsNewPost, useUnreadFeedback, useUnreadReplies } from './useReadState';
 import { startFeedbackRecord } from '../lib/feedback';
@@ -297,4 +298,39 @@ export function useClassmates(courseId: number | null, q: { term?: string; userI
 export function useCourseRecipients(courseId: number | null) {
   const api = useApi();
   return useQuery(`recipients:${courseId ?? 'none'}`, async () => (courseId ? api.getCourseRecipients(courseId) : []));
+}
+
+// --- Assignment page and submissions (gaps/assignments) ---------------------------------------------------------------
+
+/** Every attempt of the student's submission (`submission_history`), for the attempt switcher and quiz results. Token mode. */
+export function useSubmissionHistory(courseId: number, assignmentId: number, enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? `submissionHistory:${courseId}:${assignmentId}` : 'submissionHistory:none', async () =>
+    enabled ? ((await api.getMySubmission(courseId, assignmentId, { history: true })).submission_history ?? []) : [],
+  );
+}
+
+/** Classmates' work the student was asked to review (token mode, assignments with peer reviews). */
+export function usePeerReviewTasks(assignmentId: number, enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? `peerReviews:${assignmentId}` : 'peerReviews:none', async () => (enabled ? api.getPeerReviewTasks(assignmentId) : []));
+}
+
+/** Whether the rubric takes a self-assessment (token mode, assignments with a rubric). */
+export function useRubricSelfAssessment(assignmentId: number, enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? `rubricSelf:${assignmentId}` : 'rubricSelf:none', async () => (enabled ? api.getRubricSelfAssessment(assignmentId) : null));
+}
+
+/**
+ * A classic quiz's latest finished attempt, question by question (lib/quizResults.ts, read as the Claude connector
+ * reads it). Null when there is nothing to show. Token mode; `attempt` is in the key so a new attempt reloads it.
+ */
+export function useQuizResult(courseId: number, quiz: { id: number; title: string; assignmentId: number; points: number | null } | null, history: NonNullable<Submission['submission_history']> | undefined) {
+  const api = useApi();
+  const on = !!quiz && !!history;
+  const latest = history?.[history.length - 1]?.attempt ?? 0;
+  return useQuery(on ? `quizResult:${courseId}:${quiz.id}:${latest}` : 'quizResult:none', async () =>
+    on ? readQuizResult(api, courseId, { id: quiz.id, title: quiz.title, assignment_id: quiz.assignmentId, points_possible: quiz.points }, history) : null,
+  );
 }
