@@ -857,7 +857,7 @@ write that works (through the extension).
 | `markModuleItemRead` | `POST /courses/:id/modules/:mid/items/:iid/mark_read` | opening a file from a module row |
 | `postSubmissionComment` | `PUT /courses/:id/assignments/:aid/submissions/:userId` | Reply box |
 | `uploadSubmissionFile` | `POST /courses/:id/assignments/:aid/submissions/self/files`, then the returned upload URL, then the confirmation URL | submission form |
-| `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids } }`) | submission form |
+| `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids \| url } }`) | submission form |
 | `uploadEditorFile` | `POST /users/self/files` (`parent_folder_path: Uploaded Media`, as Canvas's editor does), then the three upload steps | images and documents in the text-entry editor; embedded at `/users/:uid/files/:id/preview?verifier=<uuid>`, linked at `/users/:uid/files/:id?verifier=<uuid>&wrap=1` |
 | `getUpcoming` | `GET /users/self/upcoming_events` | the Claude desktop connector's `get_upcoming` (the dashboard reads each course's assignment groups instead, since Nov 23, 2026) |
 | `getAnnouncements` | `GET /courses/:id/discussion_topics?only_announcements=true&order_by=recent_activity` (not the account-wide `/announcements`, which only returns a window around today), then sorted by `posted_at`, newest first | Announcements tab |
@@ -869,6 +869,10 @@ write that works (through the extension).
 | `getSubmissionReadStates` | GraphQL `course(id) { submissionsConnection(filter: { states: [unsubmitted, submitted, pending_review, graded] }) { nodes { readState unreadCommentCount hasUnreadRubricAssessment assignment { _id } } } }`, 100 a page (a student gets only their own) | unread feedback dots and markers |
 | `markSubmissionRead` | `PUT /courses/:id/assignments/:aid/submissions/:userId/read` (204), then `.../read/comment` (comments as viewed; a failure there is ignored) | opening an assignment with unread feedback |
 | `markTopicRead` | `PUT /courses/:id/discussion_topics/:tid/read` (204) | Announcements tab, communities feed and page |
+| `getPeerReviewTasks` *(gaps/assignments)* | GraphQL `assignment(id) { assessmentRequestsForCurrentUser { _id workflowState available anonymousId anonymizedUser { _id name } } }` (the REST `peer_reviews` list gives a student only reviews of their own work); `needsToken` in extension mode | assignment page, Peer reviews card |
+| `getRubricSelfAssessment` *(gaps/assignments)* | GraphQL `assignment(id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }`; `needsToken` in extension mode | not used by a screen yet (for an "Assess yourself in Canvas" link) |
+| `uploadSubmissionCommentFile` *(gaps/assignments)* | `POST /courses/:id/assignments/:aid/submissions/:userId/comments/files`, then the upload steps; the ids go to `postSubmissionComment(…, fileIds)` as `comment[file_ids]`; `needsToken` in extension mode | not used by a screen yet |
+| `readQuizResult` (in `lib/quizResults.ts`) *(gaps/assignments)* | `getMyQuizSubmissions`, then `getQuizQuestionsForAttempt` or `getQuizSubmissionQuestions`, with `getMySubmission({ history: true })` | assignment page (Question results), AI export, Claude connector |
 
 ### 6.4 Cache and hooks
 
@@ -898,7 +902,7 @@ write that works (through the extension).
   `assignment:<cid>:<aid>`, `submission:<cid>:<aid>`, `modules:<id>`, `moduleItems:<cid>:<mid>`, `page:<id>:<slug>`,
   `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `upcoming`, `announcements:<id>`, `discussions:<id>`,
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
-  `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
+  `submissionHistory:<cid>:<aid>`, `peerReviews:<aid>`, `rubricSelf:<aid>`, `quizResult:<cid>:<quizId>:<attempt>` (each `…:none` when off), `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
@@ -1968,6 +1972,14 @@ The app is in real use, so treat every change as something a student will hit to
   browser. A string missing from `es.ts` or `pt.ts` shows in English, and Canvas content stays in the language it was
   written in.
 - Monaco and PDF.js worker assets: Monaco comes from a CDN, so the code viewer needs internet.
+
+- Assignment page *(gaps/assignments)*: graded discussions link to their topic in Courseline; peer reviews assigned to
+  the student are listed (reviewing itself happens in Canvas); classic quiz results show question by question (New
+  Quizzes have no student API); late penalty and attempts used of allowed show, and the form is replaced when none are
+  left; a website URL can be submitted; files Canvas can preview link to their feedback annotations (DocViewer, in
+  Canvas). Not built yet: an attempt switcher (the `submissionHistory` hook is there), attaching files to comments and
+  playing media comments (the upload endpoint is there), similarity scores, and a rubric self-assessment link
+  (`getRubricSelfAssessment` is there; there is no student REST endpoint to submit one).
 
 ### Pending
 

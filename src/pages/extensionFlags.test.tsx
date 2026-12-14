@@ -20,6 +20,9 @@ vi.mock('../hooks/useCanvasData', () => ({
   useAssignmentGroups: () => query(data.groups),
   useAssignment: () => query(data.assignment),
   useMySubmission: () => query(undefined),
+  useSubmissionHistory: () => query(undefined),
+  useQuizResult: () => query(undefined),
+  usePeerReviewTasks: () => query(undefined),
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'extension', user: { id: 42, name: 'Me' } }), useApi: () => ({}) }));
 vi.mock('../context/FileViewerContext', () => ({ useFileViewer: () => ({ openFile: vi.fn() }) }));
