@@ -39,6 +39,8 @@ const CourseGradesPage = lazyPage(() => import('./pages/CourseGradesPage'), 'Cou
 const CoursePagesPage = lazyPage(() => import('./pages/CoursePagesPage'), 'CoursePagesPage');
 const CoursePeoplePage = lazyPage(() => import('./pages/CoursePeoplePage'), 'CoursePeoplePage');
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage'), 'SettingsPage');
+// modules-links: a Canvas discussion_topics link, which may be a discussion or an announcement.
+const TopicRedirect = lazyPage(() => import('./pages/TopicRedirect'), 'TopicRedirect');
 
 /** New data arrived (the extension captured something): reload what is on screen in place, without remounting. */
 function RefreshOnNewData({ version }: { version: string }) {
@@ -96,6 +98,8 @@ export default function App() {
             <Route path="discussions" element={<CourseDiscussionsPage />} />
             <Route path="announcements/:topicId" element={<AnnouncementPage />} />
             <Route path="discussions/:topicId" element={<DiscussionPage />} />
+            {/* modules-links: Canvas's own address for a discussion or an announcement, from links in Canvas HTML. */}
+            <Route path="discussion_topics/:topicId" element={<TopicRedirect />} />
             <Route path="people" element={<CoursePeoplePage />} />
             <Route path="files" element={<CourseFilesPage />} />
             {/* The AI export tab was removed (Nov 19, 2026); old links land on the course. */}

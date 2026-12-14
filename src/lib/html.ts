@@ -53,15 +53,41 @@ export function htmlText(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 }
 
-/** A link in Canvas HTML to something Courseline shows itself: an assignment, a classic quiz or a wiki page. */
+/**
+ * A course tab a Canvas list link (/courses/1/modules, /courses/1/grades…) opens in Courseline. `home` is the bare
+ * course address, which opens the course's own first tab (CourseLayout); `pages` always opens the Pages tab.
+ */
+export type CourseSection = 'home' | 'pages' | 'assignments' | 'syllabus' | 'announcements' | 'discussions' | 'people' | 'files' | 'grades';
+
+/**
+ * A link in Canvas HTML to something Courseline shows itself: an assignment, a classic quiz, a wiki page, a discussion
+ * or an announcement, or one of the course's lists (a tab).
+ */
 export type CanvasLink =
   | { kind: 'assignment'; courseId: number; assignmentId: number }
   | { kind: 'quiz'; courseId: number; quizId: number }
-  | { kind: 'page'; courseId: number; slug: string };
+  | { kind: 'page'; courseId: number; slug: string }
+  | { kind: 'discussion'; courseId: number; topicId: number }
+  | { kind: 'announcement'; courseId: number; topicId: number }
+  | { kind: 'section'; courseId: number; section: CourseSection };
+
+// Canvas list addresses (after /courses/:id) and the tab that shows them. `files/folder/…` and `users/:id` keep to their tab.
+const SECTIONS: Array<[RegExp, CourseSection]> = [
+  [/^(modules|modules\/\d+|modules\/items\/\d+|pages|wiki)$/, 'pages'],
+  [/^assignments$/, 'assignments'],
+  [/^assignments\/syllabus$/, 'syllabus'],
+  [/^grades(\/\d+)?$/, 'grades'],
+  [/^files(\/folder(\/.*)?)?$/, 'files'],
+  [/^announcements$/, 'announcements'],
+  [/^discussion_topics$/, 'discussions'],
+  [/^users(\/\d+)?$/, 'people'],
+];
 
 /**
- * What a link points at, when it is this Canvas's assignment (/courses/1/assignments/2), quiz (/courses/1/quizzes/3)
- * or page (/courses/1/pages/some-slug, or the older /wiki/). Root-relative links count; a query or #anchor is ignored.
+ * What a link points at, when it is this Canvas's assignment (/courses/1/assignments/2), quiz (/courses/1/quizzes/3),
+ * page (/courses/1/pages/some-slug, or the older /wiki/), discussion (/courses/1/discussion_topics/4), announcement
+ * (/courses/1/announcements/5) or one of the course's lists (SECTIONS). Root-relative links count; a query or #anchor
+ * is ignored.
  */
 export function canvasLink(href: string | null | undefined, baseUrl: string | null): CanvasLink | null {
   if (!href || !baseUrl) return null;
@@ -72,27 +98,54 @@ export function canvasLink(href: string | null | undefined, baseUrl: string | nu
   } catch {
     return null;
   }
-  const m = /^\/courses\/(\d+)\/(assignments|quizzes|pages|wiki)\/([^/]+)\/?$/.exec(u.pathname);
+  const home = /^\/courses\/(\d+)\/?$/.exec(u.pathname);
+  if (home) return { kind: 'section', courseId: Number(home[1]), section: 'home' };
+  const course = /^\/courses\/(\d+)\/(.+?)\/?$/.exec(u.pathname);
+  if (!course) return null;
+  const courseId = Number(course[1]);
+  const section = SECTIONS.find(([re]) => re.test(course[2]))?.[1];
+  if (section) return { kind: 'section', courseId, section };
+  const m = /^(assignments|quizzes|pages|wiki|discussion_topics|announcements)\/([^/]+)$/.exec(course[2]);
   if (!m) return null;
-  const courseId = Number(m[1]);
-  if (m[2] === 'pages' || m[2] === 'wiki') {
+  if (m[1] === 'pages' || m[1] === 'wiki') {
     let slug: string;
     try {
-      slug = decodeURIComponent(m[3]);
+      slug = decodeURIComponent(m[2]);
     } catch {
-      slug = m[3];
+      slug = m[2];
     }
     return { kind: 'page', courseId, slug };
   }
-  if (!/^\d+$/.test(m[3])) return null; // "syllabus", "new"…: not one assignment
-  return m[2] === 'assignments' ? { kind: 'assignment', courseId, assignmentId: Number(m[3]) } : { kind: 'quiz', courseId, quizId: Number(m[3]) };
+  if (!/^\d+$/.test(m[2])) return null; // "new", "edit"…: not one item
+  const id = Number(m[2]);
+  if (m[1] === 'assignments') return { kind: 'assignment', courseId, assignmentId: id };
+  if (m[1] === 'quizzes') return { kind: 'quiz', courseId, quizId: id };
+  return m[1] === 'announcements' ? { kind: 'announcement', courseId, topicId: id } : { kind: 'discussion', courseId, topicId: id };
 }
 
-/** Where Courseline shows a Canvas link's target (a quiz goes through its redirect to the assignment it belongs to). */
+/** Navigation state that opens the Pages tab even when the course's Canvas home is another tab (see CourseLayout). */
+export const PAGES_TAB_STATE = { pagesTab: true } as const;
+
+/**
+ * Where Courseline shows a Canvas link's target. A quiz goes through its redirect to the assignment it belongs to, and
+ * a discussion_topics link through TopicRedirect, since Canvas links announcements that way too.
+ */
 export function canvasLinkRoute(link: CanvasLink): string {
-  if (link.kind === 'assignment') return `/courses/${link.courseId}/assignments/${link.assignmentId}`;
-  if (link.kind === 'quiz') return `/courses/${link.courseId}/quizzes/${link.quizId}`;
-  return `/courses/${link.courseId}?page=${encodeURIComponent(link.slug)}`;
+  const base = `/courses/${link.courseId}`;
+  switch (link.kind) {
+    case 'assignment':
+      return `${base}/assignments/${link.assignmentId}`;
+    case 'quiz':
+      return `${base}/quizzes/${link.quizId}`;
+    case 'page':
+      return `${base}?page=${encodeURIComponent(link.slug)}`;
+    case 'discussion':
+      return `${base}/discussion_topics/${link.topicId}`;
+    case 'announcement':
+      return `${base}/announcements/${link.topicId}`;
+    case 'section':
+      return link.section === 'pages' || link.section === 'home' ? base : `${base}/${link.section}`;
+  }
 }
 
 export interface LinkedAssignment {
@@ -107,7 +160,7 @@ export function linkedAssignments(html: string, baseUrl: string | null): LinkedA
   const found = new Map<string, LinkedAssignment>();
   new DOMParser().parseFromString(html, 'text/html').querySelectorAll('a[href]').forEach((a) => {
     const link = canvasLink(a.getAttribute('href'), baseUrl);
-    if (!link || link.kind === 'page') return;
+    if (!link || (link.kind !== 'assignment' && link.kind !== 'quiz')) return;
     const key = link.kind === 'assignment' ? `a:${link.courseId}:${link.assignmentId}` : `q:${link.courseId}:${link.quizId}`;
     if (!found.has(key)) found.set(key, { link, text: (a.textContent ?? '').trim() });
   });

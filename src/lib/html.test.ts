@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasLink, linkedAssignments, htmlText, linkedFiles } from './html';
+import { canvasLink, canvasLinkRoute, linkedAssignments, htmlText, linkedFiles } from './html';
 
 describe('linkedFiles', () => {
   it('finds Canvas file links, named by their screen-reader label without the Download prefix', () => {
@@ -44,15 +44,46 @@ describe('canvasLink', () => {
     expect(canvasLink('/courses/3/wiki/front%20page?x=1#h', BASE)).toEqual({ kind: 'page', courseId: 3, slug: 'front page' });
   });
 
-  it('ignores other hosts, lists and sub-pages', () => {
-    for (const href of ['https://else.test/courses/3/assignments/40', '/courses/3/assignments', '/courses/3/assignments/40/submissions/1', '/courses/3/assignments/new', '/courses/3/files/2']) expect(canvasLink(href, BASE)).toBeNull();
+  it('reads discussion and announcement links', () => {
+    expect(canvasLink('/courses/3/discussion_topics/12', BASE)).toEqual({ kind: 'discussion', courseId: 3, topicId: 12 });
+    expect(canvasLink('/courses/3/announcements/13/', BASE)).toEqual({ kind: 'announcement', courseId: 3, topicId: 13 });
+    expect(canvasLinkRoute({ kind: 'discussion', courseId: 3, topicId: 12 })).toBe('/courses/3/discussion_topics/12');
+    expect(canvasLinkRoute({ kind: 'announcement', courseId: 3, topicId: 13 })).toBe('/courses/3/announcements/13');
+  });
+
+  it('reads links to course lists as the tab that shows them', () => {
+    const cases: Array<[string, string, string]> = [
+      ['/courses/3', 'home', '/courses/3'],
+      ['/courses/3/modules', 'pages', '/courses/3'],
+      ['/courses/3/modules/7', 'pages', '/courses/3'],
+      ['/courses/3/modules/items/55', 'pages', '/courses/3'],
+      ['/courses/3/pages', 'pages', '/courses/3'],
+      ['/courses/3/assignments', 'assignments', '/courses/3/assignments'],
+      ['/courses/3/assignments/syllabus', 'syllabus', '/courses/3/syllabus'],
+      ['/courses/3/grades', 'grades', '/courses/3/grades'],
+      ['/courses/3/files', 'files', '/courses/3/files'],
+      ['/courses/3/files/folder/Week%201/Labs', 'files', '/courses/3/files'],
+      ['/courses/3/announcements', 'announcements', '/courses/3/announcements'],
+      ['/courses/3/discussion_topics', 'discussions', '/courses/3/discussions'],
+      ['/courses/3/users', 'people', '/courses/3/people'],
+      ['/courses/3/users/77', 'people', '/courses/3/people'],
+    ];
+    for (const [href, section, route] of cases) {
+      const link = canvasLink(href, BASE);
+      expect(link).toEqual({ kind: 'section', courseId: 3, section });
+      expect(canvasLinkRoute(link!)).toBe(route);
+    }
+  });
+
+  it('ignores other hosts and sub-pages', () => {
+    for (const href of ['https://else.test/courses/3/assignments/40', '/courses/3/assignments/40/submissions/1', '/courses/3/assignments/new', '/courses/3/files/2', '/courses/3/files/2/download', '/courses/3/discussion_topics/new', '/courses/3/users/x/edit']) expect(canvasLink(href, BASE)).toBeNull();
     expect(canvasLink('/courses/3/assignments/40', null)).toBeNull();
   });
 });
 
 describe('linkedAssignments', () => {
   it('lists linked assignments and quizzes once each, in order, with their link text', () => {
-    const html = '<a href="/courses/1/quizzes/5">Quiz 1</a> <a href="/courses/1/pages/x">page</a> <a href="/courses/1/assignments/2"> Essay </a> <a href="/courses/1/assignments/2">again</a>';
+    const html = '<a href="/courses/1/quizzes/5">Quiz 1</a> <a href="/courses/1/pages/x">page</a> <a href="/courses/1/discussion_topics/4">topic</a> <a href="/courses/1/modules">units</a> <a href="/courses/1/assignments/2"> Essay </a> <a href="/courses/1/assignments/2">again</a>';
     expect(linkedAssignments(html, 'https://school.test')).toEqual([
       { link: { kind: 'quiz', courseId: 1, quizId: 5 }, text: 'Quiz 1' },
       { link: { kind: 'assignment', courseId: 1, assignmentId: 2 }, text: 'Essay' },
