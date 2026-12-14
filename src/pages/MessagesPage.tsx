@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment, Recipient } from '../api/types';
 import { Attachments } from '../components/Attachments';
-import { ChatBubbles } from '../components/ChatBubbles';
+import { ChatBubbles, Quote, ReplyAction } from '../components/ChatBubbles';
 import { Composer, useAttachments } from '../components/Composer';
 import { UiIcon } from '../components/icons';
 import { buttonClass, ErrorMessage, iconButtonClass, pillClass, RemoveButton, Spinner, fieldClass } from '../components/ui';
@@ -10,7 +10,7 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { refreshMail } from '../extension/bridge';
 import { useClassmates, useConversation, useConversations, useCourseColors, useCourseRecipients, useCourseStaff, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
-import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, linkify, listTime, otherPeople, peopleLabel, threadDays } from '../lib/messages';
+import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, type QuotedMessage } from '../lib/messages';
 import { t } from '../i18n';
 
 // Messages, made to feel like texting: every conversation (received or sent) in one list on the left, the open one as a thread of bubbles on the right
@@ -144,7 +144,7 @@ function ConversationList({ openId }: { openId: number | null }) {
                 </span>
                 <span className={`block truncate text-xs ${unread ? 'font-semibold text-label' : 'text-muted'}`}>{peopleLabel(people)}</span>
                 <span className="flex items-center gap-2">
-                  <span className="truncate text-xs text-muted">{c.last_message ?? ''}</span>
+                  <span className="truncate text-xs text-muted">{splitQuote(c.last_message ?? '').text}</span>
                   {unread && <span aria-label={t('Unread')} className="ml-auto h-2 w-2 shrink-0 rounded-full bg-accent-600" />}
                 </span>
               </span>
@@ -212,6 +212,7 @@ function Thread({ id }: { id: number }) {
   const { data, error, refetch } = useConversation(id);
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
+  const [to, setTo] = useState<QuotedMessage | null>(null); // the message being answered
   const [pending, setPending] = useState<ConversationMessage[]>([]); // sent, not yet in the loaded thread
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -248,6 +249,7 @@ function Thread({ id }: { id: number }) {
   if (error) return <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>;
   if (!data) return <Spinner />;
   const people = otherPeople(data, meId, user?.name);
+  const authorOf = (m: ConversationMessage) => byId.get(Number(m.author_id)) ?? m.author_name ?? (Number(m.author_id) === meId ? user?.name : null) ?? t('Unknown author');
 
   return (
     <>
@@ -272,23 +274,33 @@ function Thread({ id }: { id: number }) {
             {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
           </p>
         )}
-        <ChatBubbles days={days} nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}>
-          {(m, mine) => (
-            <>
-              <div className="whitespace-pre-wrap"><Body text={m.body} /></div>
-              {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
-            </>
-          )}
+        <ChatBubbles
+          days={days}
+          nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}
+          // A new object each time, so pressing it again puts the cursor back in the box.
+          action={(m) => <ReplyAction name={authorOf(m)} onClick={() => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') })} />}
+        >
+          {(m, mine) => {
+            const { text, quoted } = splitQuote(m.body);
+            return (
+              <>
+                {quoted && <Quote quoted={quoted} mine={mine} />}
+                <div className="whitespace-pre-wrap"><Body text={text} /></div>
+                {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
+              </>
+            );
+          }}
         </ChatBubbles>
         <div ref={bottom} />
       </div>
 
-      <ReplyBox conversation={data} onSent={(m) => setPending((p) => [...p, m])} />
+      <ReplyBox conversation={data} to={to} onCancelTo={() => setTo(null)} onSent={(m) => (setPending((p) => [...p, m]), setTo(null))} />
     </>
   );
 }
 
-function ReplyBox({ conversation, onSent }: { conversation: Conversation; onSent: (m: ConversationMessage) => void }) {
+/** `to`: the message being answered; it goes in the text as a quote (withQuote in lib/messages.ts). */
+function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conversation; to: QuotedMessage | null; onCancelTo: () => void; onSent: (m: ConversationMessage) => void }) {
   const api = useApi();
   const { user } = useAuth();
   const refresh = useMailRefresh();
@@ -298,8 +310,8 @@ function ReplyBox({ conversation, onSent }: { conversation: Conversation; onSent
   const attach = useAttachments();
 
   const send = async () => {
-    const body = text.trim();
-    if (!body || sending) return;
+    if (!text.trim() || sending) return;
+    const body = to ? withQuote(text, to) : text.trim();
     setSending(true);
     setError(null);
     try {
@@ -324,7 +336,17 @@ function ReplyBox({ conversation, onSent }: { conversation: Conversation; onSent
       }}
       className="border-t border-separator px-4 py-3"
     >
-      <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} onSend={() => void send()} label={t('Message')} />
+      <Composer
+        text={text}
+        onText={setText}
+        attach={attach}
+        sending={sending}
+        error={error}
+        onSend={() => void send()}
+        label={to ? t('Reply to {name}', { name: to.name }) : t('Message')}
+        answering={to && { quoted: to, cancelLabel: t('Cancel reply'), onCancel: onCancelTo }}
+        focusOn={to}
+      />
     </form>
   );
 }

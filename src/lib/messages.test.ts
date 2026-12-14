@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, textToHtml } from './messages';
+import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
 
 const msg = (id: number, author: number, at: string, body = 'x') => ({ id, author_id: author, created_at: at, body });
 
@@ -98,5 +98,18 @@ describe('New message recipients', () => {
 describe('textToHtml', () => {
   it('escapes everything, links web addresses and keeps line breaks', () => {
     expect(textToHtml(' a <b> & "c"\nsee https://x.test/?a=1&b=2. \n')).toBe('<p>a &lt;b&gt; &amp; &quot;c&quot;<br>see <a href="https://x.test/?a=1&amp;b=2">https://x.test/?a=1&amp;b=2</a>.</p>');
+  });
+});
+
+describe('withQuote and splitQuote', () => {
+  it('puts the message answered in a last line, and reads it back', () => {
+    const body = withQuote(' Friday.\nSee you ', { name: 'Ana López', text: 'When is it due?\nAt: 10:00?' });
+    expect(body).toBe('Friday.\nSee you\n\n> Ana López: When is it due? At: 10:00?');
+    expect(splitQuote(body)).toEqual({ text: 'Friday.\nSee you', quoted: { name: 'Ana López', text: 'When is it due? At: 10:00?' } });
+  });
+
+  it('shortens a long one, and leaves other messages alone', () => {
+    expect(splitQuote(withQuote('ok', { name: 'A', text: 'x'.repeat(300) })).quoted!.text).toBe(`${'x'.repeat(140)}…`);
+    for (const body of ['plain', '> Ana: only a quote', 'a\n> Ana: no blank line', 'a\n\n> no name', 'a\n\n> Ana: quoted\n\nthen more']) expect(splitQuote(body)).toEqual({ text: body });
   });
 });

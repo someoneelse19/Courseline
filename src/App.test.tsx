@@ -312,6 +312,39 @@ describe('replies to an announcement', () => {
   }, 15_000);
 });
 
+describe('answering one message in Messages', () => {
+  it('quotes it in the text sent, and shows the quote in the thread', async () => {
+    Element.prototype.scrollIntoView ??= () => {}; // jsdom has none
+    const messages = [{ id: 1, author_id: 2, body: 'When can you meet?', created_at: '2026-10-01T10:00:00Z' }];
+    const thread = () => ({ id: 501, subject: 'Lab', workflow_state: 'read', last_message: messages[0].body, last_message_at: messages[0].created_at, message_count: messages.length, participants: [{ id: 42, name: 'Sam Student' }, { id: 2, name: 'Prof Rivera' }], messages });
+    ({ calls } = installFetch((c) => {
+      const p = path(c);
+      if (p === '/api/v1/conversations/501/add_message') {
+        messages.unshift({ id: 2, author_id: 42, body: JSON.parse(String(c.init!.body)).body, created_at: '2026-10-01T11:00:00Z' });
+        return json({ ...thread(), messages: messages.slice(0, 1) });
+      }
+      if (p === '/api/v1/conversations/501') return json(thread());
+      if (p === '/api/v1/conversations') return json([thread()]);
+      return p in routes ? json(routes[p]) : undefined;
+    }));
+    await show('/messages/501');
+    await until('When can you meet?', 'Send');
+    await act(async () => host.querySelector<HTMLElement>('button[aria-label="Reply to Prof Rivera"]')!.click());
+    const box = host.querySelector('textarea')!;
+    expect(box.placeholder).toBe('Reply to Prof Rivera');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Friday');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    await until('Prof RiveraWhen can you meet?Friday');
+    const post = calls.find((c) => path(c).endsWith('/add_message'))!;
+    expect(JSON.parse(String(post.init!.body)).body).toBe('Friday\n\n> Prof Rivera: When can you meet?');
+    expect(host.textContent).not.toContain('> Prof Rivera');
+    expect(host.querySelector('textarea')!.placeholder).toBe('Message'); // the next one answers no one in particular
+  }, 15_000);
+});
+
 describe('communities', () => {
   const library = { id: 2, name: 'Biblioteca Campus Madrid', enrollments: [enrollment] };
   const calculus2 = { id: 3, name: 'CÁLCULO II (2026PBOK001108M1100)', start_at: '2026-09-01T00:00:00Z', enrollments: [enrollment] };

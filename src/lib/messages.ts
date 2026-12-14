@@ -129,6 +129,32 @@ export function linkify(text: string): Segment[] {
   return out;
 }
 
+/** A message being answered, as it is quoted: who wrote it and the start of what it said. */
+export interface QuotedMessage {
+  name: string;
+  text: string;
+}
+
+// Canvas's inbox has no "reply to this message": a message only joins the conversation. So the one being answered goes
+// in the text, the way email does it: a last line "> Ana: When is it due?". Courseline draws that line as a quote; in
+// Canvas and in its emails it reads as one. It goes last so that previews (Canvas's inbox, notifications) start with
+// the answer.
+const QUOTE_LINE = /\n\s*\n> ([^\n:]+): ([^\n]*)\s*$/;
+const QUOTE_MAX = 140;
+
+/** The text to send for an answer to one message. */
+export function withQuote(text: string, quoted: QuotedMessage): string {
+  const line = quoted.text.replace(/\s+/g, ' ').trim();
+  const short = line.length > QUOTE_MAX ? `${line.slice(0, QUOTE_MAX).trimEnd()}…` : line;
+  return `${text.trim()}\n\n> ${quoted.name.replace(/[:\s]+/g, ' ').trim()}: ${short}`;
+}
+
+/** A message's own text, and what it answers when it ends with a quote (see withQuote). */
+export function splitQuote(body: string): { text: string; quoted?: QuotedMessage } {
+  const m = QUOTE_LINE.exec(body);
+  return m && m.index > 0 ? { text: body.slice(0, m.index), quoted: { name: m[1], text: m[2] } } : { text: body };
+}
+
 /** Plain text as the HTML Canvas wants for a reply to a post: everything escaped, web links clickable, line breaks kept. */
 export function textToHtml(text: string): string {
   const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

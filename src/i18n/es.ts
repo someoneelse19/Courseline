@@ -415,6 +415,7 @@ export const es: Record<string, string> = {
   'Attach a file': 'Adjuntar un archivo',
   'Replies': 'Respuestas',
   'Reply to everyone instead': 'Responder a todos en su lugar',
+  'Cancel reply': 'Cancelar respuesta',
   'Reply to {name} (the class sees it)': 'Responder a {name} (lo ve toda la clase)',
   'Reply to {name}': 'Responder a {name}',
   'Reply to the class': 'Responder a la clase',

@@ -6,35 +6,23 @@ import { useQueryStore } from '../context/DataContext';
 import { useTopicReplies } from '../hooks/useCanvasData';
 import { useFreshReplies } from '../hooks/useReadState';
 import { htmlText } from '../lib/html';
-import { textToHtml, threadDays } from '../lib/messages';
+import { textToHtml, threadDays, type QuotedMessage } from '../lib/messages';
 import { t, tn } from '../i18n';
 import { Attachments } from './Attachments';
-import { ChatBubbles } from './ChatBubbles';
+import { ChatBubbles, Quote, ReplyAction } from './ChatBubbles';
 import { Composer, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
-import { buttonClass, EmptyState, ErrorMessage, NewPill, RemoveButton, Spinner } from './ui';
+import { EmptyState, ErrorMessage, NewPill, Spinner } from './ui';
 
 // The replies to an announcement or a discussion, drawn like a conversation in Messages: bubbles in the order they were
 // written, yours on the right. One that answers another reply quotes it on top, and unread ones have the dot for this visit. Under them, the
 // same box as Messages to write one, to the whole class or answering one of them.
 // Needs a token: see getTopicReplies in api/canvas.ts. Other students write these, so they go through HtmlContent.
 
-/** What a reply answers, as a short quote. `of` is undefined when that reply was deleted. */
-function Quote({ of, mine }: { of: TopicReply | undefined; mine: boolean }) {
-  const text = useMemo(() => (of ? htmlText(of.message).slice(0, 140) || of.attachments[0]?.display_name : null), [of]);
-  return (
-    <div className={`mb-1.5 border-l-2 pl-2 text-xs ${mine ? 'border-white/60 text-white/85' : 'border-accent-500 text-muted'}`}>
-      {of ? (
-        <>
-          <p className="font-medium">{of.author ?? t('Unknown author')}</p>
-          <p className="line-clamp-2">{text}</p>
-        </>
-      ) : (
-        <p>{t('Deleted reply')}</p>
-      )}
-    </div>
-  );
-}
+const nameOf = (r: TopicReply) => r.author ?? t('Unknown author');
+
+/** A reply as the quote on top of its answers. */
+const quoteOf = (r: TopicReply): QuotedMessage => ({ name: nameOf(r), text: htmlText(r.message).slice(0, 140) || (r.attachments[0]?.display_name ?? '') });
 
 /** May the student reply here? Not when it is closed, nor where each group has its own copy of the topic (only Canvas knows which). */
 export function canReply(topic: DiscussionTopic): boolean {
@@ -71,14 +59,6 @@ function ReplyBox({ courseId, topic, to, onCancelTo, onSent }: { courseId: numbe
         void send();
       }}
     >
-      {to && (
-        <div className="mb-2 flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <Quote of={to} mine={false} />
-          </div>
-          <RemoveButton label={t('Reply to everyone instead')} onClick={onCancelTo} disabled={sending} />
-        </div>
-      )}
       <Composer
         text={text}
         onText={setText}
@@ -86,7 +66,8 @@ function ReplyBox({ courseId, topic, to, onCancelTo, onSent }: { courseId: numbe
         sending={sending}
         error={error}
         onSend={() => void send()}
-        label={to ? t('Reply to {name} (the class sees it)', { name: to.author ?? t('Unknown author') }) : t('Reply to the class')}
+        label={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
+        answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: onCancelTo }}
         focusOn={to}
       />
     </form>
@@ -173,30 +154,29 @@ export function TopicReplies({ courseId, topic, onPanel }: { courseId: number; t
         {data.length === 0 && <EmptyState>{t('No replies.')}</EmptyState>}
         <ChatBubbles
           days={days}
-          nameOf={(r) => r.author ?? t('Unknown author')}
+          nameOf={nameOf}
           isNew={(r) => fresh.has(r.id)}
           action={
             open && topic.discussion_type !== 'not_threaded'
-              ? (r) => (
-                  <button type="button" onClick={() => setTo(r)} aria-label={t('Reply to {name}', { name: r.author ?? t('Unknown author') })} className={buttonClass('ghost', 'xs')}>
-                    {t('Reply')}
-                  </button>
-                )
+              ? (r) => <ReplyAction name={nameOf(r)} onClick={() => setTo(r)} />
               : undefined
           }
           onPanel={onPanel}
         >
-          {(r, mine) => (
-            <>
-              {r.parent_id != null && <Quote of={byId.get(r.parent_id)} mine={mine} />}
-              {r.message && <HtmlContent html={r.message} />}
-              {r.attachments.length > 0 && (
-                <div className={r.message ? 'mt-2' : ''}>
-                  <Attachments list={r.attachments} tone={mine ? 'mine' : onPanel ? 'plain' : 'bubble'} thumbnails={false} />
-                </div>
-              )}
-            </>
-          )}
+          {(r, mine) => {
+            const parent = r.parent_id != null ? byId.get(r.parent_id) : undefined;
+            return (
+              <>
+                {r.parent_id != null && <Quote quoted={parent ? quoteOf(parent) : null} mine={mine} />}
+                {r.message && <HtmlContent html={r.message} />}
+                {r.attachments.length > 0 && (
+                  <div className={r.message ? 'mt-2' : ''}>
+                    <Attachments list={r.attachments} tone={mine ? 'mine' : onPanel ? 'plain' : 'bubble'} thumbnails={false} />
+                  </div>
+                )}
+              </>
+            );
+          }}
         </ChatBubbles>
       </div>
       {box || <p className="mt-4 text-xs text-muted">{topic.group_category_id ? t('Your group has its own copy of this discussion. Open it in Canvas to reply.') : t('Replies are closed.')}</p>}
