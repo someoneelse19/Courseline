@@ -1982,6 +1982,7 @@ The app is in real use, so treat every change as something a student will hit to
 - Monaco and PDF.js worker assets: Monaco comes from a CDN, so the code viewer needs internet.
 - Courses and groups (token mode only): groups are read-only here (no joining, leaving or creating groups, no
   group conferences or collaborations); a group's posts are answered on the post's page.
+  Not built yet (API functions exist): the People tab's course-groups view and profile card, and a "My files" page.
 
 ### Pending
 
