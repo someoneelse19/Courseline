@@ -726,4 +726,11 @@ export const es: Record<string, string> = {
   'Import settings…': 'Importar ajustes…',
   'Settings file': 'Archivo de ajustes',
   '{name} is not a Courseline settings file.': '{name} no es un archivo de ajustes de Courseline.',
+  // --- calendar-dashboard ---
+  'Events': 'Eventos',
+  '1 event': '1 evento',
+  '{n} events': '{n} eventos',
+  'All day': 'Todo el día',
+  'Personal': 'Personal',
+  // --- end calendar-dashboard ---
 };
