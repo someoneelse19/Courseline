@@ -9,7 +9,9 @@ import { htmlText } from '../lib/html';
 import { Attachments } from './Attachments';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
-import { buttonClass, Card, EmptyState, ErrorMessage, NewPill, Spinner, fieldClass } from './ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, fieldClass, linkClass } from './ui';
+import { usePeerReviewTasks } from '../hooks/useCanvasData';
+import { canvasHref, peerReviewPath, peerReviewStatus, type PeerReviewStatus } from '../lib/submissionInfo';
 import { t } from '../i18n';
 
 // What was handed in and the feedback on it: the "Your submission" and "Feedback" cards of the assignment page, also
@@ -228,4 +230,50 @@ function AssignmentScoreRing({ score, points, grade }: { score: number; points: 
 /** The class's low, mean, median and high for this assignment (Canvas leaves them out when the instructor hides them). */
 function ClassStats({ stats, score, points }: { stats: ScoreStatistics; score: number; points: number | null }) {
   return <StatsTrack low={stats.min} mean={stats.mean} median={stats.median} high={stats.max} you={score} top={points ?? 0} format={pts} />;
+}
+
+/** "Peer reviews": classmates' work the student was asked to review, each opening in Canvas (where reviewing happens). */
+export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number; assignment: Assignment }) {
+  const { baseUrl } = useAuth();
+  const tasks = usePeerReviewTasks(a.id, true);
+  const statusLabel: Record<PeerReviewStatus, string> = { done: t('Reviewed'), todo: t('To do'), waiting: t('Waiting for their submission') };
+  const statusClass: Record<PeerReviewStatus, string> = {
+    done: 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300',
+    todo: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+    waiting: 'bg-fill text-muted',
+  };
+  return (
+    <Card title={t('Peer reviews')}>
+      {tasks.error ? (
+        <p className="text-sm text-muted">
+          {t('Courseline could not read your peer reviews.')}{' '}
+          <a href={a.html_url} target="_blank" rel="noreferrer" className={linkClass}>
+            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+          </a>
+        </p>
+      ) : !tasks.data ? (
+        <Spinner />
+      ) : tasks.data.length === 0 ? (
+        <EmptyState>{t('No peer reviews assigned to you yet.')}</EmptyState>
+      ) : (
+        <ul className="space-y-2">
+          {tasks.data.map((task) => {
+            const status = peerReviewStatus(task);
+            const path = peerReviewPath(courseId, a.id, task);
+            return (
+              <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 truncate font-medium">{task.userName ?? t('Anonymous classmate')}</span>
+                <span className="flex items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>
+                  <a href={canvasHref(baseUrl, path) ?? a.html_url} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
+                    <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+                  </a>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
 }

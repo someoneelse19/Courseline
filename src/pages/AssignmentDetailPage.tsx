@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Assignment, RubricCriterion, Submission } from '../api/types';
-import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
+import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
@@ -93,9 +93,11 @@ export function AssignmentDetailPage() {
   // Right column: once something is handed in, what you handed in and the feedback on it come first and the form moves
   // to the bottom as "Resubmit"; before that, the form leads.
   // Keyed by card, so a card keeps its state (a half-written reply) when the order flips.
+  // Peer reviews need GraphQL with a token; the extension has no such data.
+  const peerCard = a.peer_reviews && !readOnly ? <PeerReviewsCard courseId={courseId} assignment={a} /> : null;
   const sideCards = submitted
-    ? { submission: submissionCard, feedback: feedbackCard, submit: submitCard }
-    : { submit: submitCard, feedback: feedbackCard, submission: submissionCard };
+    ? { submission: submissionCard, feedback: feedbackCard, peer: peerCard, submit: submitCard }
+    : { submit: submitCard, feedback: feedbackCard, submission: submissionCard, peer: peerCard };
 
   return (
     <>

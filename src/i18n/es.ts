@@ -731,4 +731,10 @@ export const es: Record<string, string> = {
   'Your reply in the discussion is your submission.': 'Tu respuesta en el debate es tu entrega.',
   'Go to the discussion': 'Ir al debate',
   'Open discussion': 'Abrir debate',
+  'Reviewed': 'Revisado',
+  'Waiting for their submission': 'Esperando su entrega',
+  'Peer reviews': 'Revisiones entre compañeros',
+  'Courseline could not read your peer reviews.': 'Courseline no pudo leer tus revisiones entre compañeros.',
+  'No peer reviews assigned to you yet.': 'Aún no tienes revisiones entre compañeros asignadas.',
+  'Anonymous classmate': 'Compañero anónimo',
 };
