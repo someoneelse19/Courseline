@@ -64,8 +64,6 @@ export interface Course {
   // Grades area.
   hide_final_grades?: boolean; // the teacher hides the course total from students (Canvas then sends no total)
   restrict_quantitative_data?: boolean; // include[]=restrict_quantitative_data: students see letters, not points or percents
-  grading_standard_id?: CanvasId | null; // the course's grading scheme (0 or absent with a letter grade: Canvas's default)
-  weighted_grading_periods?: boolean; // when known: the course's grading periods are weighted
 }
 
 export interface SubmissionComment {
@@ -423,8 +421,9 @@ export interface NewMessage {
   files?: File[]; // attached: uploaded to the student's "conversation attachments" folder first
 }
 
-// --- Grades area: grading periods and grading schemes ---
+// --- Grades area: grading periods ---
 
+/** GET /courses/:id/grading_periods (`{ grading_periods: [...] }`). Canvas does not say whether the set is weighted. */
 export interface GradingPeriod {
   id: CanvasId;
   title: string;
@@ -433,18 +432,4 @@ export interface GradingPeriod {
   close_date?: string | null;
   weight?: number | null; // percent of the course total, when the periods are weighted
   is_closed?: boolean;
-}
-
-/** GET /courses/:id/grading_periods, with whether the periods are weighted when Canvas says so (null: not said). */
-export interface GradingPeriodList {
-  periods: GradingPeriod[];
-  weighted: boolean | null;
-}
-
-export interface GradingStandard {
-  id: CanvasId;
-  title: string;
-  points_based?: boolean;
-  scaling_factor?: number;
-  grading_scheme: { name: string; value: number }[]; // value: the lowest score for the name, as a fraction (0.9 = 90%)
 }

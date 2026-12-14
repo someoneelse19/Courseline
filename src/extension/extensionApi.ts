@@ -1353,6 +1353,9 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     uploadSubmissionFile: needsToken,
     uploadEditorFile: needsToken,
     submitAssignment: needsToken,
+    // Grades area: grading periods are not in what the extension captures (the Grades page then shows every assignment).
+    getGradingPeriods: needsToken,
+    getPeriodGrades: needsToken,
 
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.
     getUpcoming: async (): Promise<UpcomingEvent[]> => {

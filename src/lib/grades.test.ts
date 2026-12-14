@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AssignmentGroup } from '../api/types';
-import { classGradeEstimate, classPercentile, computeGrade, groupShares, gradeTrend, medianComparison, neededAverage, toModel, type GradeGroup, type GradeItem } from './grades';
+import type { AssignmentGroup, GradingPeriod } from '../api/types';
+import { classGradeEstimate, classPercentile, computeGrade, groupShares, gradeTrend, medianComparison, neededAverage, defaultPeriod, periodForDueDate, periodsAreWeighted, periodWeighting, toModel, type GradeGroup, type GradeItem } from './grades';
 
 let nextId = 1;
 const group = (id: number, weight: number, o: Partial<GradeGroup> = {}): GradeGroup => ({ id, name: `G${id}`, weight, position: id, dropLowest: 0, dropHighest: 0, neverDrop: [], ...o });
@@ -270,5 +270,55 @@ describe('classGradeEstimate', () => {
 
   it('has nothing to say without statistics', () => {
     expect(classGradeEstimate([group(1, 0)], [item(1, 10, 8)], false, new Map()).median).toBeNull();
+  });
+});
+
+describe('grading periods', () => {
+  const periods: GradingPeriod[] = [
+    { id: 1, title: 'Q1', start_date: '2026-09-01T00:00:00Z', end_date: '2026-11-01T00:00:00Z', weight: 40 },
+    { id: 2, title: 'Q2', start_date: '2026-11-01T00:00:00Z', end_date: '2027-01-15T00:00:00Z', weight: 60 },
+  ];
+
+  it('puts an assignment in the period its due date falls in (end included), undated in the last', () => {
+    expect(periodForDueDate('2026-10-01T00:00:00Z', periods)).toBe(1);
+    expect(periodForDueDate('2026-11-01T00:00:00Z', periods)).toBe(1); // the end belongs to Q1, not to Q2's start
+    expect(periodForDueDate('2026-12-01T00:00:00Z', periods)).toBe(2);
+    expect(periodForDueDate(null, periods)).toBe(2);
+    expect(periodForDueDate('2027-03-01T00:00:00Z', periods)).toBeNull();
+  });
+
+  it('weights each period’s grade for the all-periods total', () => {
+    const groups = [group(1, 0)];
+    // Q1: 8/10 = 80%. Q2: 15/20 = 75%. Weighted: 0.4*80 + 0.6*75 = 77; plain: 23/30 = 76.67.
+    const items = [item(1, 10, 8, { dueAt: '2026-10-01T00:00:00Z' }), item(1, 20, 15, { dueAt: '2026-12-01T00:00:00Z' })];
+    const p = periodWeighting(items, periods)!;
+    expect(computeGrade(groups, items, { weighted: false, periods: p }).current).toBeCloseTo(77);
+    expect(computeGrade(groups, items, { weighted: false }).current).toBeCloseTo(76.667, 2);
+    // A period with nothing graded is left out (current), counted as 0 when ungraded counts (final).
+    const early = [items[0], item(1, 20, null, { dueAt: '2026-12-01T00:00:00Z' })];
+    const pe = periodWeighting(early, periods)!;
+    expect(computeGrade(groups, early, { weighted: false, periods: pe }).current).toBeCloseTo(80);
+    expect(computeGrade(groups, early, { weighted: false, periods: pe }).final).toBeCloseTo(32);
+    // What-if scores go through the same weighting.
+    expect(computeGrade(groups, early, { weighted: false, periods: pe, overrides: { [early[1].id]: 20 } }).current).toBeCloseTo(92);
+  });
+
+  it('has no weighting when the periods carry no weights', () => {
+    expect(periodWeighting([item(1, 10, 5)], periods.map((p) => ({ ...p, weight: null })))).toBeUndefined();
+  });
+
+  it('tells weighted from plain periods by which reading matches Canvas’s total', () => {
+    const groups = [group(1, 0)];
+    const items = [item(1, 10, 8, { dueAt: '2026-10-01T00:00:00Z' }), item(1, 20, 15, { dueAt: '2026-12-01T00:00:00Z' })];
+    expect(periodsAreWeighted(groups, items, false, periods, 77)).toBe(true);
+    expect(periodsAreWeighted(groups, items, false, periods, 76.67)).toBe(false);
+    expect(periodsAreWeighted(groups, items, false, periods, null)).toBe(true);
+  });
+
+  it('opens on Canvas’s current period, else the one today is in, else the last one started', () => {
+    expect(defaultPeriod(periods, 1)).toBe(1);
+    expect(defaultPeriod(periods, null, Date.parse('2026-12-14T00:00:00Z'))).toBe(2);
+    expect(defaultPeriod(periods, 99, Date.parse('2027-05-01T00:00:00Z'))).toBe(2);
+    expect(defaultPeriod([], null)).toBeNull();
   });
 });

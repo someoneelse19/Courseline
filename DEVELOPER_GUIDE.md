@@ -833,7 +833,7 @@ write that works (through the extension).
 | Function | Canvas endpoint | Used by |
 |---|---|---|
 | `getProfile` | `GET /users/self/profile` | login check, header name |
-| `getCourses` | `GET /courses?enrollment_state=active&include[]=total_scores&include[]=term` | most pages (filters out restricted stubs) |
+| `getCourses` | `GET /courses?enrollment_state=active&include[]=total_scores&include[]=term&include[]=current_grading_period_scores&include[]=restrict_quantitative_data` | most pages (filters out restricted stubs) |
 | `getCourse` | `GET /courses/:id` (same includes) | course header, grades page |
 | `getCourseSyllabus` | `GET /courses/:id?include[]=syllabus_body&include[]=term` (extension mode: the syllabus page's `ENV.SYLLABUS_BODY`) | Claude connector |
 | `getConversations(scope)` / `getConversation(id)` / `getUnreadCount` | `GET /conversations?scope=inbox\|sent&per_page=50`, `GET /conversations/:id` (Canvas marks it read when it answers), `GET /conversations/unread_count` (extension mode: the captured mail, `mailFrom`: Canvas's Inbox GraphQL plus the lists and threads the extension read; the count is the captured inbox's unread conversations) | Messages, sidebar badge (refetched every 60 s while the tab is visible) |
@@ -848,7 +848,7 @@ write that works (through the extension).
 | `getMySubmission` | `GET /courses/:id/assignments/:aid/submissions/self` (+ comments, rubric includes; `{ history: true }` adds `submission_history`, whose quiz attempts carry per-question `submission_data`) | assignment page, submission page, Claude connector (grades) |
 | `getQuizzes`, `getMyQuizSubmissions` | `GET /courses/:id/quizzes`, `GET /courses/:id/quizzes/:qid/submissions` (classic quizzes only; extension mode: needs a token) | Claude connector (quiz results) |
 | `getQuizQuestionsForAttempt`, `getQuizSubmissionQuestions` | `GET /courses/:id/quizzes/:qid/questions?quiz_submission_id&quiz_submission_attempt` (answer weights, often refused to students), else `GET /quiz_submissions/:id/questions?include[]=quiz_question` (the student's answers, no weights) | Claude connector (quiz results) |
-| `getAssignmentGroups` | `GET /courses/:id/assignment_groups?include[]=assignments&include[]=submission&include[]=score_statistics&scope_assignments_to_student=true` (retries without `score_statistics` on a plain 400) | grades page |
+| `getAssignmentGroups(id, gradingPeriodId?)` | `GET /courses/:id/assignment_groups?include[]=assignments&include[]=submission&include[]=score_statistics&scope_assignments_to_student=true` (+ `grading_period_id`: that period's assignments only) (retries without `score_statistics` on a plain 400) | grades page |
 | `getModules` / `getModuleItems` | `GET /courses/:id/modules?include[]=items&include[]=content_details` / `.../modules/:mid/items` | Pages tab, Files tab |
 | `getPages` / `getPage` | `GET /courses/:id/pages?include[]=body`, `.../pages/:slug` (only for pages listed without a body), `.../front_page` | Pages tab, Files tab |
 | `getCourseFiles` | `GET /courses/:id/files` (returns `null` if the Files tab is hidden) | Files tab |
@@ -869,6 +869,8 @@ write that works (through the extension).
 | `getSubmissionReadStates` | GraphQL `course(id) { submissionsConnection(filter: { states: [unsubmitted, submitted, pending_review, graded] }) { nodes { readState unreadCommentCount hasUnreadRubricAssessment assignment { _id } } } }`, 100 a page (a student gets only their own) | unread feedback dots and markers |
 | `markSubmissionRead` | `PUT /courses/:id/assignments/:aid/submissions/:userId/read` (204), then `.../read/comment` (comments as viewed; a failure there is ignored) | opening an assignment with unread feedback |
 | `markTopicRead` | `PUT /courses/:id/discussion_topics/:tid/read` (204) | Announcements tab, communities feed and page |
+| `getGradingPeriods` (grades) | `GET /courses/:id/grading_periods?per_page=100` (`{ grading_periods }`, sorted by start); `needsToken` in extension mode | Grades period picker |
+| `getPeriodGrades` (grades) | `GET /courses/:id/enrollments?user_id=self&type[]=StudentEnrollment&grading_period_id=…` → the enrollment's `grades`; `needsToken` in extension mode | Grades headline for a period other than the current one |
 
 ### 6.4 Cache and hooks
 
@@ -896,7 +898,7 @@ write that works (through the extension).
   fetcher as the hook that owns the key.
 - **Cache keys in use:** `courses`, `course:<id>`, `assignments:<id>`, `assignments:all:<id,id,…>`,
   `assignment:<cid>:<aid>`, `submission:<cid>:<aid>`, `modules:<id>`, `moduleItems:<cid>:<mid>`, `page:<id>:<slug>`,
-  `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `upcoming`, `announcements:<id>`, `discussions:<id>`,
+  `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `assignmentGroups:<id>:period:<pid>`, `gradingPeriods:<id>` (`gradingPeriods:none` when the course says it has none), `periodGrades:<id>:<pid>` (`periodGrades:none`), `upcoming`, `announcements:<id>`, `discussions:<id>`,
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
   `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
@@ -1131,6 +1133,21 @@ enrollment. The page then treats them as not Canvas's (no mismatch note, which w
 and says "Worked out by Courseline from the scores it has seen" under the current grade. Token mode never sets
 `estimated`. What-if scores live only in component
 state — they are never sent to Canvas.
+
+**Grading periods.** `getCourse` asks for `current_grading_period_scores`, so the student enrollment says whether the
+course has periods (`has_grading_periods`), which is current, its score, and whether students may see the
+all-periods total (`totals_for_all_grading_periods_option`). The Grades screen then reads `getGradingPeriods` and shows
+a **Grading period** picker above everything: it opens on Canvas's current period (else the one today falls in,
+`defaultPeriod`), and offers **All grading periods** only when that total is allowed. A period loads
+`assignment_groups?grading_period_id=…` (its own cache key); its headline is Canvas's period score
+(`current_period_computed_current_score` for the current one, `getPeriodGrades` for others). For **All grading
+periods**, weighted periods are mirrored by the engine (`GradeOptions.periods`, built by `periodWeighting`): each
+assignment goes to its period by due date (`periodForDueDate`: after the start, up to and including the end; undated →
+the last period), each period's grade is weighted, divided by min(Σ weights of periods with work, 100) as Canvas's
+`CourseGradeCalculator` does; what-ifs and the trend use it too. The API does not say whether a set is weighted (a set
+keeps its weights when weighting is off), so `periodsAreWeighted` picks the reading closer to Canvas's own total. The
+dashboard and sidebar rings (`getGrade` in `lib/format.ts`) show the current period's grade when the all-periods total
+is not allowed. If the periods cannot be read (refused, extension mode) the screen shows every assignment as before.
 
 **Class percentile (estimate).** When any graded assignment has `score_statistics`, the grade card shows your
 estimated percentile in the class (`classPercentile`: the class's grade at the lowest, lower quartile, median, upper
@@ -1926,6 +1943,9 @@ The app is in real use, so treat every change as something a student will hit to
    ignored. A missing font is replaced by a similar one, so lines can break elsewhere.
 3. **The grade engine** matches Canvas on the cases tested (weights, drops, excused, extra credit) but has not been
    compared with a wide range of real gradebooks. Canvas's own totals remain the headline for that reason.
+   Weighted grading periods (the all-periods total) are inferred from the periods' weights and checked against
+   Canvas's total, since the API does not say whether a period set is weighted; the class percentile and class figures
+   ignore period weights.
 
 4. **Values the extension does not check yet** (`extension-edition` only; see `valueChecks.ts` for what it does check):
    - *Assignments that disappeared, and values that became empty:* an assignment no longer on the Grades page, or a

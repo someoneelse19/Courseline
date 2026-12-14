@@ -360,3 +360,38 @@ describe('markConversationRead', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ conversation: { workflow_state: 'read' } });
   });
 });
+
+// --- Grades area: grading periods ---
+
+describe('grading periods', () => {
+  it('reads the periods out of Canvas’s wrapper, by start date', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/7/grading_periods'
+        ? json({ grading_periods: [{ id: 2, title: 'Q2', start_date: '2026-11-01T00:00:00Z' }, { id: 1, title: 'Q1', start_date: '2026-09-01T00:00:00Z' }] })
+        : undefined,
+    );
+    expect((await api().getGradingPeriods(7)).map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it('gives [] when the course has none', async () => {
+    installFetch(() => json({ grading_periods: [] }));
+    expect(await api().getGradingPeriods(7)).toEqual([]);
+  });
+
+  it('asks for one period’s assignment groups, and your grade in that period', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname.endsWith('/enrollments') ? json([{ type: 'StudentEnrollment', grades: { current_score: 88.5, current_grade: 'B+' } }]) : json([]),
+    );
+    await api().getAssignmentGroups(7, 3);
+    expect(calls[0].url.searchParams.get('grading_period_id')).toBe('3');
+    expect(await api().getPeriodGrades(7, 3)).toEqual({ current_score: 88.5, current_grade: 'B+' });
+    const q = calls[1].url.searchParams;
+    expect([q.get('user_id'), q.getAll('type[]'), q.get('grading_period_id')]).toEqual(['self', ['StudentEnrollment'], '3']);
+  });
+
+  it('asks every course for the current period’s scores and the letters-only setting', async () => {
+    const { calls } = installFetch(() => json({ id: 7, name: 'Bio' }));
+    await api().getCourse(7);
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['total_scores', 'term', 'current_grading_period_scores', 'restrict_quantitative_data']);
+  });
+});

@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import type { AssignmentGroup, Course } from '../api/types';
-import { classGradeEstimate, computeGrade, toModel, type FullStats } from '../lib/grades';
+import { classGradeEstimate, computeGrade, toModel, type FullStats, type PeriodWeighting } from '../lib/grades';
 import { t } from '../i18n';
 import { cardClass } from './ui';
 
@@ -136,27 +136,39 @@ export function StatsTrack({
  * percentile beside it, and the class's estimated low / mean / median / high below. `groups` (with scores and
  * statistics) is optional: without it the card shows Canvas's grade alone. On the Grades screen.
  */
-export function CourseGradeCard({ course, groups }: { course: Course; groups: AssignmentGroup[] | undefined }) {
+export function CourseGradeCard({
+  course,
+  groups,
+  canvasGrade,
+  periods,
+}: {
+  course: Course;
+  groups: AssignmentGroup[] | undefined;
+  /** Grades area: Canvas's grade for the grading period shown, in place of the course total. */
+  canvasGrade?: { score: number | null; letter: string | null };
+  /** Grades area: "All grading periods" with weighted periods. */
+  periods?: PeriodWeighting;
+}) {
   const weighted = !!course.apply_assignment_group_weights;
   const numbers = useMemo(() => {
     if (!groups) return null;
     const model = toModel(groups);
-    const real = computeGrade(model.groups, model.items, { weighted });
+    const real = computeGrade(model.groups, model.items, { weighted, periods });
     const stats = new Map<number, FullStats>();
     for (const g of groups) for (const a of g.assignments ?? []) if (a.score_statistics) stats.set(a.id, a.score_statistics);
     return { real, estimate: stats.size ? classGradeEstimate(model.groups, model.items, weighted, stats) : null };
-  }, [groups, weighted]);
+  }, [groups, weighted, periods]);
 
   const enrollment = course.enrollments?.find((e) => e.type === 'student');
   // An estimate (the extension worked it out, Canvas's own total was not seen) is not Canvas's figure.
-  const canvasCurrent = enrollment?.estimated ? null : (enrollment?.computed_current_score ?? null);
+  const canvasCurrent = canvasGrade ? canvasGrade.score : enrollment?.estimated ? null : (enrollment?.computed_current_score ?? null);
   const rebuilt = numbers?.real.current ?? null;
-  const headline = canvasCurrent ?? rebuilt ?? enrollment?.computed_current_score ?? null;
+  const headline = canvasCurrent ?? rebuilt ?? (canvasGrade ? null : enrollment?.computed_current_score) ?? null;
   // Our maths mirrors Canvas, but if it ever disagrees (rules we don't model), say so instead of hiding it.
   const mismatch = canvasCurrent != null && rebuilt != null && Math.abs(canvasCurrent - rebuilt) > 0.6;
   const e = numbers?.estimate;
   const showTrack = e && e.you != null && e.low != null && e.mean != null && e.median != null && e.high != null;
-  const letter = enrollment?.computed_current_grade;
+  const letter = canvasGrade ? canvasGrade.letter : enrollment?.computed_current_grade;
 
   const body = (
     <>

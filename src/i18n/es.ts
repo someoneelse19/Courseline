@@ -726,4 +726,9 @@ export const es: Record<string, string> = {
   'Import settings…': 'Importar ajustes…',
   'Settings file': 'Archivo de ajustes',
   '{name} is not a Courseline settings file.': '{name} no es un archivo de ajustes de Courseline.',
+  // --- Grades area ---
+  'Grading period': 'Periodo de calificación',
+  'All grading periods': 'Todos los periodos de calificación',
+  '{title} (closed)': '{title} (cerrado)',
+  'No graded assignments in this grading period yet.': 'Todavía no hay tareas calificadas en este periodo de calificación.',
 };

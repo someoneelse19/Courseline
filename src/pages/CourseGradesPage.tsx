@@ -1,17 +1,17 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Assignment } from '../api/types';
+import type { Assignment, GradingPeriod } from '../api/types';
 import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { CourseGradeCard } from '../components/GradeCard';
 import { GradeTrendChart, type TrendDatum } from '../components/GradeTrendChart';
 import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, NewPill, pillClass, Spinner, fieldClass } from '../components/ui';
 import { Disclosure } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
-import { useAssignmentGroups, useCourse, useMySubmission } from '../hooks/useCanvasData';
+import { useAssignmentGroups, useCourse, useGradingPeriods, useMySubmission, usePeriodGrades } from '../hooks/useCanvasData';
 import { resolveNewGrade, useOpenFeedback, useNewFeedbackKind, type NewFeedbackKind } from '../hooks/useReadState';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
 import { startFeedbackRecord } from '../lib/feedback';
-import { computeGrade, gradeTrend, groupShares, toModel } from '../lib/grades';
+import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../lib/grades';
 import { formatDay, formatPoints } from '../lib/format';
 import { t } from '../i18n';
 
@@ -45,7 +45,32 @@ function rowStatus(a: Assignment | undefined, graded: boolean): { label: string;
 export function CourseGradesPage() {
   const courseId = Number(useParams().courseId);
   const course = useCourse(courseId);
-  const groupsQ = useAssignmentGroups(courseId);
+  // Grading periods: the picker opens on the current one; "All grading periods" only when the course lets students see
+  // that total. Canvas's course record says whether there are periods; when it does not say, they are asked for (and a
+  // refusal means none, as in extension mode).
+  const enrollment = course.data?.enrollments?.find((e) => e.type === 'student');
+  const periodsQ = useGradingPeriods(courseId, enrollment?.has_grading_periods === false);
+  const periods = periodsQ.error ? [] : (periodsQ.data ?? []);
+  const allPeriodsAllowed = enrollment?.totals_for_all_grading_periods_option !== false;
+  const [chosenPeriod, setChosenPeriod] = useState<number | 'all' | null>(null);
+  const firstPeriod = defaultPeriod(periods, enrollment?.current_grading_period_id);
+  const period: number | 'all' =
+    !periods.length || (chosenPeriod === 'all' && allPeriodsAllowed)
+      ? 'all'
+      : typeof chosenPeriod === 'number' && periods.some((p) => p.id === chosenPeriod)
+        ? chosenPeriod
+        : (firstPeriod ?? 'all');
+  const periodId = period === 'all' ? null : period;
+  const groupsQ = useAssignmentGroups(courseId, periodId);
+  // Canvas's own grade for the period shown: the current one comes with the course, any other is asked for.
+  const isCurrentPeriod = periodId != null && periodId === enrollment?.current_grading_period_id;
+  const periodGrades = usePeriodGrades(courseId, periodId != null && !isCurrentPeriod ? periodId : null);
+  const canvasGrade =
+    periodId == null
+      ? undefined
+      : isCurrentPeriod
+        ? { score: enrollment?.current_period_computed_current_score ?? null, letter: enrollment?.current_period_computed_current_grade ?? null }
+        : { score: periodGrades.data?.current_score ?? null, letter: periodGrades.data?.current_grade ?? null };
   const [overrides, setOverrides] = useState<Record<number, number | null>>({});
   const [filter, setFilter] = useState<Filter>('all');
   // The assignment opened below its row (one at a time).
@@ -64,13 +89,25 @@ export function CourseGradesPage() {
     return m;
   }, [groupsQ.data]);
 
+  // All grading periods, weighted: each period's grade counts by its weight (the what-ifs and the trend too).
+  const canvasTotal = enrollment?.estimated ? null : enrollment?.computed_current_score;
+  const byPeriod = useMemo(
+    () =>
+      model && period === 'all' && periods.length && periodsAreWeighted(model.groups, model.items, weighted, periods, canvasTotal)
+        ? periodWeighting(model.items, periods)
+        : undefined,
+    [model, period, periods, weighted, canvasTotal],
+  );
   const hasWhatIf = Object.keys(overrides).length > 0;
-  const real = useMemo(() => (model ? computeGrade(model.groups, model.items, { weighted }) : null), [model, weighted]);
-  const whatIf = useMemo(() => (model && hasWhatIf ? computeGrade(model.groups, model.items, { weighted, overrides }) : null), [model, weighted, overrides, hasWhatIf]);
+  const real = useMemo(() => (model ? computeGrade(model.groups, model.items, { weighted, periods: byPeriod }) : null), [model, weighted, byPeriod]);
+  const whatIf = useMemo(
+    () => (model && hasWhatIf ? computeGrade(model.groups, model.items, { weighted, overrides, periods: byPeriod }) : null),
+    [model, weighted, overrides, hasWhatIf, byPeriod],
+  );
   const trend = useMemo<TrendDatum[]>(
     () =>
       model
-        ? gradeTrend(model.groups, model.items, weighted).map((p) => ({
+        ? gradeTrend(model.groups, model.items, weighted, byPeriod).map((p) => ({
             name: p.item.name,
             running: p.running,
             score: p.item.score ?? 0,
@@ -78,13 +115,33 @@ export function CourseGradesPage() {
             date: p.item.gradedAt ?? p.item.dueAt,
           }))
         : [],
-    [model, weighted],
+    [model, weighted, byPeriod],
   );
   const shares = useMemo(() => (model ? groupShares(model.groups, model.items, weighted) : null), [model, weighted]);
 
+  const picker =
+    periods.length > 0 ? (
+      <PeriodPicker
+        periods={periods}
+        value={period}
+        allowAll={allPeriodsAllowed}
+        onChange={(p) => {
+          setChosenPeriod(p);
+          setOverrides({});
+          setOpenId(null);
+        }}
+      />
+    ) : null;
+
   if (groupsQ.error) return <ErrorMessage error={groupsQ.error} onRetry={groupsQ.refetch} />;
   if (!model || !real || !shares || !course.data) return <Spinner />;
-  if (model.items.length === 0) return <EmptyState>{t('No graded assignments in this course yet.')}</EmptyState>;
+  if (model.items.length === 0)
+    return (
+      <div className="space-y-6">
+        {picker}
+        <EmptyState>{periodId != null ? t('No graded assignments in this grading period yet.') : t('No graded assignments in this course yet.')}</EmptyState>
+      </div>
+    );
 
   const kind = (id: number): Exclude<Filter, 'all'> => {
     const item = model.items.find((i) => i.id === id)!;
@@ -126,6 +183,7 @@ export function CourseGradesPage() {
 
   return (
     <div className="space-y-6">
+      {picker}
       {/* The grade over time, with the headline numbers beside it */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t('Grade over time')} className="flex flex-col lg:col-span-2">
@@ -134,7 +192,7 @@ export function CourseGradesPage() {
         </Card>
 
         <div className="flex flex-col gap-6">
-          <CourseGradeCard course={course.data} groups={groupsQ.data} />
+          <CourseGradeCard course={course.data} groups={groupsQ.data} canvasGrade={canvasGrade} periods={byPeriod} />
           <Card title={t('Work status')}>
             <dl className="grid grid-cols-3 gap-2 text-center">
               {[
@@ -366,6 +424,27 @@ const OPEN_BORDER = {
   l: 'border-l-edge',
 };
 
+
+/** Grades area: which grading period the screen shows ("All grading periods" when the course allows that total). */
+function PeriodPicker({ periods, value, allowAll, onChange }: { periods: GradingPeriod[]; value: number | 'all'; allowAll: boolean; onChange: (p: number | 'all') => void }) {
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="font-medium">{t('Grading period')}</span>
+      <select
+        value={String(value)}
+        onChange={(e) => onChange(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+        className={`px-2 py-1 ${fieldClass}`}
+      >
+        {allowAll && <option value="all">{t('All grading periods')}</option>}
+        {periods.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.is_closed ? t('{title} (closed)', { title: p.title }) : p.title}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 /** "New grade", "New feedback" (comments) or both, beside an assignment's name. */
 function NewLabels({ courseId, assignment, kind }: { courseId: number; assignment: Assignment; kind: NewFeedbackKind }) {

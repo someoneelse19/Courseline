@@ -1,6 +1,12 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, Enrollment, FileAttachment, GradingPeriod, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
+
+/**
+ * Grades area: asked for with every course. current_grading_period_scores adds the current grading period's score and
+ * whether students may see the all-periods total; restrict_quantitative_data says whether students see letters only.
+ */
+const GRADE_INCLUDES = ['current_grading_period_scores', 'restrict_quantitative_data'];
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -126,14 +132,14 @@ export function createCanvasApi(config: ClientConfig) {
     getCourses: async (): Promise<Course[]> => {
       const courses = await client.getAll<Course>('/courses', {
         enrollment_state: 'active',
-        include: ['total_scores', 'term'],
+        include: ['total_scores', 'term', ...GRADE_INCLUDES],
       });
       // QUIRK: date-restricted courses are returned as stubs with no `name`.
       return courses.filter((c) => c.name && !c.access_restricted_by_date);
     },
 
     getCourse: (courseId: number) =>
-      client.get<Course>(`/courses/${courseId}`, { include: ['total_scores', 'term'] }),
+      client.get<Course>(`/courses/${courseId}`, { include: ['total_scores', 'term', ...GRADE_INCLUDES] }),
 
     /** A course with its syllabus (HTML). Kept apart from getCourse because the body can be large. */
     getCourseSyllabus: (courseId: number) => client.get<Course>(`/courses/${courseId}`, { include: ['syllabus_body', 'term'] }),
@@ -156,9 +162,10 @@ export function createCanvasApi(config: ClientConfig) {
      * score_statistics (class min/median/max) is requested too, but some Canvas installs reject it,
      * so on a plain 400 we retry without it.
      */
-    getAssignmentGroups: async (courseId: number): Promise<AssignmentGroup[]> => {
+    getAssignmentGroups: async (courseId: number, gradingPeriodId?: number): Promise<AssignmentGroup[]> => {
       const path = `/courses/${courseId}/assignment_groups`;
-      const base = { scope_assignments_to_student: true };
+      // grading_period_id (grades area): only that period's assignments, as Canvas's Grades page shows them.
+      const base = { scope_assignments_to_student: true, ...(gradingPeriodId != null ? { grading_period_id: gradingPeriodId } : {}) };
       try {
         return await client.getAll<AssignmentGroup>(path, { ...base, include: ['assignments', 'submission', 'score_statistics'] });
       } catch (err) {
@@ -599,6 +606,20 @@ export function createCanvasApi(config: ClientConfig) {
           await new Promise((r) => setTimeout(r, REPLIES_RETRY_MS[attempt]));
         }
       }
+    },
+
+    // --- Grades area: grading periods ---
+
+    /** The course's grading periods, by start date. Not paginated in practice (one page of 100); [] when none. */
+    getGradingPeriods: async (courseId: number): Promise<GradingPeriod[]> => {
+      const res = await client.get<{ grading_periods?: GradingPeriod[] }>(`/courses/${courseId}/grading_periods`, { per_page: 100 });
+      return [...(res.grading_periods ?? [])].sort((a, b) => (a.start_date ?? '').localeCompare(b.start_date ?? ''));
+    },
+
+    /** Your grade in one grading period (Canvas's own figures), from your student enrollment; null when there is none. */
+    getPeriodGrades: async (courseId: number, gradingPeriodId: number): Promise<NonNullable<Enrollment['grades']> | null> => {
+      const list = await client.getAll<Enrollment>(`/courses/${courseId}/enrollments`, { user_id: 'self', type: ['StudentEnrollment'], grading_period_id: gradingPeriodId });
+      return list.find((e) => e.grades)?.grades ?? null;
     },
 
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
