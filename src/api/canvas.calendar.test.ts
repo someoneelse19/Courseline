@@ -61,3 +61,20 @@ describe('planner', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ title: 'Read', todo_date: '2026-10-05T10:00:00Z', course_id: 1 });
   });
 });
+
+describe('activity stream', () => {
+  it('reads the newest entries and the summary, null when refused', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/activity_stream'
+        ? json([{ id: 1, type: 'Announcement', title: 'Hi', created_at: '2026-10-01T00:00:00Z', course_id: 1, announcement_id: 9 }])
+        : url.pathname === '/api/v1/users/self/activity_stream/summary'
+          ? json([{ type: 'Announcement', count: 3, unread_count: 1 }])
+          : undefined,
+    );
+    expect(await api().getActivityStream(10)).toHaveLength(1);
+    expect(calls[0].url.searchParams.get('per_page')).toBe('10');
+    expect(await api().getActivitySummary()).toEqual([{ type: 'Announcement', count: 3, unread_count: 1 }]);
+    installFetch(() => err(403, 'user not authorized to perform that action'));
+    expect(await api().getActivityStream()).toBeNull();
+  });
+});

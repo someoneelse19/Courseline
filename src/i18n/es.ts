@@ -744,5 +744,13 @@ export const es: Record<string, string> = {
   'Add note': 'Añadir nota',
   'Day': 'Día',
   'No course': 'Sin curso',
+  'Canvas notifications': 'Notificaciones de Canvas',
+  'Web conferences': 'Videoconferencias',
+  'Shared documents': 'Documentos compartidos',
+  'Peer review requests': 'Solicitudes de revisión entre pares',
+  'Recent activity': 'Actividad reciente',
+  'No recent activity.': 'No hay actividad reciente.',
+  'Unread by kind': 'No leídos por tipo',
+  '{kind}: {n} unread': '{kind}: {n} sin leer',
   // --- end calendar-dashboard ---
 };

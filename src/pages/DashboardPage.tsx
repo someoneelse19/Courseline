@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { MiniRing } from '../components/GradeCard';
 import { TodoCard } from '../components/TodoCard';
+import { ActivityCard } from '../components/ActivityCard';
 import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
@@ -39,6 +40,7 @@ export function DashboardPage() {
               <CourseCard key={c.id} course={c} />
             ))}
           </div>
+          <ActivityCard courses={courses.data} />
         </>
       )}
     </>
