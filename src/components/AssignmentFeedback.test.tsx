@@ -57,4 +57,12 @@ describe('SubmissionView', () => {
     await act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     expect(dialog()).toBeNull();
   });
+
+  it('links each previewable file to its feedback annotations in Canvas, and shows a late penalty', async () => {
+    await render(sub({ late: true, points_deducted: 1.5, attachments: [{ id: 3, display_name: 'essay.pdf', url: 'https://files.test/e.pdf', preview_url: '/api/v1/canvadoc_session?blob=x' }] }));
+    const link = [...host.querySelectorAll('a')].find((a) => a.textContent?.includes('feedback annotations'))!;
+    expect(link.getAttribute('href')).toBe('https://school.test/api/v1/canvadoc_session?blob=x');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(host.textContent).toContain('Late penalty: −1.5 pts');
+  });
 });

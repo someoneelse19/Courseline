@@ -216,8 +216,27 @@ function SubmittedWork({ sub }: { sub: Submission }) {
         </a>
       )}
       {sub.attachments?.length ? <Attachments list={sub.attachments} /> : null}
+      <AnnotationLinks sub={sub} />
       {sub.body && <HtmlContent html={sub.body} />}
     </>
+  );
+}
+
+/** Canvas's DocViewer for each file it can preview, where the instructor's annotations are (a new tab, in Canvas). */
+function AnnotationLinks({ sub }: { sub: Submission }) {
+  const { baseUrl } = useAuth();
+  const files = (sub.attachments ?? []).filter((f) => f.preview_url);
+  if (!files.length) return null;
+  return (
+    <ul className="space-y-1">
+      {files.map((f) => (
+        <li key={f.id}>
+          <a href={canvasHref(baseUrl, f.preview_url)} target="_blank" rel="noreferrer" className={linkClass}>
+            <ExternalLabel>{t('View feedback annotations: {name}', { name: f.display_name })}</ExternalLabel>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 

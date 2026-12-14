@@ -757,4 +757,5 @@ export const es: Record<string, string> = {
   'Attempts': 'Intentos',
   '{used} of {allowed} used': '{used} de {allowed} usados',
   'Late penalty: −{n} pts': 'Penalización por retraso: −{n} pts',
+  'View feedback annotations: {name}': 'Ver anotaciones de corrección: {name}',
 };

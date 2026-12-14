@@ -757,4 +757,5 @@ export const pt: Record<string, string> = {
   'Attempts': 'Tentativas',
   '{used} of {allowed} used': '{used} de {allowed} usadas',
   'Late penalty: −{n} pts': 'Penalidade por atraso: −{n} pts',
+  'View feedback annotations: {name}': 'Ver anotações de correção: {name}',
 };
