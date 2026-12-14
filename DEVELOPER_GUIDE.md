@@ -871,6 +871,8 @@ write that works (through the extension).
 | `markTopicRead` | `PUT /courses/:id/discussion_topics/:tid/read` (204) | Announcements tab, communities feed and page |
 | *Courses and groups:* `getMyGroups` / `getGroup` | `GET /users/self/groups?include[]=tabs`, `GET /groups/:id?include[]=tabs` (the group's Canvas menu decides which sections show); `needsToken` in extension mode, as are all below | Groups list and page, sidebar |
 | `getGroupAnnouncements` / `getGroupDiscussions` / `getGroupPages` / `getGroupFiles` / `getGroupMembers` | `GET /groups/:id/discussion_topics` (`only_announcements=true`, sorted by `posted_at`; or all), `…/pages?include[]=body`, `…/files`, `…/users?include[]=avatar_url`; each `null` on 401/403/404 (`orHidden`) | group page |
+| `getOtherCourses(state)` | `GET /courses?enrollment_state=completed\|invited_or_pending&include[]=term` (stubs dropped); for future courses also `GET /users/self/enrollments?state[]=invited&state[]=creation_pending`, so an invitation carries its enrollment id | Courses page, "Show past/future courses" (on demand) |
+| `answerInvitation` | `POST /courses/:id/enrollments/:eid/accept` or `…/reject` | Courses page invitations (Decline asks first); accepting reloads `courses` |
 
 ### 6.4 Cache and hooks
 
@@ -903,7 +905,8 @@ write that works (through the extension).
   `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
   Courses and groups: `groups`, `group:<id>`, `groupAnnouncements:<id>`, `groupDiscussions:<id>`, `groupPages:<id>`,
-  `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out).
+  `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out), `courses:completed`, `courses:invited_or_pending` (`courses:none`
+  until asked).
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
 

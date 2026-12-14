@@ -8,7 +8,7 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
-import type { Course, DiscussionTopic, MailScope } from '../api/types';
+import type { Course, CourseState, DiscussionTopic, MailScope } from '../api/types';
 import { isNew, markSeen, useSeen, useSeenAll } from '../lib/seen';
 import { useIsNewPost, useUnreadFeedback, useUnreadReplies } from './useReadState';
 import { startFeedbackRecord } from '../lib/feedback';
@@ -341,4 +341,17 @@ export function useGroupMembers(groupId: number, enabled = true) {
 export function useCourseGroups(courseId: number, enabled = true) {
   const api = useApi();
   return useQuery(enabled ? `courseGroups:${courseId}` : 'courseGroups:none', async () => (enabled ? api.getCourseGroups(courseId) : null));
+}
+
+/** Past (`completed`) or future (`invited_or_pending`) courses, read only once the student asks for them. */
+export function useOtherCourses(state: CourseState, enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? `courses:${state}` : 'courses:none', async () => (enabled ? api.getOtherCourses(state) : null));
+}
+
+/** The ids of the student's starred courses (token mode; elsewhere an empty set). */
+export function useFavoriteCourseIds() {
+  const api = useApi();
+  const token = useAuth().source === 'token';
+  return useQuery(token ? 'favorites' : 'favorites:none', async () => (token ? new Set(await api.getFavoriteCourseIds()) : new Set<number>()));
 }

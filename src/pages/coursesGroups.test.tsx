@@ -10,7 +10,8 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { groupHas, splitGroups } from './GroupsPage';
 
-// Groups: the list, one group's page (only the sections its Canvas menu has), and what is left out.
+// Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
+// courses, invitations, favorites and filter.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -50,7 +51,13 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('theme', 'light');
-  ({ calls } = installFetch((c) => (path(c) in routes ? json(routes[path(c)]) : undefined)));
+  ({ calls } = installFetch((c) => {
+    if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'invited_or_pending') return json([{ id: 3, name: 'Chemistry', term: { name: 'Spring' } }]);
+    if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'completed') return json([{ id: 2, name: 'Old Physics' }]);
+    if (path(c) === '/api/v1/users/self/enrollments') return json([{ id: 900, course_id: 3, enrollment_state: 'invited' }]);
+    if (c.init?.method === 'POST' && path(c).startsWith('/api/v1/courses/3/enrollments/900/')) return json({ success: true });
+    return path(c) in routes ? json(routes[path(c)]) : undefined;
+  }));
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -99,5 +106,31 @@ describe('groups screens', () => {
     expect(host.querySelector('a[href="/groups/7/announcements/70"]')).not.toBeNull();
     expect(calls.some((c) => path(c) === '/api/v1/groups/7/pages')).toBe(false); // not in the menu
     expect(host.textContent).not.toContain('Discussions');
+  }, 15_000);
+});
+
+const click = (text: string) => act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === text)!.click());
+
+describe('courses page', () => {
+  it('shows past courses only when asked', async () => {
+    await show('/courses');
+    await until('Biology', 'Show past courses');
+    expect(calls.some((c) => c.url.searchParams.get('enrollment_state') === 'completed')).toBe(false);
+    await click('Show past courses');
+    await until('Old Physics');
+  }, 15_000);
+
+  it('accepts an invitation, and asks before declining one', async () => {
+    await show('/courses');
+    await until('Show future courses');
+    await click('Show future courses');
+    await until('Chemistry', 'Spring', 'Accept');
+    await click('Decline');
+    await until('Decline the invitation to Chemistry?');
+    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    await click('Cancel');
+    await click('Accept');
+    await until('Biology');
+    expect(calls.filter((c) => c.init?.method === 'POST').map(path)).toEqual(['/api/v1/courses/3/enrollments/900/accept']);
   }, 15_000);
 });
