@@ -42,10 +42,17 @@ export interface Grade {
  */
 export function getGrade(course: Course): Grade {
   const e = course.enrollments?.find((x) => x.type === 'student');
+  // Grades area: a total the teacher hides is never shown, whatever a cached or captured record still carries.
+  if (totalHidden(course)) return { score: null, letter: null };
   // Grades area: with grading periods whose all-periods total students may not see, the current period's grade.
   if (e?.has_grading_periods && e.totals_for_all_grading_periods_option === false)
     return { score: e.current_period_computed_current_score ?? null, letter: e.current_period_computed_current_grade ?? null };
   return { score: e?.computed_current_score ?? null, letter: e?.computed_current_grade ?? null };
+}
+
+/** Grades area: the teacher hides the course total from students ("Hide totals in student grades summary"). */
+export function totalHidden(course: Course): boolean {
+  return !!course.hide_final_grades;
 }
 
 export function formatGrade(g: Grade): string {

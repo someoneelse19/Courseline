@@ -1149,6 +1149,13 @@ keeps its weights when weighting is off), so `periodsAreWeighted` picks the read
 dashboard and sidebar rings (`getGrade` in `lib/format.ts`) show the current period's grade when the all-periods total
 is not allowed. If the periods cannot be read (refused, extension mode) the screen shows every assignment as before.
 
+**Hidden totals (`hide_final_grades`).** When the teacher hides the course total, Canvas sends no total; Courseline
+shows none either and does not work one out: the grade card says so instead of the ring (no percentile or class
+track), the grade-over-time chart is replaced by a note, the what-if column and bar are gone (their cells stay, empty,
+for the row's rounded edge), the dashboard card has no ring, the sidebar none, the course list says "Course total
+hidden by your teacher", and the Claude connector gives no grade (`totalHidden` / `getGrade` in `lib/format.ts`).
+Category percentages and each assignment's score still show, as on Canvas's Grades page.
+
 **Class percentile (estimate).** When any graded assignment has `score_statistics`, the grade card shows your
 estimated percentile in the class (`classPercentile`: the class's grade at the lowest, lower quartile, median, upper
 quartile and highest score of every assignment, each worked out like the median below, with your grade placed between

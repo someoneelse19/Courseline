@@ -731,4 +731,7 @@ export const es: Record<string, string> = {
   'All grading periods': 'Todos los periodos de calificación',
   '{title} (closed)': '{title} (cerrado)',
   'No graded assignments in this grading period yet.': 'Todavía no hay tareas calificadas en este periodo de calificación.',
+  'Course total hidden by your teacher': 'Tu profesor oculta el total del curso',
+  'Your teacher hides the course total. Your scores on each assignment are below.': 'Tu profesor oculta el total del curso. Tus notas de cada tarea están abajo.',
+  'Your teacher hides the course total, so there is no grade over time to show.': 'Tu profesor oculta el total del curso, así que no hay evolución de la nota que mostrar.',
 };

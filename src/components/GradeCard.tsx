@@ -202,7 +202,8 @@ export function CourseGradeCard({
   return (
     <section className={`${cardClass} p-4`}>
       <h2 className="mb-3 text-base font-semibold">{t('Current grade')}</h2>
-      {body}
+      {/* Grades area: a total the teacher hides is not shown, nor worked out here (nor the class figures built on it). */}
+      {course.hide_final_grades ? <p className="text-sm text-muted">{t('Your teacher hides the course total. Your scores on each assignment are below.')}</p> : body}
     </section>
   );
 }

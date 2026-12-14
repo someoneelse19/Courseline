@@ -3,7 +3,7 @@ import type { Course } from '../api/types';
 import { CourseIcon } from './icons';
 import { cardClass } from './ui';
 import { useCourseColors } from '../hooks/useCanvasData';
-import { formatGrade, getGrade } from '../lib/format';
+import { formatGrade, getGrade, totalHidden } from '../lib/format';
 import { t } from '../i18n';
 
 export function CourseCard({ course }: { course: Course }) {
@@ -23,7 +23,7 @@ export function CourseCard({ course }: { course: Course }) {
         <p className="truncate text-xs text-muted">
           {[course.course_code, course.term?.name].filter(Boolean).join(' · ')}
         </p>
-        <p className="mt-3 text-sm text-muted">{t('Grade: {grade}', { grade: formatGrade(grade) })}</p>
+        <p className="mt-3 text-sm text-muted">{totalHidden(course) ? t('Course total hidden by your teacher') : t('Grade: {grade}', { grade: formatGrade(grade) })}</p>
       </div>
     </Link>
   );

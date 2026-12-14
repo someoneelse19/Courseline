@@ -82,6 +82,8 @@ export function CourseGradesPage() {
   useEffect(() => startFeedbackRecord(courseIds), [courseIds]);
 
   const weighted = !!course.data?.apply_assignment_group_weights;
+  // Grades area: the teacher hides the course total: no total anywhere (trend, what-if totals), a note instead.
+  const totalHidden = !!course.data?.hide_final_grades;
   const model = useMemo(() => (groupsQ.data ? toModel(groupsQ.data) : null), [groupsQ.data]);
   const byId = useMemo(() => {
     const m = new Map<number, Assignment>();
@@ -172,6 +174,9 @@ export function CourseGradesPage() {
     { key: 'missing', label: t('Missing'), n: counts.missing },
     { key: 'pending', label: t('Not graded yet'), n: counts.pending },
   ];
+  // The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
+  // still carries the row's rounded right edge.
+  const showWhatIf = !totalHidden;
   const columns = hasStats ? 7 : 6;
   const toggle = (id: number) => setOpenId((o) => (o === id ? null : id));
   // A click anywhere on the row opens it, except on what does something of its own (the what-if box, a link).
@@ -188,7 +193,13 @@ export function CourseGradesPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t('Grade over time')} className="flex flex-col lg:col-span-2">
           <p className="-mt-2 mb-2 text-xs text-muted">{t('Your current grade over time: it changes on the day each assignment is graded.')}</p>
-          {trend.length < 2 ? <EmptyState>{t('Not enough graded work yet to show a trend.')}</EmptyState> : <GradeTrendChart data={trend} />}
+          {totalHidden ? (
+            <EmptyState>{t('Your teacher hides the course total, so there is no grade over time to show.')}</EmptyState>
+          ) : trend.length < 2 ? (
+            <EmptyState>{t('Not enough graded work yet to show a trend.')}</EmptyState>
+          ) : (
+            <GradeTrendChart data={trend} />
+          )}
         </Card>
 
         <div className="flex flex-col gap-6">
@@ -258,7 +269,7 @@ export function CourseGradesPage() {
                 <th className="px-3 py-2 text-right font-medium">{t('Score')}</th>
                 <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>
                 {hasStats && <th className="hidden px-3 py-2 text-right font-medium lg:table-cell">{t('Class median')}</th>}
-                <th className="px-3 py-2 text-right font-medium">{t('What-if (points)')}</th>
+                <th className={`${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right font-medium`}>{showWhatIf && t('What-if (points)')}</th>
               </tr>
             </thead>
             {model.groups.map((g) => {
@@ -369,8 +380,8 @@ export function CourseGradesPage() {
                             )}
                           </td>
                         )}
-                        <td className={cell(`border-r px-3 py-2 text-right ${isOpen ? `rounded-tr-lg ${OPEN_BORDER.r}` : 'rounded-r-lg border-r-transparent'}`)}>
-                          <input
+                        <td className={cell(`border-r ${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right ${isOpen ? `rounded-tr-lg ${OPEN_BORDER.r}` : 'rounded-r-lg border-r-transparent'}`)}>
+                          {showWhatIf && <input
                             type="number"
                             min={0}
                             step="any"
@@ -381,7 +392,7 @@ export function CourseGradesPage() {
                             disabled={i.excused || i.omitted}
                             onChange={(e) => setScore(i.id, e.target.value)}
                             className={`${input} w-20 text-right tabular-nums disabled:opacity-40`}
-                          />
+                          />}
                         </td>
                       </tr>
                       {isOpen && (
@@ -399,9 +410,9 @@ export function CourseGradesPage() {
             })}
           </table>
         </div>
-        <p className="mt-3 text-xs text-muted">
+        {showWhatIf && <p className="mt-3 text-xs text-muted">
           {t('What-if scores are only for planning: they never leave this page. Totals are calculated the way Canvas does it (group weights and drop rules included).')}
-        </p>
+        </p>}
       </Card>
     </div>
   );

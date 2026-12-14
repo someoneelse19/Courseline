@@ -6,7 +6,7 @@ import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../comp
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
 import { upcomingOf } from '../lib/assignmentState';
-import { formatDue, getGrade } from '../lib/format';
+import { formatDue, getGrade, totalHidden } from '../lib/format';
 import { t } from '../i18n';
 
 // The dashboard: one card per chosen course, two to a row. Each has the course's grade ring (in its color, leading to
@@ -48,7 +48,8 @@ function CourseCard({ course: c }: { course: Course }) {
   // Assignments tab is hidden.
   const upcoming = useMemo(() => (groups.data ? upcomingOf(groups.data.flatMap((g) => g.assignments ?? [])) : undefined), [groups.data]);
   const score = getGrade(c).score;
-  const ring = <MiniRing score={score} color={colorOf(c.id)} large />;
+  // Grades area: no ring when the teacher hides the course total (an empty ring would read as "no grade yet").
+  const ring = totalHidden(c) ? null : <MiniRing score={score} color={colorOf(c.id)} large />;
   const name = c.name ?? c.course_code ?? `Course ${c.id}`;
 
   // The whole card is the course's link (its name's link stretched over the card, after:inset-0); the ring, each
