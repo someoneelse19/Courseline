@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { groupHas, splitGroups } from './GroupsPage';
+import { courseMatches, groupCourses } from './CoursesPage';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
 // courses, invitations, favorites and filter.
@@ -133,4 +134,20 @@ describe('courses page', () => {
     await until('Biology');
     expect(calls.filter((c) => c.init?.method === 'POST').map(path)).toEqual(['/api/v1/courses/3/enrollments/900/accept']);
   }, 15_000);
+});
+
+describe('groupCourses', () => {
+  const c = (id: number, term?: string) => ({ id, name: `C${id}`, term: term ? { id: 1, name: term } : undefined });
+  it('puts starred courses first, then one group per term in order, keeping the student’s order', () => {
+    const groups = groupCourses([c(1, 'Fall'), c(2, 'Spring'), c(3, 'Fall'), c(4)], new Set([3]), 'Other');
+    expect(groups.map((g) => [g.key, g.courses.map((x) => x.id)])).toEqual([['starred', [3]], ['term:Fall', [1]], ['term:Spring', [2]], ['term:Other', [4]]]);
+  });
+  it('drops the heading when there is only one term and nothing starred', () => {
+    expect(groupCourses([c(1, 'Fall'), c(2, 'Fall')], new Set(), 'Other')[0].title).toBeNull();
+  });
+  it('filters on name, code and term', () => {
+    expect(courseMatches({ id: 1, name: 'Biology', course_code: 'BIO101' }, 'bio1')).toBe(true);
+    expect(courseMatches({ id: 1, name: 'Biology', term: { id: 1, name: 'Fall' } } as never, 'fall')).toBe(true);
+    expect(courseMatches({ id: 1, name: 'Biology' }, 'chem')).toBe(false);
+  });
 });

@@ -873,6 +873,8 @@ write that works (through the extension).
 | `getGroupAnnouncements` / `getGroupDiscussions` / `getGroupPages` / `getGroupFiles` / `getGroupMembers` | `GET /groups/:id/discussion_topics` (`only_announcements=true`, sorted by `posted_at`; or all), `…/pages?include[]=body`, `…/files`, `…/users?include[]=avatar_url`; each `null` on 401/403/404 (`orHidden`) | group page |
 | `getOtherCourses(state)` | `GET /courses?enrollment_state=completed\|invited_or_pending&include[]=term` (stubs dropped); for future courses also `GET /users/self/enrollments?state[]=invited&state[]=creation_pending`, so an invitation carries its enrollment id | Courses page, "Show past/future courses" (on demand) |
 | `answerInvitation` | `POST /courses/:id/enrollments/:eid/accept` or `…/reject` | Courses page invitations (Decline asks first); accepting reloads `courses` |
+| `getFavoriteCourseIds` / `setFavoriteCourse` | `GET /courses?enrollment_state=active&include[]=favorites` (`is_favorite === true`; not `/users/self/favorites/courses`, which answers with current courses when none are starred), `POST`/`DELETE /users/self/favorites/courses/:id` | Courses page stars ("Favorites" group first, then one group per term) |
+| `getPersonProfile`, `getCourseGroups`, `getRootFolder` / `getFolder` / `getSubfolders` / `getFolderFiles` | `GET /users/:id/profile`, `GET /courses/:id/groups` (both `null` when refused), `GET /users/self/folders/root` (or `/groups/:id/…`), `/folders/:id`, `…/folders`, `…/files` | not used yet (People profile card, course groups, My files: still to build) |
 
 ### 6.4 Cache and hooks
 
@@ -906,7 +908,7 @@ write that works (through the extension).
   (`recipients:none` before a course is chosen).
   Courses and groups: `groups`, `group:<id>`, `groupAnnouncements:<id>`, `groupDiscussions:<id>`, `groupPages:<id>`,
   `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out), `courses:completed`, `courses:invited_or_pending` (`courses:none`
-  until asked).
+  until asked), `favorites`.
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
 

@@ -748,4 +748,8 @@ export const es: Record<string, string> = {
   'Show future courses': 'Mostrar cursos futuros',
   'Future courses and invitations': 'Cursos futuros e invitaciones',
   'Past courses': 'Cursos anteriores',
+  'Remove {name} from favorites': 'Quitar {name} de favoritos',
+  'Add {name} to favorites': 'Añadir {name} a favoritos',
+  'Filter courses': 'Filtrar cursos',
+  'Favorites': 'Favoritos',
 };

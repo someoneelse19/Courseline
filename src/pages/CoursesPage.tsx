@@ -1,15 +1,64 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { CourseState, OtherCourse } from '../api/types';
+import type { Course, CourseState, OtherCourse } from '../api/types';
 import { CourseCard } from '../components/CourseCard';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { UiIcon } from '../components/icons';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
+import { useFavoriteCourseIds, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 
-// The course list (the student's selection, from Settings), and on demand their past and future courses. A future
-// course the student is invited to can be accepted or declined here (declining asks first).
+// The course list (the student's selection, from Settings, in their order): starred courses first, then one group per
+// term, with a filter box. On demand, their past and future courses; a future course the student is invited to can be
+// accepted or declined here (declining asks first). Stars are Canvas's favorites, so they match Canvas's own menu.
+
+/** Show the filter box from this many courses. */
+const FILTER_FROM = 5;
+
+/** Whether a course matches the filter box (name, Canvas's own name, code or term). */
+export function courseMatches(c: Course, needle: string): boolean {
+  if (!needle) return true;
+  return [c.name, c.original_name, c.course_code, c.term?.name].some((x) => !!x && x.toLocaleLowerCase().includes(needle));
+}
+
+/**
+ * Starred courses first, then one group per term in the order the terms first appear (the student's order is kept inside
+ * each). A course with no term goes under `other`.
+ */
+export function groupCourses<C extends Course>(courses: C[], favorites: ReadonlySet<number>, other: string): { key: string; title: string | null; courses: C[] }[] {
+  const starred = courses.filter((c) => favorites.has(c.id));
+  const terms = new Map<string, C[]>();
+  for (const c of courses) {
+    if (favorites.has(c.id)) continue;
+    const term = c.term?.name ?? other;
+    terms.set(term, [...(terms.get(term) ?? []), c]);
+  }
+  const groups = [...terms].map(([term, list]) => ({ key: `term:${term}`, title: term as string | null, courses: list }));
+  if (groups.length === 1 && !starred.length) groups[0].title = null; // one term and nothing starred: no headings needed
+  return [...(starred.length ? [{ key: 'starred', title: null as string | null, courses: starred }] : []), ...groups];
+}
+
+/** The star on a course card: Canvas's favorite, set or cleared at once (and put back if Canvas refuses). */
+function Star({ course, on, onChange }: { course: Course; on: boolean; onChange: (on: boolean) => void }) {
+  const api = useApi();
+  const label = on ? t('Remove {name} from favorites', { name: course.name ?? '' }) : t('Add {name} to favorites', { name: course.name ?? '' });
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        onChange(!on);
+        api.setFavoriteCourse(course.id, !on).catch(() => onChange(on));
+      }}
+      className={`absolute right-2 top-4 grid h-8 w-8 place-items-center rounded-md transition-colors hover:bg-fill ${on ? 'text-amber-500' : 'text-faint hover:text-label'}`}
+    >
+      <UiIcon name="star" className={`h-4 w-4 ${on ? 'fill-current' : ''}`} />
+    </button>
+  );
+}
 
 /** A course invitation: Accept, or Decline after a second click that says what it does. */
 function Invitation({ course, onAnswered }: { course: OtherCourse; onAnswered: () => void }) {
@@ -59,7 +108,7 @@ function Invitation({ course, onAnswered }: { course: OtherCourse; onAnswered: (
   );
 }
 
-function OtherCourses({ state, title }: { state: CourseState; title: string }) {
+function OtherCourses({ state, title, needle }: { state: CourseState; title: string; needle: string }) {
   const query = useOtherCourses(state, true);
   const store = useQueryStore();
   const api = useApi();
@@ -69,17 +118,18 @@ function OtherCourses({ state, title }: { state: CourseState; title: string }) {
     query.refetch();
     store.load('courses', api.getCourses, true);
   };
+  const shown = query.data?.filter((c) => courseMatches(c, needle));
   return (
     <Card title={title}>
       {query.error ? (
         <ErrorMessage error={query.error} onRetry={query.refetch} />
-      ) : !query.data ? (
+      ) : !shown ? (
         <Spinner />
-      ) : query.data.length === 0 ? (
-        <EmptyState>{state === 'completed' ? t('No past courses.') : t('No future courses.')}</EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState>{needle ? t('Nothing matches.') : state === 'completed' ? t('No past courses.') : t('No future courses.')}</EmptyState>
       ) : (
         <ul className="divide-y divide-separator">
-          {query.data.map((c) => (
+          {shown.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
               <span className="min-w-0 flex-1">
                 {c.invitation ? (
@@ -111,13 +161,35 @@ function OtherCourses({ state, title }: { state: CourseState; title: string }) {
 export function CoursesPage() {
   const { data, error, refetch } = useVisibleCourses();
   const { source } = useAuth();
+  const favorites = useFavoriteCourseIds();
+  // Stars changed here show at once; Canvas's answer is read again the next time the list loads.
+  const [starred, setStarred] = useState<Map<number, boolean>>(new Map());
+  const isStarred = (id: number) => starred.get(id) ?? favorites.data?.has(id) ?? false;
+  const [query, setQuery] = useState('');
+  const needle = query.trim().toLocaleLowerCase();
   const [past, setPast] = useState(false);
   const [future, setFuture] = useState(false);
 
-  // TODO: group by term (course.term.name), add search, favorites (/users/self/favorites/courses)
+  // Grouped once per load, so a star clicked now does not make the card jump away under the pointer.
+  const favoriteIds = favorites.data;
+  const groups = useMemo(
+    () => groupCourses((data ?? []).filter((c) => courseMatches(c, needle)), favoriteIds ?? new Set<number>(), t('Other')),
+    [data, needle, favoriteIds],
+  );
+
   return (
     <>
       <PageTitle>{t('Courses')}</PageTitle>
+      {!!data && data.length >= FILTER_FROM && (
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('Filter courses')}
+          aria-label={t('Filter courses')}
+          className={`mb-4 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
+        />
+      )}
       {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : !data ? (
@@ -126,10 +198,27 @@ export function CoursesPage() {
         <EmptyState>
           {t('No courses to show.')} <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
         </EmptyState>
+      ) : groups.length === 0 ? (
+        <EmptyState>{t('Nothing matches.')}</EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.map((c) => (
-            <CourseCard key={c.id} course={c} />
+        <div className="space-y-6">
+          {groups.map((g) => (
+            <section key={g.key}>
+              {(g.title || g.key === 'starred') && (
+                <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-muted">
+                  {g.key === 'starred' && <UiIcon name="star" className="h-3.5 w-3.5 fill-current text-amber-500" />}
+                  {g.key === 'starred' ? t('Favorites') : g.title}
+                </h2>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {g.courses.map((c) => (
+                  <div key={c.id} className="relative">
+                    <CourseCard course={c} />
+                    {source === 'token' && favorites.data && <Star course={c} on={isStarred(c.id)} onChange={(on) => setStarred((m) => new Map(m).set(c.id, on))} />}
+                  </div>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       )}
@@ -143,8 +232,8 @@ export function CoursesPage() {
               {future ? t('Hide future courses') : t('Show future courses')}
             </button>
           </div>
-          {future && <OtherCourses state="invited_or_pending" title={t('Future courses and invitations')} />}
-          {past && <OtherCourses state="completed" title={t('Past courses')} />}
+          {future && <OtherCourses state="invited_or_pending" title={t('Future courses and invitations')} needle={needle} />}
+          {past && <OtherCourses state="completed" title={t('Past courses')} needle={needle} />}
         </div>
       )}
     </>
