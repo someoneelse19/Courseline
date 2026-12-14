@@ -1,0 +1,36 @@
+# The API client
+
+`api/client.ts`. Key behavior:
+
+- **Every request** sends `Authorization: Bearer <token>` and `credentials: 'omit'` (never Canvas cookies).
+- **The token only goes to the Canvas address, over https.** `normalizeBaseUrl` upgrades a typed `http://` address to
+  `https://` (only `localhost`/`127.0.0.1` keep http, for local mocks). `getAll` re-roots every `next` link on the
+  Canvas origin, so a `Link` header cannot send the token elsewhere. Anything that may point at another host (file
+  storage, an upload's confirm address) is fetched **without** the token; `isCanvasOrigin(url, baseUrl)` is the check.
+- **`get(path, params)`** — one JSON resource. **`getAll(path, params)`** — a list: requests `per_page=100` and follows
+  the `Link: rel="next"` header until there is none (max 50 pages as a runaway guard). **`send(method, path, body)`**
+  — POST/PUT/DELETE with a JSON body. **`uploadFile(slotPath, file, extra)`** — Canvas's three-step upload (see
+  [Assignments and submissions](assignments.md)); `extra` adds fields to the slot request (Messages passes
+  `parent_folder_path: 'conversation attachments'`).
+- **Array params** get Canvas's bracket form automatically: `include: ['a','b']` → `include[]=a&include[]=b`.
+- **Errors** become `CanvasApiError` with a `kind`: `unauthorized`, `forbidden`, `rate_limit`, `not_found`, `network`,
+  `server`, `unknown`, and `hidden`, which only extension mode raises (a section missing from the course's Canvas
+  menu). Rate limiting is detected from a 403 whose body says "Rate Limit Exceeded" (Canvas does not use 429; a 429
+  is treated the same way). A console warning appears when `X-Rate-Limit-Remaining` drops below 100.
+- **`getBlob(url)`** downloads file bytes from a **pre-signed** URL (no auth header, because the URL carries its own
+  verifier). **`downloadTarget(url, baseUrl, origin)`** decides where to fetch from: Canvas-origin URLs are re-rooted on
+  `origin` (the real Canvas address, or `/canvas-proxy`), anything else is fetched as-is.
+- **The dev proxy.** When `VITE_USE_DEV_PROXY=true`, `AuthContext` sets `proxyPrefix: '/canvas-proxy'`; the client sends
+  every request to the Vite dev server, and `vite.config.ts` forwards it to Canvas. This avoids browser CORS blocking.
+  It also sets **`followRedirects: true`**, because Canvas answers file downloads with a redirect to a different host
+  (file storage), and following it server-side keeps the bytes same-origin. It drops the browser's `Cookie` header:
+  cookies for `localhost` (the token vault's secret, and any other local app's, since cookies are shared across
+  ports) are not sent on to Canvas. It deletes the header from the incoming request on the proxy's `start` event,
+  before the outgoing headers are built. Not on `proxyReq`: with `followRedirects` that event fires after the headers
+  are sent, `removeHeader` throws `ERR_HTTP_HEADERS_SENT`, and the dev server dies on every file download (the viewer
+  then reports a CORS block; seen Nov 19, 2026). **The proxy exists only while
+  `npm run dev` runs.** It does nothing in a built app.
+- **Token mode only.** In extension mode nothing goes through this client: `createExtensionApi` answers from the
+  snapshot (what the extension captured from Canvas pages), and reading and sending mail go through the extension, which
+  makes those calls from Canvas tabs with the student's own session. In the API-token edition this client is the only
+  way data arrives.

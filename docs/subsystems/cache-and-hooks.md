@@ -1,0 +1,32 @@
+# Cache and hooks
+
+- `DataContext` provides a `QueryStore` holding `{ data, loading, error, fetchedAt }` per key. `useQuery` subscribes to
+  its own key (`useSyncExternalStore`), so a response re-renders only the components that read that key.
+- **`STALE_MS = 5 minutes`.** Mounting a hook with fresh data does not refetch. Older data is shown immediately and
+  refetched in the background (`loading` is true during that, `data` stays — check `data` to tell first load from
+  refresh).
+- A request already in flight for a key is not duplicated.
+- `refetch()` forces a reload. `store.load(key, fetcher, true)` does the same from outside the hook: after sending or
+  marking read, `useMailRefresh` in `MessagesPage` reloads `conversations:inbox`, `conversations:sent`,
+  `conversations:unread` and the thread that way. `Sidebar` refetches `conversations:unread` every 60 s while the tab is visible, and when it becomes visible again.
+- **When the cache starts over.** `DataProvider` sits inside the auth gate in `App.tsx`, so logging out empties it, and
+  it is keyed on `` `${source}:${baseUrl}` ``, so switching between token and extension, or to another Canvas address,
+  starts an empty cache. New captured data does not: `dataVersion` changes, `RefreshOnNewData` calls
+  `store.refreshAll()`, which marks every key stale and then reloads the ones on screen in place (old data stays
+  visible, forms keep their state). Everything is marked first so that a reload reading another key through `ensure`
+  gets that key fresh, not its old copy. A key told to refresh while its request is running is loaded again once that
+  request ends.
+- Inside a fetcher, `store.ensure(key, fetcher)` reuses another query's fresh or in-flight data (it returns a promise that
+  rejects on failure), and `store.prime(key, data)` fills a slot from a response that already carries it. `usePages`
+  uses both: discovery shares the `modules:<id>` request, and each page lands in `page:<id>:<slug>`, so the module rows
+  on the Pages tab never fetch a page again. `useAllAssignments` loads each course through `assignments:<id>` the same way,
+  so All assignments, the Calendar and a course's Assignments tab share one copy per course. Use the same key **and**
+  fetcher as the hook that owns the key.
+- **Cache keys in use:** `courses`, `course:<id>`, `assignments:<id>`, `assignments:all:<id,id,…>`,
+  `assignment:<cid>:<aid>`, `submission:<cid>:<aid>`, `modules:<id>`, `moduleItems:<cid>:<mid>`, `page:<id>:<slug>`,
+  `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `upcoming`, `announcements:<id>`, `discussions:<id>`,
+  `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
+  `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
+  (`recipients:none` before a course is chosen).
+- Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
+  stay.

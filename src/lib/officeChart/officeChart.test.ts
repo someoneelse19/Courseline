@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoColor, DEFAULT_THEME, drawingColor, formatNumber, niceScale, parseChart, readOfficeTheme, renderChartSvg } from './officeChart';
+import { autoColor, DEFAULT_THEME, drawingColor, formatNumber, niceScale, parseChart, readOfficeTheme, renderChartSvg } from './index';
 
 const C = 'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
 const strCache = (vals: string[]) => `<c:strCache><c:ptCount val="${vals.length}"/>${vals.map((v, i) => `<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`).join('')}</c:strCache>`;

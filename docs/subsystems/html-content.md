@@ -1,0 +1,23 @@
+# HTML sanitization and file links (`HtmlContent.tsx`)
+
+`sanitize(html, baseUrl)` runs DOMPurify with the HTML profile (this removes scripts, event handlers, iframes,
+`javascript:` URLs). One kind of iframe is kept: an embedded **video player** (`isVideoEmbed`: https, and a player
+address on one of `VIDEO_EMBEDS` in `lib/csp.ts`: Vimeo's `player.vimeo.com/video/<id>`, YouTube's `/embed/<id>` on
+`www.youtube.com` or `www.youtube-nocookie.com`), so a page that is only a video (seen Oct 31, 2026: a course's "Unit 1
+introduction video", a Vimeo embed) shows it. Any other iframe is removed whole (`uponSanitizeElement`); a kept one gets
+`sandbox` (scripts, same-origin, presentation, popups), a fixed `allow` (autoplay, fullscreen, picture-in-picture,
+encrypted-media), `referrerpolicy` and `loading="lazy"`, and keeps its `style` (Canvas's 16:9 wrapper). The CSP's
+`frame-src` allows only those hosts. A post-sanitize hook then:
+
+- makes relative URLs absolute (Canvas uses root-relative links that would otherwise resolve against *our* origin);
+- removes `download` attributes;
+- turns links to Canvas files into `href="#"` + `data-canvas-file` (so they cannot navigate or download);
+- points links to this Canvas's assignments, quizzes and pages (`canvasLink` in `lib/html.ts`) at the app's own route
+  (`/courses/<id>/assignments/<aid>`, `/courses/<id>/quizzes/<qid>`, `/courses/<id>?page=<slug>`), same tab, with
+  `data-canvas-kind` (and `data-canvas-course` / `data-canvas-page` for a page) and the Canvas address in
+  `data-canvas-href`. A plain click is routed in place (`useNavigate`); a modified click (new tab) keeps the browser's
+  behavior, and the app's own address works there;
+- opens other links in a new tab with `rel="noopener noreferrer"`.
+
+`HtmlContent`'s click handler then sends file links to the viewer. **If you render Canvas HTML anywhere, use this
+component.**

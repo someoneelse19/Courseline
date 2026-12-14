@@ -7,7 +7,7 @@
 //     injected inline script is NOT blocked.
 //   - connect-src https:: the Canvas address is typed in by the user, so any https host has to be reachable; this
 //     does not stop a script from sending data to an https site.
-// Closing those two needs a backend (see the security model in DEVELOPER_GUIDE.md).
+// Closing those two needs a backend (see the security model in docs/security.md).
 /** What an allowed embed is: a video player, or a page made to be embedded (it may have links and a search box). */
 export interface Embed {
   kind: 'video' | 'page';

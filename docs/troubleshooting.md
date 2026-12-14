@@ -1,0 +1,33 @@
+# Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "Could not reach Canvas… CORS" | School blocks browser requests | `VITE_USE_DEV_PROXY=true` in `.env`, restart `npm run dev` |
+| File preview says "Your browser blocked the download (CORS)" | Proxy not enabled / dev server not restarted | Same as above; confirm `VITE_CANVAS_BASE_URL` is correct (the proxy reads it) |
+| Signing in on `npm run dev` with another Canvas address (a test or mock Canvas) still reaches your school, or is refused as a bad token | With `VITE_USE_DEV_PROXY=true`, every token-mode request goes to `/canvas-proxy`, which forwards it to `VITE_CANVAS_BASE_URL` from `.env`, whatever address was typed | Start that server with `VITE_USE_DEV_PROXY=false npm run dev` (a variable set in the shell beats `.env`), or point `VITE_CANVAS_BASE_URL` at the other Canvas and restart |
+| File preview: "Canvas denied access to this file" | File locked/hidden for you | Open it in Canvas; use the Download button if offered |
+| File preview: "couldn't find this file" | Deleted file | — |
+| PDF spinner, then "timed out while …" | PDF engine blocked or stalled | The message names the step. Retry; check console (`[file viewer]` lines). The viewer already retries on the main thread after 10 s |
+| Upload says "The browser blocked the upload to Canvas's file storage" | The storage host (a different server from Canvas) refused a browser request (CORS) | Use **Submit in Canvas** at the top of the assignment page; this cannot be fixed from the app |
+| Upload says "Canvas did not confirm the upload" | Your Canvas answered step 3 in a way the app does not handle | Check the Network tab for the request after the upload; see `uploadFile` in `api/client.ts` |
+| `npm ci` or `npm install` fails on `xlsx` | No access to `cdn.sheetjs.com` | Check network/proxy; or switch to a vendored copy |
+| "the download wasn't a PDF" | Canvas/proxy returned an error page | Check you are logged in / token valid; try reloading |
+| A style has no effect, or a color is missing | The class name is built from pieces, or lives in a file Tailwind does not scan | Write the full class name; extend the `@source` lines in `src/index.css` |
+| After `npm install` of a new package, imports fail or the page loops reloading | Vite's pre-bundled dependency cache is stale | Stop the server, run `npm run dev -- --force` |
+| Everything is suddenly slow: `tsc` sits at 0 % CPU for minutes, the dev server takes 20 s to answer or never does, tests time out or fail with `ECANCELED: operation canceled, read`, the e2e run is flaky | The project folder is in **iCloud Drive** (Desktop & Documents) with **Optimize Mac Storage** on, and macOS has offloaded files to iCloud (check with `find . -flags +dataless \| wc -l`; `node_modules` alone is ~25,000 files). Every read then waits for a download | Best: move the project out of `~/Documents` and `~/Desktop` (for example to `~/Developer/`). Or, in Finder, right-click the folder → **Keep Downloaded**. To get going right now, force the download: `find . -flags +dataless -type f -print0 \| xargs -0 -P 64 -n 20 cat > /dev/null` |
+| Two dev servers behave strangely | They share `node_modules/.vite` | Run one at a time, or give the second a different `cacheDir` |
+| Port 5173 "in use" | Another server running | Vite moves to 5174+; use the printed URL |
+| The login page shows only the token form, and there is no extension status in the sidebar or extension card in Settings, though the extension is installed | The API-token edition: the `main` branch (`edition.json` has `"apiOnly": true`) or a build or dev server started with `COURSELINE_EDITION=api` | Expected. Use the `extension-edition` branch, without `COURSELINE_EDITION=api`, to use the extension |
+| On `extension-edition`, the extension is installed but the app does not see it | The app is on a port the bridge does not answer (only 5173–5180 and 4173), or the app's tab was open before the extension was loaded or reloaded | Use one of those ports; reload the extension in `chrome://extensions`, then reload the app's tab |
+| Times show 12-hour although the Mac is set to 24-hour, or the calendar week starts on the wrong day | Only `npm run dev` on macOS reads those settings (`defaults read -g`, `lib/systemClockServer.ts`) into `<meta name="courseline-clock">`. A built copy (`npm run build`, `npm run preview`) or another OS falls back to the browser's region, and Chrome on a Mac ignores the 24-hour switch | Use `npm run dev` on the Mac; after changing System Settings, reload the page |
+| Messages in extension mode look out of date, or show **Load latest messages** | The extension reads messages only after a click, and at most every two minutes | Click **Load latest messages**, or open Messages again after two minutes |
+| Sending or loading messages in extension mode says "You are not signed in to Canvas in this browser" | The background Canvas tab landed on Canvas's login page | Sign in to Canvas in the same browser, then try again |
+| `EBADENGINE` warning on install | Node < 22.13 | Upgrade Node (works with a warning on 20) |
+| Windows: `'npm' is not recognized` / `npm : The term 'npm' is not recognized` | Node is not installed, or the terminal was open before it was installed | Install Node 22 LTS, then close and reopen the terminal ([On Windows](getting-started.md#on-windows)) |
+| Windows PowerShell: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | PowerShell's execution policy blocks npm's PowerShell wrapper | Use Command Prompt, or type `npm.cmd` instead of `npm` (`npm.cmd run dev`). To allow it for your user from then on: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Windows: `npm install` fails with `EPERM`, `EBUSY` or `operation not permitted`, or everything is slow | OneDrive (or antivirus) is holding files in `node_modules` | Stop the dev server and close editors that have the folder open, then retry; best, move the project to a folder OneDrive does not sync (e.g. `C:\dev\`) |
+| Login keeps returning to the login screen | Token invalid/expired, or school returns 401 | Generate a new token; check the base URL has no trailing path |
+| A course is missing | Not selected in Settings, or restricted by date | Settings → Choose your courses |
+| Grades tile shows "—" | Instructor hides totals or nothing graded | Expected |
+| "Rebuilt here from your scores" note on Grades | Our maths differs from Canvas's (rules we do not model) | Trust Canvas's headline; investigate `lib/grades.ts` |
+| Build fails with "'x' is declared but never used" | `noUnusedLocals` is on | Remove the unused import/variable |

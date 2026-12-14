@@ -11,7 +11,7 @@ is a fork of it that adds the extension back as a second way in. It follows `mai
 development is paused. Both have every other feature. They differ only in [`edition.json`](edition.json)
 (`"apiOnly": true` on `main`, `false` on `extension-edition`) and in the extension (`extension/`) and its real-Chrome
 test (`e2e/`), which `main` does not have. Merging `main` into `extension-edition` keeps it the full app as long as
-`edition.json` is never changed on `main` (see [Branches and editions](DEVELOPER_GUIDE.md#branches-and-editions) for
+`edition.json` is never changed on `main` (see [Branches and editions](docs/branches-and-editions.md) for
 the merge). Any build can be made API-only with `COURSELINE_EDITION=api`.
 
 ![Courseline dashboard](docs/screenshots/dashboard.png)
@@ -73,7 +73,7 @@ Screenshots use made-up course data, signed in with a token, so they look the sa
 | ![A course's Tools tab: quizzes with their scores, and the attendance tool](docs/screenshots/tools.png) | |
 
 Developer documentation (architecture, every file, how to change anything, known gaps):
-**[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)**.
+start at **[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)**, the index of [`docs/`](docs/).
 
 ## Use it without a token
 
@@ -112,7 +112,7 @@ is tried even when it is not in the menu (some schools serve it anyway). Units, 
 such a course stay out of reach without a token. A value from Canvas that cannot be right (a date with no time zone,
 a number it cannot read, class statistics that do not add up) is left out rather than shown, and listed under the
 sidebar's **Extension** item with what to do. It only reads what your own Canvas pages load, only from the address you saved, and keeps
-it on your computer. Read the security notes in [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#9-security-model) before
+it on your computer. Read the security notes in [the security model](docs/security.md) before
 sharing it with anyone.
 
 ## Run it
@@ -147,7 +147,7 @@ npm run dev                    # add  -- --port 5173 --strictPort  to stay on 51
 If PowerShell says running scripts is disabled, type `npm.cmd` instead of `npm`, or use Command Prompt (where the copy
 is `copy .env.example .env`). Commands written `NAME=value npm run …` below become `$env:NAME = "value"; npm run …` in
 PowerShell; or put the setting in `.env`. More in
-[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md#on-windows).
+[On Windows](docs/getting-started.md#on-windows).
 
 Needs a current browser (Chrome/Edge 111+, Safari 16.4+, Firefox 128+; Word/PowerPoint zoom needs Firefox 126+),
 because Tailwind 4 uses modern CSS.
@@ -203,7 +203,7 @@ in to Canvas).
 - (`extension-edition` only) The browser extension keeps nothing until you save your Canvas address, never saves credentials, email addresses
   or capability links, and only takes commands from the Courseline app running on `localhost`. It sends a message only
   after a click on Send in Courseline, and reads your messages only when you open Messages there. The full list of known
-  risks is in [DEVELOPER_GUIDE.md §9](DEVELOPER_GUIDE.md#9-security-model).
+  risks is in [the security model](docs/security.md).
 
 ## Status
 
@@ -213,7 +213,7 @@ form, messages, spreadsheet formatting, the system clock, the API-token edition'
 
 Canvas installations differ a little between schools. If you use this at a new school, try a submission on a throwaway
 assignment first. If your school's file storage refuses browser uploads, the app says so and points you to "Submit in
-Canvas". See [DEVELOPER_GUIDE.md § Known gaps](DEVELOPER_GUIDE.md#13-known-gaps-and-ideas).
+Canvas". See [Known gaps](docs/known-gaps.md).
 
 ## Canvas API notes
 
@@ -231,7 +231,7 @@ Canvas". See [DEVELOPER_GUIDE.md § Known gaps](DEVELOPER_GUIDE.md#13-known-gaps
 | CORS | Canvas generally allows browser calls with a Bearer token, but some institutions block it. If you see a network/CORS error, set `VITE_USE_DEV_PROXY=true` and restart `npm run dev`. |
 
 Official docs: <https://canvas.instructure.com/doc/api/>. More quirks, and why the code handles them the way it does, are
-in [DEVELOPER_GUIDE.md § Canvas quirks](DEVELOPER_GUIDE.md#8-canvas-quirks-reference).
+in [Canvas quirks](docs/canvas-quirks.md).
 
 ## License
 
@@ -257,4 +257,4 @@ npm run typecheck && npm test && npm run build
 ```
 
 All three must pass (CI runs them on every push to `main` and on every pull request; pushes to `extension-edition` are not checked). Read
-[DEVELOPER_GUIDE.md § Conventions](DEVELOPER_GUIDE.md#12-conventions) first.
+[Conventions](docs/conventions.md) first.
