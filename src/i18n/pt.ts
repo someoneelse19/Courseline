@@ -758,4 +758,5 @@ export const pt: Record<string, string> = {
   '{used} of {allowed} used': '{used} de {allowed} usadas',
   'Late penalty: −{n} pts': 'Penalidade por atraso: −{n} pts',
   'View feedback annotations: {name}': 'Ver anotações de correção: {name}',
+  'Enter a full web address, starting with https://': 'Digite um endereço web completo, começando com https://',
 };

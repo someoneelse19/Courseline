@@ -76,7 +76,7 @@ export function AssignmentDetailPage() {
   const submitted = handedIn;
 
   // The form shows its own tabs (upload / text) and allowed file types, so the facts line skips those while it is shown.
-  const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry');
+  const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry' || ty === 'online_url');
 
   // A graded discussion: the reply in the topic is the submission, so the page links to the topic instead of a form.
   const topicPath = gradedDiscussionPath(courseId, a);
