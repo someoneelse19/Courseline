@@ -869,6 +869,8 @@ write that works (through the extension).
 | `getSubmissionReadStates` | GraphQL `course(id) { submissionsConnection(filter: { states: [unsubmitted, submitted, pending_review, graded] }) { nodes { readState unreadCommentCount hasUnreadRubricAssessment assignment { _id } } } }`, 100 a page (a student gets only their own) | unread feedback dots and markers |
 | `markSubmissionRead` | `PUT /courses/:id/assignments/:aid/submissions/:userId/read` (204), then `.../read/comment` (comments as viewed; a failure there is ignored) | opening an assignment with unread feedback |
 | `markTopicRead` | `PUT /courses/:id/discussion_topics/:tid/read` (204) | Announcements tab, communities feed and page |
+| *Courses and groups:* `getMyGroups` / `getGroup` | `GET /users/self/groups?include[]=tabs`, `GET /groups/:id?include[]=tabs` (the group's Canvas menu decides which sections show); `needsToken` in extension mode, as are all below | Groups list and page, sidebar |
+| `getGroupAnnouncements` / `getGroupDiscussions` / `getGroupPages` / `getGroupFiles` / `getGroupMembers` | `GET /groups/:id/discussion_topics` (`only_announcements=true`, sorted by `posted_at`; or all), `…/pages?include[]=body`, `…/files`, `…/users?include[]=avatar_url`; each `null` on 401/403/404 (`orHidden`) | group page |
 
 ### 6.4 Cache and hooks
 
@@ -900,6 +902,8 @@ write that works (through the extension).
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
   `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
+  Courses and groups: `groups`, `group:<id>`, `groupAnnouncements:<id>`, `groupDiscussions:<id>`, `groupPages:<id>`,
+  `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out).
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
 
@@ -932,6 +936,9 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
 | `/conversations` | redirect → `/messages` (`/messages/new` when the query has `user_id`; the query is kept) | Canvas's own Inbox and "message the teacher" links (`ComposeRedirect`). |
 | `/settings` | `SettingsPage` | |
+| `/groups` | `GroupsPage` | The student's groups (token mode); groups of ended courses under "Past groups". Sidebar link only with a token. |
+| `/groups/:groupId` | `GroupPage` | One group on one page: announcements, discussions, pages, files, people, each only when the group's menu has it. |
+| `/groups/:groupId/announcements/:topicId`, `…/discussions/:topicId` | `AnnouncementPage`, `DiscussionPage` | A group's post (the group context is wired in `TopicPage`). |
 | `*` | "Page not found" | |
 
 ### 6.6 Settings, theme, accent, and what is stored
@@ -1968,6 +1975,8 @@ The app is in real use, so treat every change as something a student will hit to
   browser. A string missing from `es.ts` or `pt.ts` shows in English, and Canvas content stays in the language it was
   written in.
 - Monaco and PDF.js worker assets: Monaco comes from a CDN, so the code viewer needs internet.
+- Courses and groups (token mode only): groups are read-only here (no joining, leaving or creating groups, no
+  group conferences or collaborations); a group's posts are answered on the post's page.
 
 ### Pending
 

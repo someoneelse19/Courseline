@@ -38,7 +38,8 @@ function RoleChip({ label, n, active, onClick }: { label: string; n: number | st
   );
 }
 
-function Avatar({ person }: { person: CoursePerson }) {
+/** A photo, or initials when Canvas has only its placeholder. Also used for group members. */
+export function Avatar({ person }: { person: Pick<CoursePerson, 'name' | 'avatar_url'> }) {
   const initials = person.name
     .split(/\s+/)
     .filter(Boolean)

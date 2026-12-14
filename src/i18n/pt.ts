@@ -726,4 +726,15 @@ export const pt: Record<string, string> = {
   'Import settings…': 'Importar configurações…',
   'Settings file': 'Arquivo de configurações',
   '{name} is not a Courseline settings file.': '{name} não é um arquivo de configurações do Courseline.',
+  // --- courses-groups ---
+  'Groups': 'Grupos',
+  'Groups need a Canvas access token.': 'Os grupos precisam de um token de acesso do Canvas.',
+  '{n} member': '{n} membro',
+  '{n} members': '{n} membros',
+  'You are not in any groups.': 'Você não está em nenhum grupo.',
+  'Past groups ({n})': 'Grupos anteriores ({n})',
+  'No discussions yet.': 'Ainda não há discussões.',
+  'No pages yet.': 'Ainda não há páginas.',
+  'No files yet.': 'Ainda não há arquivos.',
+  'This group has nothing you can see here. Open it in Canvas.': 'Este grupo não tem nada que você possa ver aqui. Abra-o no Canvas.',
 };

@@ -39,6 +39,9 @@ const CourseGradesPage = lazyPage(() => import('./pages/CourseGradesPage'), 'Cou
 const CoursePagesPage = lazyPage(() => import('./pages/CoursePagesPage'), 'CoursePagesPage');
 const CoursePeoplePage = lazyPage(() => import('./pages/CoursePeoplePage'), 'CoursePeoplePage');
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage'), 'SettingsPage');
+// courses-groups
+const GroupsPage = lazyPage(() => import('./pages/GroupsPage'), 'GroupsPage');
+const GroupPage = lazyPage(() => import('./pages/GroupsPage'), 'GroupPage');
 
 /** New data arrived (the extension captured something): reload what is on screen in place, without remounting. */
 function RefreshOnNewData({ version }: { version: string }) {
@@ -117,6 +120,11 @@ export default function App() {
           <Route path="communities/:courseId" element={<CommunityPage />} />
           <Route path="communities/:courseId/announcements/:topicId" element={<AnnouncementPage />} />
           <Route path="communities/:courseId/discussions/:topicId" element={<DiscussionPage />} />
+          {/* courses-groups: student groups (a group's posts open on the same post pages as a course's). */}
+          <Route path="groups" element={<GroupsPage />} />
+          <Route path="groups/:groupId" element={<GroupPage />} />
+          <Route path="groups/:groupId/announcements/:topicId" element={<AnnouncementPage />} />
+          <Route path="groups/:groupId/discussions/:topicId" element={<DiscussionPage />} />
           {/* Canvas's own Inbox address (its "message the teacher" links): the same screen, compose filled in. */}
           <Route path="conversations" element={<ComposeRedirect />} />
           <Route path="settings" element={<SettingsPage />} />

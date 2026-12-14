@@ -1,0 +1,103 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+import { AuthProvider } from '../context/AuthContext';
+import { LanguageProvider } from '../context/LanguageContext';
+import { PullProvider } from '../context/PullContext';
+import { ThemeProvider } from '../context/ThemeContext';
+import { installFetch, json, type Call } from '../test/fakeFetch';
+import { groupHas, splitGroups } from './GroupsPage';
+
+// Groups: the list, one group's page (only the sections its Canvas menu has), and what is left out.
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe('groupHas', () => {
+  it('follows the group’s menu, and shows everything when Canvas sent none', () => {
+    expect(groupHas({ tabs: [{ id: 'files' }, { id: 'pages', hidden: true }] }, 'files')).toBe(true);
+    expect(groupHas({ tabs: [{ id: 'files' }, { id: 'pages', hidden: true }] }, 'pages')).toBe(false);
+    expect(groupHas({}, 'people')).toBe(true);
+  });
+});
+
+describe('splitGroups', () => {
+  it('puts groups of ended courses last, sorted by name', () => {
+    const g = (id: number, name: string, extra = {}) => ({ id, name, context_type: 'Course', course_id: 1, ...extra });
+    const { current, past } = splitGroups([g(1, 'Zeta'), g(2, 'Alpha'), g(3, 'Old', { course_id: 9 }), g(4, 'Done', { concluded: true })], new Set([1]));
+    expect(current.map((x) => x.name)).toEqual(['Alpha', 'Zeta']);
+    expect(past.map((x) => x.name)).toEqual(['Done', 'Old']);
+  });
+});
+
+const routes: Record<string, unknown> = {
+  '/api/v1/users/self/profile': { id: 42, name: 'Sam Student', short_name: 'Sam' },
+  '/api/v1/courses': [{ id: 1, name: 'Biology', enrollments: [] }],
+  '/api/v1/users/self/groups': [{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 3 }],
+  '/api/v1/groups/7': { id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 3, tabs: [{ id: 'home' }, { id: 'announcements' }, { id: 'files' }, { id: 'people' }] },
+  '/api/v1/groups/7/discussion_topics': [{ id: 70, title: 'Meet Tuesday', posted_at: '2026-10-01T10:00:00Z', author: { display_name: 'Ana' } }],
+  '/api/v1/groups/7/files': [{ id: 77, display_name: 'Plan.pdf', filename: 'plan.pdf', url: '', size: 1024 }],
+  '/api/v1/groups/7/users': [{ id: 5, name: 'Ana Pérez', pronouns: 'she/her' }],
+};
+const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
+
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+let calls: Call[];
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
+  localStorage.setItem('theme', 'light');
+  ({ calls } = installFetch((c) => (path(c) in routes ? json(routes[path(c)]) : undefined)));
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+const show = (at: string) =>
+  act(async () =>
+    root.render(
+      <ThemeProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[at]}>
+            <LanguageProvider>
+              <PullProvider>
+                <App />
+              </PullProvider>
+            </LanguageProvider>
+          </MemoryRouter>
+        </AuthProvider>
+      </ThemeProvider>,
+    ),
+  );
+
+async function until(...texts: string[]) {
+  for (let i = 0; i < 400; i++) {
+    if (texts.every((x) => host.textContent?.includes(x))) return;
+    await act(() => new Promise((r) => setTimeout(r, 10)));
+  }
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+}
+
+describe('groups screens', () => {
+  it('lists the student’s groups with their course, and links to them from the sidebar', async () => {
+    await show('/groups');
+    await until('Lab team', 'Biology · 3 members');
+    expect([...host.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/groups')).toBe(true);
+  }, 15_000);
+
+  it('shows a group’s announcements, files and people, and asks only for what its menu has', async () => {
+    await show('/groups/7');
+    await until('Lab team', 'Meet Tuesday', 'Plan.pdf', 'Ana Pérez', '(she/her)');
+    expect(host.querySelector('a[href="/groups/7/announcements/70"]')).not.toBeNull();
+    expect(calls.some((c) => path(c) === '/api/v1/groups/7/pages')).toBe(false); // not in the menu
+    expect(host.textContent).not.toContain('Discussions');
+  }, 15_000);
+});

@@ -298,3 +298,47 @@ export function useCourseRecipients(courseId: number | null) {
   const api = useApi();
   return useQuery(`recipients:${courseId ?? 'none'}`, async () => (courseId ? api.getCourseRecipients(courseId) : []));
 }
+
+// --- Courses and groups (past and future courses, favorites, student groups, personal files) -------------------------
+
+/** The student's groups, each with Canvas's menu for it (token mode). */
+export function useMyGroups() {
+  const api = useApi();
+  return useQuery('groups', api.getMyGroups);
+}
+
+export function useGroup(groupId: number) {
+  const api = useApi();
+  return useQuery(`group:${groupId}`, () => api.getGroup(groupId));
+}
+
+/** The parts of a group's page; each null when the group does not show it. `enabled: false` (not in the group's menu) skips the request. */
+function useGroupPart<T>(part: string, groupId: number, enabled: boolean, load: () => Promise<T | null>) {
+  return useQuery(enabled ? `group${part}:${groupId}` : 'groupPart:none', async () => (enabled ? load() : null));
+}
+export function useGroupAnnouncements(groupId: number, enabled = true) {
+  const api = useApi();
+  return useGroupPart('Announcements', groupId, enabled, () => api.getGroupAnnouncements(groupId));
+}
+export function useGroupDiscussions(groupId: number, enabled = true) {
+  const api = useApi();
+  return useGroupPart('Discussions', groupId, enabled, () => api.getGroupDiscussions(groupId));
+}
+export function useGroupPages(groupId: number, enabled = true) {
+  const api = useApi();
+  return useGroupPart('Pages', groupId, enabled, () => api.getGroupPages(groupId));
+}
+export function useGroupFiles(groupId: number, enabled = true) {
+  const api = useApi();
+  return useGroupPart('Files', groupId, enabled, () => api.getGroupFiles(groupId));
+}
+export function useGroupMembers(groupId: number, enabled = true) {
+  const api = useApi();
+  return useGroupPart('Members', groupId, enabled, () => api.getGroupMembers(groupId));
+}
+
+/** A course's groups (null when Canvas does not list them to students). */
+export function useCourseGroups(courseId: number, enabled = true) {
+  const api = useApi();
+  return useQuery(enabled ? `courseGroups:${courseId}` : 'courseGroups:none', async () => (enabled ? api.getCourseGroups(courseId) : null));
+}

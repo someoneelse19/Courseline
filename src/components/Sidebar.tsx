@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useCommunities, useCommunityNews, useCourseColors, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
 import type { Course } from '../api/types';
 import { newCount, useHiddenCommunities } from '../lib/communities';
@@ -14,7 +15,6 @@ import { t, tn } from '../i18n';
 
 // Layout: Dashboard (+ cross-course views) at the top, your courses in the middle,
 // Settings pinned to the bottom. Fixed column on desktop, slide-over drawer on mobile.
-// TODO: add Inbox, Announcements here as features land.
 
 const itemColors = (active: boolean) =>
   active
@@ -87,6 +87,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const communityNew = useCommunityNewCount();
   const { pathname } = useLocation();
   const currentCourseId = pathname.match(/^\/courses\/(\d+)/)?.[1];
+  const { source } = useAuth(); // courses-groups: groups and personal files need a token
 
   return (
     <>
@@ -121,6 +122,13 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <span className="truncate">{t('Communities')}</span>
             {!!communityNew && <CountBadge n={communityNew} label={tn(communityNew, '{n} new post', '{n} new posts')} />}
           </NavLink>
+          {/* courses-groups */}
+          {source === 'token' && (
+            <NavLink to="/groups" className={({ isActive }) => item(isActive)}>
+              {navIcons.groups}
+              <span className="truncate">{t('Groups')}</span>
+            </NavLink>
+          )}
 
           <h3 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Courses')}</h3>
           {error ? (
