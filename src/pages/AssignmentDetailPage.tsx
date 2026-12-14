@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import type { Assignment, RubricCriterion, Submission } from '../api/types';
 import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { assignmentStatus } from '../components/AssignmentList';
@@ -14,6 +14,7 @@ import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
 import { markSeen } from '../lib/seen';
+import { gradedDiscussionPath } from '../lib/submissionInfo';
 import { formatDue } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
@@ -21,8 +22,8 @@ import { t } from '../i18n';
 // Header + course tabs come from CourseLayout. Layout: title with status, the Canvas button and a line of facts (due,
 // points, availability) on top; instructions, files and rubric on the left; on the right the submission form, your submission and feedback (with reply), ordered by whether
 // anything is handed in yet (see sideCards).
-// Types the form doesn't handle (URL, media, quizzes...) go through the "Submit in Canvas" button.
-// TODO: peer reviews, quiz assignments (submission_types includes 'online_quiz'), discussion-type assignments.
+// Types the form doesn't handle (media, annotation...) go through the "Submit in Canvas" button; quizzes and tools open
+// in a new tab; a graded discussion is answered on its own page here (replying there is the submission).
 
 const typeLabels: Record<string, string> = {
   online_upload: 'File upload',
@@ -66,7 +67,17 @@ export function AssignmentDetailPage() {
   // The form shows its own tabs (upload / text) and allowed file types, so the facts line skips those while it is shown.
   const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry');
 
-  const submitCard = readOnly ? (
+  // A graded discussion: the reply in the topic is the submission, so the page links to the topic instead of a form.
+  const topicPath = gradedDiscussionPath(courseId, a);
+
+  const submitCard = topicPath ? (
+    <Card title={t('Graded discussion')}>
+      <p className="mb-3 text-sm text-muted">{t('Your reply in the discussion is your submission.')}</p>
+      <Link to={topicPath} className={buttonClass('secondary')}>
+        {t('Go to the discussion')}
+      </Link>
+    </Card>
+  ) : readOnly ? (
     <Card title={t('Submit your work')}>
       <p className="text-sm text-muted">
         {t('Submitting and replying need a Canvas access token, which you are not using. Use the Canvas button at the top to do it in Canvas, or add a token in Settings → Connection.')}
@@ -96,7 +107,11 @@ export function AssignmentDetailPage() {
             {hasNewFeedback && <NewPill>{t('New feedback')}</NewPill>}
             <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
             {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
-            {isToolAssignment(a) ? (
+            {topicPath ? (
+              <Link to={topicPath} className={buttonClass('primary')}>
+                {t('Open discussion')}
+              </Link>
+            ) : isToolAssignment(a) ? (
               <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
                 {isQuiz(a) ? t('Open quiz') : t('Open activity')}
               </button>

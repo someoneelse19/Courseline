@@ -726,4 +726,9 @@ export const es: Record<string, string> = {
   'Import settings…': 'Importar ajustes…',
   'Settings file': 'Archivo de ajustes',
   '{name} is not a Courseline settings file.': '{name} no es un archivo de ajustes de Courseline.',
+  // --- gaps/assignments ---
+  'Graded discussion': 'Debate calificado',
+  'Your reply in the discussion is your submission.': 'Tu respuesta en el debate es tu entrega.',
+  'Go to the discussion': 'Ir al debate',
+  'Open discussion': 'Abrir debate',
 };
