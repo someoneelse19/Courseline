@@ -5,11 +5,12 @@ import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/Ass
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { QuizResultsSummary } from '../components/QuizResultsView';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ToolCard } from '../components/ToolCard';
 import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useAssignment, useMySubmission } from '../hooks/useCanvasData';
+import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory } from '../hooks/useCanvasData';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
@@ -55,14 +56,23 @@ export function AssignmentDetailPage() {
   const description = assignment.data?.description ?? '';
   const attachedFiles = useMemo(() => linkedFiles(description), [description]);
   const canvasTab = useCanvasTab();
+  // Every attempt (token mode, once something is handed in): the attempt switcher and a classic quiz's question results.
+  const handedIn = !!sub && sub.workflow_state !== 'unsubmitted';
+  const classicQuizId = assignment.data?.quiz_id;
+  const history = useSubmissionHistory(courseId, assignmentId, !readOnly && handedIn && (classicQuizId != null || (sub?.attempt ?? 0) > 1));
+  const quizResult = useQuizResult(
+    courseId,
+    classicQuizId != null && assignment.data ? { id: classicQuizId, title: assignment.data.name, assignmentId, points: assignment.data.points_possible } : null,
+    history.data,
+  );
 
   if (assignment.error) return <ErrorMessage error={assignment.error} onRetry={assignment.refetch} />;
   if (!assignment.data) return <Spinner />;
   const a = assignment.data;
 
   const st = assignmentStatus({ ...a, submission: sub });
-  // Handed in (or graded): the same test as SubmissionView's "Nothing submitted yet."
-  const submitted = !!sub && sub.workflow_state !== 'unsubmitted';
+  // Handed in (or graded): the same test as SubmissionView's "Nothing submitted yet." (handedIn, above).
+  const submitted = handedIn;
 
   // The form shows its own tabs (upload / text) and allowed file types, so the facts line skips those while it is shown.
   const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry');
@@ -86,7 +96,12 @@ export function AssignmentDetailPage() {
   ) : (
     <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={submission.refetch} resubmit={submitted} />
   );
-  const submissionCard = <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} />;
+  const submissionCard = (
+    <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade}>
+      {/* Not shown when Canvas refuses: the quiz's own card still opens it in Canvas. */}
+      {quizResult.data && <QuizResultsSummary result={quizResult.data} />}
+    </SubmissionCard>
+  );
   const feedbackCard = (
     <FeedbackCard courseId={courseId} assignmentId={assignmentId} comments={sub?.submission_comments ?? []} newCommentIds={newCommentIds} readOnly={readOnly} onSent={submission.refetch} />
   );

@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { Assignment, ScoreStatistics, Submission, SubmissionComment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import type { QueryResult } from '../hooks/useQuery';
@@ -24,6 +24,7 @@ export function SubmissionCard({
   submission,
   sub,
   newGrade,
+  children,
 }: {
   assignment: Assignment;
   /** The full submission, as loading. */
@@ -31,6 +32,8 @@ export function SubmissionCard({
   /** What to show: the full submission, or the one the assignment carries until it loads. */
   sub: Submission | undefined;
   newGrade?: boolean;
+  /** Shown under the submission: a quiz's question results. */
+  children?: ReactNode;
 }) {
   return (
     <Card title={t('Your submission')}>
@@ -39,7 +42,10 @@ export function SubmissionCard({
       ) : !sub && submission.loading ? (
         <Spinner />
       ) : (
-        <SubmissionView sub={sub} points={a.points_possible} stats={a.score_statistics} newGrade={newGrade} />
+        <div className="space-y-3 text-sm">
+          <SubmissionView sub={sub} points={a.points_possible} stats={a.score_statistics} newGrade={newGrade} />
+          {children}
+        </div>
       )}
     </Card>
   );
