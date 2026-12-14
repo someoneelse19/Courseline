@@ -3,14 +3,18 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Module, ModuleItem } from '../api/types';
-import { ItemRequirement, ModuleBadge, moduleItemRoute, ModuleNote, moduleProgress, requirementLabel } from './ModuleProgress';
+import { ItemRequirement, ModuleBadge, ModuleItemNav, moduleItemRoute, ModuleNote, moduleProgress, requirementLabel } from './ModuleProgress';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const setModuleItemDone = vi.fn();
 const load = vi.fn();
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }), useApi: () => ({ setModuleItemDone }) }));
-vi.mock('../context/DataContext', () => ({ useQueryStore: () => ({ load }) }));
+const sequence = vi.fn();
+vi.mock('../hooks/useCanvasData', () => ({
+  useRefreshModules: (courseId: number) => () => load(`modules:${courseId}`, () => {}, true),
+  useModuleItemSequence: (...args: unknown[]) => sequence(...args),
+}));
 vi.mock('../context/FileViewerContext', () => ({ useFileViewer: () => ({ openFile: vi.fn() }) }));
 
 let host: HTMLElement;
@@ -18,6 +22,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   setModuleItemDone.mockReset().mockResolvedValue(undefined);
   load.mockReset();
+  sequence.mockReset().mockReturnValue({ data: { items: [] } });
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -26,7 +31,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
 });
-const render = (node: React.ReactNode) => act(async () => root.render(<MemoryRouter>{node}</MemoryRouter>));
+const render = (node: React.ReactNode, at = '/') => act(async () => root.render(<MemoryRouter key={at} initialEntries={[at]}>{node}</MemoryRouter>));
 
 const item = (o: Partial<ModuleItem>): ModuleItem => ({ id: 100, module_id: 10, position: 1, title: 'Item', type: 'Page', ...o }) as ModuleItem;
 const mod = (o: Partial<Module>): Module => ({ id: 10, name: 'Week 2', position: 2, ...o }) as Module;
@@ -106,5 +111,25 @@ describe('ItemRequirement', () => {
     await render(<ItemRequirement item={item({ completion_requirement: { type: 'must_view', completed: true } })} courseId={3} />);
     expect(host.textContent).toContain('View');
     expect(host.textContent).toContain('Requirement met');
+  });
+});
+
+describe('ModuleItemNav', () => {
+  it('links the items before and after, asking by the module row it came from when there is one', async () => {
+    sequence.mockReturnValue({ data: { items: [{ prev: item({ id: 99, type: 'Page', title: 'Intro', page_url: 'intro' }), current: item({}), next: item({ id: 101, type: 'Assignment', title: 'Essay', content_id: 7 }) }] } });
+    await render(<ModuleItemNav courseId={3} assetType="Assignment" assetId={5} />, '/courses/3/assignments/5?module_item_id=100');
+    expect(sequence).toHaveBeenLastCalledWith(3, 'ModuleItem', '100');
+    const hrefs = [...host.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual(['/courses/3?page=intro', '/courses/3/assignments/7?module_item_id=101']);
+    expect(host.textContent).toContain('Previous');
+    expect(host.textContent).toContain('Essay');
+  });
+
+  it('shows nothing when the item is in no module, and never on an announcement', async () => {
+    await render(<ModuleItemNav courseId={3} assetType="Assignment" assetId={5} />, '/courses/3/assignments/5');
+    expect(sequence).toHaveBeenLastCalledWith(3, 'Assignment', 5);
+    expect(host.textContent).toBe('');
+    await render(<ModuleItemNav courseId={3} assetType="Discussion" assetId={6} />, '/courses/3/announcements/6');
+    expect(sequence).toHaveBeenLastCalledWith(3, 'Discussion', null);
   });
 });

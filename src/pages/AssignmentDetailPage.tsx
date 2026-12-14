@@ -6,6 +6,7 @@ import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
 import { SubmissionForm } from '../components/SubmissionForm';
+import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
 import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -163,6 +164,7 @@ export function AssignmentDetailPage() {
           ))}
         </div>
       </div>
+      <ModuleItemNav courseId={courseId} assetType="Assignment" assetId={assignmentId} />
     </>
   );
 }

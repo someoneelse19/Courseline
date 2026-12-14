@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { ModuleItemNav } from '../components/ModuleProgress';
 import { canReply, TopicReplies } from '../components/TopicReplies';
 import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -72,6 +73,7 @@ function TopicScreen({ query, back }: { query: QueryResult<DiscussionTopic[]>; b
               </Card>
             )}
           </div>
+          <ModuleItemNav courseId={courseId} assetType="Discussion" assetId={topic.id} />
         </>
       )}
     </>
