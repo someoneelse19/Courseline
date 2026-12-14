@@ -298,3 +298,24 @@ export function useCourseRecipients(courseId: number | null) {
   const api = useApi();
   return useQuery(`recipients:${courseId ?? 'none'}`, async () => (courseId ? api.getCourseRecipients(courseId) : []));
 }
+
+// ── modules-links: module progress and the item sequence ──
+
+/** Reloads a course's modules (after marking an item done or viewed), with useModules' own key and fetcher. */
+export function useRefreshModules(courseId: number) {
+  const api = useApi();
+  const store = useQueryStore();
+  return useCallback(() => store.load(`modules:${courseId}`, () => api.getModules(courseId), true), [store, api, courseId]);
+}
+
+/**
+ * Where an item sits in the course's modules (prev / next), with a token only: the extension cannot ask. `assetType`
+ * `ModuleItem` asks for one module item by its id (the row it was opened from).
+ */
+export function useModuleItemSequence(courseId: number, assetType: 'Assignment' | 'Discussion' | 'Page' | 'Quiz' | 'ModuleItem', assetId: number | string | null) {
+  const api = useApi();
+  const on = useAuth().source === 'token' && assetId !== null && assetId !== '';
+  return useQuery(on ? `moduleSequence:${courseId}:${assetType}:${assetId}` : 'moduleSequence:none', async () =>
+    on ? api.getModuleItemSequence(courseId, assetType, assetId) : { items: [] },
+  );
+}

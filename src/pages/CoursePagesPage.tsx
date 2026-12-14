@@ -9,6 +9,7 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourseFiles, useModules, usePages } from '../hooks/useCanvasData';
 import { UnitItems } from './CourseFilesPage';
+import { ModuleBadge, ModuleNote } from '../components/ModuleProgress';
 import { t } from '../i18n';
 
 // The "Pages" tab: a course's content however the teacher built it. Units (modules) and
@@ -182,6 +183,7 @@ export function CoursePagesPage() {
             title={s.title}
             htmlUrl={s.html_url}
             badge={s.kind === 'module' ? (s.module.items ?? []).filter((it) => it.type !== 'SubHeader').length : undefined}
+            status={s.kind === 'module' ? <ModuleBadge module={s.module} /> : undefined}
             collapsed={prefs.collapsed.includes(s.key)}
             onToggle={() => toggle(s.key)}
             onUp={i > 0 ? () => move(i, -1) : undefined}
@@ -197,7 +199,10 @@ export function CoursePagesPage() {
                 <EmptyState>{t('This page is empty.')}</EmptyState>
               )
             ) : (
-              <UnitItems items={s.module.items ?? []} courseId={courseId} fileById={fileById} />
+              <>
+                <ModuleNote module={s.module} modules={modules.data ?? []} />
+                <UnitItems items={s.module.items ?? []} courseId={courseId} fileById={fileById} />
+              </>
             )}
           </SectionCard>
         ))}
@@ -212,6 +217,7 @@ function SectionCard({
   title,
   htmlUrl,
   badge,
+  status,
   collapsed,
   onToggle,
   onUp,
@@ -224,6 +230,8 @@ function SectionCard({
   title: string;
   htmlUrl?: string;
   badge?: number;
+  /** A unit's progress (ModuleBadge), beside its name. */
+  status?: ReactNode;
   collapsed: boolean;
   onToggle: () => void;
   onUp?: () => void;
@@ -238,6 +246,7 @@ function SectionCard({
           <Disclosure open={!collapsed} />
           <h2 className="truncate text-base font-semibold">{title}</h2>
           {badge !== undefined && <span className="text-sm text-muted">· {badge}</span>}
+          {status}
         </button>
         {htmlUrl && (
           <a href={htmlUrl} target="_blank" rel="noreferrer" className={`shrink-0 text-xs ${linkClass}`}>

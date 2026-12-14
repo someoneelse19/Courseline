@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, ModuleItemSequence, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -598,6 +598,25 @@ export function createCanvasApi(config: ClientConfig) {
           if (!(err instanceof CanvasApiError) || err.status !== 503 || attempt >= REPLIES_RETRY_MS.length) throw err;
           await new Promise((r) => setTimeout(r, REPLIES_RETRY_MS[attempt]));
         }
+      }
+    },
+
+    // ── modules-links: module progress and the item sequence ──
+
+    /** Marks a module item done (its requirement is "mark as done"), or undoes that. Canvas answers 204. */
+    setModuleItemDone: (courseId: number, moduleId: number, itemId: number, done: boolean) =>
+      client.send<void>(done ? 'PUT' : 'DELETE', `/courses/${courseId}/modules/${moduleId}/items/${itemId}/done`),
+
+    /**
+     * Where an assignment, discussion, page or quiz (or one module item, `ModuleItem` with its id) sits in the course's
+     * modules, with the items before and after it. Not in any module: no items (Canvas answers an empty list, or 404).
+     */
+    getModuleItemSequence: async (courseId: number, assetType: 'Assignment' | 'Discussion' | 'Page' | 'Quiz' | 'ModuleItem', assetId: number | string): Promise<ModuleItemSequence> => {
+      try {
+        return await client.get<ModuleItemSequence>(`/courses/${courseId}/module_item_sequence`, { asset_type: assetType, asset_id: assetId });
+      } catch (err) {
+        if (err instanceof CanvasApiError && err.kind === 'not_found') return { items: [] };
+        throw err;
       }
     },
 

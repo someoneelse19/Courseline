@@ -1195,6 +1195,9 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
 
     getFile: needsToken,
     markModuleItemRead: needsToken,
+    // modules-links: marking done and the item sequence need a token.
+    setModuleItemDone: needsToken,
+    getModuleItemSequence: needsToken,
     downloadFile: needsToken,
 
     getAnnouncements: async (courseId) => {
