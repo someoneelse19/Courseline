@@ -7,7 +7,6 @@ import { markSeen } from '../lib/seen';
 import { t } from '../i18n';
 
 // The "Assignments" tab of a course. Header + tabs come from CourseLayout.
-// TODO: more tabs — Announcements, Discussions, Syllabus (add in components/CourseTabs.tsx).
 export function CourseDetailPage() {
   const courseId = Number(useParams().courseId);
   const assignments = useAssignments(courseId);

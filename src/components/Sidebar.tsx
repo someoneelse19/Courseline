@@ -14,7 +14,6 @@ import { t, tn } from '../i18n';
 
 // Layout: Dashboard (+ cross-course views) at the top, your courses in the middle,
 // Settings pinned to the bottom. Fixed column on desktop, slide-over drawer on mobile.
-// TODO: add Inbox, Announcements here as features land.
 
 const itemColors = (active: boolean) =>
   active
