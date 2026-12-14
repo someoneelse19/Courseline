@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { Composer, useAttachments } from '../components/Composer';
 import { TopicReplies } from '../components/TopicReplies';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
 import { Disclosure } from '../components/icons';
-import { useAuth } from '../context/AuthContext';
-import { useAnnouncements, useDiscussions } from '../hooks/useCanvasData';
+import { useApi, useAuth } from '../context/AuthContext';
+import { useQueryStore } from '../context/DataContext';
+import { useAnnouncements, useCanStartDiscussion, useDiscussions } from '../hooks/useCanvasData';
+import { textToHtml } from '../lib/messages';
 import { formatDue } from '../lib/format';
 import { htmlText } from '../lib/html';
 import { useIsNewPost, useMarkPostsRead, useUnreadReplies } from '../hooks/useReadState';
@@ -116,8 +119,79 @@ export function CourseAnnouncementsPage() {
   return <Section courseId={courseId} tab="announcements" empty={t('No announcements.')} query={announcements} fresh={fresh ?? undefined} />;
 }
 
+/**
+ * Starting a discussion (token mode, where the course gives the student `create_discussion_topic`): a title, the text
+ * and one file at most. It opens on its own page once Canvas has it.
+ */
+function NewDiscussion({ courseId }: { courseId: number }) {
+  const api = useApi();
+  const store = useQueryStore();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const attach = useAttachments(1); // Canvas takes one file, as for replies
+  if (!open)
+    return (
+      <div className="mb-4 flex justify-end">
+        <button type="button" onClick={() => setOpen(true)} className={buttonClass('primary')}>
+          {t('New discussion')}
+        </button>
+      </div>
+    );
+  const send = async () => {
+    if (!title.trim() || !text.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const topic = await api.createDiscussion(courseId, title.trim(), textToHtml(text), attach.files[0]);
+      store.load(`discussions:${courseId}`, () => api.getDiscussions(courseId), true);
+      navigate(`/courses/${courseId}/discussions/${topic.id}`, { state: { topic } });
+    } catch (e) {
+      setError((e as Error).message);
+      setSending(false);
+    }
+  };
+  return (
+    <Card title={t('New discussion')} className="mb-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+        className="space-y-2"
+      >
+        <input
+          value={title}
+          autoFocus
+          disabled={sending}
+          aria-label={t('Title')}
+          placeholder={t('Title')}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full rounded-lg border border-control bg-surface px-3.5 py-2 text-sm"
+        />
+        <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={!!title.trim()} onSend={() => void send()} label={t('What do you want to discuss? (the class sees it)')} />
+        <div className="flex justify-end">
+          <button type="button" onClick={() => setOpen(false)} disabled={sending} className={buttonClass('ghost', 'xs')}>
+            {t('Cancel')}
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
 /** The Discussions tab, shown only when the course's Canvas menu has Discussions (see CourseTabs). */
 export function CourseDiscussionsPage() {
   const courseId = Number(useParams().courseId);
-  return <Section courseId={courseId} tab="discussions" empty={t('No discussions.')} query={useDiscussions(courseId)} />;
+  const { source } = useAuth();
+  const canStart = useCanStartDiscussion(courseId) && source === 'token';
+  return (
+    <>
+      {canStart && <NewDiscussion courseId={courseId} />}
+      <Section courseId={courseId} tab="discussions" empty={t('No discussions.')} query={useDiscussions(courseId)} />
+    </>
+  );
 }
