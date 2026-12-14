@@ -298,3 +298,17 @@ export function useCourseRecipients(courseId: number | null) {
   const api = useApi();
   return useQuery(`recipients:${courseId ?? 'none'}`, async () => (courseId ? api.getCourseRecipients(courseId) : []));
 }
+
+// --- account-search: Canvas profile, notification preferences, ePortfolios, course search (token mode) ---
+
+/** The student's Canvas profile and what the school lets them change (Settings → Canvas account). */
+export function useCanvasAccount() {
+  const api = useApi();
+  return useQuery('canvasAccount', () => api.getCanvasAccount());
+}
+
+/** The pictures Canvas offers as the student's avatar; loaded only once the picker is opened. */
+export function useAvatarOptions(enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? 'avatars' : 'avatars:none', async () => (enabled ? api.getAvatarOptions() : []));
+}

@@ -1354,6 +1354,13 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     uploadEditorFile: needsToken,
     submitAssignment: needsToken,
 
+    // --- account-search: the Canvas profile, notifications, ePortfolios and Smart Search need a token ---
+    getCanvasAccount: needsToken,
+    updateCanvasProfile: needsToken,
+    getAvatarOptions: needsToken,
+    setAvatar: needsToken,
+    uploadAvatar: needsToken,
+
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.
     getUpcoming: async (): Promise<UpcomingEvent[]> => {
       const now = Date.now();

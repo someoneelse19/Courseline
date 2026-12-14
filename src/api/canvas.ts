@@ -1,6 +1,8 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
 import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
+// account-search
+import type { AvatarOption, CanvasAccount, CanvasProfileChange } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -601,6 +603,38 @@ export function createCanvasApi(config: ClientConfig) {
       }
     },
 
+    // --- account-search: Canvas profile, notification preferences, ePortfolios, course search ---
+
+    /**
+     * The student's Canvas profile for Settings. The profile has the bio; only /users/self says what the school lets
+     * the student change (`permissions`) and whether pronouns are on (the field is sent only then).
+     */
+    getCanvasAccount: async (): Promise<CanvasAccount> => {
+      const [profile, user] = await Promise.all([
+        client.get<UserProfile & { bio?: string | null }>('/users/self/profile'),
+        client.get<{ pronouns?: string | null; avatar_url?: string; permissions?: { can_update_name?: boolean; can_update_avatar?: boolean } }>('/users/self'),
+      ]);
+      return toCanvasAccount(profile, user);
+    },
+
+    /** Changes the student's own name, display name, bio or pronouns; Canvas answers 401/403 where the school does not allow it. */
+    updateCanvasProfile: (change: CanvasProfileChange) => client.send<unknown>('PUT', '/users/self', { user: change }),
+
+    getAvatarOptions: () => client.get<AvatarOption[]>('/users/self/avatars'),
+
+    setAvatar: (token: string) => client.send<unknown>('PUT', '/users/self', { user: { avatar: { token } } }),
+
+    /**
+     * A new profile picture: uploaded to the student's "profile pictures" folder (as Canvas's own page does), then
+     * chosen through the token Canvas lists for it among the avatar options.
+     */
+    uploadAvatar: async (file: File) => {
+      const uploaded = await client.uploadFile('/users/self/files', file, { parent_folder_path: 'profile pictures' });
+      const option = (await client.get<AvatarOption[]>('/users/self/avatars')).find((o) => o.type === 'attachment' && o.id === uploaded.id);
+      if (!option) throw new CanvasApiError('Canvas did not offer the uploaded picture as a profile picture.', 0, 'unknown');
+      await client.send<unknown>('PUT', '/users/self', { user: { avatar: { token: option.token } } });
+    },
+
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
     // TODO(folders): GET /courses/:id/folders for a folder-tree view of files
     // TODO(inbox): GET /conversations
@@ -609,3 +643,23 @@ export function createCanvasApi(config: ClientConfig) {
 }
 
 export type CanvasApi = ReturnType<typeof createCanvasApi>;
+
+// --- account-search ---
+
+/** See getCanvasAccount. */
+export function toCanvasAccount(
+  profile: UserProfile & { bio?: string | null },
+  user: { pronouns?: string | null; avatar_url?: string; permissions?: { can_update_name?: boolean; can_update_avatar?: boolean } },
+): CanvasAccount {
+  return {
+    id: profile.id,
+    name: profile.name,
+    short_name: profile.short_name,
+    bio: profile.bio ?? null,
+    avatar_url: user.avatar_url ?? profile.avatar_url,
+    pronouns: user.pronouns ?? null,
+    pronounsEnabled: 'pronouns' in user,
+    canUpdateName: user.permissions?.can_update_name === true,
+    canUpdateAvatar: user.permissions?.can_update_avatar === true,
+  };
+}

@@ -360,3 +360,67 @@ describe('markConversationRead', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ conversation: { workflow_state: 'read' } });
   });
 });
+
+// --- account-search ---
+
+describe('getCanvasAccount', () => {
+  it('joins the profile with what /users/self says the student may change', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/profile'
+        ? json({ id: 5, name: 'Elena Ruiz', short_name: 'Elena', bio: 'Hi', avatar_url: 'https://school.test/old.png' })
+        : url.pathname === '/api/v1/users/self'
+          ? json({ id: 5, avatar_url: 'https://school.test/a.png', pronouns: null, permissions: { can_update_name: true, can_update_avatar: false } })
+          : undefined,
+    );
+    expect(await api().getCanvasAccount()).toEqual({
+      id: 5,
+      name: 'Elena Ruiz',
+      short_name: 'Elena',
+      bio: 'Hi',
+      avatar_url: 'https://school.test/a.png',
+      pronouns: null,
+      pronounsEnabled: true,
+      canUpdateName: true,
+      canUpdateAvatar: false,
+    });
+  });
+
+  it('reads pronouns as off and nothing as editable when Canvas says nothing', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/profile' ? json({ id: 5, name: 'Elena Ruiz' }) : url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined,
+    );
+    expect(await api().getCanvasAccount()).toMatchObject({ pronounsEnabled: false, canUpdateName: false, canUpdateAvatar: false, bio: null });
+  });
+});
+
+describe('profile changes', () => {
+  it('sends the changed fields as user[…] to /users/self', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined));
+    await api().updateCanvasProfile({ short_name: 'Ele', pronouns: 'she/her' });
+    expect(calls[0].init?.method).toBe('PUT');
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ user: { short_name: 'Ele', pronouns: 'she/her' } });
+  });
+
+  it('passes a refusal on as forbidden', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/users/self' ? err(403, 'user not authorized to perform that action') : undefined));
+    await expect(api().updateCanvasProfile({ bio: 'x' })).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+
+  it('uploads a picture to "profile pictures", then chooses it by the token Canvas lists for it', async () => {
+    const { calls } = installFetch(
+      ({ url, init }) => (url.pathname === '/api/v1/users/self/files' && init?.method === 'POST' ? json({ upload_url: 'https://storage.test/up', upload_params: {} }) : undefined),
+      ({ url }) => (url.host === 'storage.test' ? json({ id: 42 }, { status: 201 }) : undefined),
+      ({ url }) =>
+        url.pathname === '/api/v1/users/self/avatars'
+          ? json([
+              { type: 'gravatar', url: 'g', token: 'tg', display_name: 'gravatar' },
+              { type: 'attachment', id: 42, url: 'a', token: 't42', display_name: 'me.png' },
+            ])
+          : undefined,
+      ({ url }) => (url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined),
+    );
+    await api().uploadAvatar(new File(['x'], 'me.png', { type: 'image/png' }));
+    expect(JSON.parse(String(calls[0].init?.body))).toMatchObject({ name: 'me.png', parent_folder_path: 'profile pictures' });
+    expect(JSON.parse(String(calls.at(-1)?.init?.body))).toEqual({ user: { avatar: { token: 't42' } } });
+  });
+});
