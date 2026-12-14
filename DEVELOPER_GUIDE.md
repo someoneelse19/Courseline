@@ -855,6 +855,8 @@ write that works (through the extension).
 | `getFile` | `GET /files/:id` (gives the pre-signed `url`) | file viewer |
 | `downloadFile` | fetches that signed URL's bytes | file viewer |
 | `markModuleItemRead` | `POST /courses/:id/modules/:mid/items/:iid/mark_read` | opening a file from a module row |
+| `setModuleItemDone` (modules-links) | `PUT` / `DELETE /courses/:id/modules/:mid/items/:iid/done` (204); `needsToken` in extension mode | "Mark as done" on a module row (`components/ModuleProgress.tsx`), then `modules:<id>` reloads |
+| `getModuleItemSequence` (modules-links) | `GET /courses/:id/module_item_sequence?asset_type=Assignment\|Discussion\|Page\|Quiz\|ModuleItem&asset_id=…` (a 404 is read as "in no module"); `needsToken` in extension mode; cache key `moduleSequence:<cid>:<type>:<id>` | Previous / Next under an assignment or a discussion (`ModuleItemNav`) |
 | `postSubmissionComment` | `PUT /courses/:id/assignments/:aid/submissions/:userId` | Reply box |
 | `uploadSubmissionFile` | `POST /courses/:id/assignments/:aid/submissions/self/files`, then the returned upload URL, then the confirmation URL | submission form |
 | `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids } }`) | submission form |
@@ -914,7 +916,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 |---|---|---|
 | `/` | `DashboardPage` | |
 | `/courses` | `CoursesPage` | |
-| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. |
+| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it; anything else stays on Pages (`courseHome`). |
 | `/courses/:courseId/pages` | redirect → `/courses/:courseId` | Old URL kept working. |
 | `/courses/:courseId/assignments` | `CourseDetailPage` | |
 | `/courses/:courseId/announcements` | `CourseAnnouncementsPage` | Announcements, newest first. |
@@ -1958,6 +1960,7 @@ The app is in real use, so treat every change as something a student will hit to
   is moot, but status badges are color + text).
 - `AssignmentsPage` ("All assignments") and `CalendarPage` fan out one request per visible course; with many courses the Planner API would be cheaper (one call, server-side aggregation).
 - `Settings → Choose your courses`: courses added later stay hidden once any selection is saved.
+- Module progress (modules-links, `components/ModuleProgress.tsx`): requirements, locks, prerequisites and "Mark as done" show on the Pages and Files tabs, and Previous / Next under assignments and discussions. A "must view" item opened from Courseline is marked viewed with `mark_read` (Canvas counts its own link only). Previous / Next is not shown on the Pages tab (a page is a section there, not a screen), and quizzes and external tools in the sequence open in Canvas. With the extension, requirements show only as far as the captured modules carry them; marking done and Previous / Next need a token.
 - Spreadsheet previews cap at 2,000 rows and 200 columns per sheet. Formatting is read from .xlsx/.xlsm only (.xls,
   .ods and .csv show their values without it). Cell comments, icon sets, formula-based conditional rules and groups of
   shapes are not drawn; radar, bubble, stock, surface and the 2016 chart kinds (waterfall, histogram, map…) show a
