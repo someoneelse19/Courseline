@@ -294,6 +294,27 @@ export interface DiscussionTopic {
   context_code?: string; // "course_123"; on /announcements results
   attachments?: FileAttachment[];
   read_state?: 'read' | 'unread'; // the student's own read state in Canvas
+  // --- discussions: more of what Canvas sends on a topic ---
+  root_topic_id?: CanvasId | null; // set on a group's own copy of a course's group discussion
+  group_topic_children?: { id: CanvasId; group_id: CanvasId }[]; // the copies of a group discussion the student is in
+  allow_rating?: boolean; // replies can be liked
+  only_graders_can_rate?: boolean;
+  subscribed?: boolean; // the student gets a notification for new replies
+  subscription_hold?: string; // why the student cannot subscribe ("initial_post_required", …)
+  assignment_id?: CanvasId | null; // a graded discussion
+  reply_to_entry_required_count?: number; // with checkpoints: replies to classmates the student must write
+  assignment?: { id: CanvasId; due_at?: string | null; has_sub_assignments?: boolean; checkpoints?: DiscussionCheckpoint[] };
+}
+
+/** Where a discussion lives: a course (a bare id, the default) or a group. Its API paths start `/courses/:id` or `/groups/:id`. */
+export type TopicContext = number | { groupId: CanvasId };
+
+/** One part of a graded discussion with checkpoints: replying to the topic, or replying to classmates. */
+export interface DiscussionCheckpoint {
+  tag: 'reply_to_topic' | 'reply_to_entry' | string;
+  name?: string;
+  due_at?: string | null;
+  points_possible?: number | null;
 }
 
 /** A reply to an announcement or discussion (see getTopicReplies). */
@@ -306,6 +327,8 @@ export interface TopicReply {
   attachments: FileAttachment[];
   unread?: boolean; // the student has not read it in Canvas
   parent_id?: CanvasId; // the reply this one answers; not in the list when that one was deleted
+  rating_sum?: number; // likes, where the topic allows them
+  liked?: boolean; // the student liked it
 }
 
 // Page content (HTML) with embedded files and links.

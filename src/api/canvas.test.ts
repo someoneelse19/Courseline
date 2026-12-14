@@ -360,3 +360,74 @@ describe('markConversationRead', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ conversation: { workflow_state: 'read' } });
   });
 });
+
+// --- discussions: starting one, editing replies, likes, checkpoints, subscriptions, groups ---
+describe('discussions', () => {
+  it('reads a group discussion under /groups, with likes', async () => {
+    const { calls } = installFetch(() =>
+      json({ participants: [{ id: 1, display_name: 'Ana' }], view: [{ id: 10, user_id: 1, created_at: '2026-10-01T10:00:00Z', message: 'hi', rating_sum: 3 }, { id: 11, user_id: 1, created_at: '2026-10-02T10:00:00Z', message: 'yo' }], entry_ratings: { '10': 1 } }),
+    );
+    const replies = await api().getTopicReplies({ groupId: 5 }, 91);
+    expect(calls[0].url.pathname).toBe('/api/v1/groups/5/discussion_topics/91/view');
+    expect(replies[0]).toMatchObject({ id: 10, rating_sum: 3, liked: true });
+    expect(replies[1].liked).toBeUndefined();
+    expect(replies[1].rating_sum).toBeUndefined();
+    await api().postReply({ groupId: 5 }, 91, 'x').catch(() => {});
+    expect(calls[1].url.pathname).toBe('/api/v1/groups/5/discussion_topics/91/entries');
+  });
+
+  it('reads whether the student may start a discussion', async () => {
+    const { calls } = installFetch(() => json({ id: 7, permissions: { create_discussion_topic: true } }));
+    expect(await api().canStartDiscussion(7)).toBe(true);
+    expect(calls[0].url.pathname).toBe('/api/v1/courses/7');
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['permissions']);
+    installFetch(() => json({ id: 7, permissions: {} }));
+    expect(await api().canStartDiscussion(7)).toBe(false);
+  });
+
+  it('starts a discussion, as JSON or with its file in the request', async () => {
+    const { calls } = installFetch(() => json({ id: 40, title: 'Q' }, { status: 201 }));
+    expect(await api().createDiscussion(7, 'Q', '<p>hi</p>')).toMatchObject({ id: 40 });
+    expect(calls[0].init?.method).toBe('POST');
+    expect(calls[0].url.pathname).toBe('/api/v1/courses/7/discussion_topics');
+    expect(JSON.parse(calls[0].init!.body as string)).toEqual({ title: 'Q', message: '<p>hi</p>' });
+    await api().createDiscussion({ groupId: 5 }, 'Q', '<p>hi</p>', new File(['x'], 'a.txt'));
+    expect(calls[1].url.pathname).toBe('/api/v1/groups/5/discussion_topics');
+    const body = calls[1].init!.body as FormData;
+    expect(body.get('title')).toBe('Q');
+    expect((body.get('attachment') as File).name).toBe('a.txt');
+  });
+
+  it('edits, deletes, likes and marks a reply unread; subscribes and unsubscribes', async () => {
+    const { calls } = installFetch(() => json({ id: 10, user_id: 1, user_name: 'Ana', created_at: '2026-10-01T10:00:00Z', message: '<p>new</p>' }));
+    expect(await api().editReply(7, 91, 10, '<p>new</p>')).toMatchObject({ id: 10, author: 'Ana', message: '<p>new</p>' });
+    await api().deleteReply(7, 91, 10);
+    await api().rateReply(7, 91, 10, true);
+    await api().rateReply(7, 91, 10, false);
+    await api().markReplyUnread(7, 91, 10);
+    await api().setTopicSubscribed(7, 91, true);
+    await api().setTopicSubscribed(7, 91, false);
+    const entry = '/api/v1/courses/7/discussion_topics/91/entries/10';
+    expect(calls.map((c) => [c.init?.method, c.url.pathname])).toEqual([
+      ['PUT', entry],
+      ['DELETE', entry],
+      ['POST', `${entry}/rating`],
+      ['POST', `${entry}/rating`],
+      ['DELETE', `${entry}/read`],
+      ['PUT', '/api/v1/courses/7/discussion_topics/91/subscribed'],
+      ['DELETE', '/api/v1/courses/7/discussion_topics/91/subscribed'],
+    ]);
+    expect(JSON.parse(calls[0].init!.body as string)).toEqual({ message: '<p>new</p>' });
+    expect(JSON.parse(calls[2].init!.body as string)).toEqual({ rating: 1 });
+    expect(JSON.parse(calls[3].init!.body as string)).toEqual({ rating: 0 });
+  });
+
+  it('reads a graded discussion’s checkpoints, [] without them', async () => {
+    const { calls } = installFetch(() => json({ id: 3, has_sub_assignments: true, checkpoints: [{ tag: 'reply_to_topic', due_at: '2026-10-01T10:00:00Z' }, { tag: 'reply_to_entry', due_at: '2026-10-08T10:00:00Z' }] }));
+    expect((await api().getDiscussionCheckpoints(7, 3)).map((c) => c.tag)).toEqual(['reply_to_topic', 'reply_to_entry']);
+    expect(calls[0].url.pathname).toBe('/api/v1/courses/7/assignments/3');
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['checkpoints']);
+    installFetch(() => json({ id: 3, has_sub_assignments: false, checkpoints: [] }));
+    expect(await api().getDiscussionCheckpoints(7, 3)).toEqual([]);
+  });
+});

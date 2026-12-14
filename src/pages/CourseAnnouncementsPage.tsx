@@ -71,7 +71,7 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
           </p>
           {showReplies && (
             <div className="mt-3 border-t border-separator pt-3">
-              <TopicReplies courseId={courseId} topic={topic} onPanel />
+              <TopicReplies context={courseId} topic={topic} onPanel />
             </div>
           )}
         </div>

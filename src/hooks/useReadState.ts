@@ -5,7 +5,8 @@
 // own records decide (lib/seen.ts, lib/feedback.ts), as they do for anything Canvas has no read state for (assignments).
 // Between marking something read and the next fetch of Canvas's lists, lib/canvasRead.ts covers the gap.
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Assignment, DiscussionTopic, Submission, TopicReply } from '../api/types';
+import type { Assignment, DiscussionTopic, Submission, TopicContext, TopicReply } from '../api/types';
+import { contextKey } from '../lib/discussions';
 import type { SubmissionReadState } from '../api/canvas';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -82,21 +83,23 @@ export function useUnreadReplies(): (courseId: number, topic: DiscussionTopic) =
  * The student opened these replies (undefined until they load): which ones were unread, kept for the visit so their
  * markers stay while they are read. They are marked read in Canvas at once, all in one request.
  */
-export function useFreshReplies(courseId: number, topic: DiscussionTopic, replies: TopicReply[] | undefined): ReadonlySet<number> {
+export function useFreshReplies(context: TopicContext, topic: DiscussionTopic, replies: TopicReply[] | undefined): ReadonlySet<number> {
   const api = useApi();
   const { user } = useAuth();
   const [fresh, setFresh] = useState<ReadonlySet<number>>(new Set());
   const meId = user ? Number(user.id) : null;
-  const listKey = repliesKey(courseId, topic);
+  const key = contextKey(context); // the course id as before; `g<id>` for a group
+  const listKey = repliesKey(key, topic);
   const listed = topic.unread_count ?? 0;
   useEffect(() => {
     if (!replies) return;
-    const unread = replies.filter((r) => r.unread && r.author_id !== meId && !isReadHere(replyKey(courseId, r.id))).map((r) => r.id);
+    const unread = replies.filter((r) => r.unread && r.author_id !== meId && !isReadHere(replyKey(key, r.id))).map((r) => r.id);
     if (unread.length) setFresh((before) => new Set([...before, ...unread]));
     if (!unread.length && (!listed || isReadHere(listKey))) return;
-    markReadHere([listKey, ...unread.map((id) => replyKey(courseId, id))]);
-    api.markRepliesRead(courseId, topic.id).catch(() => {});
-  }, [api, courseId, topic.id, listKey, listed, replies, meId]);
+    markReadHere([listKey, ...unread.map((id) => replyKey(key, id))]);
+    api.markRepliesRead(context, topic.id).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `context` (a new object each render for a group)
+  }, [api, key, topic.id, listKey, listed, replies, meId]);
   return fresh;
 }
 

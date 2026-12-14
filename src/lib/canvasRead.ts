@@ -9,8 +9,8 @@ let readHere: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
 export const topicKey = (courseId: number, topicId: number) => `topic:${courseId}:${topicId}`;
-export const repliesKey = (courseId: number, topic: { id: number; last_reply_at?: string | null }) => `replies:${courseId}:${topic.id}:${topic.last_reply_at ?? ''}`;
-export const replyKey = (courseId: number, replyId: number) => `reply:${courseId}:${replyId}`;
+export const repliesKey = (courseId: number | string, topic: { id: number; last_reply_at?: string | null }) => `replies:${courseId}:${topic.id}:${topic.last_reply_at ?? ''}`;
+export const replyKey = (courseId: number | string, replyId: number) => `reply:${courseId}:${replyId}`;
 export const submissionKey = (courseId: number, assignmentId: number) => `submission:${courseId}:${assignmentId}`;
 
 export function markReadHere(keys: string[]): void {

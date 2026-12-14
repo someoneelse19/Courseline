@@ -8,7 +8,8 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
-import type { Course, DiscussionTopic, MailScope } from '../api/types';
+import type { Course, DiscussionTopic, MailScope, TopicContext } from '../api/types';
+import { contextKey } from '../lib/discussions';
 import { isNew, markSeen, useSeen, useSeenAll } from '../lib/seen';
 import { useIsNewPost, useUnreadFeedback, useUnreadReplies } from './useReadState';
 import { startFeedbackRecord } from '../lib/feedback';
@@ -199,9 +200,29 @@ export function useDiscussions(courseId: number) {
  * The replies to one announcement or discussion (token mode only). Kept per last reply: when the course's list says there
  * is a newer one, they are read again instead of showing the older copy.
  */
-export function useTopicReplies(courseId: number, topic: Pick<DiscussionTopic, 'id' | 'last_reply_at'>) {
+export function useTopicReplies(context: TopicContext, topic: Pick<DiscussionTopic, 'id' | 'last_reply_at'>) {
   const api = useApi();
-  return useQuery(`topicReplies:${courseId}:${topic.id}:${topic.last_reply_at ?? ''}`, () => api.getTopicReplies(courseId, topic.id));
+  return useQuery(`topicReplies:${contextKey(context)}:${topic.id}:${topic.last_reply_at ?? ''}`, () => api.getTopicReplies(context, topic.id));
+}
+
+// --- discussions: one topic on its own, starting one, checkpoints ---
+
+/** One topic on its own (a group's discussion page: there is no course list to find it in). Key `discussionTopic:<context>:<id>`. */
+export function useDiscussionTopic(context: TopicContext, topicId: number) {
+  const api = useApi();
+  return useQuery(`discussionTopic:${contextKey(context)}:${topicId}`, () => api.getDiscussionTopic(context, topicId));
+}
+
+/** Whether the student may start a discussion here (token mode; an error, as in extension mode, means no). */
+export function useCanStartDiscussion(context: TopicContext) {
+  const api = useApi();
+  return useQuery(`canStartDiscussion:${contextKey(context)}`, () => api.canStartDiscussion(context)).data === true;
+}
+
+/** A graded discussion's checkpoints ([] when none). Only asked when the topic is graded and in a course. */
+export function useDiscussionCheckpoints(courseId: number, assignmentId: number) {
+  const api = useApi();
+  return useQuery(`checkpoints:${courseId}:${assignmentId}`, () => api.getDiscussionCheckpoints(courseId, assignmentId));
 }
 
 /**
