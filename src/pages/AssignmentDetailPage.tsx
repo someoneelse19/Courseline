@@ -15,7 +15,7 @@ import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
 import { markSeen } from '../lib/seen';
-import { gradedDiscussionPath } from '../lib/submissionInfo';
+import { attemptsInfo, gradedDiscussionPath } from '../lib/submissionInfo';
 import { formatDue } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
@@ -80,6 +80,7 @@ export function AssignmentDetailPage() {
 
   // A graded discussion: the reply in the topic is the submission, so the page links to the topic instead of a form.
   const topicPath = gradedDiscussionPath(courseId, a);
+  const attempts = attemptsInfo(a, sub);
 
   const submitCard = topicPath ? (
     <Card title={t('Graded discussion')}>
@@ -87,6 +88,10 @@ export function AssignmentDetailPage() {
       <Link to={topicPath} className={buttonClass('secondary')}>
         {t('Go to the discussion')}
       </Link>
+    </Card>
+  ) : attempts && attempts.left === 0 && !readOnly ? (
+    <Card title={t('Resubmit assignment')}>
+      <p className="text-sm text-muted">{t('You have used all {n} attempts for this assignment.', { n: attempts.allowed })}</p>
     </Card>
   ) : readOnly ? (
     <Card title={t('Submit your work')}>
@@ -145,7 +150,7 @@ export function AssignmentDetailPage() {
             )}
           </div>
         </div>
-        <Facts a={a} formShown={formShown} />
+        <Facts a={a} formShown={formShown} attempts={attempts} />
         {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
       </div>
 
@@ -202,13 +207,14 @@ export function AssignmentDetailPage() {
 
 /** The assignment's facts as one wrapping line under the title: "Due … · 10 pts · Closes …". How to submit and which
  *  file types are allowed only appear when the submission form (which says both) is not on the page. */
-function Facts({ a, formShown }: { a: Assignment; formShown: boolean }) {
+function Facts({ a, formShown, attempts }: { a: Assignment; formShown: boolean; attempts: ReturnType<typeof attemptsInfo> }) {
   const facts: { label?: string; value: string }[] = [
     a.due_at ? { label: t('Due'), value: formatDue(a.due_at) } : { value: t('No due date') },
     { value: a.points_possible != null ? t('{n} pts', { n: a.points_possible }) : t('No points') },
   ];
   if (a.unlock_at) facts.push({ label: t('Available from'), value: formatDue(a.unlock_at) });
   if (a.lock_at) facts.push({ label: t('Closes'), value: formatDue(a.lock_at) });
+  if (attempts) facts.push({ label: t('Attempts'), value: t('{used} of {allowed} used', { used: attempts.used, allowed: attempts.allowed }) });
   if (!formShown) {
     const types = (a.submission_types ?? []).map((ty) => t(typeLabels[ty] ?? ty));
     if (types.length > 0) facts.push({ label: t('Submit via'), value: types.join(', ') });

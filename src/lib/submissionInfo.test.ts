@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasHref, gradedDiscussionPath, peerReviewPath, peerReviewStatus } from './submissionInfo';
+import { attemptsInfo, canvasHref, gradedDiscussionPath, peerReviewPath, peerReviewStatus } from './submissionInfo';
 
 describe('gradedDiscussionPath', () => {
   it('links a graded discussion to its topic in Courseline', () => {
@@ -31,5 +31,17 @@ describe('peer reviews', () => {
     expect(peerReviewStatus({ workflowState: 'assigned', available: true })).toBe('todo');
     expect(peerReviewStatus({ workflowState: 'assigned' })).toBe('todo');
     expect(peerReviewStatus({ workflowState: 'assigned', available: false })).toBe('waiting');
+  });
+});
+
+describe('attemptsInfo', () => {
+  it('is null for unlimited attempts', () => {
+    expect(attemptsInfo({ allowed_attempts: -1 }, undefined)).toBeNull();
+    expect(attemptsInfo({ allowed_attempts: null }, undefined)).toBeNull();
+  });
+  it('counts what is handed in against what is allowed', () => {
+    expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'unsubmitted', attempt: null })).toEqual({ allowed: 2, used: 0, left: 2 });
+    expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'submitted', attempt: 1 })).toEqual({ allowed: 2, used: 1, left: 1 });
+    expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'graded', attempt: 3 })).toEqual({ allowed: 2, used: 3, left: 0 });
   });
 });

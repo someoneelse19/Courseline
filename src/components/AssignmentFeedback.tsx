@@ -175,6 +175,7 @@ export function SubmissionView({
         {sub.late ? ` ${t('(late)')}` : ''}
         {sub.attempt ? ` · ${t('attempt {n}', { n: sub.attempt })}` : ''}
       </p>
+      {sub.points_deducted ? <p className="text-amber-800 dark:text-amber-300">{t('Late penalty: −{n} pts', { n: pts(sub.points_deducted) })}</p> : null}
       {!isTruncated && <SubmittedWork sub={sub} />}
       {isTruncated && (
         <>

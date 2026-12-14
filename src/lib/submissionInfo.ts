@@ -1,5 +1,5 @@
 // Pure helpers for the assignment page (gaps/assignments): what a submission's fields mean for the student.
-import type { Assignment, PeerReviewTask } from '../api/types';
+import type { Assignment, PeerReviewTask, Submission } from '../api/types';
 
 /** A graded discussion's page in Courseline (replying there is the submission); undefined for any other assignment. */
 export function gradedDiscussionPath(courseId: number, a: Pick<Assignment, 'submission_types' | 'discussion_topic'>): string | undefined {
@@ -31,4 +31,12 @@ export type PeerReviewStatus = 'done' | 'todo' | 'waiting';
 export function peerReviewStatus(task: Pick<PeerReviewTask, 'workflowState' | 'available'>): PeerReviewStatus {
   if (task.workflowState === 'completed') return 'done';
   return task.available === false ? 'waiting' : 'todo';
+}
+
+/** Attempts allowed, used and left; null when unlimited (Canvas sends -1 or null). */
+export function attemptsInfo(a: Pick<Assignment, 'allowed_attempts'>, sub: Pick<Submission, 'attempt' | 'workflow_state'> | undefined): { allowed: number; used: number; left: number } | null {
+  const allowed = a.allowed_attempts;
+  if (allowed == null || allowed <= 0) return null;
+  const used = sub && sub.workflow_state !== 'unsubmitted' ? Math.max(sub.attempt ?? 1, 1) : 0;
+  return { allowed, used, left: Math.max(allowed - used, 0) };
 }

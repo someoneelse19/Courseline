@@ -753,4 +753,8 @@ export const pt: Record<string, string> = {
   'Canvas does not show which answers were right for this quiz; only your answers are listed.': 'O Canvas não mostra quais respostas estavam certas neste questionário; só as suas estão listadas.',
   'Canvas does not show the questions of this quiz; only whether each answer was right.': 'O Canvas não mostra as perguntas deste questionário; só se cada resposta estava certa.',
   'Student annotation': 'Anotação do estudante',
+  'You have used all {n} attempts for this assignment.': 'Você usou as {n} tentativas desta tarefa.',
+  'Attempts': 'Tentativas',
+  '{used} of {allowed} used': '{used} de {allowed} usadas',
+  'Late penalty: −{n} pts': 'Penalidade por atraso: −{n} pts',
 };
