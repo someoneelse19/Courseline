@@ -752,4 +752,5 @@ export const es: Record<string, string> = {
   'Canvas does not show you the questions or answers of this quiz.': 'Canvas no te muestra las preguntas ni las respuestas de este cuestionario.',
   'Canvas does not show which answers were right for this quiz; only your answers are listed.': 'Canvas no muestra qué respuestas eran correctas en este cuestionario; solo se listan las tuyas.',
   'Canvas does not show the questions of this quiz; only whether each answer was right.': 'Canvas no muestra las preguntas de este cuestionario; solo si cada respuesta fue correcta.',
+  'Student annotation': 'Anotación del estudiante',
 };

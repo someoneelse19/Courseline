@@ -33,6 +33,7 @@ const typeLabels: Record<string, string> = {
   online_quiz: 'Quiz',
   discussion_topic: 'Discussion',
   media_recording: 'Media recording',
+  student_annotation: 'Student annotation',
   external_tool: 'External tool',
   on_paper: 'On paper',
   none: 'No submission',
