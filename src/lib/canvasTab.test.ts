@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { borderlessUrl, externalTools, isAttendanceTool, isQuiz, isToolAssignment, openCanvasTab } from './canvasTab';
+import { borderlessUrl, conferenceState, COURSELINE_TAB, courselineTab, externalTools, hasTab, isAttendanceTool, isQuiz, isToolAssignment, menuNeedsTools, openCanvasTab, unmappedTabs } from './canvasTab';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -36,5 +36,43 @@ describe('canvasTab', () => {
     expect(isAttendanceTool('Asistencia')).toBe(true);
     expect(isAttendanceTool('Attendance')).toBe(true);
     expect(isAttendanceTool('Course Analytics')).toBe(false);
+  });
+});
+
+describe('the Canvas menu in Courseline', () => {
+  const tab = (id: string, type = 'internal') => ({ id, label: id, type, html_url: `/courses/1/${id}` });
+
+  it('maps every built-in entry Courseline shows to its tab', () => {
+    expect(['home', 'modules', 'pages'].map((id) => courselineTab(tab(id)))).toEqual(['', '', '']);
+    for (const id of ['announcements', 'assignments', 'discussions', 'grades', 'people', 'files', 'syllabus']) expect(courselineTab(tab(id))).toBe(id);
+    for (const id of ['quizzes', 'outcomes', 'conferences', 'collaborations']) expect(courselineTab(tab(id))).toBe('tools');
+    expect(courselineTab(tab('context_external_tool_5', 'external'))).toBe('tools');
+    // Every mapped path is a real course route (CourseTabs links to them).
+    expect(new Set(Object.values(COURSELINE_TAB))).toEqual(new Set(['', 'announcements', 'assignments', 'discussions', 'grades', 'people', 'files', 'syllabus', 'tools']));
+  });
+
+  it('lists the built-in entries it has no screen for, and never the external tools', () => {
+    const menu = [tab('home'), tab('rubrics'), tab('analytics'), tab('context_external_tool_5', 'external'), tab('syllabus'), tab('badges_new')];
+    expect(courselineTab(tab('rubrics'))).toBeNull();
+    expect(courselineTab(tab('toString'))).toBeNull(); // not fooled by the object's own properties
+    expect(unmappedTabs(menu).map((t) => t.id)).toEqual(['rubrics', 'analytics', 'badges_new']);
+  });
+
+  it('says when the Tools tab has something from the menu', () => {
+    expect(menuNeedsTools([tab('home'), tab('syllabus')])).toBe(false);
+    expect(menuNeedsTools([tab('home'), tab('rubrics')])).toBe(true);
+    expect(menuNeedsTools([tab('conferences')])).toBe(true);
+    expect(menuNeedsTools([tab('context_external_tool_5', 'external')])).toBe(true);
+    expect(hasTab([tab('outcomes')], 'outcomes')).toBe(true);
+    expect(hasTab(undefined, 'outcomes')).toBe(false);
+  });
+});
+
+describe('conferenceState', () => {
+  it('tells live, ended and not started apart', () => {
+    expect(conferenceState({})).toBe('notStarted');
+    expect(conferenceState({ started_at: '2026-12-01T10:00:00Z' })).toBe('live');
+    expect(conferenceState({ started_at: '2026-12-01T10:00:00Z', ended_at: '2026-12-01T11:00:00Z' })).toBe('ended');
+    expect(conferenceState({ long_running: true, ended_at: '2026-12-01T11:00:00Z' })).toBe('live');
   });
 });

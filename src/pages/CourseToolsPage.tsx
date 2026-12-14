@@ -1,16 +1,20 @@
+import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import type { Assignment, CourseTab } from '../api/types';
+import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
 import { ToolCard } from '../components/ToolCard';
 import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
-import { useAssignments, useCourseTabs } from '../hooks/useCanvasData';
-import { externalTools, isAttendanceTool, isQuiz } from '../lib/canvasTab';
-import { formatDue } from '../lib/format';
+import { useAuth } from '../context/AuthContext';
+import { useAssignments, useCollaborations, useConferences, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
+import { TONE_CLASSES } from '../lib/assignmentState';
+import { conferenceState, externalTools, isAttendanceTool, isQuiz, unmappedTabs } from '../lib/canvasTab';
+import { formatDue, formatPoints } from '../lib/format';
 import { t } from '../i18n';
 
-// The "Tools" tab: the course's quizzes and the external tools in its Canvas menu (attendance and the like). Canvas will
-// not let them be shown inside Courseline (lib/canvasTab.ts), so each opens in a new tab, without Canvas's
-// menus.
+// The "Tools" tab: the course's quizzes, its outcomes, conferences and collaborations (when its Canvas menu has them),
+// the external tools in its Canvas menu (attendance and the like), and under "More from Canvas" every other entry of the
+// menu Courseline has no screen for (lib/canvasTab.ts COURSELINE_TAB). Canvas will not let tools and its own pages be
+// shown inside Courseline, so each opens in a new tab, without Canvas's menus.
 
 function Quizzes({ list }: { list: Assignment[] }) {
   return (
@@ -45,17 +49,125 @@ function Tools({ list }: { list: CourseTab[] }) {
   );
 }
 
+const pill = 'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium';
+
+function Outcomes({ list }: { list: OutcomeResult[] }) {
+  if (!list.length) return <EmptyState>{t('This course has no outcomes.')}</EmptyState>;
+  return (
+    <ul className="divide-y divide-separator">
+      {list.map((o) => (
+        <li key={o.id} className="flex items-center gap-3 py-2">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm">{o.title}</span>
+            {o.rating && <span className="block text-xs text-muted">{o.rating}</span>}
+          </span>
+          {o.score !== null && (
+            <span className="text-xs tabular-nums text-muted">
+              {o.points_possible !== undefined ? t('{score} of {points}', { score: formatPoints(o.score), points: formatPoints(o.points_possible) }) : formatPoints(o.score)}
+            </span>
+          )}
+          <span className={`${pill} ${o.mastered ? TONE_CLASSES.done : 'bg-fill text-muted'}`}>
+            {o.score === null ? t('Not assessed yet') : o.mastered ? t('Mastered') : o.mastered === false ? t('Not mastered yet') : t('Assessed')}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const CONFERENCE_STATE = { live: 'In progress', ended: 'Ended', notStarted: 'Not started' } as const;
+
+function Conferences({ courseId, list }: { courseId: number; list: Conference[] }) {
+  if (!list.length) return <EmptyState>{t('This course has no conferences.')}</EmptyState>;
+  return (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {list.map((c) => {
+        const state = conferenceState(c);
+        // Canvas's own Join button; a finished one opens the course's conferences (its recordings are there).
+        const url = state === 'live' ? `/courses/${courseId}/conferences/${c.id}/join` : `/courses/${courseId}/conferences`;
+        return (
+          <li key={c.id}>
+            <ToolCard
+              url={url}
+              name={c.title}
+              icon="discussion"
+              detail={state === 'live' ? t('Join') : undefined}
+              aside={<span className={`${pill} ${state === 'live' ? TONE_CLASSES.done : 'bg-fill text-muted'}`}>{t(CONFERENCE_STATE[state])}</span>}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Collaborations({ courseId, list }: { courseId: number; list: Collaboration[] }) {
+  if (!list.length) return <EmptyState>{t('This course has no collaborations.')}</EmptyState>;
+  return (
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {list.map((c) => (
+        <li key={c.id}>
+          {/* Canvas's own address for it sends the student on to the shared document. */}
+          <ToolCard url={`/courses/${courseId}/collaborations/${c.id}`} name={c.title || t('Collaboration')} icon="fileText" detail={c.user_name ?? undefined} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A section drawn from Canvas data: its result, a spinner, or the error. `null` data (Canvas refused) is handled by the caller. */
+function Section<T>({ title, query, children }: { title: string; query: { data?: T | null; error?: Error; refetch: () => void }; children: (data: T) => ReactNode }) {
+  return (
+    <Card title={title}>
+      {query.error ? <ErrorMessage error={query.error} onRetry={query.refetch} /> : query.data == null ? <Spinner /> : children(query.data)}
+    </Card>
+  );
+}
+
 export function CourseToolsPage() {
   const courseId = Number(useParams().courseId);
+  const { user } = useAuth();
   const tabs = useCourseTabs(courseId);
   const assignments = useAssignments(courseId);
   const quizzes = (assignments.data ?? []).filter(isQuiz);
-  const tools = externalTools(tabs.data ?? []);
+  const menu = tabs.data ?? [];
+  const tools = externalTools(menu);
+  const tab = (id: string) => menu.find((m) => m.id === id);
+
+  // Outcomes, conferences and collaborations are read only when the menu has them. When Canvas refuses one (null), its
+  // menu entry joins "More from Canvas" instead.
+  const outcomesTab = tab('outcomes');
+  const conferencesTab = tab('conferences');
+  const collaborationsTab = tab('collaborations');
+  const outcomes = useOutcomeResults(courseId, user?.id, !!outcomesTab);
+  const conferences = useConferences(courseId, !!conferencesTab);
+  const collaborations = useCollaborations(courseId, !!collaborationsTab);
+  const refusedTabs = [
+    outcomes.data === null && !outcomes.error && outcomesTab,
+    conferences.data === null && !conferences.error && conferencesTab,
+    collaborations.data === null && !collaborations.error && collaborationsTab,
+  ].filter((x): x is CourseTab => !!x);
+  const more = [...unmappedTabs(menu), ...refusedTabs].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   return (
     <div className="space-y-6">
       {(quizzes.length > 0 || !assignments.data) && !assignments.error && (
         <Card title={t('Quizzes')}>{assignments.data ? <Quizzes list={quizzes} /> : <Spinner />}</Card>
+      )}
+      {outcomesTab && outcomes.data !== null && (
+        <Section title={outcomesTab.label || t('Outcomes')} query={outcomes}>
+          {(list) => <Outcomes list={list} />}
+        </Section>
+      )}
+      {conferencesTab && conferences.data !== null && (
+        <Section title={conferencesTab.label || t('Conferences')} query={conferences}>
+          {(list) => <Conferences courseId={courseId} list={list} />}
+        </Section>
+      )}
+      {collaborationsTab && collaborations.data !== null && (
+        <Section title={collaborationsTab.label || t('Collaborations')} query={collaborations}>
+          {(list) => <Collaborations courseId={courseId} list={list} />}
+        </Section>
       )}
       <Card title={t('Tools')}>
         <p className="-mt-1 mb-3 text-sm text-muted">{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
@@ -69,6 +181,18 @@ export function CourseToolsPage() {
           <EmptyState>{t('This course has no tools in its Canvas menu.')}</EmptyState>
         )}
       </Card>
+      {more.length > 0 && (
+        <Card title={t('More from Canvas')}>
+          <p className="-mt-1 mb-3 text-sm text-muted">{t('Courseline does not show these parts of the course, so each opens in Canvas, in a new tab.')}</p>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {more.map((m) => (
+              <li key={m.id}>
+                <ToolCard url={m.html_url} name={m.label} icon="newWindow" detail={t('Open in Canvas')} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

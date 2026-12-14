@@ -1332,6 +1332,10 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     // page loaded.
     getCourseStaff: needsToken,
     getCourseTabs: needsToken,
+    // Course tabs (outcomes, conferences, collaborations): token only.
+    getOutcomeResults: needsToken,
+    getConferences: needsToken,
+    getCollaborations: needsToken,
     findClassmates: needsToken,
     searchCoursePeople: needsToken,
 

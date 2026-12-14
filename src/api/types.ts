@@ -408,3 +408,43 @@ export interface NewMessage {
   contextCode?: string; // "course_123": which course the message is about
   files?: File[]; // attached: uploaded to the student's "conversation attachments" folder first
 }
+
+// --- Course tabs (syllabus, outcomes, conferences, collaborations) ---
+
+/** One learning outcome with the student's own result (from `outcome_rollups`). */
+export interface OutcomeResult {
+  id: number;
+  title: string;
+  /** The student's rollup score; null when nothing has been assessed yet. */
+  score: number | null;
+  points_possible?: number;
+  mastery_points?: number;
+  /** Score at or above the mastery points; null when not assessed or the outcome has no mastery points. */
+  mastered: boolean | null;
+  /** The outcome's rating that the score reaches ("Exceeds Mastery"…), when it has ratings. */
+  rating?: string;
+}
+
+/** A web conference (BigBlueButton…) in a course. `join_url` and `url` may be null, depending on the conference type. */
+export interface Conference {
+  id: number;
+  title: string;
+  conference_type?: string;
+  description?: string | null;
+  started_at?: string | null;
+  ended_at?: string | null;
+  long_running?: boolean;
+  url?: string | null;
+  join_url?: string | null;
+}
+
+/** A collaboration (a shared Google or Microsoft document) the student can open. */
+export interface Collaboration {
+  id: number;
+  title?: string | null;
+  description?: string | null;
+  collaboration_type?: string;
+  url?: string | null;
+  user_name?: string | null;
+  updated_at?: string | null;
+}
