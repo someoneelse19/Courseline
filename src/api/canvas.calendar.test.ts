@@ -78,3 +78,14 @@ describe('activity stream', () => {
     expect(await api().getActivityStream()).toBeNull();
   });
 });
+
+describe('account notifications', () => {
+  it('lists them, dismisses one, and is empty when refused', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname.startsWith('/api/v1/accounts/self/account_notifications') ? json([{ id: 4, subject: 'Closed Monday', message: '<p>Holiday</p>' }]) : undefined));
+    expect(await api().getAccountNotifications()).toHaveLength(1);
+    await api().dismissAccountNotification(4);
+    expect(`${calls[1].init?.method} ${calls[1].url.pathname}`).toBe('DELETE /api/v1/accounts/self/account_notifications/4');
+    installFetch(() => err(404, 'not found'));
+    expect(await api().getAccountNotifications()).toEqual([]);
+  });
+});

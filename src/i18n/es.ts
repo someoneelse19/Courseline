@@ -752,5 +752,7 @@ export const es: Record<string, string> = {
   'No recent activity.': 'No hay actividad reciente.',
   'Unread by kind': 'No leídos por tipo',
   '{kind}: {n} unread': '{kind}: {n} sin leer',
+  'School announcements': 'Avisos del centro',
+  'Dismiss {name}': 'Cerrar {name}',
   // --- end calendar-dashboard ---
 };
