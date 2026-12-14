@@ -826,7 +826,7 @@ development, but those scripts were not saved).
 
 All paths are under `/api/v1`, except `getSubmissionReadStates`, which is GraphQL (`POST /api/graphql`). Function names are in `api/canvas.ts`. `extension/extensionApi.ts` has a function of the
 same name for each one, answering from captured data; the bracketed notes say where that data comes from when it is not
-the same endpoint's captured answer. There, `getFile`, `downloadFile`, `markModuleItemRead`, `postSubmissionComment`,
+the same endpoint's captured answer. There, the calendar-dashboard functions (calendar events, planner, activity, account announcements, scheduler) reject with `needsToken` and their hooks answer empty outside token mode; `getFile`, `downloadFile`, `markModuleItemRead`, `postSubmissionComment`,
 `uploadSubmissionFile`, `submitAssignment`, `getSubmissionReadStates`, `markSubmissionRead` and `markTopicRead` reject with "needs a Canvas access token" (the app does not call the last three there); sending a message is the one
 write that works (through the extension).
 
@@ -869,6 +869,12 @@ write that works (through the extension).
 | `getSubmissionReadStates` | GraphQL `course(id) { submissionsConnection(filter: { states: [unsubmitted, submitted, pending_review, graded] }) { nodes { readState unreadCommentCount hasUnreadRubricAssessment assignment { _id } } } }`, 100 a page (a student gets only their own) | unread feedback dots and markers |
 | `markSubmissionRead` | `PUT /courses/:id/assignments/:aid/submissions/:userId/read` (204), then `.../read/comment` (comments as viewed; a failure there is ignored) | opening an assignment with unread feedback |
 | `markTopicRead` | `PUT /courses/:id/discussion_topics/:tid/read` (204) | Announcements tab, communities feed and page |
+| `getCalendarEvents(codes, start, end)` | `GET /calendar_events?type=event&start_date&end_date&context_codes[]=…`, at most 10 codes per request (Canvas's limit), merged; a refused group is left out *(calendar-dashboard)* | Calendar (the courses shown and `user_<id>`) |
+| `getPlannerItems` / `getPlannerNotes` | `GET /planner/items?start_date&end_date`, `GET /planner_notes?start_date&end_date` (`null` when refused) | dashboard To do card, Calendar notes |
+| `setPlannerDone` / `createPlannerNote` / `deletePlannerNote` | `PUT /planner/overrides/:id` (or `POST /planner/overrides` when the item has none) `{ marked_complete }`; `POST /planner_notes`; `DELETE /planner_notes/:id` | To do checkboxes and notes |
+| `getActivityStream` / `getActivitySummary` | `GET /users/self/activity_stream?per_page=15`, `GET /users/self/activity_stream/summary` (`null` when refused) | dashboard Recent activity |
+| `getAccountNotifications` / `dismissAccountNotification` | `GET /accounts/self/account_notifications` (`[]` when refused), `DELETE /accounts/self/account_notifications/:id` | the banner in `Layout` |
+| `getAppointmentGroups`, `reserveSlot`, `createPersonalEvent`, `updatePersonalEvent`, `deleteCalendarEvent`, `getCalendarFeed` | `GET /appointment_groups?scope=reservable&include[]=appointments&include[]=child_events&include[]=reserved_times`, `POST /calendar_events/:id/reservations`, `POST`/`PUT`/`DELETE /calendar_events(/:id)`, the profile's `calendar.ics` | not used yet (scheduler sign-ups and personal events are still to build) |
 
 ### 6.4 Cache and hooks
 
@@ -899,7 +905,8 @@ write that works (through the extension).
   `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `upcoming`, `announcements:<id>`, `discussions:<id>`,
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
   `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
-  (`recipients:none` before a course is chosen).
+  (`recipients:none` before a course is chosen), `calendarEvents:<codes>:<start>:<end>`, `plannerItems:<start>:<end>`,
+  `plannerNotes:<start>:<end>`, `activity`, `activity:summary`, `accountNotifications`, `appointmentGroups`.
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
 
@@ -1675,6 +1682,8 @@ Collected from the code comments and field experience. These explain code that o
 | A topic's `/view` (its replies) is a copy Canvas prepares in the background: **503** until it is ready, newer replies and edits apart in `new_entries`, names only in `participants`, and 403 `require_initial_post` when students must reply first. | `getTopicReplies`, `TopicReplies` |
 | A reply to a topic takes **one file**, sent in the POST itself (multipart `attachment`), not through the three-step upload; whether students may attach is the topic's `permissions.attach`. A closed topic has `locked`, and a group discussion (`group_category_id`) has one copy per group. | `postReply`, `canReply` |
 | `/users/self/upcoming_events` mixes calendar events in with assignments. | `getUpcoming` keeps type `assignment` only |
+| `/calendar_events` takes at most **10 `context_codes[]`** per request; with none it answers only the user's own calendar. | `getCalendarEvents` asks in groups of 10 |
+| A planner item's `html_url` is a path (`/courses/1/pages/x`), and an item is done when its override says `marked_complete` (or, without one, when it is submitted). Notes are created with `details` but come back with `description`. | `TodoCard`, `lib/dashboard.ts` |
 | `include[]=read_status` on a submission **marks it read** while answering (and the multi-assignment submissions list does not take it). | `getSubmissionReadStates` reads the state through GraphQL instead |
 | `PUT …/submissions/:userId/read` and `PUT …/discussion_topics/:id/read` answer 204 with no body. | `client.send` accepts an empty body |
 | Submission comments and rubric scores come only when asked for, with `include[]=submission_comments` / `rubric_assessment` on `submissions/self`; `include[]=submission` on the assignment does not carry them. | `getMySubmission` |
@@ -1947,7 +1956,7 @@ The app is in real use, so treat every change as something a student will hit to
 ### Limitations by design
 
 - Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see the quirks table): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work. Announcements and discussions are shown per course: replies are shown (with a token; in extension mode
-  "Open in Canvas" goes to them) and can be written, but not edited or deleted; group discussions are answered in Canvas. The calendar shows assignment due dates only, not Canvas calendar events.
+  "Open in Canvas" goes to them) and can be written, but not edited or deleted; group discussions are answered in Canvas. The calendar shows due assignments, Canvas calendar events and To Do notes (events and notes with a token only); scheduler sign-up slots and creating personal events are not built yet (open them in Canvas).
 - Messages: no archiving, starring, deleting or searching conversations. In extension mode the extension reads the 50
   newest conversations of the inbox and of the sent folder (up to 100 threads). Opening a conversation does not mark it
   read in Canvas (`markConversationRead` does nothing there), recipients come only from captured class lists, and
@@ -2011,5 +2020,6 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 - Run a submission against a real Canvas and fix whatever differs (see above).
 - Add Playwright tests with a saved fake-Canvas fixture for the screens and the file viewer.
 - Move the token behind a tiny backend (or OAuth2) so the app can be shared.
-- Planner API to replace the per-course fan-out in "All assignments" and the calendar; editing your own replies, quizzes, and calendar events in the calendar.
+- Planner API to replace the per-course fan-out in "All assignments" and the calendar; editing your own replies, quizzes.
+- Calendar: scheduler sign-up slots (book and cancel) and personal events (create, edit, delete) with the calendar feed (.ics) link; the endpoints are already in `api/canvas.ts`.
 - Persist the query cache (so reloads are instant) or adopt TanStack Query.
