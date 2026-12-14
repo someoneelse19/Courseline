@@ -237,10 +237,10 @@ function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
   if (item.type === 'Page' && item.page_url)
     return <PageItemRow key={item.id} item={item} courseId={courseId} pageUrl={item.page_url} indent={indent} />;
 
-  // Assignments have an in-app page; everything else opens in Canvas.
-  if (item.type === 'Assignment' && item.content_id)
+  // Assignments and discussions have an in-app page; everything else opens in Canvas.
+  if ((item.type === 'Assignment' || item.type === 'Discussion') && item.content_id)
     return rowShell(icon, indent, (
-      <Link to={`/courses/${courseId}/assignments/${item.content_id}`} className="font-medium hover:underline">
+      <Link to={`/courses/${courseId}/${item.type === 'Assignment' ? 'assignments' : 'discussions'}/${item.content_id}`} className="font-medium hover:underline">
         {item.title}
       </Link>
     ));
