@@ -312,3 +312,15 @@ export function useAvatarOptions(enabled: boolean) {
   const api = useApi();
   return useQuery(enabled ? 'avatars' : 'avatars:none', async () => (enabled ? api.getAvatarOptions() : []));
 }
+
+/** The student's email addresses in Canvas, for Settings → Notifications. */
+export function useEmailChannels() {
+  const api = useApi();
+  return useQuery('emailChannels', () => api.getEmailChannels());
+}
+
+/** Every notification preference of one email address (null: none chosen yet). */
+export function useNotificationPreferences(channelId: number | null) {
+  const api = useApi();
+  return useQuery(`notificationPrefs:${channelId ?? 'none'}`, async () => (channelId === null ? [] : api.getNotificationPreferences(channelId)));
+}

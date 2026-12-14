@@ -871,6 +871,7 @@ write that works (through the extension).
 | `markTopicRead` | `PUT /courses/:id/discussion_topics/:tid/read` (204) | Announcements tab, communities feed and page |
 | `getCanvasAccount` | `GET /users/self/profile` (name, display name, bio) with `GET /users/self` (`permissions.can_update_name` / `can_update_avatar`; `pronouns` is sent only when the school turned pronouns on); `needsToken` in extension mode (account-search) | Settings → Canvas account |
 | `updateCanvasProfile` / `getAvatarOptions` / `setAvatar` / `uploadAvatar` | `PUT /users/self` (`user: { name, short_name, bio, pronouns }`, or `user: { avatar: { token } }`), `GET /users/self/avatars`; a new picture goes up with the three-step upload to `POST /users/self/files` (`parent_folder_path: profile pictures`) and is chosen by the token the avatars list gives it. Canvas answers 401/403 where the school does not allow a change, and the field turns read-only | Settings → Canvas account |
+| `getEmailChannels` / `getNotificationPreferences` / `setNotificationCategory` | `GET /users/self/communication_channels` (type `email` kept), `GET /users/self/communication_channels/:id/notification_preferences`, `PUT /users/self/communication_channels/:id/notification_preference_categories/:category` (`notification_preferences: { frequency }`, category parameterized by `categoryKey` in `lib/notifications.ts`); `needsToken` in extension mode | Settings → Canvas account → Email notifications |
 
 ### 6.4 Cache and hooks
 
@@ -900,7 +901,7 @@ write that works (through the extension).
   `assignment:<cid>:<aid>`, `submission:<cid>:<aid>`, `modules:<id>`, `moduleItems:<cid>:<mid>`, `page:<id>:<slug>`,
   `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `upcoming`, `announcements:<id>`, `discussions:<id>`,
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
-  `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
+  `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `canvasAccount`, `avatars`, `emailChannels`, `notificationPrefs:<channelId>`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
@@ -1954,6 +1955,7 @@ The app is in real use, so treat every change as something a student will hit to
   newest conversations of the inbox and of the sent folder (up to 100 threads). Opening a conversation does not mark it
   read in Canvas (`markConversationRead` does nothing there), recipients come only from captured class lists, and
   attachments open Canvas's Inbox instead of the in-app viewer (their file links are removed before saving).
+- Settings → Canvas account: notification preferences cover the email channel only, by category (immediately / daily / weekly / never). Muting one course's notifications is not offered: Canvas documents no REST endpoint for it (only its internal GraphQL). Pronouns are a free text field; Canvas refuses any not on the school's list, which students cannot read.
 - The API-token edition (`main`) has no extension: no sign-in without a token, no Sync now, no captured data.
 - Cache is in memory only: a page reload refetches everything.
 - Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this

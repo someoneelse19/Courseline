@@ -2,7 +2,7 @@
 import { CanvasApiError, createClient, type ClientConfig } from './client';
 import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicReply, UpcomingEvent, UserProfile } from './types';
 // account-search
-import type { AvatarOption, CanvasAccount, CanvasProfileChange } from './types';
+import type { AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, NotificationFrequency, NotificationPreference } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -634,6 +634,20 @@ export function createCanvasApi(config: ClientConfig) {
       if (!option) throw new CanvasApiError('Canvas did not offer the uploaded picture as a profile picture.', 0, 'unknown');
       await client.send<unknown>('PUT', '/users/self', { user: { avatar: { token: option.token } } });
     },
+
+    /** The student's email addresses in Canvas (the channels notifications are sent to), confirmed or not. */
+    getEmailChannels: async (): Promise<CommunicationChannel[]> =>
+      (await client.getAll<CommunicationChannel>('/users/self/communication_channels')).filter((c) => c.type === 'email'),
+
+    getNotificationPreferences: async (channelId: number): Promise<NotificationPreference[]> =>
+      (await client.get<{ notification_preferences: NotificationPreference[] }>(`/users/self/communication_channels/${channelId}/notification_preferences`))
+        .notification_preferences ?? [],
+
+    /** Every notification of one category (its parameterized name, lib/notifications.ts categoryKey) to one frequency. */
+    setNotificationCategory: (channelId: number, category: string, frequency: NotificationFrequency) =>
+      client.send<unknown>('PUT', `/users/self/communication_channels/${channelId}/notification_preference_categories/${encodeURIComponent(category)}`, {
+        notification_preferences: { frequency },
+      }),
 
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
     // TODO(folders): GET /courses/:id/folders for a folder-tree view of files

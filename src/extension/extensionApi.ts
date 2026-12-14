@@ -1360,6 +1360,9 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     getAvatarOptions: needsToken,
     setAvatar: needsToken,
     uploadAvatar: needsToken,
+    getEmailChannels: needsToken,
+    getNotificationPreferences: needsToken,
+    setNotificationCategory: needsToken,
 
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.
     getUpcoming: async (): Promise<UpcomingEvent[]> => {

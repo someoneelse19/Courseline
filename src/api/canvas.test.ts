@@ -424,3 +424,31 @@ describe('profile changes', () => {
     expect(JSON.parse(String(calls.at(-1)?.init?.body))).toEqual({ user: { avatar: { token: 't42' } } });
   });
 });
+
+describe('notification preferences', () => {
+  it('lists only email channels', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/communication_channels'
+        ? json([
+            { id: 1, type: 'email', address: 'ana@school.test', workflow_state: 'active' },
+            { id: 2, type: 'push', address: 'For All Devices', workflow_state: 'active' },
+          ])
+        : undefined,
+    );
+    expect((await api().getEmailChannels()).map((c) => c.id)).toEqual([1]);
+  });
+
+  it('reads a channel\'s preferences and sets a whole category', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/communication_channels/1/notification_preferences'
+        ? json({ notification_preferences: [{ notification: 'new_announcement', category: 'announcement', frequency: 'daily' }] })
+        : url.pathname === '/api/v1/users/self/communication_channels/1/notification_preference_categories/due_date'
+          ? json({ notification_preferences: [] })
+          : undefined,
+    );
+    expect(await api().getNotificationPreferences(1)).toEqual([{ notification: 'new_announcement', category: 'announcement', frequency: 'daily' }]);
+    await api().setNotificationCategory(1, 'due_date', 'never');
+    expect(calls[1].init?.method).toBe('PUT');
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ notification_preferences: { frequency: 'never' } });
+  });
+});
