@@ -299,6 +299,34 @@ export function useCourseTabs(courseId: number) {
   return useQuery(`tabs:${courseId}`, () => api.getCourseTabs(courseId));
 }
 
+// --- Course tabs (syllabus, outcomes, conferences, collaborations) ---
+
+/** The course with its syllabus HTML. `enabled` false keeps it from loading (the tab bar asks only when it must). */
+export function useCourseSyllabus(courseId: number, enabled = true) {
+  const api = useApi();
+  return useQuery(enabled ? `syllabus:${courseId}` : 'syllabus:none', async () => (enabled ? api.getCourseSyllabus(courseId) : null));
+}
+
+/** The student's outcome results; null when Canvas refuses them (token mode). */
+export function useOutcomeResults(courseId: number, userId: number | undefined, enabled = true) {
+  const api = useApi();
+  const on = enabled && userId !== undefined;
+  return useQuery(on ? `outcomes:${courseId}:${userId}` : 'outcomes:none', async () => (on ? api.getOutcomeResults(courseId, userId) : null));
+}
+
+/** The course's web conferences; null when Canvas refuses them (token mode). */
+export function useConferences(courseId: number, enabled = true) {
+  const api = useApi();
+  return useQuery(enabled ? `conferences:${courseId}` : 'conferences:none', async () => (enabled ? api.getConferences(courseId) : null));
+}
+
+/** The course's collaborations; null when Canvas refuses them (token mode). */
+export function useCollaborations(courseId: number, enabled = true) {
+  const api = useApi();
+  return useQuery(enabled ? `collaborations:${courseId}` : 'collaborations:none', async () => (enabled ? api.getCollaborations(courseId) : null));
+}
+// --- end course tabs ---
+
 /** A course's teachers and TAs (token mode; New message). */
 export function useCourseStaff(courseId: number | null, enabled = true) {
   const api = useApi();

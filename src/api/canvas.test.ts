@@ -431,3 +431,56 @@ describe('discussions', () => {
     expect(await api().getDiscussionCheckpoints(7, 3)).toEqual([]);
   });
 });
+
+// --- Course tabs (outcomes, conferences, collaborations) ---
+
+describe('getOutcomeResults', () => {
+  it('asks for the student’s own rollup and pairs each outcome with its score, mastery and rating', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/9/outcome_rollups'
+        ? json({
+            rollups: [{ scores: [{ score: 3, links: { outcome: 11 } }, { score: 2, links: { outcome: '12' } }] }],
+            linked: {
+              outcomes: [
+                { id: 11, title: 'Lab safety', mastery_points: 3, points_possible: 4, ratings: [{ description: 'Exceeds', points: 4 }, { description: 'Meets', points: 3 }, { description: 'Below', points: 0 }] },
+                { id: 12, title: 'x', display_name: 'Graphs', mastery_points: 3, points_possible: 4 },
+                { id: 13, title: 'Statistics' },
+              ],
+            },
+          })
+        : undefined,
+    );
+    expect(await api().getOutcomeResults(9, 42)).toEqual([
+      { id: 11, title: 'Lab safety', score: 3, points_possible: 4, mastery_points: 3, mastered: true, rating: 'Meets' },
+      { id: 12, title: 'Graphs', score: 2, points_possible: 4, mastery_points: 3, mastered: false, rating: undefined },
+      { id: 13, title: 'Statistics', score: null, points_possible: undefined, mastery_points: undefined, mastered: null, rating: undefined },
+    ]);
+    expect(calls[0].url.searchParams.getAll('user_ids[]')).toEqual(['42']);
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['outcomes']);
+  });
+
+  it('is null when Canvas refuses the student, and still fails on other errors', async () => {
+    installFetch(() => err(403, 'user not authorized to perform that action'));
+    expect(await api().getOutcomeResults(9, 42)).toBeNull();
+    installFetch(() => err(500, 'boom'));
+    await expect(api().getOutcomeResults(9, 42)).rejects.toBeInstanceOf(CanvasApiError);
+  });
+});
+
+describe('getConferences and getCollaborations', () => {
+  it('unwraps the conferences list', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/9/conferences' ? json({ conferences: [{ id: 5, title: 'Office hours' }] }) : undefined));
+    expect(await api().getConferences(9)).toEqual([{ id: 5, title: 'Office hours' }]);
+  });
+
+  it('lists collaborations', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/9/collaborations' ? json([{ id: 6, title: 'Lab report' }]) : undefined));
+    expect(await api().getCollaborations(9)).toEqual([{ id: 6, title: 'Lab report' }]);
+  });
+
+  it('are null when the feature is off at the school', async () => {
+    installFetch(() => err(404, 'The specified resource does not exist.'));
+    expect(await api().getConferences(9)).toBeNull();
+    expect(await api().getCollaborations(9)).toBeNull();
+  });
+});

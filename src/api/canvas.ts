@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -107,6 +107,45 @@ function toTopicReplies({ participants = [], view = [], new_entries = [], unread
 
 /** How long to wait before asking again for replies Canvas is still putting together (see getTopicReplies). */
 const REPLIES_RETRY_MS = [1000, 2500];
+
+// --- Course tabs (outcomes and the rest) ---
+
+/** Canvas will not show this to the student (a hidden tab, a feature off, a permission the student lacks). */
+const refused = (err: unknown) => err instanceof CanvasApiError && ['forbidden', 'unauthorized', 'not_found'].includes(err.kind);
+
+interface CanvasOutcome {
+  id: number | string;
+  title?: string;
+  display_name?: string | null;
+  points_possible?: number | null;
+  mastery_points?: number | null;
+  ratings?: { description?: string; points?: number }[];
+}
+interface OutcomeRollups {
+  rollups?: { scores?: { score: number | null; links?: { outcome?: number | string } }[] }[];
+  linked?: { outcomes?: CanvasOutcome[] };
+}
+
+/** One row per outcome of the course (assessed or not), in Canvas's order, with the student's score and mastery. */
+export function toOutcomeResults({ rollups = [], linked }: OutcomeRollups): OutcomeResult[] {
+  const scores = new Map<string, number | null>();
+  for (const s of rollups[0]?.scores ?? []) if (s.links?.outcome !== undefined) scores.set(String(s.links.outcome), s.score);
+  return (linked?.outcomes ?? []).map((o) => {
+    const score = scores.get(String(o.id)) ?? null;
+    const mastery = o.mastery_points ?? undefined;
+    const reached = score === null ? undefined : [...(o.ratings ?? [])].sort((a, b) => (b.points ?? 0) - (a.points ?? 0)).find((r) => (r.points ?? 0) <= score);
+    return {
+      id: Number(o.id),
+      title: o.display_name || o.title || '',
+      score,
+      points_possible: o.points_possible ?? undefined,
+      mastery_points: mastery,
+      mastered: score === null || mastery === undefined ? null : score >= mastery,
+      rating: reached?.description || undefined,
+    };
+  });
+}
+// --- end course tabs ---
 
 export function createCanvasApi(config: ClientConfig) {
   const client = createClient(config);
@@ -587,6 +626,41 @@ export function createCanvasApi(config: ClientConfig) {
     /** The course's Canvas menu as the student sees it: what the school hides is left out, external tools included. */
     getCourseTabs: async (courseId: number): Promise<CourseTab[]> =>
       (await client.getAll<CourseTab>(`/courses/${courseId}/tabs`)).filter((tab) => !tab.hidden).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)),
+
+    // --- Course tabs (syllabus, outcomes, conferences, collaborations) ---
+    // Each returns null when Canvas refuses the student (401/403/404: the school or teacher keeps it closed), and the
+    // Tools tab then shows the Canvas menu entry as an "Open in Canvas" card instead.
+
+    /** The student's own result on each of the course's outcomes. QUIRK: many schools refuse this to students (403). */
+    getOutcomeResults: async (courseId: number, userId: number): Promise<OutcomeResult[] | null> => {
+      try {
+        return toOutcomeResults(await client.get<OutcomeRollups>(`/courses/${courseId}/outcome_rollups`, { user_ids: [String(userId)], include: ['outcomes'] }));
+      } catch (err) {
+        if (refused(err)) return null;
+        throw err;
+      }
+    },
+
+    /** The course's web conferences. QUIRK: the list comes wrapped, as `{ conferences: [...] }`, so one page is read. */
+    getConferences: async (courseId: number): Promise<Conference[] | null> => {
+      try {
+        return (await client.get<{ conferences?: Conference[] }>(`/courses/${courseId}/conferences`, { per_page: 100 })).conferences ?? [];
+      } catch (err) {
+        if (refused(err)) return null;
+        throw err;
+      }
+    },
+
+    /** The collaborations the student has access to in the course. */
+    getCollaborations: async (courseId: number): Promise<Collaboration[] | null> => {
+      try {
+        return await client.getAll<Collaboration>(`/courses/${courseId}/collaborations`);
+      } catch (err) {
+        if (refused(err)) return null;
+        throw err;
+      }
+    },
+    // --- end course tabs ---
 
     /** Discussion topics for one course (Canvas leaves announcements out of this list). */
     getDiscussions: (courseId: number) => client.getAll<DiscussionTopic>(`/courses/${courseId}/discussion_topics`, { order_by: 'recent_activity' }),

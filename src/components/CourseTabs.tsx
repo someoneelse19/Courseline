@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useAssignments, useCourseTabs, useNewInCourse } from '../hooks/useCanvasData';
-import { externalTools, isQuiz } from '../lib/canvasTab';
+import { useAssignments, useCourseSyllabus, useCourseTabs, useNewInCourse } from '../hooks/useCanvasData';
+import { emptySyllabus, hasTab, isQuiz, menuNeedsTools } from '../lib/canvasTab';
 import { t } from '../i18n';
 import { tabBarClass, tabClass } from './ui';
 
@@ -11,10 +11,13 @@ export function CourseTabs({ courseId }: { courseId: number }) {
   const menu = useCourseTabs(courseId);
   const base = `/courses/${courseId}`;
   // Discussions only when the course's Canvas menu has it. When the menu cannot be read (extension mode) the tab stays.
-  const discussions = menu.data ? menu.data.some((tab) => tab.id === 'discussions') : !!menu.error;
-  // Tools: the course's quizzes and the external tools in its Canvas menu (attendance…), when it has any.
+  const discussions = menu.data ? hasTab(menu.data, 'discussions') : !!menu.error;
+  // Syllabus when the menu has it; when the menu cannot be read, when the course has one (only then is it fetched here).
+  const syllabus = useCourseSyllabus(courseId, !!menu.error);
+  const showSyllabus = menu.data ? hasTab(menu.data, 'syllabus') : !!menu.error && !!syllabus.data && !emptySyllabus(syllabus.data.syllabus_body);
+  // Tools: the course's quizzes, and what its Canvas menu has that the other tabs do not show (lib/canvasTab.ts).
   const assignments = useAssignments(courseId);
-  const tools = externalTools(menu.data ?? []).length > 0 || !!assignments.data?.some(isQuiz);
+  const tools = menuNeedsTools(menu.data ?? []) || !!assignments.data?.some(isQuiz);
   const tabs = [
     // Pages is the course's default tab (the bare course URL).
     { to: base, label: t('Pages'), active: pathname === base || pathname.startsWith(`${base}/pages`) },
@@ -24,6 +27,7 @@ export function CourseTabs({ courseId }: { courseId: number }) {
     ...(discussions ? [{ to: `${base}/discussions`, label: t('Discussions'), active: pathname.startsWith(`${base}/discussions`) }] : []),
     { to: `${base}/people`, label: t('People'), active: pathname.startsWith(`${base}/people`) },
     { to: `${base}/files`, label: t('Files'), active: pathname.startsWith(`${base}/files`) },
+    ...(showSyllabus ? [{ to: `${base}/syllabus`, label: t('Syllabus'), active: pathname.startsWith(`${base}/syllabus`) }] : []),
     { to: `${base}/grades`, label: t('Grades'), active: pathname.startsWith(`${base}/grades`), fresh: fresh.feedback },
     ...(tools ? [{ to: `${base}/tools`, label: t('Tools'), active: pathname.startsWith(`${base}/tools`) }] : []),
   ] as Array<{ to: string; label: string; active: boolean; fresh?: number }>;

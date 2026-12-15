@@ -33,6 +33,7 @@ const CourseDiscussionsPage = lazyPage(() => import('./pages/CourseAnnouncements
 const AnnouncementPage = lazyPage(() => import('./pages/TopicPage'), 'AnnouncementPage');
 const DiscussionPage = lazyPage(() => import('./pages/TopicPage'), 'DiscussionPage');
 const CourseToolsPage = lazyPage(() => import('./pages/CourseToolsPage'), 'CourseToolsPage');
+const CourseSyllabusPage = lazyPage(() => import('./pages/CourseSyllabusPage'), 'CourseSyllabusPage'); // course tabs
 const CourseDetailPage = lazyPage(() => import('./pages/CourseDetailPage'), 'CourseDetailPage');
 const CourseFilesPage = lazyPage(() => import('./pages/CourseFilesPage'), 'CourseFilesPage');
 const CourseGradesPage = lazyPage(() => import('./pages/CourseGradesPage'), 'CourseGradesPage');
@@ -102,6 +103,7 @@ export default function App() {
             <Route path="export" element={<Navigate to=".." relative="path" replace />} />
             <Route path="grades" element={<CourseGradesPage />} />
             <Route path="tools" element={<CourseToolsPage />} />
+            <Route path="syllabus" element={<CourseSyllabusPage />} />
             <Route path="assignments/:assignmentId" element={<AssignmentDetailPage />} />
             {/* A quiz linked from a page opens the assignment it is graded as (pages/QuizRedirect.tsx). */}
             <Route path="quizzes/:quizId" element={<QuizRedirect />} />
