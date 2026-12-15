@@ -18,7 +18,7 @@ Every piece of Canvas data follows the same route. Learn this and you can find a
       │                      re-renders only the components reading the key that changed
       │  calls the fetcher, which is
       ▼
- api/canvas.ts               one function per Canvas endpoint (typed with api/types.ts)
+ api/canvas/                 one function per Canvas endpoint, a file per topic (typed with api/types.ts)
       │  calls
       ▼
  api/client.ts               fetch wrapper: auth header, pagination, rate-limit/error mapping, proxy
@@ -27,7 +27,7 @@ Every piece of Canvas data follows the same route. Learn this and you can find a
 ```
 
 In extension mode (the `extension-edition` branch only: the extension installed, no token saved) `AuthContext` builds the `api` object
-with `src/extension/extensionApi/` (`createExtensionApi`) instead of `api/canvas.ts`. It has the same `CanvasApi` type
+with `src/extension/extensionApi/` (`createExtensionApi`) instead of `api/canvas/`. It has the same `CanvasApi` type
 and answers from the snapshot that `src/extension/bridge.ts` loaded from the extension, so pages, hooks and the cache
 stay the same. Calls that must reach Canvas (sending a message, loading the inbox, Sync now) are passed to the extension
 through `bridge.ts`, and the extension opens Canvas pages in background tabs for them. See [Extension mode](subsystems/extension-mode.md). The API-token edition (`main`) has only the token path drawn above.

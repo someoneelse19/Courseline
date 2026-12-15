@@ -1,7 +1,7 @@
 // calendar-dashboard endpoints: calendar events, planner, activity, account announcements, scheduler.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installFetch, json } from '../test/fakeFetch';
-import { createCanvasApi } from './canvas';
+import { installFetch, json } from '../../test/fakeFetch';
+import { createCanvasApi } from './createCanvasApi';
 
 afterEach(() => vi.unstubAllGlobals());
 

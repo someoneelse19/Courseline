@@ -1,6 +1,6 @@
 # Endpoints in use
 
-All paths are under `/api/v1`, except `getSubmissionReadStates`, which is GraphQL (`POST /api/graphql`). Function names are in `api/canvas.ts`. `extension/extensionApi/` has a function of the
+All paths are under `/api/v1`, except `getSubmissionReadStates`, which is GraphQL (`POST /api/graphql`). Function names are in `api/canvas/` (one file per topic). `extension/extensionApi/` has a function of the
 same name for each one, answering from captured data; the bracketed notes say where that data comes from when it is not
 the same endpoint's captured answer. There, the calendar-dashboard functions (calendar events, planner, activity, account announcements, scheduler) reject with `needsToken` and their hooks answer empty outside token mode; `getFile`, `downloadFile`, `markModuleItemRead`, `postSubmissionComment`,
 `uploadSubmissionFile`, `submitAssignment`, `getSubmissionReadStates`, `markSubmissionRead` and `markTopicRead` reject with "needs a Canvas access token" (the app does not call the last three there); sending a message is the one

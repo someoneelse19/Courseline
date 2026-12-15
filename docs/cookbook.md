@@ -73,7 +73,8 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 ## Fetch a new kind of Canvas data (end to end)
 
 1. **Type it** in `api/types.ts` (only the fields you use).
-2. **Endpoint:** add a function to the `api` object in `api/canvas.ts`, e.g.
+2. **Endpoint:** add a function to the object its topic's file returns in `api/canvas/` (`courses.ts`, `assignments.ts`,
+   `modules.ts`, `messages.ts`, `people.ts`, `discussions.ts`, `account.ts`, `calendar.ts`), e.g. in `assignments.ts`
    `getQuizzes: (courseId: number) => client.getAll<Quiz>(\`/courses/${courseId}/quizzes\`)`.
    Use `client.getAll` for lists, `client.get` for one object, `client.send` for writes. Check
    [Canvas quirks](canvas-quirks.md) first: some obvious endpoints have traps (the account-wide `/announcements` only covers
@@ -102,10 +103,10 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 
 ## Add to Messages
 
-Messages follows the usual data path in both modes. Its code is grouped under an `Inbox` comment in `api/canvas.ts`,
+Messages follows the usual data path in both modes. Its code is in `api/canvas/messages.ts`, and under an `Inbox` comment in
 `hooks/useCanvasData.ts` and `src/extension/extensionApi/createExtensionApi.ts`; the screen is `pages/MessagesPage.tsx`.
 
-1. **Reads:** a function in `api/canvas.ts` and a hook. Keys in use: `conversations:inbox`, `conversations:sent`,
+1. **Reads:** a function in `api/canvas/messages.ts` and a hook. Keys in use: `conversations:inbox`, `conversations:sent`,
    `conversations:unread` (the sidebar badge, which `Sidebar.tsx` also reloads every 60 s while the tab is visible),
    `conversations:<scope>|<filter>` (other folders and filtered lists, `conversationsKey`), `conversation:<id>` and
    `recipients:<courseId>`. In extension mode, answer from `mailFrom(snapshot.records)`, which merges Canvas's own Inbox
@@ -122,13 +123,13 @@ Messages follows the usual data path in both modes. Its code is grouped under an
    `lib/messages.test.ts`. Bodies are plain text: show them through `linkify`, never as HTML.
 4. **Attachments:** at most 10 files and 25 MB per message, set in two places that must stay equal: `MAX_FILES` /
    `MAX_FILES_BYTES` in `components/Composer.tsx` and in `extension/lib/message.js`. With a token they are uploaded by
-   `uploadAttachments` in `api/canvas.ts`; in extension mode they travel as base64 (`filesForExtension`) and `inject.js`
+   `uploadAttachments` in `api/canvas/messages.ts`; in extension mode they travel as base64 (`filesForExtension`) and `inject.js`
    uploads them from the Canvas tab.
 
 ## Make a request that is not a plain JSON call
 
 Add a method to `api/client.ts` (like `getBlob` or `uploadFile`; `uploadFile` takes extra slot fields, such as the
-`parent_folder_path` Messages passes) and expose it through `canvas.ts`. **Do not call `fetch` on a Canvas URL from a
+`parent_folder_path` Messages passes) and expose it through `api/canvas/`. **Do not call `fetch` on a Canvas URL from a
 component** — it would bypass the proxy, the auth header and error mapping. The extension API needs the same function:
 usually `needsToken`, as for `downloadFile` and `uploadSubmissionFile`.
 

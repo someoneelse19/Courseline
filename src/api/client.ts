@@ -1,5 +1,5 @@
 // Low-level Canvas HTTP client: auth header, query building, pagination, errors.
-// Knows nothing about specific endpoints — see canvas.ts for those.
+// Knows nothing about specific endpoints — see canvas/ for those.
 
 export type ErrorKind =
   | 'unauthorized' // bad/expired/revoked token

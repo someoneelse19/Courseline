@@ -1,5 +1,5 @@
 // One-liner hooks per resource. Adding a feature = adding a function here
-// (plus the endpoint in api/canvas.ts). Keys must include every fetcher input.
+// (plus the endpoint in api/canvas/). Keys must include every fetcher input.
 import { useCallback, useEffect, useMemo } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { pinnedIds } from '../extension/extensionApi';

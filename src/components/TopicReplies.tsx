@@ -20,7 +20,7 @@ import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPil
 // The replies to an announcement or a discussion, drawn like a conversation in Messages: bubbles in the order they were
 // written, yours on the right. One that answers another reply quotes it on top, and unread ones have the dot for this visit. Under them, the
 // same box as Messages to write one, to the whole class or answering one of them.
-// Needs a token: see getTopicReplies in api/canvas.ts. Other students write these, so they go through HtmlContent.
+// Needs a token: see getTopicReplies in api/canvas/discussions.ts. Other students write these, so they go through HtmlContent.
 // The student's own replies can be edited and deleted from a small menu beside them (others' can be marked unread
 // there), and liked where the topic allows it. `context` is the course id, or `{ groupId }` for a group's discussion.
 

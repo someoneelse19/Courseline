@@ -1,7 +1,7 @@
 // Courses and groups endpoints (past and future courses, invitations, favorites, groups, personal files).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installFetch, json } from '../test/fakeFetch';
-import { createCanvasApi } from './canvas';
+import { installFetch, json } from '../../test/fakeFetch';
+import { createCanvasApi } from './createCanvasApi';
 
 afterEach(() => vi.unstubAllGlobals());
 

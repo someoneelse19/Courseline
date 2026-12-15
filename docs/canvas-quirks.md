@@ -39,7 +39,7 @@ Collected from the code comments and field experience. These explain code that o
 | `/conversations/unread_count` sends the number as a **string**. | `getUnreadCount` |
 | `GET /conversations/:id` **marks the conversation read** while answering, so the thread already says "read" and only the inbox list still says unread. `auto_mark_as_read=false` reads it without that. | `Thread` in `MessagesPage.tsx` checks the list too, then calls `markConversationRead`; the extension reads threads with `auto_mark_as_read=false` |
 | A thread's `messages` come **newest first**. | `threadDays` sorts them oldest first |
-| Message attachments are uploaded first, one at a time, into the student's own files (`/users/self/files` with `parent_folder_path: 'conversation attachments'`); the message then carries their `attachment_ids`. | `uploadAttachments` in `canvas.ts`, `uploadAttachment` in `inject.js` |
+| Message attachments are uploaded first, one at a time, into the student's own files (`/users/self/files` with `parent_folder_path: 'conversation attachments'`); the message then carries their `attachment_ids`. | `uploadAttachments` in `api/canvas/messages.ts`, `uploadAttachment` in `inject.js` |
 | `POST /conversations` to several recipients starts one private conversation per recipient unless `group_conversation: true` is sent, and answers with an **array**. | `createConversation`, `sendRequestFor` |
 | Message attachment `url`s carry a `verifier`: they open for anyone who has them. | the extension strips them (`stripSensitive`), so in extension mode an attachment opens the conversation in Canvas |
 | Canvas's "message this person" link is `/conversations?context_id=course_1&user_id=5&user_name=…`. | `ComposeRedirect` in `App.tsx`, `composeTarget` |

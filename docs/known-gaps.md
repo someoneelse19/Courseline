@@ -147,5 +147,5 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 - Move the token behind a tiny backend (or OAuth2) so the app can be shared.
 - Planner API to replace the per-course fan-out in "All assignments" and the calendar; quizzes, and calendar events in the calendar.
 - Planner API to replace the per-course fan-out in "All assignments" and the calendar; editing your own replies, quizzes.
-- Calendar: scheduler sign-up slots (book and cancel) and personal events (create, edit, delete) with the calendar feed (.ics) link; the endpoints are already in `api/canvas.ts`.
+- Calendar: scheduler sign-up slots (book and cancel) and personal events (create, edit, delete) with the calendar feed (.ics) link; the endpoints are already in `api/canvas/calendar.ts`.
 - Persist the query cache (so reloads are instant) or adopt TanStack Query.

@@ -6,7 +6,7 @@ invisible.
 - Sections = every module with items (rendered with `UnitItems`, shared with the Files tab) + every wiki page
   (rendered with `HtmlContent`).
 - Default order: modules first, then pages; the user's saved order (`courseline.pages.<courseId>`) wins.
-- **Page discovery fallback chain** (`getPages` in `canvas.ts`): the index is asked for bodies (`include[]=body`), so
+- **Page discovery fallback chain** (`getPages` in `api/canvas/modules.ts`): the index is asked for bodies (`include[]=body`), so
   normally the whole tab is one request; pages that come back without a body (block-editor pages) are fetched one by
   one. Many schools hide the Pages tab, which makes the `/pages` index fail (404 "disabled for this course") even
   though individual pages load. So: try the index; if it is refused, **discover slugs** from module items of type

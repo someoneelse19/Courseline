@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installFetch, json } from '../test/fakeFetch';
-import { createCanvasApi } from './canvas';
-import { CanvasApiError } from './client';
+import { installFetch, json } from '../../test/fakeFetch';
+import { createCanvasApi } from './createCanvasApi';
+import { CanvasApiError } from '../client';
 
 afterEach(() => vi.unstubAllGlobals());
 

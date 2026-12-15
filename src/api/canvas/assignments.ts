@@ -1,0 +1,274 @@
+// Assignments, submissions, quizzes, grading periods and schemes, read state and peer reviews.
+
+import { CanvasApiError, type CanvasClient } from '../client';
+import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard } from '../types';
+import { orNull } from './shared';
+
+/** One submission's read state in Canvas (see getSubmissionReadStates). */
+export interface SubmissionReadState {
+  assignmentId: number;
+  /** Something on it is unread in Canvas: the grade, a comment or the rubric. */
+  unread: boolean;
+  /** Comments not yet seen (Canvas counts 0 once the submission is read). */
+  unreadComments: number;
+}
+
+const SUBMISSION_READ_STATES = `query CourselineSubmissionReadStates($courseId: ID!, $after: String) {
+  course(id: $courseId) {
+    submissionsConnection(first: 100, after: $after, filter: { states: [unsubmitted, submitted, pending_review, graded] }) {
+      nodes { readState unreadCommentCount hasUnreadRubricAssessment assignment { _id } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+// gaps/assignments: GraphQL for the assignment page.
+const PEER_REVIEW_TASKS = `query CourselinePeerReviews($id: ID!) {
+  assignment(id: $id) {
+    assessmentRequestsForCurrentUser { _id workflowState available anonymousId anonymizedUser { _id name } }
+  }
+}`;
+const RUBRIC_SELF_ASSESSMENT = `query CourselineRubricSelfAssessment($id: ID!) {
+  assignment(id: $id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }
+}`;
+
+export function assignmentsApi(client: CanvasClient) {
+  return {
+    /**
+     * Assignments for one course, including the user's own submission (score, status).
+     * Fanning this out across every course is how you hit rate limits — only
+     * fetch per course when the user opens it.
+     * TODO: `bucket` param (upcoming/overdue/undated) can filter server-side.
+     */
+    getAssignments: (courseId: number) =>
+      client.getAll<Assignment>(`/courses/${courseId}/assignments`, {
+        include: ['submission'],
+        order_by: 'due_at',
+      }),
+
+    /**
+     * The gradebook structure: assignment groups (with weights and drop rules), each with its
+     * assignments and your submission to them. One call instead of a fan-out per group.
+     * score_statistics (class min/median/max) is requested too, but some Canvas installs reject it,
+     * so on a plain 400 we retry without it.
+     */
+    getAssignmentGroups: async (courseId: number, gradingPeriodId?: number): Promise<AssignmentGroup[]> => {
+      const path = `/courses/${courseId}/assignment_groups`;
+      // grading_period_id (grades area): only that period's assignments, as Canvas's Grades page shows them.
+      const base = { scope_assignments_to_student: true, ...(gradingPeriodId != null ? { grading_period_id: gradingPeriodId } : {}) };
+      try {
+        return await client.getAll<AssignmentGroup>(path, { ...base, include: ['assignments', 'submission', 'score_statistics'] });
+      } catch (err) {
+        if (!(err instanceof CanvasApiError) || err.kind !== 'unknown') throw err;
+        return client.getAll<AssignmentGroup>(path, { ...base, include: ['assignments', 'submission'] });
+      }
+    },
+
+    /** One assignment with full details (description HTML, rubric, lock info). */
+    /** One assignment with your submission and the class statistics (high/low/median), retried without them on a 400. */
+    getAssignment: async (courseId: number, assignmentId: number) => {
+      const path = `/courses/${courseId}/assignments/${assignmentId}`;
+      try {
+        return await client.get<Assignment>(path, { include: ['submission', 'score_statistics'] });
+      } catch (err) {
+        if (!(err instanceof CanvasApiError) || err.kind !== 'unknown') throw err;
+        return client.get<Assignment>(path, { include: ['submission'] });
+      }
+    },
+
+    /**
+     * The current user's submission, with teacher comments and rubric scores.
+     * `self` is an alias for the current user. QUIRK: comments/rubric_assessment are
+     * only returned when explicitly included here — the `include[]=submission` on the
+     * assignment endpoint doesn't carry them.
+     */
+    getMySubmission: (courseId: number, assignmentId: number, opts: { history?: boolean } = {}) =>
+      client.get<Submission>(`/courses/${courseId}/assignments/${assignmentId}/submissions/self`, {
+        include: ['submission_comments', 'rubric_assessment', ...(opts.history ? ['submission_history'] : [])],
+      }),
+
+    // --- Quizzes (classic only; New Quizzes are an external tool with no student API) ---------------------------
+
+    getQuizzes: (courseId: number) => client.getAll<Quiz>(`/courses/${courseId}/quizzes`),
+
+    /** The student's own submission to a quiz (Canvas answers with just theirs). */
+    getMyQuizSubmissions: async (courseId: number, quizId: number): Promise<QuizSubmission[]> =>
+      (await client.get<{ quiz_submissions?: QuizSubmission[] }>(`/courses/${courseId}/quizzes/${quizId}/submissions`)).quiz_submissions ?? [],
+
+    /**
+     * The questions as they were in one attempt, with the answers' weights (which ones are right) when Canvas
+     * lets the student see them. Many schools refuse this to students; getQuizSubmissionQuestions is the fallback.
+     */
+    getQuizQuestionsForAttempt: (courseId: number, quizId: number, quizSubmissionId: number, attempt: number) =>
+      client.getAll<QuizQuestion>(`/courses/${courseId}/quizzes/${quizId}/questions`, { quiz_submission_id: quizSubmissionId, quiz_submission_attempt: attempt }),
+
+    /** The questions of the student's quiz submission, each with the answer they gave (no weights). */
+    getQuizSubmissionQuestions: async (quizSubmissionId: number): Promise<QuizQuestion[]> => {
+      const res = await client.get<{ quiz_submission_questions?: (QuizQuestion & { quiz_question?: QuizQuestion })[] }>(`/quiz_submissions/${quizSubmissionId}/questions`, {
+        include: ['quiz_question'],
+      });
+      // Depending on the Canvas version the question comes merged in or nested under quiz_question.
+      return (res.quiz_submission_questions ?? []).map(({ quiz_question, ...q }) => ({ ...quiz_question, ...q, id: q.id ?? quiz_question?.id }) as QuizQuestion);
+    },
+
+    // --- Read state (what Canvas shows as unread) ------------------------------------------------------------------
+
+    /**
+     * Canvas's read state of every submission of the student's in a course: unread when a grade, comment or rubric
+     * score came in that the student has not looked at. GraphQL, because REST gives a submission's read_status only by
+     * marking it read. A student is answered with their own submissions only. Paged by 100.
+     */
+    getSubmissionReadStates: async (courseId: number): Promise<SubmissionReadState[]> => {
+      type Page = {
+        course: {
+          submissionsConnection: {
+            nodes: { readState?: string | null; unreadCommentCount?: number | null; hasUnreadRubricAssessment?: boolean | null; assignment?: { _id: string } | null }[];
+            pageInfo: { hasNextPage: boolean; endCursor: string | null };
+          } | null;
+        } | null;
+      };
+      const out: SubmissionReadState[] = [];
+      let after: string | null = null;
+      for (let page = 0; page < 50; page++) {
+        const data: Page = await client.graphql<Page>(SUBMISSION_READ_STATES, { courseId: String(courseId), after });
+        const conn = data.course?.submissionsConnection;
+        if (!conn) break;
+        for (const n of conn.nodes) {
+          const id = Number(n.assignment?._id);
+          if (!Number.isInteger(id)) continue;
+          const unreadComments = n.unreadCommentCount ?? 0;
+          out.push({ assignmentId: id, unread: n.readState === 'unread' || unreadComments > 0 || !!n.hasUnreadRubricAssessment, unreadComments });
+        }
+        if (!conn.pageInfo.hasNextPage || !conn.pageInfo.endCursor) break;
+        after = conn.pageInfo.endCursor;
+      }
+      return out;
+    },
+
+    /**
+     * Marks the student's submission read in Canvas (grade, comments and rubric: the dot in Canvas goes too), then its
+     * comments as viewed, which Canvas counts apart and an older Canvas may not know (that second step may fail quietly).
+     * QUIRK: needs the real user id, like the comment PUT.
+     */
+    markSubmissionRead: async (courseId: number, assignmentId: number, userId: number) => {
+      const path = `/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}/read`;
+      await client.send<void>('PUT', path);
+      await client.send<void>('PUT', `${path}/comment`).catch(() => {});
+    },
+
+    /**
+     * Post a comment on your own submission (what the Reply box does). Students are
+     * allowed to comment on their own submissions, even before submitting anything.
+     * QUIRK: the user id must be the real id; `self` isn't accepted on this PUT.
+     */
+
+    postSubmissionComment: (courseId: number, assignmentId: number, userId: number, text: string, fileIds: number[] = []) =>
+      client.send<Submission>('PUT', `/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`, {
+        comment: { text_comment: text, ...(fileIds.length ? { file_ids: fileIds } : {}) },
+      }),
+
+    /** Upload one file for a submission (all three steps); returns the new file's id. Pass the ids to submitAssignment. */
+    uploadSubmissionFile: (courseId: number, assignmentId: number, file: File) =>
+      client.uploadFile(`/courses/${courseId}/assignments/${assignmentId}/submissions/self/files`, file),
+
+    /**
+     * Upload an image or document to put in a text entry, into your files' "Uploaded Media" folder, as Canvas's editor
+     * does. Returns the file (its `uuid` is the verifier the embedded address needs).
+     */
+    uploadEditorFile: (file: File) => client.uploadFile('/users/self/files', file, { parent_folder_path: 'Uploaded Media' }),
+
+    /** Submit an assignment via text entry, file upload or a website address (`online_url`). */
+    submitAssignment: (
+      courseId: number,
+      assignmentId: number,
+      submission: { submission_type: string; body?: string; file_ids?: number[]; url?: string }
+    ) =>
+      client.send<Submission>('POST', `/courses/${courseId}/assignments/${assignmentId}/submissions`, {
+        submission,
+      }),
+
+    /**
+     * Upcoming assignments + calendar events across all courses in one call.
+     * Cheaper than per-course assignment fetches for the dashboard.
+     * QUIRK: returns events too (type 'event'); we keep only type 'assignment'.
+     * QUIRK: this endpoint isn't paginated the same way and may include
+     * already-submitted work; check assignment.submission if you add that include.
+     */
+    getUpcoming: async (): Promise<UpcomingEvent[]> => {
+      const events = await client.get<UpcomingEvent[]>('/users/self/upcoming_events');
+      return events.filter((e) => e.type === 'assignment' && e.assignment);
+    },
+
+    // --- Grades area: grading periods ---
+
+    /** The course's grading periods, by start date. Not paginated in practice (one page of 100); [] when none. */
+    getGradingPeriods: async (courseId: number): Promise<GradingPeriod[]> => {
+      const res = await client.get<{ grading_periods?: GradingPeriod[] }>(`/courses/${courseId}/grading_periods`, { per_page: 100 });
+      return [...(res.grading_periods ?? [])].sort((a, b) => (a.start_date ?? '').localeCompare(b.start_date ?? ''));
+    },
+
+    /** Your grade in one grading period (Canvas's own figures), from your student enrollment; null when there is none. */
+    getPeriodGrades: async (courseId: number, gradingPeriodId: number): Promise<NonNullable<Enrollment['grades']> | null> => {
+      const list = await client.getAll<Enrollment>(`/courses/${courseId}/enrollments`, { user_id: 'self', type: ['StudentEnrollment'], grading_period_id: gradingPeriodId });
+      return list.find((e) => e.grades)?.grades ?? null;
+    },
+
+    // --- Grades area: letter grading schemes ---
+
+    /**
+     * The course's letter grading scheme (its `grading_standard_id`), the letters sorted from the highest bound down.
+     * Read from the course's own standard; when Canvas refuses that (some schools let students list standards only),
+     * found in the list of standards visible in the course. null when Canvas refuses both or the scheme is empty.
+     */
+    getGradingStandard: async (courseId: number, standardId: number): Promise<GradingStandard | null> => {
+      const usable = (s: GradingStandard | null | undefined) =>
+        s && Array.isArray(s.grading_scheme) && s.grading_scheme.length ? { ...s, grading_scheme: [...s.grading_scheme].sort((a, b) => b.value - a.value) } : null;
+      const one = await orNull(client.get<GradingStandard>(`/courses/${courseId}/grading_standards/${standardId}`));
+      if (one) return usable(one);
+      const list = await orNull(client.getAll<GradingStandard>(`/courses/${courseId}/grading_standards`));
+      return usable(list?.find((s) => s.id === standardId));
+    },
+
+    // --- Assignment page and submissions (gaps/assignments) -------------------------------------------------------
+
+    /**
+     * The classmates' work the student was asked to review on one assignment. GraphQL, because the REST peer_reviews
+     * list answers a student only with the reviews of their own work. `anonymizedUser` is null when reviews are anonymous.
+     */
+    getPeerReviewTasks: async (assignmentId: number): Promise<PeerReviewTask[]> => {
+      type Answer = {
+        assignment: {
+          assessmentRequestsForCurrentUser:
+            | { _id: string; workflowState: string; available?: boolean | null; anonymousId?: string | null; anonymizedUser?: { _id: string; name?: string | null } | null }[]
+            | null;
+        } | null;
+      };
+      const data = await client.graphql<Answer>(PEER_REVIEW_TASKS, { id: String(assignmentId) });
+      return (data.assignment?.assessmentRequestsForCurrentUser ?? []).map((r) => ({
+        id: r._id,
+        workflowState: r.workflowState,
+        ...(r.available != null ? { available: r.available } : {}),
+        ...(r.anonymizedUser ? { userId: Number(r.anonymizedUser._id), userName: r.anonymizedUser.name ?? undefined } : {}),
+        ...(r.anonymousId ? { anonymousId: r.anonymousId } : {}),
+      }));
+    },
+
+    /** Whether the rubric can be filled in by the student (GraphQL only; the assessing itself happens in Canvas). */
+    getRubricSelfAssessment: async (assignmentId: number): Promise<RubricSelfAssessment> => {
+      const data = await client.graphql<{ assignment: { rubricSelfAssessmentEnabled?: boolean | null; canUpdateRubricSelfAssessment?: boolean | null } | null }>(
+        RUBRIC_SELF_ASSESSMENT,
+        { id: String(assignmentId) },
+      );
+      return { enabled: !!data.assignment?.rubricSelfAssessmentEnabled, canUpdate: !!data.assignment?.canUpdateRubricSelfAssessment };
+    },
+
+    /**
+     * Upload one file to attach to a comment on the student's submission (all three steps); pass the ids to
+     * postSubmissionComment. QUIRK: like the comment itself, this takes the real user id.
+     */
+    uploadSubmissionCommentFile: (courseId: number, assignmentId: number, userId: number, file: File) =>
+      client.uploadFile(`/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}/comments/files`, file),
+
+    // --- end of gaps/assignments -----------------------------------------------------------------------------------
+  };
+}
