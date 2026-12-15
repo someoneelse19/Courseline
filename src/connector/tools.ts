@@ -3,6 +3,7 @@ import type { Assignment, Course, CourseFile, Page } from '../api/types';
 import { buildCourseExport, isImageFile, scoreText, statusText } from '../lib/courseExport';
 import { bytesOf, gatherGrades, readQuizResult, type ScanResult } from '../lib/courseExportRunner';
 import { htmlToMarkdown } from '../lib/htmlToMarkdown';
+import { searchSources, searchWords } from '../lib/courseSearch';
 
 // The tools the Courseline connector gives Claude (in the Claude desktop app, over MCP): read-only views of the
 // student's Canvas, as Markdown. Each tool is a name, a description Claude reads to decide when to call it, a JSON
@@ -423,7 +424,7 @@ export const tools: Tool[] = [
     },
     run: async (args, ctx) => {
       const course = await resolveCourse(ctx, args.course);
-      const words = fold(String(args.query ?? '')).split(/\s+/).filter((w) => w.length > 1);
+      const words = searchWords(String(args.query ?? ''));
       if (!words.length) throw new ToolInputError('Give some words to search for.');
       const [syl, pageList, assignmentList] = await Promise.all([
         syllabus(ctx, course.id).catch(() => null),
@@ -435,19 +436,7 @@ export const tools: Tool[] = [
         ...pageList.map((p) => ({ where: `Page "${p.title ?? p.url}" (read_page "${p.url}")`, html: p.body ?? '' })),
         ...assignmentList.map((a) => ({ where: `Assignment "${a.name}" (get_assignment ${a.id})`, html: `<p>${a.name}</p>${a.description ?? ''}` })),
       ];
-      const hits = sources
-        .map((s) => {
-          const text = toMarkdown(s.html).replace(/\s+/g, ' ');
-          const folded = fold(text);
-          if (!words.every((w) => folded.includes(w))) return null;
-          const count = words.reduce((n, w) => n + folded.split(w).length - 1, 0);
-          const at = folded.indexOf(words[0]);
-          const snippet = `${at > 150 ? '…' : ''}${text.slice(Math.max(0, at - 150), at + 250).trim()}${at + 250 < text.length ? '…' : ''}`;
-          return { where: s.where, count, snippet };
-        })
-        .filter((h): h is NonNullable<typeof h> => h !== null)
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 15);
+      const hits = searchSources(words, sources.map((s) => ({ item: s.where, text: toMarkdown(s.html) })), 15).map((h) => ({ where: h.item, snippet: h.snippet }));
       if (!hits.length) return { text: `Nothing in ${course.name}'s syllabus, pages or assignments mentions "${args.query}". It may be inside a file (list_files, read_file).` };
       return { text: clip([`# "${args.query}" in ${course.name}`, '', ...hits.map((h) => `- **${h.where}**: ${h.snippet}`)].join('\n')) };
     },
