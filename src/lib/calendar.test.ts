@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sheetGroups, groupIdFromContext, addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
+import { summaryDays, summaryRange, sheetGroups, groupIdFromContext, addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -209,5 +209,26 @@ describe('sheetGroups', () => {
     expect(sheetGroups(sheet({ participant_type: 'Group', sub_context_codes: ['group_category_5'] }), groups).map((g) => g.id)).toEqual([7]);
     expect(sheetGroups(sheet({ participant_type: 'Group', sub_context_codes: ['group_category_4'] }), groups)).toEqual([]);
     expect(sheetGroups(sheet({ participant_type: 'User', sub_context_codes: ['group_category_5'] }), groups)).toEqual([]);
+  });
+});
+
+describe('course summary', () => {
+  const a = (id: number, name: string, due: string | null) => ({ id, name, due_at: due, course_id: 1 }) as unknown as import('../api/types').Assignment;
+  const e = (id: number, title: string, start: string, allDay = false) => ({ id, title, start_at: start, end_at: start, all_day: allDay, all_day_date: allDay ? start.slice(0, 10) : null, context_code: 'course_1' });
+  it('lists each date oldest first, events and work by time, all-day first, and undated work last', () => {
+    const days = summaryDays(
+      [a(1, 'Essay', new Date(2026, 9, 5, 23, 59).toISOString()), a(2, 'Reading log', null), a(3, 'Lab', new Date(2026, 9, 2, 9).toISOString())],
+      [e(10, 'Midterm', new Date(2026, 9, 5, 10).toISOString()), e(11, 'Holiday', '2026-10-05', true)],
+    );
+    expect(days.map((d) => [d.day, d.items.map((i) => i.title)])).toEqual([
+      ['2026-10-02', ['Lab']],
+      ['2026-10-05', ['Holiday', 'Midterm', 'Essay']],
+      ['', ['Reading log']],
+    ]);
+  });
+
+  it('asks for the course’s dates, widened to its work, or a year around now', () => {
+    expect(summaryRange({ start_at: '2026-09-01T00:00:00Z', end_at: '2026-12-20T00:00:00Z' }, [a(1, 'x', '2027-01-10T12:00:00Z')])).toEqual({ start: '2026-09-01', end: '2027-01-11' });
+    expect(summaryRange(undefined, [], new Date(2026, 11, 16))).toEqual({ start: '2026-06-16', end: '2027-06-17' });
   });
 });

@@ -1,0 +1,41 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const asked: string[][] = [];
+vi.mock('../hooks/useCanvasData', () => ({
+  useCourse: () => ({ data: { id: 1, name: 'Biology', start_at: '2026-09-01T00:00:00Z', end_at: '2026-12-20T00:00:00Z' } }),
+  useAssignments: () => ({ data: [{ id: 7, name: 'Lab report', course_id: 1, due_at: new Date(2026, 9, 2, 23, 59).toISOString() }] }),
+  useCalendarEvents: (codes: string[]) => {
+    asked.push(codes);
+    return { data: codes.length ? [{ id: 10, title: 'Midterm', start_at: new Date(2026, 9, 5, 10).toISOString(), end_at: new Date(2026, 9, 5, 12).toISOString(), context_code: 'course_1' }] : [], loading: false };
+  },
+}));
+const { SyllabusSummary } = await import('./SyllabusSummary');
+
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+describe('SyllabusSummary', () => {
+  it('tables the course’s dates: work due, linking into Courseline, and its events', () => {
+    act(() => root.render(<MemoryRouter><SyllabusSummary courseId={1} /></MemoryRouter>));
+    const rows = [...host.querySelectorAll('tbody tr')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('Lab report');
+    expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
+    expect(rows[1].textContent).toContain('Midterm');
+    expect(asked.at(-1)).toEqual(['course_1']);
+  });
+});

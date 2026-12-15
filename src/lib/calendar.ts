@@ -1,4 +1,4 @@
-import type { AppointmentGroup, CalendarEvent, PersonalEventInput } from '../api/types';
+import type { AppointmentGroup, Assignment, CalendarEvent, PersonalEventInput } from '../api/types';
 import { getLocale, t } from '../i18n';
 import { withClock } from './systemClock';
 
@@ -253,4 +253,40 @@ export function personalEventInput(f: PersonalEventFields): PersonalEventInput |
 /** A personal event the student made (not a booking): one they can edit and delete. */
 export function isOwnPersonalEvent(e: Pick<CalendarEvent, 'context_code' | 'appointment_group_id'>, userId: number | null | undefined): boolean {
   return userId != null && e.context_code === `user_${userId}` && e.appointment_group_id == null;
+}
+
+// --- Syllabus: the course summary (Canvas's own syllabus page lists the course's dates under the syllabus) ----------
+
+/** One line of the course summary: an assignment due, or an event. */
+export interface SummaryItem {
+  kind: 'assignment' | 'event';
+  id: number;
+  title: string;
+  /** When it is due or starts (ISO); null for an undated assignment. */
+  at: string | null;
+  allDay?: boolean;
+  event?: CalendarEvent;
+  assignment?: Assignment;
+}
+
+/** The course summary's days, oldest first, each with its items by time (all-day events first); undated work last, day "". */
+export function summaryDays(assignments: readonly Assignment[], events: readonly CalendarEvent[]): { day: string; items: SummaryItem[] }[] {
+  const byDay = new Map<string, SummaryItem[]>();
+  const add = (day: string, item: SummaryItem) => byDay.set(day, [...(byDay.get(day) ?? []), item]);
+  for (const a of assignments) add(a.due_at ? dateKey(new Date(a.due_at)) : '', { kind: 'assignment', id: Number(a.id), title: a.name, at: a.due_at ?? null, assignment: a });
+  for (const e of events) for (const day of eventDays(e).slice(0, 1)) add(day, { kind: 'event', id: Number(e.id), title: e.title, at: e.start_at, allDay: !!e.all_day, event: e });
+  const order = (x: SummaryItem) => (x.allDay ? '' : (x.at ?? '~'));
+  return [...byDay.entries()]
+    .map(([day, items]) => ({ day, items: items.sort((a, b) => order(a).localeCompare(order(b)) || a.title.localeCompare(b.title)) }))
+    .sort((a, b) => (a.day === '' ? 1 : b.day === '' ? -1 : a.day.localeCompare(b.day)));
+}
+
+/** The dates to ask Canvas for a course's events: its own dates, widened to its first and last due dates; else a year around now. */
+export function summaryRange(course: { start_at?: string | null; end_at?: string | null } | undefined, assignments: readonly Assignment[], now = new Date()): { start: string; end: string } {
+  const dues = assignments.map((a) => a.due_at).filter((d): d is string => !!d).sort();
+  const starts = [course?.start_at, dues[0]].filter((d): d is string => !!d).sort();
+  const ends = [course?.end_at, dues[dues.length - 1]].filter((d): d is string => !!d).sort();
+  const start = starts[0] ? new Date(starts[0]) : new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+  const end = ends.length ? new Date(ends[ends.length - 1]) : new Date(now.getFullYear(), now.getMonth() + 6, now.getDate());
+  return { start: dateKey(start), end: dateKey(new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)) };
 }
