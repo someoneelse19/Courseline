@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { proxyTargetMismatch } from '../lib/devProxy';
+import { saveTokenExpiry } from '../lib/tokenExpiry';
+import { TokenExpiryInput } from './TokenExpiry';
 import { UiIcon } from './icons';
 import { buttonClass, fieldClass } from './ui';
 
@@ -13,10 +15,12 @@ export function TokenForm() {
   const { login, status } = useAuth();
   const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_CANVAS_BASE_URL ?? '');
   const [token, setToken] = useState('');
+  const [expires, setExpires] = useState('');
   const proxyHost = proxyTargetMismatch(baseUrl, import.meta.env.VITE_CANVAS_BASE_URL, import.meta.env.VITE_USE_DEV_PROXY === 'true');
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    saveTokenExpiry(expires || null); // belongs to this token: the old one's day goes with it
     login(baseUrl, token);
   };
 
@@ -40,6 +44,8 @@ export function TokenForm() {
           {t('Canvas → Account → Settings → “+ New Access Token”. See the README.')}
         </span>
       </label>
+
+      <TokenExpiryInput value={expires} onChange={setExpires} />
 
       <button
         disabled={status === 'loading'}

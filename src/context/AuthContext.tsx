@@ -4,6 +4,7 @@ import { normalizeBaseUrl } from '../api/client';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
+import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, type Credentials, type SealedCredentials } from '../lib/tokenVault';
 
 // ⚠️ SECURITY: the token is saved in localStorage encrypted (lib/tokenVault.ts: AES-GCM under a key in IndexedDB and a
@@ -134,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     generation.current++;
     forgetSaved();
+    saveTokenExpiry(null); // the reminder belongs to the token
     forgetCookieKey();
     // Signing out of extension mode means "let me use a token": remember it so the form shows.
     if (extensionInstalled()) {
@@ -168,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
     forgetSaved();
+    saveTokenExpiry(null);
     forgetCookieKey();
     setUnsealing(false);
     setError(null);

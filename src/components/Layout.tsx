@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AccountBanner } from './AccountBanner';
+import { TokenExpiryBanner } from './TokenExpiry';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
@@ -29,6 +30,7 @@ export function Layout() {
         <main className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'overflow-y-auto p-4 md:p-6'}`}>
           {/* School-wide announcements (calendar-dashboard); on padded screens the padding already spaces them. */}
           <div className={fullBleed ? '' : '-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6'}>
+            <TokenExpiryBanner />
             <AccountBanner />
           </div>
           {/* key=pathname resets the boundary when navigating away from a crashed page */}

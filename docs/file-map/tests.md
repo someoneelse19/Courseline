@@ -6,6 +6,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 |---|---|
 | `api/client.test.ts` | Auth header, pagination (incl. the 50-page guard, which marks the list cut), proxy re-rooting, every error kind, `downloadTarget`, `getBlob`, and all variants of the three-step upload. |
 | `api/canvas/*.test.ts` (`createCanvasApi`, `calendar`, `coursesGroups`) | Endpoint quirks: restricted-course filtering, `score_statistics` retry (assignment groups and a single assignment), hidden Files tab → `null`, >50-item modules, the Pages discovery chain and de-duplication, announcements from the course's own topic list, newest first, replies as one list (newer, unread and deleted ones, the 503 retry), write payloads, the sent folder's newest message (`last_authored_message`), message attachments uploaded to "conversation attachments" before the reply, and marking a conversation read. |
+| `components/TokenExpiry.test.tsx` | The expiry banner: nothing before the last week or without a day, the warning with its link, dismissing, expired, not in extension mode; changing the day in Settings moves the banner. |
 | `components/SubmittedFiles.test.tsx` | The Files tab's submitted files: nothing when there are none, each file with its assignment link and attempt, opening in the viewer, and the search. |
 | `components/CutNote.test.tsx` | Nothing under a whole list; under a cut one, the note and a safe link to Canvas. |
 | `components/RichTextOverlay.test.tsx` | Editing a reply hands the editor its HTML as is and saves formatting, links, lists and equations; a failed save shows the error and keeps the text; no save without the title. |
@@ -14,6 +15,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/math.test.ts` | Finding inline and display math (unclosed and empty delimiters stay text), drawing it with real KaTeX, leaving code alone, formulas that cannot add links, classes or elements, and MathML surviving the sanitizer. |
 | `lib/devProxy.test.ts` | The sign-in warning names the proxy target only when the proxy is on and the typed Canvas is another one (however the address is typed). |
 | `lib/tokenVault.test.ts` | Sealing hides the token and opens it again; the key cannot be exported and is reused; a changed address, a lost IndexedDB key or a cleared cookie does not open; a v1 value opens and is outdated; plain, sealed and corrupt saved values. |
+| `lib/tokenExpiry.test.ts` | Days to the token's expiry (local days), the warning from a week before and after it passed, date-field days, only real days saved, not exported. |
 | `lib/visits.test.ts` | Courseline's own history: newest first, once per address, per account, at most 30; a damaged record or an outside address ignored; cleared; not exported. |
 | `pages/SettingsHistory.test.ts` | Recent history: both records in one list, newest first, Canvas entries once per address, opening in Courseline where it has a screen and in Canvas otherwise. |
 | `lib/sidebarEntries.test.ts` | The sidebar's defaults (My files hidden, Groups shown), saved choices kept and bad ones ignored, and the key exported with the settings. |

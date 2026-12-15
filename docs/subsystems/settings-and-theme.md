@@ -24,6 +24,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.communities.hidden` | course ids of communities hidden from the feed and the count | `lib/communities.ts` |
 | `courseline.communities.kind` | `{ [courseId]: "class" \| "community" }`: the student's corrections to `looksLikeClass` | `lib/communities.ts` |
 | `courseline.visits.<host>~<userId>` | Courseline's own history: the 30 newest item pages opened (`{ path, title, context?, at }`), shown with Canvas's in Settings → Canvas account → Recent history, which can clear it; not exported | `lib/visits.ts` |
+| `courseline.token-expiry` | the day the access token expires (`YYYY-MM-DD`), typed at sign-in or in Settings → Connection; the banner warns from a week before. Removed on logout and when switching to the extension; not exported | `lib/tokenExpiry.ts` |
 | `courseline.sidebar` | `{ myFiles?: boolean, groups?: boolean }`: Settings → Appearance → **Sidebar** (absent = My files hidden, Groups shown while the student is in a current group) | `lib/sidebarEntries.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between

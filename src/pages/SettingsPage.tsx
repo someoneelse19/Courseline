@@ -25,6 +25,7 @@ import { t, LANGUAGES, type Language } from '../i18n';
 import { useLanguage } from '../context/LanguageContext';
 import { UiIcon } from '../components/icons';
 import { LogoutButton } from '../components/LogoutButton';
+import { TokenExpirySetting } from '../components/TokenExpiry';
 import { AccountTab } from './SettingsAccount';
 
 // Sections are grouped into tabs so the page stays short. The open tab lives in the URL
@@ -160,6 +161,7 @@ function ConnectionTab() {
           )}
           <LogoutButton className={buttonClass()} />
         </div>
+        {!usingExtension && <TokenExpirySetting />}
       </Card>
 
       {microsoftConfigured && <MicrosoftTest />}
