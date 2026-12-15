@@ -2,21 +2,22 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course, PlannerItem } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
-import { usePlannerItems } from '../hooks/useCanvasData';
+import { useMissingSubmissions, usePlannerItems } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { dateKey } from '../lib/calendar';
 import { isPlannerDone, plannerRoute, plannerTitle, upcomingTodo } from '../lib/dashboard';
 import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, RemoveButton, Spinner } from './ui';
+import { UiIcon } from './icons';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, iconButtonClass, RemoveButton, Spinner } from './ui';
 
 /** Days the dashboard's To do card looks ahead. */
 const TODO_DAYS = 7;
 
 /**
- * The dashboard's To do: Canvas's planner for the next week (assignments, quizzes, discussions, pages, the student's
- * notes), each with a checkbox that marks it done in Canvas, and a form to add a note. Token mode only; hidden when the
- * school has no planner.
+ * The dashboard's To do: past-due work not handed in (Missing), then Canvas's planner for the next week (assignments,
+ * quizzes, discussions, pages, the student's notes), each with a checkbox that marks it done in Canvas; notes can be
+ * changed or deleted, and a form adds one. Token mode only; hidden when the school has no planner.
  */
 export function TodoCard({ courses }: { courses: Course[] }) {
   const { source } = useAuth();
@@ -28,15 +29,57 @@ export function TodoCard({ courses }: { courses: Course[] }) {
   if (source !== 'token' || items.data === null) return null;
   return (
     <Card title={t('To do')} className="mb-6">
-      {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} onChange={items.refetch} />}
+      <MissingWork courses={courses} />
+      {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} onChange={items.refetch} />}
       <NewNote courses={courses} onAdded={items.refetch} />
     </Card>
   );
 }
 
-function TodoList({ items, onChange }: { items: PlannerItem[]; onChange: () => void }) {
+/** Missing work shown before "Show all". */
+const MISSING_SHORT = 5;
+
+/** Past-due work the student has not handed in, in the courses shown, oldest due first. Nothing when there is none. */
+export function MissingWork({ courses }: { courses: Course[] }) {
+  const missing = useMissingSubmissions();
+  const [all, setAll] = useState(false);
+  const nameOf = new Map(courses.map((c) => [Number(c.id), c.name ?? c.course_code ?? '']));
+  const list = (missing.data ?? []).filter((a) => nameOf.has(Number(a.course_id))).sort((a, b) => String(a.due_at ?? '').localeCompare(String(b.due_at ?? '')));
+  if (!list.length) return null;
+  const shown = all ? list : list.slice(0, MISSING_SHORT);
+  return (
+    <section aria-label={t('Missing')} className="mb-4">
+      <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
+        {t('Missing')} · {list.length}
+      </h3>
+      <ul className="-mx-2 space-y-0.5">
+        {shown.map((a) => (
+          <li key={String(a.id)} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-fill">
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-red-600" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">
+                <Link to={`/courses/${a.course_id}/assignments/${a.id}`} className="hover:underline">
+                  {a.name}
+                </Link>
+              </p>
+              <p className="truncate text-xs text-muted">{[nameOf.get(Number(a.course_id)), a.due_at ? t('Was due {date}', { date: formatDue(a.due_at) }) : null].filter(Boolean).join(' · ')}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {list.length > MISSING_SHORT && (
+        <button type="button" onClick={() => setAll(!all)} className={`mt-1 ${buttonClass('ghost', 'sm')}`}>
+          {all ? t('Show less') : t('Show all ({n})', { n: list.length })}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses: Course[]; onChange: () => void }) {
   const api = useApi();
   const { baseUrl } = useAuth();
+  const [editing, setEditing] = useState<string | null>(null);
   // Ticks the student just made, shown at once while Canvas saves them.
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState<Error | null>(null);
@@ -75,6 +118,22 @@ function TodoList({ items, onChange }: { items: PlannerItem[]; onChange: () => v
           const link = canvasLink(item.html_url, baseUrl);
           const route = plannerRoute(item) ?? (link ? canvasLinkRoute(link) : null);
           const external = !route && item.html_url ? new URL(item.html_url, baseUrl ?? undefined).href : null;
+          if (editing === keyOf(item))
+            return (
+              <li key={keyOf(item)} className="px-2">
+                <NoteForm
+                  courses={courses}
+                  initial={{ title, date: noteDay(item), course: item.course_id != null ? String(item.course_id) : '' }}
+                  submitLabel={t('Save')}
+                  onCancel={() => setEditing(null)}
+                  onSubmit={async (note) => {
+                    await api.updatePlannerNote(Number(item.plannable_id), { title: note.title, todo_date: note.todo_date, course_id: note.course_id ?? null });
+                    setEditing(null);
+                    onChange();
+                  }}
+                />
+              </li>
+            );
           return (
             <li key={keyOf(item)} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-fill">
               <input
@@ -102,7 +161,14 @@ function TodoList({ items, onChange }: { items: PlannerItem[]; onChange: () => v
                   {[item.plannable_type === 'planner_note' ? t('Note') : item.context_name, formatDue(item.plannable_date)].filter(Boolean).join(' · ')}
                 </p>
               </div>
-              {item.plannable_type === 'planner_note' && <RemoveButton label={t('Delete note {name}', { name: title })} onClick={() => removeNote(item)} />}
+              {item.plannable_type === 'planner_note' && (
+                <>
+                  <button type="button" onClick={() => setEditing(keyOf(item))} aria-label={t('Edit note {name}', { name: title })} title={t('Edit note {name}', { name: title })} className={iconButtonClass()}>
+                    <UiIcon name="pencil" className="h-3.5 w-3.5" />
+                  </button>
+                  <RemoveButton label={t('Delete note {name}', { name: title })} onClick={() => removeNote(item)} />
+                </>
+              )}
             </li>
           );
         })}
@@ -116,29 +182,57 @@ function startOfToday(): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+/** The day a note is on, for its date field (local). */
+function noteDay(item: PlannerItem): string {
+  const at = item.plannable.todo_date ?? item.plannable_date;
+  return at ? dateKey(new Date(at)) : dateKey(new Date());
+}
+
 /** "Add a note": a title, a day and, optionally, a course; saved to Canvas's planner. */
 export function NewNote({ courses, onAdded, day }: { courses: Course[]; onAdded: () => void; day?: string }) {
   const api = useApi();
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState(day ?? dateKey(new Date()));
-  const [course, setCourse] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<Error | null>(null);
 
   if (!open)
     return (
-      <button
-        type="button"
-        onClick={() => {
-          setDate(day ?? dateKey(new Date()));
-          setOpen(true);
-        }}
-        className={`mt-3 ${buttonClass('ghost', 'sm')}`}
-      >
+      <button type="button" onClick={() => setOpen(true)} className={`mt-3 ${buttonClass('ghost', 'sm')}`}>
         {t('Add a note')}
       </button>
     );
+  return (
+    <NoteForm
+      courses={courses}
+      initial={{ title: '', date: day ?? dateKey(new Date()), course: '' }}
+      submitLabel={t('Add note')}
+      onCancel={() => setOpen(false)}
+      onSubmit={async (note) => {
+        await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
+        setOpen(false);
+        onAdded();
+      }}
+    />
+  );
+}
+
+/** A note's title, day and course, to add or to change one. `onSubmit` throwing keeps the form, with the error. */
+function NoteForm({
+  courses,
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  courses: Course[];
+  initial: { title: string; date: string; course: string };
+  submitLabel: string;
+  onSubmit: (note: { title: string; todo_date: string; course_id?: number }) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(initial.title);
+  const [date, setDate] = useState(initial.date);
+  const [course, setCourse] = useState(initial.course);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<Error | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -147,10 +241,7 @@ export function NewNote({ courses, onAdded, day }: { courses: Course[]; onAdded:
     setFailed(null);
     try {
       // Noon local time, so the note stays on the chosen day in any time zone Canvas reads it in.
-      await api.createPlannerNote({ title: title.trim(), todo_date: new Date(`${date}T12:00:00`).toISOString(), ...(course ? { course_id: Number(course) } : {}) });
-      setTitle('');
-      setOpen(false);
-      onAdded();
+      await onSubmit({ title: title.trim(), todo_date: new Date(`${date}T12:00:00`).toISOString(), ...(course ? { course_id: Number(course) } : {}) });
     } catch (err) {
       setFailed(err as Error);
     } finally {
@@ -175,9 +266,9 @@ export function NewNote({ courses, onAdded, day }: { courses: Course[]; onAdded:
       {failed && <ErrorMessage error={failed} />}
       <div className="flex gap-2">
         <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>
-          {t('Add note')}
+          {submitLabel}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={onCancel} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
       </div>

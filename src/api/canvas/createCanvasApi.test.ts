@@ -929,3 +929,15 @@ describe('getSubmittedFiles', () => {
     ]);
   });
 });
+
+describe('planner notes and missing work', () => {
+  it('changes a note with PUT, and reads missing work that can still be handed in', async () => {
+    const { calls } = installFetch(({ url, init }) =>
+      url.pathname === '/api/v1/planner_notes/55' && init?.method === 'PUT' ? json({ id: 55 }) : url.pathname === '/api/v1/users/self/missing_submissions' ? json([{ id: 7 }]) : undefined,
+    );
+    await api().updatePlannerNote(55, { title: 'New title', course_id: null });
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ title: 'New title', course_id: null });
+    expect(await api().getMissingSubmissions()).toEqual([{ id: 7 }]);
+    expect(calls[1].url.searchParams.getAll('filter[]')).toEqual(['submittable']);
+  });
+});

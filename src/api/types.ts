@@ -639,6 +639,9 @@ export interface NewPlannerNote {
   details?: string;
 }
 
+/** A change to a note (PUT /planner_notes/:id): only the fields given change; `course_id: null` takes it off its course. */
+export type PlannerNoteChange = Partial<Omit<NewPlannerNote, 'course_id'>> & { course_id?: number | null };
+
 /** One entry of the student's activity stream (GET /users/self/activity_stream). */
 export interface ActivityItem {
   id: CanvasId;

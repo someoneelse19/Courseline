@@ -2,7 +2,7 @@
 // account announcements.
 
 import { type CanvasClient } from '../client';
-import type { AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed } from '../types';
+import type { AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerNoteChange, PlannerItem, PlannerNote, ProfileWithFeed } from '../types';
 import { orNull, orEmpty } from './shared';
 
 // --- calendar-dashboard helpers ---
@@ -52,6 +52,8 @@ export function calendarApi(client: CanvasClient) {
     getPlannerNotes: (startDate: string, endDate: string) => orNull(client.getAll<PlannerNote>('/planner_notes', { start_date: startDate, end_date: endDate })),
     createPlannerNote: (note: NewPlannerNote) => client.send<PlannerNote>('POST', '/planner_notes', note),
     deletePlannerNote: (noteId: number) => client.send<PlannerNote>('DELETE', `/planner_notes/${noteId}`),
+    /** Change a note: its title, day, details or course (`course_id: null` takes it off its course). */
+    updatePlannerNote: (noteId: number, change: PlannerNoteChange) => client.send<PlannerNote>('PUT', `/planner_notes/${noteId}`, change),
     /** Tick or untick a To Do item: updates its planner override, or makes one. */
     setPlannerDone: (item: Pick<PlannerItem, 'plannable_type' | 'plannable_id' | 'planner_override'>, done: boolean) =>
       item.planner_override

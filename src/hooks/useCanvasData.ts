@@ -497,6 +497,14 @@ export function usePlannerItems(startDate: string, endDate: string) {
 }
 
 /** The student's own To Do notes between two dates. */
+/** Past-due work not handed in, every course (the To do card). Token mode only: [] otherwise. */
+export function useMissingSubmissions() {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = source === 'token';
+  return useQuery(ask ? 'missingSubmissions' : 'missingSubmissions:none', async () => (ask ? api.getMissingSubmissions() : []));
+}
+
 export function usePlannerNotes(startDate: string, endDate: string) {
   const api = useApi();
   const token = useAuth().source === 'token';

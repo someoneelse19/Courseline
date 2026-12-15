@@ -91,6 +91,9 @@ export function assignmentsApi(client: CanvasClient) {
 
     getQuizzes: (courseId: number) => client.getAll<Quiz>(`/courses/${courseId}/quizzes`),
 
+    /** Past-due work the student has not handed in, across every course (`filter[]=submittable`: what can still be). */
+    getMissingSubmissions: () => client.getAll<Assignment>('/users/self/missing_submissions', { filter: ['submittable'] }),
+
     /**
      * The course's classic quizzes for the Tools tab, practice quizzes and ungraded surveys included (they are not
      * assignments, so the assignment list never has them). Null when Canvas refuses: a hidden Quizzes tab.

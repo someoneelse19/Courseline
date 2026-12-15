@@ -1,0 +1,98 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Assignment, Course, PlannerItem } from '../api/types';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const api = { updatePlannerNote: vi.fn(async () => ({})), deletePlannerNote: vi.fn(), setPlannerDone: vi.fn(), createPlannerNote: vi.fn(async () => ({})) };
+let missing: Assignment[] = [];
+let planner: PlannerItem[] = [];
+const refetch = vi.fn();
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', baseUrl: 'https://school.test' }), useApi: () => api }));
+vi.mock('../hooks/useCanvasData', () => ({
+  useMissingSubmissions: () => ({ data: missing }),
+  usePlannerItems: () => ({ data: planner, refetch }),
+}));
+const { TodoCard } = await import('./TodoCard');
+
+const courses = [{ id: 1, name: 'Biology' }, { id: 2, name: 'Chemistry' }] as Course[];
+const due = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+const assignment = (id: number, name: string, courseId: number, daysAgo: number) => ({ id, name, course_id: courseId, due_at: due(daysAgo) }) as Assignment;
+const tomorrowNoon = () => {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12).toISOString();
+};
+const note = (): PlannerItem => ({
+  plannable_id: 55,
+  plannable_type: 'planner_note',
+  plannable_date: tomorrowNoon(),
+  plannable: { id: 55, title: 'Buy lab goggles', todo_date: tomorrowNoon() },
+  course_id: 1,
+});
+
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  missing = [];
+  planner = [];
+  vi.clearAllMocks();
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+const show = () => act(() => root.render(<MemoryRouter><TodoCard courses={courses} /></MemoryRouter>));
+const type = (el: HTMLInputElement, value: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+describe('To do: missing work', () => {
+  it('lists past-due work not handed in, oldest first, in the courses shown, with a link to each', () => {
+    missing = [assignment(8, 'Essay', 2, 1), assignment(7, 'Lab report', 1, 3), assignment(9, 'Hidden course work', 99, 5)];
+    show();
+    const section = host.querySelector('section[aria-label="Missing"]')!;
+    expect(section.querySelector('h3')!.textContent).toBe('Missing · 2');
+    expect([...section.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Lab report', '/courses/1/assignments/7'],
+      ['Essay', '/courses/2/assignments/8'],
+    ]);
+    expect(section.textContent).toContain('Biology · Was due');
+  });
+
+  it('says nothing when nothing is missing', () => {
+    show();
+    expect(host.querySelector('section[aria-label="Missing"]')).toBeNull();
+  });
+});
+
+describe('To do: notes', () => {
+  it('changes a note’s title and day in Canvas', async () => {
+    planner = [note()];
+    show();
+    await act(async () => (host.querySelector('button[aria-label="Edit note Buy lab goggles"]') as HTMLButtonElement).click());
+    const title = host.querySelector('input[aria-label="Note"]') as HTMLInputElement;
+    expect(title.value).toBe('Buy lab goggles');
+    expect((host.querySelector('select') as HTMLSelectElement).value).toBe('1');
+    act(() => type(title, 'Buy goggles and gloves'));
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click());
+    expect(api.updatePlannerNote).toHaveBeenCalledWith(55, expect.objectContaining({ title: 'Buy goggles and gloves', course_id: 1 }));
+    expect(refetch).toHaveBeenCalled();
+    expect(host.querySelector('input[aria-label="Note"]')).toBeNull(); // the form closed
+  });
+
+  it('keeps the form, with the error, when Canvas refuses the change', async () => {
+    planner = [note()];
+    api.updatePlannerNote.mockRejectedValueOnce(new Error('Refused'));
+    show();
+    await act(async () => (host.querySelector('button[aria-label="Edit note Buy lab goggles"]') as HTMLButtonElement).click());
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click());
+    expect(host.querySelector('input[aria-label="Note"]')).not.toBeNull();
+    expect(host.textContent).toContain('Refused');
+  });
+});

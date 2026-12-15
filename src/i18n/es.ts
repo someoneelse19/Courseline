@@ -1072,4 +1072,6 @@ export const es: Record<string, string> = {
   'The token expires on {day}.': 'El token caduca el {day}.',
   'Courseline does not know when this token expires, so it cannot remind you.': 'Courseline no sabe cuándo caduca este token, así que no puede avisarte.',
   'Token expires on': 'El token caduca el',
+  'Was due {date}': 'Vencía {date}',
+  'Edit note {name}': 'Editar la nota {name}',
 };
