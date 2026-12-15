@@ -1,7 +1,7 @@
 // Assignments, submissions, quizzes, grading periods and schemes, read state and peer reviews.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard } from '../types';
+import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile } from '../types';
 import { orHidden, orNull } from './shared';
 
 /** One submission's read state in Canvas (see getSubmissionReadStates). */
@@ -236,6 +236,31 @@ export function assignmentsApi(client: CanvasClient) {
     },
 
     // --- Assignment page and submissions (gaps/assignments) -------------------------------------------------------
+
+    /**
+     * Every file the student handed in to a course's assignments, every attempt, newest first (once each). Canvas
+     * keeps them in the student's own "Submissions" folder, which names a course only by its name, so they are read
+     * from the submissions: one list for the course, with each submission's history.
+     */
+    getSubmittedFiles: async (courseId: number): Promise<SubmittedFile[]> => {
+      const subs = await client.getAll<Submission & { assignment_id: number }>(`/courses/${courseId}/students/submissions`, {
+        student_ids: ['self'],
+        include: ['submission_history'],
+      });
+      const seen = new Set<string>();
+      const out: SubmittedFile[] = [];
+      for (const s of subs) {
+        const attempts = s.submission_history?.length ? s.submission_history : [s];
+        for (const a of attempts) {
+          for (const file of a.attachments ?? []) {
+            if (seen.has(String(file.id))) continue;
+            seen.add(String(file.id));
+            out.push({ file, assignmentId: Number(s.assignment_id), attempt: a.attempt ?? null, submittedAt: a.submitted_at ?? null });
+          }
+        }
+      }
+      return out.sort((x, y) => String(y.submittedAt ?? '').localeCompare(String(x.submittedAt ?? '')));
+    },
 
     /**
      * The classmates' work the student was asked to review on one assignment. GraphQL, because the REST peer_reviews

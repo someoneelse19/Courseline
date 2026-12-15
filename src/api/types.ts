@@ -116,6 +116,15 @@ export interface SubmissionAttempt {
   score?: number | null;
   submitted_at?: string | null;
   submission_data?: QuizAnswerData[];
+  attachments?: FileAttachment[]; // the files handed in with this attempt
+}
+
+/** A file the student handed in to one of a course's assignments (getSubmittedFiles). */
+export interface SubmittedFile {
+  file: FileAttachment;
+  assignmentId: number;
+  attempt: number | null;
+  submittedAt: string | null;
 }
 
 /**

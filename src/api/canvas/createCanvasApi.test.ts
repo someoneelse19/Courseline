@@ -898,3 +898,34 @@ describe('getTopicReplies: an anonymous discussion (bug 21)', () => {
     expect(JSON.parse(String(calls[1].init?.body)).variables).toEqual({ id: '50', after: 'c1' });
   });
 });
+
+describe('getSubmittedFiles', () => {
+  it('lists the files of every attempt of the student’s submissions in the course, newest first, once each', async () => {
+    const file = (id: number, name: string) => ({ id, display_name: name, url: `https://school.test/files/${id}/download?verifier=v` });
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/1/students/submissions'
+        ? json([
+            {
+              assignment_id: 7,
+              attempt: 2,
+              submission_history: [
+                { attempt: 1, submitted_at: '2026-11-01T10:00:00Z', attachments: [file(70, 'draft.pdf')] },
+                { attempt: 2, submitted_at: '2026-11-03T10:00:00Z', attachments: [file(71, 'final.pdf')] },
+              ],
+            },
+            // No history: the submission itself is the only attempt; a file it shares with another is listed once.
+            { assignment_id: 8, attempt: 1, submitted_at: '2026-11-02T10:00:00Z', attachments: [file(80, 'lab.xlsx'), file(70, 'draft.pdf')] },
+            { assignment_id: 9, workflow_state: 'unsubmitted', submission_history: [{ attempt: null }] },
+          ])
+        : undefined,
+    );
+    const list = await api().getSubmittedFiles(1);
+    expect(calls[0].url.searchParams.getAll('student_ids[]')).toEqual(['self']);
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['submission_history']);
+    expect(list.map((f) => [f.file.display_name, f.assignmentId, f.attempt])).toEqual([
+      ['final.pdf', 7, 2],
+      ['lab.xlsx', 8, 1],
+      ['draft.pdf', 7, 1],
+    ]);
+  });
+});

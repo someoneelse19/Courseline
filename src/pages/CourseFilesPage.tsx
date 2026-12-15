@@ -5,6 +5,7 @@ import { CanvasApiError } from '../api/client';
 import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
+import { SubmittedFiles } from '../components/SubmittedFiles';
 import { useCourseFiles, useModules, usePage } from '../hooks/useCanvasData';
 import { useFileViewer } from '../context/FileViewerContext';
 import { formatBytes, formatDay } from '../lib/format';
@@ -100,6 +101,7 @@ export function CourseFilesPage() {
       )}
 
       <div className="space-y-3">
+        <SubmittedFiles courseId={courseId} query={query} />
         {units.map(({ module, items }) => (
           <Unit key={module.id} module={module} modules={moduleList} items={items} courseId={courseId} fileById={fileById} />
         ))}

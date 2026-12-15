@@ -4,7 +4,8 @@ import { useQueryStore, type QueryStore } from '../context/DataContext';
 /**
  * Does a new submission change the data under `key`? The submission itself and its history, the assignment, the
  * course's assignment list and the cross-course ones built from it, the grades page's groups (any grading period), the
- * To Do (planner items carry the submission state), missing work, and the modules ("must submit" requirements).
+ * To Do (planner items carry the submission state), missing work, the modules ("must submit" requirements), and the
+ * files the student handed in to the course (its Files tab).
  */
 export function changedBySubmit(key: string, courseId: number, assignmentId: number): boolean {
   const exact = [
@@ -15,6 +16,7 @@ export function changedBySubmit(key: string, courseId: number, assignmentId: num
     `assignmentGroups:${courseId}`,
     `modules:${courseId}`,
     'missingSubmissions',
+    `submittedFiles:${courseId}`,
   ];
   const prefixes = ['assignments:all:', `assignmentGroups:${courseId}:`, 'plannerItems:', `moduleItems:${courseId}:`];
   return exact.includes(key) || prefixes.some((p) => key.startsWith(p));

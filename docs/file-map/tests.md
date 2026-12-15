@@ -6,6 +6,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 |---|---|
 | `api/client.test.ts` | Auth header, pagination (incl. the 50-page guard, which marks the list cut), proxy re-rooting, every error kind, `downloadTarget`, `getBlob`, and all variants of the three-step upload. |
 | `api/canvas/*.test.ts` (`createCanvasApi`, `calendar`, `coursesGroups`) | Endpoint quirks: restricted-course filtering, `score_statistics` retry (assignment groups and a single assignment), hidden Files tab → `null`, >50-item modules, the Pages discovery chain and de-duplication, announcements from the course's own topic list, newest first, replies as one list (newer, unread and deleted ones, the 503 retry), write payloads, the sent folder's newest message (`last_authored_message`), message attachments uploaded to "conversation attachments" before the reply, and marking a conversation read. |
+| `components/SubmittedFiles.test.tsx` | The Files tab's submitted files: nothing when there are none, each file with its assignment link and attempt, opening in the viewer, and the search. |
 | `components/CutNote.test.tsx` | Nothing under a whole list; under a cut one, the note and a safe link to Canvas. |
 | `components/RichTextOverlay.test.tsx` | Editing a reply hands the editor its HTML as is and saves formatting, links, lists and equations; a failed save shows the error and keeps the text; no save without the title. |
 | `components/LogoutButton.test.tsx` | Logs out at once without drafts; with drafts asks, and deletes, keeps or cancels. |

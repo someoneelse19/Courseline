@@ -146,6 +146,14 @@ export function useAssignments(courseId: number) {
   return useQuery(`assignments:${courseId}`, () => api.getAssignments(courseId));
 }
 
+/** The files the student handed in to a course's assignments (its Files tab). Token mode only: none otherwise. */
+export function useSubmittedFiles(courseId: number) {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = source === 'token';
+  return useQuery(ask ? `submittedFiles:${courseId}` : 'submittedFiles:none', async () => (ask ? api.getSubmittedFiles(courseId) : []));
+}
+
 /**
  * Assignments across several courses at once (one request per course, in parallel). Each course goes through its own
  * entry, the one useAssignments reads, so the course screens and the cross-course ones share one copy.

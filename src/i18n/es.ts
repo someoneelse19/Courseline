@@ -1054,4 +1054,5 @@ export const es: Record<string, string> = {
   'Sidebar': 'Barra lateral',
   'Your own files in Canvas.': 'Tus propios archivos en Canvas.',
   'Shown once you are in a group. A course’s groups are always in its People tab.': 'Se muestra cuando estás en un grupo. Los grupos de un curso están siempre en su pestaña Personas.',
+  'Your submitted files': 'Tus archivos entregados',
 };
