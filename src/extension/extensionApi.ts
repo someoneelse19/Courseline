@@ -1381,6 +1381,24 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     uploadEditorFile: needsToken,
     submitAssignment: needsToken,
 
+    // calendar-dashboard: token only (the app checks source === 'token' before calling these).
+    getCalendarEvents: needsToken,
+    createPersonalEvent: needsToken,
+    updatePersonalEvent: needsToken,
+    deleteCalendarEvent: needsToken,
+    getCalendarFeed: needsToken,
+    getAppointmentGroups: needsToken,
+    reserveSlot: needsToken,
+    getPlannerItems: needsToken,
+    getPlannerNotes: needsToken,
+    createPlannerNote: needsToken,
+    deletePlannerNote: needsToken,
+    setPlannerDone: needsToken,
+    getActivityStream: needsToken,
+    getActivitySummary: needsToken,
+    getAccountNotifications: needsToken,
+    dismissAccountNotification: needsToken,
+
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.
     getUpcoming: async (): Promise<UpcomingEvent[]> => {
       const now = Date.now();
