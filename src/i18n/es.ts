@@ -1087,4 +1087,13 @@ export const es: Record<string, string> = {
   'This event': 'Este evento',
   'This and the following': 'Este y los siguientes',
   'All in the series': 'Todos los de la serie',
+  'Month': 'Mes',
+  'Week': 'Semana',
+  'Agenda': 'Agenda',
+  'Previous week': 'Semana anterior',
+  'Next week': 'Semana siguiente',
+  'Earlier': 'Antes',
+  'Later': 'Después',
+  'Nothing in these two weeks.': 'Nada en estas dos semanas.',
+  'Due {time}': 'Vence {time}',
 };

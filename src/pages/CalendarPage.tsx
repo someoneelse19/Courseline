@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { Assignment, CalendarEvent, Course, PlannerNote, SeriesScope } from '../api/types';
 import { NewNote } from '../components/TodoCard';
 import { AssignmentList } from '../components/AssignmentList';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, RemoveButton, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, pillClass, RemoveButton, Spinner } from '../components/ui';
 import { HtmlContent } from '../components/HtmlContent';
 import { useApi, useAuth } from '../context/AuthContext';
 import { UiIcon } from '../components/icons';
 import { useAllAssignments, useAppointmentGroups, useCalendarEvents, useCourseColors, usePlannerNotes, useVisibleCourses } from '../hooks/useCanvasData';
 import { getLanguage, getLocale, t } from '../i18n';
-import { assignmentTone, isFaded, TONE_CLASSES, type Tone } from '../lib/assignmentState';
-import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, inSeries, isOwnPersonalEvent, monthGrid, ownBookings, withBookings } from '../lib/calendar';
+import { TONE_CLASSES, type Tone } from '../lib/assignmentState';
+import { addDays, AGENDA_DAYS, byDayOf, CALENDAR_VIEWS, calendarContexts, dateKey, daysFrom, eventDays, eventTime, gridRange, inSeries, isOwnPersonalEvent, monthGrid, ownBookings, rangeOf, weekOf, withBookings, type CalendarView } from '../lib/calendar';
+import { AgendaView, AssignmentChip, EventChip, NoteChip, WeekView, type DayItems } from '../components/CalendarViews';
 import { CalendarFeedButton, PersonalEventForm, SignupSlotsCard } from '../components/CalendarTools';
 import { NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
 import { courseIdFromContext } from '../lib/format';
@@ -43,9 +45,19 @@ function Month({ courses }: { courses: Course[] }) {
   const today = new Date();
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selected, setSelected] = useState(dateKey(today));
+  // Week and Agenda go from an anchor day of their own, so selecting a day does not move them.
+  const [anchor, setAnchor] = useState(dateKey(today));
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('view') as CalendarView | null;
+  const view: CalendarView = asked && CALENDAR_VIEWS.includes(asked) ? asked : 'month';
+  const setView = (v: CalendarView) => {
+    setAnchor(selected);
+    setParams(v === 'month' ? {} : { view: v }, { replace: true });
+  };
   // The computer's first weekday; if the browser can't tell, Spanish starts on Monday and the rest on Sunday.
   const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
-  const range = gridRange(cursor.year, cursor.month, weekStart);
+  const shownDays = view === 'week' ? weekOf(anchor, weekStart) : view === 'agenda' ? daysFrom(anchor, AGENDA_DAYS) : null;
+  const range = shownDays ? rangeOf(shownDays) : gridRange(cursor.year, cursor.month, weekStart);
   const contexts = useMemo(() => calendarContexts(courses.map((c) => c.id), user?.id), [courses, user?.id]);
   const events = useCalendarEvents(contexts, range.start, range.end);
   const slots = useAppointmentGroups();
@@ -101,16 +113,29 @@ function Month({ courses }: { courses: Course[] }) {
   const weekdays = Array.from({ length: 7 }, (_, i) =>
     new Date(2023, 0, 1 + ((i + weekStart) % 7)).toLocaleDateString(language, { weekday: 'short' }),
   );
-  const title = new Date(cursor.year, cursor.month, 1).toLocaleDateString(language, { month: 'long', year: 'numeric' });
+  const span = (a: Date, b: Date) => `${a.toLocaleDateString(language, { month: 'short', day: 'numeric' })} – ${b.toLocaleDateString(language, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  const title = shownDays ? span(shownDays[0], shownDays[shownDays.length - 1]) : new Date(cursor.year, cursor.month, 1).toLocaleDateString(language, { month: 'long', year: 'numeric' });
+  const [prevLabel, nextLabel] = view === 'week' ? [t('Previous week'), t('Next week')] : view === 'agenda' ? [t('Earlier'), t('Later')] : [t('Previous month'), t('Next month')];
 
   const go = (delta: number) => {
+    if (view !== 'month') return setAnchor(addDays(anchor, delta * (view === 'week' ? 7 : AGENDA_DAYS)));
     const d = new Date(cursor.year, cursor.month + delta, 1);
     setCursor({ year: d.getFullYear(), month: d.getMonth() });
   };
   const goToday = () => {
     setCursor({ year: today.getFullYear(), month: today.getMonth() });
+    setAnchor(todayKey);
     setSelected(todayKey);
   };
+  const dayItems: DayItems = {
+    assignments: byDay,
+    events: eventsByDay,
+    notes: notesByDay,
+    courseName: (id) => names.get(id),
+    colorOf,
+    eventColor,
+  };
+  const viewLabel = (v: CalendarView) => ({ month: t('Month'), week: t('Week'), agenda: t('Agenda') })[v];
 
   const selectedItems = byDay.get(selected) ?? [];
   const selectedEvents = eventsByDay.get(selected) ?? [];
@@ -122,18 +147,28 @@ function Month({ courses }: { courses: Course[] }) {
       <Card>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className="mr-auto text-lg font-semibold capitalize">{title}</h2>
-          <button type="button" onClick={() => go(-1)} aria-label={t('Previous month')} title={t('Previous month')} className={iconButtonClass()}>
+          <div role="group" aria-label={t('View')} className="flex gap-1">
+            {CALENDAR_VIEWS.map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={pillClass(view === v)}>
+                {viewLabel(v)}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={() => go(-1)} aria-label={prevLabel} title={prevLabel} className={iconButtonClass()}>
             <UiIcon name="chevronLeft" />
           </button>
           <button type="button" onClick={goToday} className={buttonClass()}>
             {t('Today')}
           </button>
-          <button type="button" onClick={() => go(1)} aria-label={t('Next month')} title={t('Next month')} className={iconButtonClass()}>
+          <button type="button" onClick={() => go(1)} aria-label={nextLabel} title={nextLabel} className={iconButtonClass()}>
             <UiIcon name="chevronRight" />
           </button>
           {source === 'token' && <CalendarFeedButton />}
         </div>
 
+        {view === 'week' && shownDays && <WeekView days={shownDays} items={dayItems} selected={selected} onSelect={setSelected} />}
+        {view === 'agenda' && shownDays && <AgendaView days={shownDays} items={dayItems} onSelect={setSelected} />}
+        {view === 'month' && (
         <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-separator bg-separator text-xs">
           {weekdays.map((w) => (
             <div key={w} className="bg-surface-2 px-1 py-1.5 text-center font-medium capitalize text-muted">
@@ -172,31 +207,20 @@ function Month({ courses }: { courses: Course[] }) {
                   {d.getDate()}
                 </span>
                 {items.slice(0, MAX_CHIPS).map((a) => (
-                  <span
-                    key={a.id}
-                    title={`${names.get(a.course_id) ?? ''}: ${a.name}`}
-                    className={`flex items-center gap-1 rounded-sm px-1 py-0.5 text-[11px] leading-tight ${TONE_CLASSES[assignmentTone(a)]} ${isFaded(a) ? 'opacity-50' : ''}`}
-                  >
-                    <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(a.course_id) }} />
-                    <span className="truncate">{a.name}</span>
-                  </span>
+                  <AssignmentChip key={a.id} a={a} items={dayItems} />
                 ))}
                 {shownEvents.map((e) => (
-                  <span key={`e${e.id}`} title={e.title} className="flex items-center gap-1 rounded-sm bg-fill px-1 py-0.5 text-[11px] leading-tight">
-                    <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-sm" style={{ backgroundColor: eventColor(e) }} />
-                    <span className="truncate">{e.title}</span>
-                  </span>
+                  <EventChip key={`e${e.id}`} e={e} items={dayItems} />
                 ))}
                 {shownNotes.map((n) => (
-                  <span key={`n${n.id}`} title={n.title} className="flex items-center gap-1 rounded-sm border border-dashed border-control px-1 py-0.5 text-[11px] leading-tight">
-                    <span className="truncate">{n.title}</span>
-                  </span>
+                  <NoteChip key={`n${n.id}`} n={n} />
                 ))}
                 {hidden > 0 && <span className="px-1 text-[11px] text-muted">{t('+{n} more', { n: hidden })}</span>}
               </button>
             );
           })}
         </div>
+        )}
 
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={t('Status colors')}>
           {(

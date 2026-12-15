@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
+import { addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -174,5 +174,22 @@ describe('personal events', () => {
     expect(isOwnPersonalEvent({ context_code: 'user_42' }, 42)).toBe(true);
     expect(isOwnPersonalEvent({ context_code: 'user_42', appointment_group_id: 9 }, 42)).toBe(false);
     expect(isOwnPersonalEvent({ context_code: 'course_1' }, 42)).toBe(false);
+  });
+});
+
+describe('week and agenda days', () => {
+  it('finds the week a day is in, from the week’s first weekday', () => {
+    expect(weekOf('2026-12-16', 1).map(dateKey)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
+    expect(weekOf('2026-12-16', 0).map(dateKey)[0]).toBe('2026-12-13');
+    expect(weekOf('2026-12-14', 1).map(dateKey)[0]).toBe('2026-12-14'); // a Monday starts its own week
+    expect(weekOf('2026-12-31', 1).map(dateKey)[6]).toBe('2027-01-03');
+  });
+
+  it('counts days forward and back across months, and gives the range to ask Canvas for', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+    const days = daysFrom('2026-12-25', 14);
+    expect(days).toHaveLength(14);
+    expect(rangeOf(days)).toEqual({ start: '2026-12-25', end: '2027-01-08' });
   });
 });

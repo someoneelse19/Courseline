@@ -19,6 +19,39 @@ export function monthGrid(year: number, month: number, weekStart: number): Date[
   return Array.from({ length: cells }, (_, i) => new Date(year, month, 1 - offset + i));
 }
 
+/** The calendar's views: a month grid, one week in columns, or the next AGENDA_DAYS as a list. */
+export type CalendarView = 'month' | 'week' | 'agenda';
+export const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'agenda'];
+export const AGENDA_DAYS = 14;
+
+/** A "YYYY-MM-DD" key as a local date (noon, so no time zone moves it to another day). */
+export const keyDate = (key: string): Date => new Date(`${key}T12:00:00`);
+
+/** `n` days from `key`, `n` negative for before. */
+export function addDays(key: string, n: number): string {
+  const d = keyDate(key);
+  return dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+
+/** The seven days of the week `key` is in, starting on `weekStart`. */
+export function weekOf(key: string, weekStart: number): Date[] {
+  const d = keyDate(key);
+  const offset = (d.getDay() - weekStart + 7) % 7;
+  return Array.from({ length: 7 }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset + i));
+}
+
+/** `n` days starting on `key`. */
+export function daysFrom(key: string, n: number): Date[] {
+  const d = keyDate(key);
+  return Array.from({ length: n }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i));
+}
+
+/** The first of these days and the day after the last ("YYYY-MM-DD"), for asking Canvas about them. */
+export function rangeOf(days: readonly Date[]): { start: string; end: string } {
+  const last = days[days.length - 1];
+  return { start: dateKey(days[0]), end: dateKey(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)) };
+}
+
 // --- calendar-dashboard: Canvas calendar events -------------------------------------------------------------------
 
 /** The first day shown and the day after the last (both "YYYY-MM-DD"), for asking Canvas about a month's grid. */

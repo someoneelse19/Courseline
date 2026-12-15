@@ -195,6 +195,30 @@ describe('calendar repeating and all-day events', () => {
   }, 15_000);
 });
 
+describe('calendar views', () => {
+  it('shows the week in columns and the next two weeks as a list, kept in the address', async () => {
+    await show();
+    await until('Study group', 'Week');
+    await click('Week');
+    expect(host.querySelector('button[aria-pressed="true"]')!.textContent).toBe('Week');
+    const week = [...host.querySelectorAll('button[aria-pressed]')].filter((b) => b.getAttribute('aria-label')?.match(/\d/));
+    expect(week).toHaveLength(7);
+    expect(week.some((b) => b.textContent?.includes('Study group'))).toBe(true);
+
+    await click('Agenda');
+    await until('Today ·');
+    const today = host.querySelector('section[aria-label]')!;
+    expect(today.textContent).toContain('Study group');
+    // The sign-up booking today shows too, as one of the day's events.
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Later"]')!.click());
+    await until('Nothing in these two weeks.');
+    await click('Today');
+    await until('Study group');
+    await click('Month');
+    expect(host.querySelector('button[aria-pressed="true"]')!.textContent).toBe('Month');
+  }, 15_000);
+});
+
 describe('calendar feed', () => {
   it('copies the .ics address and says what it is for', async () => {
     const writeText = vi.fn(async () => undefined);
