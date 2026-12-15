@@ -158,7 +158,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
               )
             )}
           </div>
-          <ModuleItemNav courseId={courseId} assetType="Discussion" assetId={topic.id} />
+          {courseId !== undefined && <ModuleItemNav courseId={courseId} assetType="Discussion" assetId={topic.id} />}
         </>
       )}
     </>
@@ -184,12 +184,12 @@ export function DiscussionPage() {
 
 /**
  * A group's discussion, for the route `/groups/:groupId/discussions/:topicId` (the Groups screens add it). Its API paths
- * are `/groups/:groupId/…`. `back` defaults to the group's Discussions list, `/groups/:groupId/discussions`.
+ * are `/groups/:groupId/…`. `back` defaults to the group's page, `/groups/:groupId`. Also serves the group's announcements (they are topics too).
  */
 export function GroupDiscussionPage({ back }: { back?: { to: string; label: string } }) {
   const { groupId: group, topicId } = useParams();
   const groupId = Number(group);
   const query = useDiscussionTopic({ groupId }, Number(topicId));
   const list = { data: query.data ? [query.data] : query.error ? undefined : query.loading ? undefined : [], error: query.error, refetch: query.refetch };
-  return <TopicScreen key={topicId} context={{ groupId }} query={list} back={back ?? { to: `/groups/${groupId}/discussions`, label: t('Discussions') }} />;
+  return <TopicScreen key={topicId} context={{ groupId }} query={list} back={back ?? { to: `/groups/${groupId}`, label: t('Groups') }} />;
 }

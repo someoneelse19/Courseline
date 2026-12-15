@@ -143,7 +143,7 @@ const REPLIES_RETRY_MS = [1000, 2500];
 // --- Course tabs (outcomes and the rest) ---
 
 /** Canvas will not show this to the student (a hidden tab, a feature off, a permission the student lacks). */
-const refused = (err: unknown) => err instanceof CanvasApiError && ['forbidden', 'unauthorized', 'not_found'].includes(err.kind);
+const refusedTab = (err: unknown) => err instanceof CanvasApiError && ['forbidden', 'unauthorized', 'not_found'].includes(err.kind);
 
 interface CanvasOutcome {
   id: number | string;
@@ -693,7 +693,7 @@ export function createCanvasApi(config: ClientConfig) {
       try {
         return toOutcomeResults(await client.get<OutcomeRollups>(`/courses/${courseId}/outcome_rollups`, { user_ids: [String(userId)], include: ['outcomes'] }));
       } catch (err) {
-        if (refused(err)) return null;
+        if (refusedTab(err)) return null;
         throw err;
       }
     },
@@ -703,7 +703,7 @@ export function createCanvasApi(config: ClientConfig) {
       try {
         return (await client.get<{ conferences?: Conference[] }>(`/courses/${courseId}/conferences`, { per_page: 100 })).conferences ?? [];
       } catch (err) {
-        if (refused(err)) return null;
+        if (refusedTab(err)) return null;
         throw err;
       }
     },
@@ -713,7 +713,7 @@ export function createCanvasApi(config: ClientConfig) {
       try {
         return await client.getAll<Collaboration>(`/courses/${courseId}/collaborations`);
       } catch (err) {
-        if (refused(err)) return null;
+        if (refusedTab(err)) return null;
         throw err;
       }
     },

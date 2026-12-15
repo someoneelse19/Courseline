@@ -32,6 +32,7 @@ const CourseAnnouncementsPage =lazyPage(() => import('./pages/CourseAnnouncement
 const CourseDiscussionsPage = lazyPage(() => import('./pages/CourseAnnouncementsPage'), 'CourseDiscussionsPage');
 const AnnouncementPage = lazyPage(() => import('./pages/TopicPage'), 'AnnouncementPage');
 const DiscussionPage = lazyPage(() => import('./pages/TopicPage'), 'DiscussionPage');
+const GroupDiscussionPage = lazyPage(() => import('./pages/TopicPage'), 'GroupDiscussionPage');
 const CourseToolsPage = lazyPage(() => import('./pages/CourseToolsPage'), 'CourseToolsPage');
 const CourseSyllabusPage = lazyPage(() => import('./pages/CourseSyllabusPage'), 'CourseSyllabusPage'); // course tabs
 const CourseDetailPage = lazyPage(() => import('./pages/CourseDetailPage'), 'CourseDetailPage');
@@ -129,8 +130,8 @@ export default function App() {
           {/* courses-groups: student groups (a group's posts open on the same post pages as a course's). */}
           <Route path="groups" element={<GroupsPage />} />
           <Route path="groups/:groupId" element={<GroupPage />} />
-          <Route path="groups/:groupId/announcements/:topicId" element={<AnnouncementPage />} />
-          <Route path="groups/:groupId/discussions/:topicId" element={<DiscussionPage />} />
+          <Route path="groups/:groupId/announcements/:topicId" element={<GroupDiscussionPage />} />
+          <Route path="groups/:groupId/discussions/:topicId" element={<GroupDiscussionPage />} />
           {/* Canvas's own Inbox address (its "message the teacher" links): the same screen, compose filled in. */}
           <Route path="conversations" element={<ComposeRedirect />} />
           <Route path="settings" element={<SettingsPage />} />
