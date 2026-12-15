@@ -205,15 +205,18 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
   const [unreadAgain, setUnreadAgain] = useState<ReadonlySet<number>>(new Set());
   const [editing, setEditing] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const meId = user ? Number(user.id) : null;
   const data = useMemo(() => {
     if (!known) return undefined;
     const ids = new Set(known.map((r) => r.id));
-    return [...known, ...sent.filter((r) => !ids.has(r.id))].filter((r) => !removed.has(r.id)).map((r) => changed.get(r.id) ?? r);
-  }, [known, sent, changed, removed]);
+    return [...known, ...sent.filter((r) => !ids.has(r.id))]
+      .filter((r) => !removed.has(r.id))
+      .map((r) => changed.get(r.id) ?? r)
+      .map((r) => (r.mine && meId !== null ? { ...r, author_id: meId } : r)); // an anonymous discussion's own replies
+  }, [known, sent, changed, removed, meId]);
   const fresh = useFreshReplies(context, topic, loaded);
   const thread = useRef<HTMLDivElement>(null);
-  const { user } = useAuth();
-  const meId = user ? Number(user.id) : null;
   const days = useMemo(() => threadDays(data ?? [], meId), [data, meId]);
   // What was just sent is brought into view: the box stays on screen, so it may have been written from far above.
   const newest = sent.at(-1)?.id;

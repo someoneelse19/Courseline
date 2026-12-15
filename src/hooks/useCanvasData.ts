@@ -214,9 +214,10 @@ export function useDiscussions(courseId: number) {
  * The replies to one announcement or discussion (token mode only). Kept per last reply: when the course's list says there
  * is a newer one, they are read again instead of showing the older copy.
  */
-export function useTopicReplies(context: TopicContext, topic: Pick<DiscussionTopic, 'id' | 'last_reply_at'>) {
+export function useTopicReplies(context: TopicContext, topic: Pick<DiscussionTopic, 'id' | 'last_reply_at' | 'anonymous_state'>) {
   const api = useApi();
-  return useQuery(`topicReplies:${contextKey(context)}:${topic.id}:${topic.last_reply_at ?? ''}`, () => api.getTopicReplies(context, topic.id));
+  const anonymous = !!topic.anonymous_state;
+  return useQuery(`topicReplies:${contextKey(context)}:${topic.id}:${topic.last_reply_at ?? ''}${anonymous ? ':anonymous' : ''}`, () => api.getTopicReplies(context, topic.id, { anonymous }));
 }
 
 // --- discussions: one topic on its own, starting one, checkpoints ---

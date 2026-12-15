@@ -56,6 +56,66 @@ function toTopicReplies({ participants = [], view = [], new_entries = [], unread
   return [...byId.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }
 
+/** An anonymous discussion's replies (its REST /view is refused): every entry, nested ones too, oldest first. */
+const ANONYMOUS_ENTRIES = `query AnonymousEntries($id: ID!, $after: String) {
+  legacyNode(_id: $id, type: Discussion) {
+    ... on Discussion {
+      discussionEntriesConnection(first: 100, after: $after, sortOrder: asc, rootEntries: false) {
+        nodes {
+          _id
+          createdAt
+          message
+          deleted
+          parentId
+          ratingSum
+          author { _id name }
+          anonymousAuthor { shortName }
+          entryParticipant { read rating }
+          attachment { _id displayName url contentType }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+
+interface AnonymousEntry {
+  _id: string;
+  createdAt: string;
+  message?: string | null;
+  deleted?: boolean | null;
+  parentId?: string | null;
+  ratingSum?: number | null;
+  author?: { _id: string; name?: string | null } | null;
+  /** "current_user" for the student's own replies. */
+  anonymousAuthor?: { shortName?: string | null } | null;
+  entryParticipant?: { read?: boolean | null; rating?: boolean | number | null } | null;
+  attachment?: { _id: string; displayName?: string | null; url?: string | null; contentType?: string | null } | null;
+}
+interface AnonymousPage {
+  legacyNode: { discussionEntriesConnection?: { nodes: AnonymousEntry[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } | null;
+}
+
+/** One GraphQL entry as a reply. The author's id and name only where the discussion shows them (partial anonymity). */
+export function anonymousReply(e: AnonymousEntry): TopicReply | null {
+  if (e.deleted) return null;
+  const own = e.anonymousAuthor?.shortName === 'current_user';
+  const rating = e.entryParticipant?.rating;
+  return {
+    id: Number(e._id),
+    ...(e.author && { author_id: Number(e.author._id) }),
+    author: e.author?.name ?? (own ? undefined : e.anonymousAuthor?.shortName ?? undefined),
+    created_at: e.createdAt,
+    message: e.message ?? '',
+    attachments: e.attachment?.url ? [{ id: Number(e.attachment._id), display_name: e.attachment.displayName ?? '', url: e.attachment.url, 'content-type': e.attachment.contentType ?? undefined }] : [],
+    ...(e.parentId && { parent_id: Number(e.parentId) }),
+    ...(e.ratingSum != null && { rating_sum: e.ratingSum }),
+    unread: e.entryParticipant?.read === false,
+    ...((rating === true || rating === 1) && { liked: true }),
+    ...(own && { mine: true }),
+  };
+}
+
 /** How long to wait before asking again for replies Canvas is still putting together (see getTopicReplies). */
 const REPLIES_RETRY_MS = [1000, 2500];
 
@@ -103,7 +163,23 @@ export function discussionsApi(client: CanvasClient) {
      * and replies newer than the copy come apart, in `new_entries`.
      * QUIRK: 403 "require_initial_post" when the teacher wants students to reply before reading the others.
      */
-    getTopicReplies: async (context: TopicContext, topicId: number): Promise<TopicReply[]> => {
+    getTopicReplies: async (context: TopicContext, topicId: number, { anonymous = false }: { anonymous?: boolean } = {}): Promise<TopicReply[]> => {
+      // QUIRK: an anonymous discussion's /view is refused; GraphQL has its replies, without the names it hides.
+      if (anonymous) {
+        const replies: TopicReply[] = [];
+        let after: string | null = null;
+        for (let page = 0; page < 50; page++) {
+          const data: AnonymousPage = await client.graphql<AnonymousPage>(ANONYMOUS_ENTRIES, { id: String(topicId), after });
+          const conn = data.legacyNode?.discussionEntriesConnection;
+          for (const e of conn?.nodes ?? []) {
+            const r = anonymousReply(e);
+            if (r) replies.push(r);
+          }
+          if (!conn?.pageInfo.hasNextPage) break;
+          after = conn.pageInfo.endCursor;
+        }
+        return replies.sort((a, b) => a.created_at.localeCompare(b.created_at));
+      }
       for (let attempt = 0; ; attempt++) {
         try {
           return toTopicReplies(await client.get<TopicView>(`${contextPath(context)}/discussion_topics/${topicId}/view`, { include_new_entries: 1 }));

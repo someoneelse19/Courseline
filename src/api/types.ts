@@ -318,6 +318,8 @@ export interface DiscussionTopic {
   root_topic_id?: CanvasId | null; // set on a group's own copy of a course's group discussion
   group_topic_children?: { id: CanvasId; group_id: CanvasId }[]; // the copies of a group discussion the student is in
   allow_rating?: boolean; // replies can be liked
+  /** An anonymous discussion: names are hidden (partial: each student chooses). Its replies come from GraphQL. */
+  anonymous_state?: 'full_anonymity' | 'partial_anonymity' | null;
   only_graders_can_rate?: boolean;
   subscribed?: boolean; // the student gets a notification for new replies
   subscription_hold?: string; // why the student cannot subscribe ("initial_post_required", …)
@@ -349,6 +351,8 @@ export interface TopicReply {
   parent_id?: CanvasId; // the reply this one answers; not in the list when that one was deleted
   rating_sum?: number; // likes, where the topic allows them
   liked?: boolean; // the student liked it
+  /** The student's own (an anonymous discussion says so instead of giving the author's id). */
+  mine?: boolean;
 }
 
 // Page content (HTML) with embedded files and links.

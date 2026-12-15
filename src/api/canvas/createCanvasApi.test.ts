@@ -826,3 +826,43 @@ describe('assignment page extras', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ submission: { submission_type: 'online_url', url: 'https://example.org/work' } });
   });
 });
+
+describe('getTopicReplies: an anonymous discussion (bug 21)', () => {
+  it('reads the replies through GraphQL, every page, without the names Canvas hides', async () => {
+    let page = 0;
+    const { calls } = installFetch(({ url }) => {
+      if (url.pathname !== '/api/graphql') return undefined;
+      page++;
+      return json({
+        data: {
+          legacyNode: {
+            discussionEntriesConnection:
+              page === 1
+                ? {
+                    nodes: [
+                      { _id: '1', createdAt: '2026-12-01T10:00:00Z', message: '<p>First</p>', parentId: null, author: null, anonymousAuthor: { shortName: 'Anonymous 1' }, entryParticipant: { read: false, rating: null } },
+                      { _id: '2', createdAt: '2026-12-01T11:00:00Z', message: '<p>Mine</p>', parentId: '1', author: null, anonymousAuthor: { shortName: 'current_user' }, entryParticipant: { read: true, rating: true }, ratingSum: 2 },
+                    ],
+                    pageInfo: { hasNextPage: true, endCursor: 'c1' },
+                  }
+                : {
+                    nodes: [
+                      { _id: '3', createdAt: '2026-12-01T12:00:00Z', message: '<p>Named</p>', author: { _id: '7', name: 'Ana' }, entryParticipant: { read: true } },
+                      { _id: '4', createdAt: '2026-12-01T13:00:00Z', deleted: true },
+                    ],
+                    pageInfo: { hasNextPage: false, endCursor: null },
+                  },
+          },
+        },
+      });
+    });
+    const replies = await api().getTopicReplies(9, 50, { anonymous: true });
+    expect(replies.map((r) => [r.id, r.author, r.author_id, r.parent_id, r.unread, r.mine, r.liked])).toEqual([
+      [1, 'Anonymous 1', undefined, undefined, true, undefined, undefined],
+      [2, undefined, undefined, 1, false, true, true],
+      [3, 'Ana', 7, undefined, false, undefined, undefined],
+    ]);
+    expect(calls.every((c) => !c.url.pathname.endsWith('/view'))).toBe(true);
+    expect(JSON.parse(String(calls[1].init?.body)).variables).toEqual({ id: '50', after: 'c1' });
+  });
+});
