@@ -433,6 +433,7 @@ Config files sit in the project root.
 | File | Purpose |
 |---|---|
 | `grades.ts` | The grade maths (group weights, drop rules, what-if, trend, goal solver, `medianComparison`, the class median estimate, `classPercentile`, your estimated percentile, `classGradeEstimate`, the class's course grade at its low/mean/median/high, and `groupShares`, each category's share of the grade) and `toModel` (Canvas assignment groups → the model). See [6.10](#610-grades). Fully unit-testable. |
+| `letterGrades.ts` | Letter grades (grades area): `letterFor` (a percentage's letter in a scheme, rounded as Canvas's `scoreToGrade`), `schemeFor` (the course's standard, else `CANVAS_DEFAULT_SCHEME` when the course uses letters), `letterMidpoint` / `letterFloor`, `submissionLetter`, `fillScoresFromLetters`, and the letters-only course helpers `lettersOnly`, `courseLetter`, `courseGradeText`. See [6.10](#610-grades). |
 | `accent.ts` | Accent presets and the function that turns one hex color into a full 11-step palette. |
 | `pptxPrepare.ts` | `prepareDeck(zip)`: rewrites a PowerPoint deck into what pptx-preview can draw: texts become markers (see `pptxText.ts`), a one-column table gets a second, empty column (the library skips a lone column's width), flipped or turned pictures go in a group, drawings with several outlines become one, bent connectors, braces and brackets become drawings, "no outline"/"no fill" win over the shape's style, and shapes on masters and layouts are marked as drawn. `tidySlides()`, after the deck is drawn: puts the texts in, restores picture sizes (the page's base styles set `height: auto`), turns color fades about their middle and hides masters' or layouts' drawings where the file says so. |
 | `pptxText.ts` | The text of slides, read with everything it inherits (presentation, master, layout, shape, paragraph, run) and drawn in the boxes the library made: fonts, bullets and their colors, numbering, hanging indents, tabs, leading spaces, superscripts, slide numbers, boxes that do not wrap, table columns as wide as the file says. Single spacing is 1.2 x the size, as PowerPoint's own saved box heights show. |
@@ -504,6 +505,7 @@ Config files sit in the project root.
 | `CourseLayout.tsx`, `CourseTabs.tsx` | Per-course title/grade header and the tab strip. **Add course tabs in `CourseTabs.tsx`.** Tabs: Pages, Assignments, Announcements, Discussions (only when the course's Canvas menu has it), People, Files, Syllabus (when the menu has it), Grades, Tools (when the course has quizzes, or its menu has an external tool, outcomes, conferences, collaborations or an entry Courseline has no screen for: `menuNeedsTools`). The menu comes from `useCourseTabs` (`GET /courses/:id/tabs`, token mode). A dot on **Assignments** and **Announcements** when the course has something new there (`useNewInCourse`, see `lib/seen.ts`), and on **Grades** when an assignment has feedback not looked at yet (`useUnreadFeedback`). |
 | `CourseSearch.tsx` | *(account-search)* "Search this course" under the course title: a panel with a search field (results once typing settles), each result opening in the app (pages via `?page=`, assignments, announcements, discussions; files in the viewer). Says whether Canvas Smart Search or the word search found them. |
 | `GradeCard.tsx` | The grade card's pieces: `ScoreRing` (a value in a ring filled to a share), `StatsTrack` (the class's low/mean/median/high on a track with a dot for you), `MiniRing` (a 28px ring for lists, 40px with `large`, in a given color or the accent, the figure in its tooltip, the empty track for no grade; the sidebar's courses and the dashboard's cards) and `CourseGradeCard` (a course's: Canvas's current grade in the ring, the estimated class percentile beside it, `classGradeEstimate` on the track, in percent; the Grades screen). |
+| `GradeCard.tsx` | The grade card's pieces: `ScoreRing` (a value in a ring filled to a share), `StatsTrack` (the class's low/mean/median/high on a track with a dot for you), `MiniRing` (a 28px ring for lists, 40px with `large`, in a given color or the accent, the figure in its tooltip, the empty track for no grade; with `letter`, a letters-only course's letter inside the empty track; the sidebar's courses and the dashboard's cards) and `CourseGradeCard` (a course's: Canvas's current grade in the ring, the estimated class percentile beside it, `classGradeEstimate` on the track, in percent; the Grades screen). |
 | `AssignmentFeedback.tsx` | `SubmissionCard` (score ring, class statistics, what was handed in; the ring and track are `GradeCard.tsx`'s) and `FeedbackCard` (comments, new ones marked, reply box with a token, left out with `readOnly`), plus `SubmissionView` (the "New" marker is `NewPill` in `ui.tsx`): the assignment page's right column, also opened under a row on the Grades page. Scores go through `formatPoints`. A submission made in a tool (`submission_type: 'basic_lti_launch'`, a New Quiz) shows a **Your answers** card (`ToolCard`), which opens its `url` in a new tab, instead of that address. A long submission (over 300 characters of text or more than two files) is cut short, and **…view full submission** opens it whole in the overlay (`Overlay`), not on another page. Files are `Attachments` cards. Which feedback is new comes from `useOpenFeedback`. |
 | `CourseCard.tsx`, `AssignmentList.tsx` | Reusable list/card pieces. `AssignmentList` also exports `assignmentStatus()`, and marks rows with unread feedback (a dot and "New feedback"). |
 | `HtmlContent.tsx` | Sanitized rendering of Canvas HTML; intercepts file links, and routes assignment, quiz and page links inside the app (`onPageLink` lets the Pages tab handle a page link itself). Needs a router above it. |
@@ -911,6 +913,7 @@ write that works (through the extension).
 | `getPersonProfile`, `getCourseGroups`, `getRootFolder` / `getFolder` / `getSubfolders` / `getFolderFiles` | `GET /users/:id/profile`, `GET /courses/:id/groups` (both `null` when refused), `GET /users/self/folders/root` (or `/groups/:id/…`), `/folders/:id`, `…/folders`, `…/files` | People tab profile card and Groups view; My files (`/files`) |
 | `getGradingPeriods` (grades) | `GET /courses/:id/grading_periods?per_page=100` (`{ grading_periods }`, sorted by start); `needsToken` in extension mode | Grades period picker |
 | `getPeriodGrades` (grades) | `GET /courses/:id/enrollments?user_id=self&type[]=StudentEnrollment&grading_period_id=…` → the enrollment's `grades`; `needsToken` in extension mode | Grades headline for a period other than the current one |
+| `getGradingStandard` (grades) | `GET /courses/:id/grading_standards/:standardId` (the course's `grading_standard_id`); refused → the visible list `GET /courses/:id/grading_standards`, found by id; null when both are refused; letters sorted from the highest bound; `needsToken` in extension mode | the Grades screen's letter scheme (`useGradingStandard`) |
 | `getPeerReviewTasks` *(gaps/assignments)* | GraphQL `assignment(id) { assessmentRequestsForCurrentUser { _id workflowState available anonymousId anonymizedUser { _id name } } }` (the REST `peer_reviews` list gives a student only reviews of their own work); `needsToken` in extension mode | assignment page, Peer reviews card |
 | `getRubricSelfAssessment` *(gaps/assignments)* | GraphQL `assignment(id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }`; `needsToken` in extension mode | not used by a screen yet (for an "Assess yourself in Canvas" link) |
 | `uploadSubmissionCommentFile` *(gaps/assignments)* | `POST /courses/:id/assignments/:aid/submissions/:userId/comments/files`, then the upload steps; the ids go to `postSubmissionComment(…, fileIds)` as `comment[file_ids]`; `needsToken` in extension mode | assignment page and Grades panel, Feedback reply box (one optional file; a file alone can be sent) |
@@ -1215,6 +1218,25 @@ track), the grade-over-time chart is replaced by a note, the what-if column and 
 for the row's rounded edge), the dashboard card has no ring, the sidebar none, the course list says "Course total
 hidden by your teacher", and the Claude connector gives no grade (`totalHidden` / `getGrade` in `lib/format.ts`).
 Category percentages and each assignment's score still show, as on Canvas's Grades page.
+
+**Letter grades.** The course's scheme is its `grading_standard_id`'s standard (`getGradingStandard`, token mode
+only); with no standard named, Canvas's default scheme (A 94 … D- 61, F) when the course uses letters (letters only, or
+Canvas sent a letter); a named standard Canvas refuses gives no scheme, and nothing is guessed (`schemeFor` in
+`lib/letterGrades.ts`). The grade card shows Canvas's letter beside the percentage (`computed_current_grade`, or the
+period's), else the letter the headline earns in the scheme; the what-if bar shows the scheme's letter beside each
+percentage; a letter-graded assignment's row shows Canvas's letter beside its points. `letterFor` mirrors Canvas's
+`scoreToGrade`: four significant digits on both sides, so 93.996% is an A at 94%.
+
+**Letters only (`restrict_quantitative_data`).** When the course restricts quantitative data, students see letters,
+not points or percentages: the grade card's ring holds the letter (filled to that letter's lowest bound), with no
+percentile, class track or "Rebuilt here" note; the grade-over-time chart is a note; the assignment table's Score
+column is **Grade** (`submissionLetter`: Canvas's `grade` when it is a letter, else the score's letter in the scheme),
+with no % or class median columns, and the category bands drop "you have X%"; the what-if column is a letter picker
+(scheme needed, else no what-if) and the bar shows letters only. Canvas may send a letter and no score here, so for
+the maths each such submission counts as the middle of its letter's range (`fillScoresFromLetters`), and the page says
+so. The course header and course cards show the letter alone (`courseGradeText`), and the sidebar and dashboard rings
+show it inside an empty track (`MiniRing`'s `letter`), from the course list (`courseLetter`: Canvas's letter, else the
+default scheme's when the course names no standard), so no extra request.
 
 **Class percentile (estimate).** When any graded assignment has `score_statistics`, the grade card shows your
 estimated percentile in the class (`classPercentile`: the class's grade at the lowest, lower quartile, median, upper
@@ -2111,6 +2133,12 @@ The app is in real use, so treat every change as something a student will hit to
   (`similarityReports`: score %, colored by Canvas's band, or pending / failed, and the report link when Canvas gives
   one; nothing when the course has no plagiarism tool). Not built yet: a rubric self-assessment link
   (`getRubricSelfAssessment` is there; there is no student REST endpoint to submit one).
+- Letter grades *(grades)*: in a letters-only course the submission and feedback cards (`AssignmentFeedback.tsx`, on
+  the assignment page and under a Grades row) and the Claude connector still show points; Canvas may withhold them
+  there anyway. Course-group shares ("X% of the grade") still show. Where Canvas sends only letters, what-ifs and the
+  ring's fill use each letter's range (an estimate). A course whose standard students may not read gets no scheme:
+  Canvas's own letters still show, but no what-if letters (and in a letters-only course no what-if). Points-based
+  schemes are read as shares of the points, as the API gives them; only checked against the API's documentation.
 
 ### Pending
 

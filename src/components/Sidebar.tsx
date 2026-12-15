@@ -10,6 +10,7 @@ import { ExtensionStatus } from './ExtensionStatus';
 import { CourseIcon, navIcons } from './icons';
 import { MiniRing } from './GradeCard';
 import { getGrade } from '../lib/format';
+import { courseLetter, lettersOnly } from '../lib/letterGrades';
 import { Spinner } from './ui';
 import { t, tn } from '../i18n';
 
@@ -51,19 +52,21 @@ function useCommunityNewCount(): number {
 function CourseRow({ course: c, active }: { course: Course; active: boolean }) {
   const colorOf = useCourseColors();
   const score = getGrade(c).score;
+  // Grades area: a letters-only course shows its letter in the ring, no figure.
+  const letter = lettersOnly(c) ? courseLetter(c) : undefined;
   return (
     <div className={`flex items-center rounded-md text-sm font-medium ${itemColors(active)}`}>
       <Link to={`/courses/${c.id}`} title={c.name} className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-3 pr-1">
         <CourseIcon courseId={c.id} />
         <span className="truncate">{c.name}</span>
       </Link>
-      {score != null && (
+      {(letter === undefined ? score != null : !!letter) && (
         <Link
           to={`/courses/${c.id}/grades`}
           aria-label={t('Grades for {name}', { name: c.name ?? '' })}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-fill-strong"
         >
-          <MiniRing score={score} color={colorOf(c.id)} />
+          <MiniRing score={score} letter={letter} color={colorOf(c.id)} />
         </Link>
       )}
     </div>

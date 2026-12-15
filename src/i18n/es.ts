@@ -973,6 +973,15 @@ export const es: Record<string, string> = {
   'Course total hidden by your teacher': 'Tu profesor oculta el total del curso',
   'Your teacher hides the course total. Your scores on each assignment are below.': 'Tu profesor oculta el total del curso. Tus notas de cada tarea están abajo.',
   'Your teacher hides the course total, so there is no grade over time to show.': 'Tu profesor oculta el total del curso, así que no hay evolución de la nota que mostrar.',
+  // --- Grades area: letter grades ---
+  'Complete': 'Completado',
+  'Incomplete': 'Incompleto',
+  'Grade': 'Nota',
+  'This course shows letter grades only.': 'Este curso muestra solo notas con letra.',
+  'This course shows letter grades only, so there is no grade over time to show.': 'Este curso muestra solo notas con letra, así que no hay evolución de la nota que mostrar.',
+  'What-if (letter)': 'Hipótesis (letra)',
+  'What-if letter for {name}': 'Letra hipotética para {name}',
+  'With letter grades only, each letter counts as the middle of its range.': 'Con notas solo de letra, cada letra cuenta como el centro de su rango.',
   // --- gaps/assignments ---
   'Graded discussion': 'Debate calificado',
   'Your reply in the discussion is your submission.': 'Tu respuesta en el debate es tu entrega.',

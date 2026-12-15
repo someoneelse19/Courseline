@@ -729,6 +729,35 @@ describe('grading periods', () => {
   });
 });
 
+// --- Grades area: letter grading schemes ---
+
+describe('grading standards', () => {
+  const scheme = [{ name: 'B', value: 0.8 }, { name: 'A', value: 0.9 }, { name: 'F', value: 0 }];
+  it('reads the course’s standard, letters from the highest bound down', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/7/grading_standards/5' ? json({ id: 5, title: 'Letters', grading_scheme: scheme }) : undefined));
+    expect((await api().getGradingStandard(7, 5))?.grading_scheme.map((r) => r.name)).toEqual(['A', 'B', 'F']);
+  });
+
+  it('falls back to the list of visible standards when the single one is refused', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/7/grading_standards/5'
+        ? new Response(JSON.stringify({ errors: [{ message: 'user not authorized to perform that action' }] }), { status: 401 })
+        : url.pathname === '/api/v1/courses/7/grading_standards'
+          ? json([{ id: 4, grading_scheme: [{ name: 'X', value: 0 }] }, { id: 5, grading_scheme: scheme }])
+          : undefined,
+    );
+    expect((await api().getGradingStandard(7, 5))?.id).toBe(5);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('gives null when Canvas refuses both, or the scheme is empty', async () => {
+    installFetch(() => new Response('{}', { status: 403 }));
+    expect(await api().getGradingStandard(7, 5)).toBeNull();
+    installFetch(() => json({ id: 5, grading_scheme: [] }));
+    expect(await api().getGradingStandard(7, 5)).toBeNull();
+  });
+});
+
 // --- gaps/assignments ---------------------------------------------------------------------------------------------------
 
 describe('assignment page extras', () => {

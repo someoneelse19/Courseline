@@ -21,6 +21,8 @@ vi.mock('../hooks/useCanvasData', () => ({
   // Grades area: no grading periods in extension mode.
   useGradingPeriods: () => query([]),
   usePeriodGrades: () => query(null),
+  // Grades area: no letter scheme of the course's own.
+  useGradingStandard: () => query(null),
   useAssignment: () => query(data.assignment),
   useMySubmission: () => query(undefined),
   // modules-links: Previous / Next under the assignment (in no module here).

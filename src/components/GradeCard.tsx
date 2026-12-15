@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
-import type { AssignmentGroup, Course } from '../api/types';
+import type { AssignmentGroup, Course, GradingSchemeRow } from '../api/types';
 import { classGradeEstimate, computeGrade, toModel, type FullStats, type PeriodWeighting } from '../lib/grades';
+import { letterFloor, letterFor, lettersOnly as isLettersOnly } from '../lib/letterGrades';
 import { t } from '../i18n';
 import { cardClass } from './ui';
 
@@ -48,21 +49,34 @@ export function ScoreRing({ share, value, unit, children }: { share: number; val
 /**
  * A small ring filled to a grade (0 to 100), for lists such as the sidebar (28px) and the dashboard's cards (`large`,
  * 40px); the figure is in its tooltip and for screen readers. `color` (a course's) fills it; the accent color otherwise.
- * No grade yet (null): the empty track.
+ * No grade yet (null): the empty track. Grades area: `letter` (a letters-only course) shows that letter inside the
+ * empty track instead, and no figure anywhere.
  */
-export function MiniRing({ score, color, large, className = '' }: { score: number | null; color?: string; large?: boolean; className?: string }) {
+export function MiniRing({ score, letter, color, large, className = '' }: { score: number | null; letter?: string | null; color?: string; large?: boolean; className?: string }) {
   const r = 8;
   const circumference = 2 * Math.PI * r;
-  const filled = score == null ? 0 : Math.min(1, Math.max(0, score / 100));
-  const label = score == null ? t('No grade yet') : t('Current grade: {grade}', { grade: pct(score) });
+  const lettersOnly = letter !== undefined;
+  const filled = lettersOnly || score == null ? 0 : Math.min(1, Math.max(0, score / 100));
+  const label = lettersOnly
+    ? letter
+      ? t('Current grade: {grade}', { grade: letter })
+      : t('No grade yet')
+    : score == null
+      ? t('No grade yet')
+      : t('Current grade: {grade}', { grade: pct(score) });
   return (
-    <span title={label} className={`inline-flex shrink-0 ${className}`}>
+    <span title={label} className={`relative inline-flex shrink-0 ${className}`}>
       <svg viewBox="0 0 20 20" className={`${large ? 'h-10 w-10' : 'h-7 w-7'} -rotate-90`} aria-hidden="true">
         <circle cx="10" cy="10" r={r} fill="none" strokeWidth="3" className="stroke-fill-strong" />
         {filled > 0 && (
           <circle cx="10" cy="10" r={r} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${filled * circumference} ${circumference}`} style={color ? { stroke: color } : undefined} className={color ? '' : 'stroke-accent-600 dark:stroke-accent-400'} />
         )}
       </svg>
+      {lettersOnly && letter && (
+        <span aria-hidden="true" className={`absolute inset-0 grid place-items-center font-semibold leading-none ${large ? 'text-xs' : 'text-[0.6rem]'}`}>
+          {letter.length > 3 ? letter.slice(0, 3) : letter}
+        </span>
+      )}
       <span className="sr-only">{label}</span>
     </span>
   );
@@ -141,6 +155,7 @@ export function CourseGradeCard({
   groups,
   canvasGrade,
   periods,
+  scheme,
 }: {
   course: Course;
   groups: AssignmentGroup[] | undefined;
@@ -148,6 +163,8 @@ export function CourseGradeCard({
   canvasGrade?: { score: number | null; letter: string | null };
   /** Grades area: "All grading periods" with weighted periods. */
   periods?: PeriodWeighting;
+  /** Grades area: the course's letter scheme (lib/letterGrades.ts schemeFor), for a letter Canvas did not give. */
+  scheme?: GradingSchemeRow[] | null;
 }) {
   const weighted = !!course.apply_assignment_group_weights;
   const numbers = useMemo(() => {
@@ -168,9 +185,18 @@ export function CourseGradeCard({
   const mismatch = canvasCurrent != null && rebuilt != null && Math.abs(canvasCurrent - rebuilt) > 0.6;
   const e = numbers?.estimate;
   const showTrack = e && e.you != null && e.low != null && e.mean != null && e.median != null && e.high != null;
-  const letter = canvasGrade ? canvasGrade.letter : enrollment?.computed_current_grade;
+  // Grades area: Canvas's letter when it gave one, else the letter the headline earns in the course's scheme.
+  const letter = (canvasGrade ? canvasGrade.letter : enrollment?.computed_current_grade) || letterFor(headline, scheme);
+  // Grades area: a letters-only course shows the letter in the ring (filled to that letter's lowest bound), no figures.
+  const lettersOnly = isLettersOnly(course);
 
-  const body = (
+  const body = lettersOnly ? (
+    <ScoreRing share={letterFloor(letter, scheme) ?? 0} value={letter || '—'}>
+      <p>{letter ? t('graded work only') : t('No grade yet')}</p>
+      <p className="mt-1 text-xs">{t('This course shows letter grades only.')}</p>
+      {enrollment?.estimated && <p className="mt-1 text-xs">{t('Worked out by Courseline from the scores it has seen')}</p>}
+    </ScoreRing>
+  ) : (
     <>
       <ScoreRing share={(headline ?? 0) / 100} value={pct(headline)}>
         {letter && <p className="text-lg font-semibold text-label">{letter}</p>}

@@ -283,6 +283,21 @@ export function usePeriodGrades(courseId: number, gradingPeriodId: number | null
   );
 }
 
+// --- Grades area: letter grading schemes ---
+
+/**
+ * The course's letter grading scheme, when it names one (`grading_standard_id`); null when it names none, or Canvas
+ * refuses it (and always in extension mode). Use `schemeFor` (lib/letterGrades.ts) for the letters to go by.
+ */
+export function useGradingStandard(courseId: number, standardId: number | null | undefined, enabled = true) {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = enabled && standardId != null && source === 'token';
+  return useQuery(ask ? `gradingStandard:${courseId}:${standardId}` : 'gradingStandard:none', () =>
+    ask ? api.getGradingStandard(courseId, standardId!) : Promise.resolve(null),
+  );
+}
+
 // --- Inbox -------------------------------------------------------------------------------------------------------
 
 /**

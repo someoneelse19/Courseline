@@ -65,6 +65,7 @@ export interface Course {
   // Grades area.
   hide_final_grades?: boolean; // the teacher hides the course total from students (Canvas then sends no total)
   restrict_quantitative_data?: boolean; // include[]=restrict_quantitative_data: students see letters, not points or percents
+  grading_standard_id?: CanvasId | null; // the course's letter grading scheme (null: none chosen; Canvas's default if letters are on)
 }
 
 export interface SubmissionComment {
@@ -814,6 +815,23 @@ export interface GradingPeriod {
   close_date?: string | null;
   weight?: number | null; // percent of the course total, when the periods are weighted
   is_closed?: boolean;
+}
+
+// Grades area: letter grading schemes.
+
+/** One letter of a scheme: `value` is the lowest share (0 to 1) of the points that earns it. */
+export interface GradingSchemeRow {
+  name: string;
+  value: number;
+}
+
+/** GET /courses/:id/grading_standards/:id (only the fields read here). `points_based` schemes still give `value` as a share. */
+export interface GradingStandard {
+  id: number;
+  title?: string;
+  points_based?: boolean;
+  scaling_factor?: number;
+  grading_scheme: GradingSchemeRow[];
 }
 
 // --- Assignment page and submissions (gaps/assignments) ---------------------------------------------------------------

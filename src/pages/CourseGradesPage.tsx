@@ -7,12 +7,13 @@ import { GradeTrendChart, type TrendDatum } from '../components/GradeTrendChart'
 import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, NewPill, pillClass, Spinner, fieldClass } from '../components/ui';
 import { Disclosure } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
-import { useAssignmentGroups, useCourse, useGradingPeriods, useMySubmission, usePeriodGrades } from '../hooks/useCanvasData';
+import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, useMySubmission, usePeriodGrades } from '../hooks/useCanvasData';
 import { resolveNewGrade, useOpenFeedback, useNewFeedbackKind, type NewFeedbackKind } from '../hooks/useReadState';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
 import { startFeedbackRecord } from '../lib/feedback';
 import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../lib/grades';
 import { formatDay, formatPoints } from '../lib/format';
+import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../lib/letterGrades';
 import { t } from '../i18n';
 
 // Per-course grades: how the grade has moved, with the grade card (current grade, estimated class percentile and the
@@ -84,7 +85,14 @@ export function CourseGradesPage() {
   const weighted = !!course.data?.apply_assignment_group_weights;
   // Grades area: the teacher hides the course total: no total anywhere (trend, what-if totals), a note instead.
   const totalHidden = !!course.data?.hide_final_grades;
-  const model = useMemo(() => (groupsQ.data ? toModel(groupsQ.data) : null), [groupsQ.data]);
+  // Grades area: letter grades. The course's scheme (its own standard, else Canvas's default when it uses letters); a
+  // letters-only course shows letters instead of points and percentages, and its letters stand in for missing scores
+  // in the maths (the middle of each letter's range).
+  const standard = useGradingStandard(courseId, course.data?.grading_standard_id, !!course.data);
+  const scheme = useMemo(() => schemeFor(course.data, standard.data), [course.data, standard.data]);
+  const lettersOnly = isLettersOnly(course.data);
+  const groups = useMemo(() => (groupsQ.data && lettersOnly ? fillScoresFromLetters(groupsQ.data, scheme) : groupsQ.data), [groupsQ.data, lettersOnly, scheme]);
+  const model = useMemo(() => (groups ? toModel(groups) : null), [groups]);
   const byId = useMemo(() => {
     const m = new Map<number, Assignment>();
     for (const g of groupsQ.data ?? []) for (const a of g.assignments ?? []) m.set(a.id, a);
@@ -161,7 +169,7 @@ export function CourseGradesPage() {
       return next;
     });
 
-  const hasStats = [...byId.values()].some((a) => a.score_statistics);
+  const hasStats = !lettersOnly && [...byId.values()].some((a) => a.score_statistics);
   const newKind = (id: number) => {
     const a = byId.get(id);
     return a ? kindOf(a) : null;
@@ -176,8 +184,20 @@ export function CourseGradesPage() {
   ];
   // The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
   // still carries the row's rounded right edge.
-  const showWhatIf = !totalHidden;
-  const columns = hasStats ? 7 : 6;
+  // Grades area: a letters-only course's what-if picks a letter, so it needs the scheme; it shows no % column.
+  const showWhatIf = !totalHidden && (!lettersOnly || !!scheme);
+  const columns = (hasStats ? 7 : 6) - (lettersOnly ? 1 : 0);
+  const letter = (n: number | null | undefined) => letterFor(n, scheme);
+  /** A what-if letter: the middle of its range, in points. */
+  const setLetter = (id: number, points: number, name: string) =>
+    setOverrides((o) => {
+      const next = { ...o };
+      const mid = letterMidpoint(name, scheme);
+      if (!name || mid == null || points <= 0) delete next[id];
+      else next[id] = mid * points;
+      return next;
+    });
+  const chosenLetter = (id: number) => (overrides[id] == null ? '' : (letter((overrides[id]! / (model.items.find((i) => i.id === id)?.points || 1)) * 100) ?? ''));
   const toggle = (id: number) => setOpenId((o) => (o === id ? null : id));
   // A click anywhere on the row opens it, except on what does something of its own (the what-if box, a link).
   const onRowClick = (id: number) => (e: MouseEvent) => {
@@ -195,6 +215,8 @@ export function CourseGradesPage() {
           <p className="-mt-2 mb-2 text-xs text-muted">{t('Your current grade over time: it changes on the day each assignment is graded.')}</p>
           {totalHidden ? (
             <EmptyState>{t('Your teacher hides the course total, so there is no grade over time to show.')}</EmptyState>
+          ) : lettersOnly ? (
+            <EmptyState>{t('This course shows letter grades only, so there is no grade over time to show.')}</EmptyState>
           ) : trend.length < 2 ? (
             <EmptyState>{t('Not enough graded work yet to show a trend.')}</EmptyState>
           ) : (
@@ -203,7 +225,7 @@ export function CourseGradesPage() {
         </Card>
 
         <div className="flex flex-col gap-6">
-          <CourseGradeCard course={course.data} groups={groupsQ.data} canvasGrade={canvasGrade} periods={byPeriod} />
+          <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} />
           <Card title={t('Work status')}>
             <dl className="grid grid-cols-3 gap-2 text-center">
               {[
@@ -247,11 +269,20 @@ export function CourseGradesPage() {
       >
         {whatIf && (
           <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-sm dark:border-accent-900 dark:bg-accent-950">
-            <span>
-              <strong>{t('What-if:')}</strong> {t('current')} <strong>{pct(whatIf.current)}</strong>
-              {whatIf.current != null && real.current != null && <span className="text-muted"> ({t('{delta} vs now', { delta: sign(whatIf.current - real.current) })})</span>}
-              {' · '}{t('if the rest were zero')} <strong>{pct(whatIf.final)}</strong>
-            </span>
+            {lettersOnly ? (
+              <span>
+                <strong>{t('What-if:')}</strong> {t('current')} <strong>{letter(whatIf.current) ?? '—'}</strong>
+                {' · '}{t('if the rest were zero')} <strong>{letter(whatIf.final) ?? '—'}</strong>
+              </span>
+            ) : (
+              <span>
+                <strong>{t('What-if:')}</strong> {t('current')} <strong>{pct(whatIf.current)}</strong>
+                {letter(whatIf.current) && <strong> ({letter(whatIf.current)})</strong>}
+                {whatIf.current != null && real.current != null && <span className="text-muted"> ({t('{delta} vs now', { delta: sign(whatIf.current - real.current) })})</span>}
+                {' · '}{t('if the rest were zero')} <strong>{pct(whatIf.final)}</strong>
+                {letter(whatIf.final) && <strong> ({letter(whatIf.final)})</strong>}
+              </span>
+            )}
             <button type="button" onClick={() => setOverrides({})} className={buttonClass('secondary', 'xs')}>
               {t('Reset what-ifs')}
             </button>
@@ -266,10 +297,10 @@ export function CourseGradesPage() {
                 <th className="px-3 py-2 font-medium">{t('Assignment')}</th>
                 <th className="hidden px-3 py-2 font-medium md:table-cell">{t('Due')}</th>
                 <th className="px-3 py-2 font-medium">{t('Status')}</th>
-                <th className="px-3 py-2 text-right font-medium">{t('Score')}</th>
-                <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>
+                <th className="px-3 py-2 text-right font-medium">{lettersOnly ? t('Grade') : t('Score')}</th>
+                {!lettersOnly && <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>}
                 {hasStats && <th className="hidden px-3 py-2 text-right font-medium lg:table-cell">{t('Class median')}</th>}
-                <th className={`${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right font-medium`}>{showWhatIf && t('What-if (points)')}</th>
+                <th className={`${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right font-medium`}>{showWhatIf && (lettersOnly ? t('What-if (letter)') : t('What-if (points)'))}</th>
               </tr>
             </thead>
             {model.groups.map((g) => {
@@ -290,7 +321,7 @@ export function CourseGradesPage() {
                         <span className="font-semibold uppercase tracking-wide">{g.name}</span>
                         <span className="tabular-nums">
                           <span className="font-semibold text-label">{t('{value} of the grade', { value: share(shares.get(g.id) ?? 0) })}</span>
-                          {groupNow != null && ` · ${t('you have {value}', { value: pct(groupNow) })}`}
+                          {groupNow != null && !lettersOnly && ` · ${t('you have {value}', { value: pct(groupNow) })}`}
                         </span>
                       </div>
                     </th>
@@ -364,10 +395,18 @@ export function CourseGradesPage() {
                         <td className={cell('px-3 py-2')}>
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${st.className}`}>{st.label}</span>
                         </td>
-                        <td className={cell('whitespace-nowrap px-3 py-2 text-right tabular-nums')}>
-                          {i.score != null ? pts(i.score) : '—'} / {pts(i.points)}
-                        </td>
-                        <td className={cell('hidden px-3 py-2 text-right font-medium tabular-nums sm:table-cell')}>{i.score != null && i.points > 0 ? pct((i.score / i.points) * 100, 0) : '—'}</td>
+                        {lettersOnly ? (
+                          <td className={cell('whitespace-nowrap px-3 py-2 text-right font-medium')}>{(a && submissionLetter(a, scheme)) ?? (i.score != null && i.points > 0 ? letter((i.score / i.points) * 100) : null) ?? '—'}</td>
+                        ) : (
+                          <>
+                            <td className={cell('whitespace-nowrap px-3 py-2 text-right tabular-nums')}>
+                              {i.score != null ? pts(i.score) : '—'} / {pts(i.points)}
+                              {/* Grades area: a letter-graded assignment shows Canvas's letter too. */}
+                              {a && i.score != null && ['letter_grade', 'gpa_scale'].includes(a.grading_type ?? '') && a.submission?.grade && <span className="ml-1 text-xs text-muted">({a.submission.grade})</span>}
+                            </td>
+                            <td className={cell('hidden px-3 py-2 text-right font-medium tabular-nums sm:table-cell')}>{i.score != null && i.points > 0 ? pct((i.score / i.points) * 100, 0) : '—'}</td>
+                          </>
+                        )}
                         {hasStats && (
                           <td className={cell('hidden whitespace-nowrap px-3 py-2 text-right tabular-nums text-muted lg:table-cell')}>
                             {stats ? (
@@ -381,7 +420,23 @@ export function CourseGradesPage() {
                           </td>
                         )}
                         <td className={cell(`border-r ${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right ${isOpen ? `rounded-tr-lg ${OPEN_BORDER.r}` : 'rounded-r-lg border-r-transparent'}`)}>
-                          {showWhatIf && <input
+                          {showWhatIf && lettersOnly && (
+                            <select
+                              aria-label={t('What-if letter for {name}', { name: i.name })}
+                              value={chosenLetter(i.id)}
+                              disabled={i.excused || i.omitted || i.points <= 0}
+                              onChange={(e) => setLetter(i.id, i.points, e.target.value)}
+                              className={`${input} w-20 disabled:opacity-40`}
+                            >
+                              <option value="">—</option>
+                              {(scheme ?? []).map((r) => (
+                                <option key={r.name} value={r.name}>
+                                  {r.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {showWhatIf && !lettersOnly && <input
                             type="number"
                             min={0}
                             step="any"
@@ -412,6 +467,7 @@ export function CourseGradesPage() {
         </div>
         {showWhatIf && <p className="mt-3 text-xs text-muted">
           {t('What-if scores are only for planning: they never leave this page. Totals are calculated the way Canvas does it (group weights and drop rules included).')}
+          {lettersOnly && ` ${t('With letter grades only, each letter counts as the middle of its range.')}`}
         </p>}
       </Card>
     </div>
