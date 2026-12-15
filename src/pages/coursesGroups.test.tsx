@@ -10,6 +10,7 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { groupHas, splitGroups } from './GroupsPage';
 import { orderCourseGroups } from '../components/CourseGroups';
+import { folderTrail } from './MyFilesPage';
 import { courseMatches, groupCourses } from './CoursesPage';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
@@ -43,6 +44,15 @@ const routes: Record<string, unknown> = {
   '/api/v1/groups/7/files': [{ id: 77, display_name: 'Plan.pdf', filename: 'plan.pdf', url: '', size: 1024 }],
   '/api/v1/groups/7/users': [{ id: 5, name: 'Ana Pérez', pronouns: 'she/her' }],
   '/api/v1/courses/1': { id: 1, name: 'Biology', enrollments: [] },
+  '/api/v1/users/self/folders/root': { id: 100, name: 'my files', full_name: 'my files', parent_folder_id: null },
+  '/api/v1/folders/100/folders': [
+    { id: 101, name: 'Notes', full_name: 'my files/Notes', parent_folder_id: 100, files_count: 1 },
+    { id: 102, name: 'Secret', full_name: 'my files/Secret', parent_folder_id: 100, hidden_for_user: true },
+  ],
+  '/api/v1/folders/100/files': [{ id: 200, display_name: 'CV.pdf', filename: 'cv.pdf', url: '', size: 2048 }],
+  '/api/v1/folders/101': { id: 101, name: 'Notes', full_name: 'my files/Notes', parent_folder_id: 100 },
+  '/api/v1/folders/101/folders': [],
+  '/api/v1/folders/101/files': [{ id: 201, display_name: 'Lecture 1.docx', filename: 'l1.docx', url: '', size: 10 }],
   '/api/v1/courses/1/groups': [{ id: 8, name: 'Alpha team', members_count: 4 }, { id: 7, name: 'Lab team', members_count: 3 }],
 };
 const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
@@ -174,6 +184,26 @@ describe('People tab: profile card', () => {
     expect(dialog.textContent).toContain('Student');
     expect(hrefs(dialog)).toContain('/messages/new?context_id=course_1&user_id=5');
     expect(dialog.textContent).not.toContain('Loading');
+  }, 15_000);
+});
+
+describe('folderTrail', () => {
+  it('names Canvas’s root “My files” and keeps the rest of the path', () => {
+    expect(folderTrail({ name: 'my files', full_name: 'my files', parent_folder_id: null })).toEqual(['My files']);
+    expect(folderTrail({ name: 'Week 1', full_name: 'my files/Notes/Week 1', parent_folder_id: 5 })).toEqual(['My files', 'Notes', 'Week 1']);
+  });
+});
+
+describe('My files', () => {
+  it('browses the student’s folders from the sidebar link, leaving hidden folders out', async () => {
+    await show('/files');
+    await until('My files', 'Notes', 'CV.pdf', '1 file');
+    expect(host.querySelector('a[href="/files"]')).not.toBeNull();
+    expect(host.textContent).not.toContain('Secret');
+    await act(async () => (host.querySelector('a[href="/files?folder=101"]') as HTMLAnchorElement).click());
+    await until('Lecture 1.docx');
+    expect(host.querySelector('h1')!.textContent).toBe('Notes');
+    expect(host.textContent).not.toContain('CV.pdf');
   }, 15_000);
 });
 

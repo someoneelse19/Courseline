@@ -129,6 +129,12 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               <span className="truncate">{t('Groups')}</span>
             </NavLink>
           )}
+          {source === 'token' && (
+            <NavLink to="/files" className={({ isActive }) => item(isActive)}>
+              {navIcons.myFiles}
+              <span className="truncate">{t('My files')}</span>
+            </NavLink>
+          )}
 
           <h3 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Courses')}</h3>
           {error ? (

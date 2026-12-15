@@ -918,6 +918,13 @@ export const pt: Record<string, string> = {
   'Filter courses': 'Filtrar cursos',
   'Favorites': 'Favoritos',
   // courses-groups (finish): People tab groups view, profile card, My files
+  'My files': 'Meus arquivos',
+  'My files need a Canvas access token.': 'Meus arquivos precisam de um token de acesso do Canvas.',
+  'This folder is empty.': 'Esta pasta está vazia.',
+  '{n} folder': '{n} pasta',
+  '{n} folders': '{n} pastas',
+  '{n} file': '{n} arquivo',
+  '{n} files': '{n} arquivos',
   'Profile': 'Perfil',
   'Open the profile of {name}': 'Abrir o perfil de {name}',
   '{n} group': '{n} grupo',

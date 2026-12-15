@@ -46,6 +46,7 @@ const TopicRedirect = lazyPage(() => import('./pages/TopicRedirect'), 'TopicRedi
 // courses-groups
 const GroupsPage = lazyPage(() => import('./pages/GroupsPage'), 'GroupsPage');
 const GroupPage = lazyPage(() => import('./pages/GroupsPage'), 'GroupPage');
+const MyFilesPage = lazyPage(() => import('./pages/MyFilesPage'), 'MyFilesPage');
 
 /** New data arrived (the extension captured something): reload what is on screen in place, without remounting. */
 function RefreshOnNewData({ version }: { version: string }) {
@@ -132,6 +133,8 @@ export default function App() {
           <Route path="groups/:groupId" element={<GroupPage />} />
           <Route path="groups/:groupId/announcements/:topicId" element={<GroupDiscussionPage />} />
           <Route path="groups/:groupId/discussions/:topicId" element={<GroupDiscussionPage />} />
+          {/* courses-groups: the student's own files, a folder at a time (?folder=<id>). */}
+          <Route path="files" element={<MyFilesPage />} />
           {/* Canvas's own Inbox address (its "message the teacher" links): the same screen, compose filled in. */}
           <Route path="conversations" element={<ComposeRedirect />} />
           <Route path="settings" element={<SettingsPage />} />
