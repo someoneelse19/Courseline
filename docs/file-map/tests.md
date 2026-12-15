@@ -21,6 +21,8 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/RichTextEditor/RichTextEditor.test.tsx` | The real Tiptap editor in jsdom: bold, headings, alignment, indent, list marker styles, text color, right-to-left, tables (and the table tools), the HTML view, the dark-mode white page (`.force-light`, remembered). |
 | `lib/editorHtml.test.ts` | `cleanEditorHtml` keeps Canvas's formatting and drops other styles, unsafe values, classes, scripts; `isEditorEmpty`; equation image addresses; `countWords`; drafts. |
 | `components/AssignmentFeedback.test.tsx` | Submitted files as cards that open in the viewer; a long submission opens whole in the overlay and closes on Esc. |
+| `hooks/useAfterSubmit.test.ts` | A submission reloads the course's lists, the cross-course list, grades groups, planner items, the submission and modules, and not another course's (`assignments:12` is not `assignments:1`). |
+| `pages/AssignmentDetailPage.test.tsx` | No submit form on a locked assignment (and why); the form refreshes every list after a submit; an automatic zero with an attempt left keeps the form. |
 | `context/DataContext.test.tsx` | Cache: single request per key, error capture, 5-minute freshness, refetch keeps old data visible, only the changed key re-renders, `ensure` and `prime`, and `refreshAll` (reloads what is on screen in place, marks the rest stale, and a reload that reads another key through `ensure` gets it fresh). |
 | `context/CourseStyleContext.test.tsx` | Per-course color/icon/nickname: save, merge, reset (which keeps the nickname), a blank nickname clearing it, ignore invalid saved values. |
 | `lib/courseColor.test.ts` | Colors are unique at any count, order-independent, and stable when a course is added. |

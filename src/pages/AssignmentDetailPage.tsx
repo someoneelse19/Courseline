@@ -11,6 +11,7 @@ import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
 import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory } from '../hooks/useCanvasData';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
@@ -58,6 +59,7 @@ export function AssignmentDetailPage() {
   const description = assignment.data?.description ?? '';
   const attachedFiles = useMemo(() => linkedFiles(description), [description]);
   const canvasTab = useCanvasTab();
+  const afterSubmit = useAfterSubmit(courseId, assignmentId);
   // Every attempt (token mode, once something is handed in): the attempt switcher and a classic quiz's question results.
   const handedIn = !!sub && sub.workflow_state !== 'unsubmitted';
   const classicQuizId = assignment.data?.quiz_id;
@@ -77,7 +79,7 @@ export function AssignmentDetailPage() {
   const submitted = handedIn;
 
   // The form shows its own tabs (upload / text) and allowed file types, so the facts line skips those while it is shown.
-  const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry' || ty === 'online_url');
+  const formShown = !readOnly && !a.locked_for_user && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry' || ty === 'online_url');
 
   // A graded discussion: the reply in the topic is the submission, so the page links to the topic instead of a form.
   const topicPath = gradedDiscussionPath(courseId, a);
@@ -90,6 +92,12 @@ export function AssignmentDetailPage() {
         {t('Go to the discussion')}
       </Link>
     </Card>
+  ) : a.locked_for_user ? (
+    // Not open yet, closed, or behind a module requirement: Canvas refuses a submission, so no form.
+    // (Why it is locked is in the banner over the instructions.)
+    <Card title={t('Submit assignment')}>
+      <p className="text-sm text-muted">{t('This assignment is locked, so it cannot be submitted now.')}</p>
+    </Card>
   ) : attempts && attempts.left === 0 && !readOnly ? (
     <Card title={t('Resubmit assignment')}>
       <p className="text-sm text-muted">{t('You have used all {n} attempts for this assignment.', { n: attempts.allowed })}</p>
@@ -101,7 +109,7 @@ export function AssignmentDetailPage() {
       </p>
     </Card>
   ) : (
-    <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={submission.refetch} resubmit={submitted} />
+    <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={afterSubmit} resubmit={submitted} />
   );
   const submissionCard = (
     <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} history={history.data}>

@@ -46,6 +46,9 @@
   works in every language) and block the submit. On Submit it uploads the files one at a time,
   and **only if every upload succeeded** posts one submission with all their ids. If one fails nothing is submitted;
   files that already uploaded keep their id, so a retry only re-uploads the failed ones.
+- **Locked** (`locked_for_user`: not open yet, closed, or behind a module requirement): the banner over the instructions
+  gives Canvas's `lock_explanation`, and the submit card says it cannot be submitted now instead of showing the form.
+  After a submission the form calls `useAfterSubmit`, which refreshes the lists, the To Do, grades and modules.
 - **Attempts (`attemptsInfo` in `lib/submissionInfo.ts`).** With limited `allowed_attempts`, the facts line shows
   "Attempts n of m used" and the form gives way to "You have used all … attempts" once none are left. The allowance
   adds the submission's `extra_attempts` (granted by the teacher), and a submission without an `attempt` number (an
