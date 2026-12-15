@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
 import { upcomingOf } from '../lib/assignmentState';
 import { formatDue, getGrade, totalHidden } from '../lib/format';
+import { courseLetter, lettersOnly } from '../lib/letterGrades';
 import { t } from '../i18n';
 
 // The dashboard: one card per chosen course, two to a row. Each has the course's grade ring (in its color, leading to
@@ -55,7 +56,10 @@ function CourseCard({ course: c }: { course: Course }) {
   const upcoming = useMemo(() => (groups.data ? upcomingOf(groups.data.flatMap((g) => g.assignments ?? [])) : undefined), [groups.data]);
   const score = getGrade(c).score;
   // Grades area: no ring when the teacher hides the course total (an empty ring would read as "no grade yet").
-  const ring = totalHidden(c) ? null : <MiniRing score={score} color={colorOf(c.id)} large />;
+  // Grades area: a letters-only course shows its letter in the ring, no figure.
+  const letter = lettersOnly(c) ? courseLetter(c) : undefined;
+  const hasGrade = letter === undefined ? score != null : !!letter;
+  const ring = totalHidden(c) ? null : <MiniRing score={score} letter={letter} color={colorOf(c.id)} large />;
   const name = c.name ?? c.course_code ?? `Course ${c.id}`;
 
   // The whole card is the course's link (its name's link stretched over the card, after:inset-0); the ring, each
@@ -64,7 +68,7 @@ function CourseCard({ course: c }: { course: Course }) {
   return (
     <section className={`relative min-w-0 p-5 transition-colors hover:tint ${cardClass}`}>
       <div className="flex items-center gap-3">
-        {score != null ? (
+        {hasGrade ? (
           <Link
             to={`/courses/${c.id}/grades`}
             aria-label={t('Grades for {name}', { name })}
