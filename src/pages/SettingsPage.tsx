@@ -23,6 +23,7 @@ import { COURSE_COLORS } from '../lib/courseColor';
 import { t, LANGUAGES, type Language } from '../i18n';
 import { useLanguage } from '../context/LanguageContext';
 import { UiIcon } from '../components/icons';
+import { LogoutButton } from '../components/LogoutButton';
 import { AccountTab } from './SettingsAccount';
 
 // Sections are grouped into tabs so the page stays short. The open tab lives in the URL
@@ -122,7 +123,7 @@ function PullAPage() {
 }
 
 function ConnectionTab() {
-  const { source, baseUrl, enableExtension, logout } = useAuth();
+  const { source, baseUrl, enableExtension } = useAuth();
   const setup = useExtensionSetup();
   const { requestSync } = usePull();
   const [params, setParams] = useSearchParams();
@@ -155,13 +156,7 @@ function ConnectionTab() {
               {t('Use the extension instead')}
             </button>
           )}
-          <button
-            type="button"
-            onClick={logout}
-            className={buttonClass()}
-          >
-            {t('Log out')}
-          </button>
+          <LogoutButton className={buttonClass()} />
         </div>
       </Card>
 

@@ -30,8 +30,9 @@
 - **`SubmissionForm`** shows a File-upload tab and/or a Text-entry tab depending on the assignment's
   `submission_types`. Text entry is written in an overlay (`RichTextEditor` in an `OverlayPanel`, with **Done** and
   **Submit** in its footer); the card shows the draft cut short with its word count and **Continue editing**, and its own
-  Submit works too. The draft is saved in this browser on every change (`courseline.draft.<course>.<assignment>`) and
-  removed after a successful submit. The editor has Canvas's tools: blocks (paragraph, headings 2–4, preformatted), font
+  Submit works too. The draft is saved in this browser on every change
+  (`courseline.draft.<host>~<userId>.<course>.<assignment>`, so it belongs to one account) and removed after a
+  successful submit. Logging out with drafts saved asks whether to delete them (`LogoutButton`). The editor has Canvas's tools: blocks (paragraph, headings 2–4, preformatted), font
   size (8–36pt), bold, italic, underline, strikethrough, text and background color (palette or custom), superscript,
   subscript, inline code, links (Ctrl/⌘+K), images (upload into your files' "Uploaded Media" folder, or an address; alt
   text or "decorative"), documents (uploaded, then linked), equations (LaTeX with a symbol palette and a preview drawn by

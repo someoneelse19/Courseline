@@ -1035,4 +1035,9 @@ export const es: Record<string, string> = {
   'This assignment is locked, so it cannot be submitted now.': 'Esta tarea está bloqueada, así que no se puede entregar ahora.',
   'Not submitted (marked missing)': 'No entregada (marcada como faltante)',
   'Graded without a submission': 'Calificada sin entrega',
+  'You have 1 unsent draft saved in this browser.': 'Tienes 1 borrador sin entregar guardado en este navegador.',
+  'You have {n} unsent drafts saved in this browser.': 'Tienes {n} borradores sin entregar guardados en este navegador.',
+  'Delete them if other people use this computer. Drafts you keep come back when you sign in again with this account.': 'Bórralos si otras personas usan este ordenador. Los borradores que guardes vuelven cuando inicies sesión de nuevo con esta cuenta.',
+  'Keep them and log out': 'Guardarlos y cerrar sesión',
+  'Delete them and log out': 'Borrarlos y cerrar sesión',
 };

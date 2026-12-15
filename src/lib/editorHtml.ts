@@ -74,23 +74,67 @@ export function countWords(text: string): number {
 }
 
 // --- Drafts ------------------------------------------------------------------------------------------------------
-// Like Canvas's editor, unsent text is kept in this browser until it is submitted.
+// Like Canvas's editor, unsent text is kept in this browser until it is submitted. Each draft belongs to one account
+// (the Canvas host and the user id), so another student signing in here never sees it, and logging out offers to
+// delete them (LogoutButton).
 
-const draftKey = (courseId: number, assignmentId: number) => `courseline.draft.${courseId}.${assignmentId}`;
+const DRAFT = 'courseline.draft.';
+// Before drafts had an owner: `courseline.draft.<course>.<assignment>`.
+const LEGACY = /^courseline\.draft\.\d+\.\d+$/;
 
-export function loadDraft(courseId: number, assignmentId: number): string {
+/** Whose drafts: the Canvas host and the user id ("~" keeps it apart from the old keys, which have only numbers). */
+export function draftOwner(baseUrl: string | null | undefined, userId: number | string | undefined): string {
+  let host = 'canvas';
   try {
-    return localStorage.getItem(draftKey(courseId, assignmentId)) ?? '';
+    if (baseUrl) host = new URL(baseUrl).host;
+  } catch {
+    /* not an address: keep the default */
+  }
+  return `${host}~${userId ?? 'anonymous'}`;
+}
+
+const draftKey = (owner: string, courseId: number, assignmentId: number) => `${DRAFT}${owner}.${courseId}.${assignmentId}`;
+
+export function loadDraft(owner: string, courseId: number, assignmentId: number): string {
+  try {
+    const saved = localStorage.getItem(draftKey(owner, courseId, assignmentId));
+    if (saved !== null) return saved;
+    // A draft from before drafts had an owner goes to the account that opens it (there was only ever one).
+    const legacyKey = `${DRAFT}${courseId}.${assignmentId}`;
+    const legacy = localStorage.getItem(legacyKey);
+    if (legacy === null) return '';
+    localStorage.setItem(draftKey(owner, courseId, assignmentId), legacy);
+    localStorage.removeItem(legacyKey);
+    return legacy;
   } catch {
     return '';
   }
 }
 
-export function saveDraft(courseId: number, assignmentId: number, html: string): void {
+export function saveDraft(owner: string, courseId: number, assignmentId: number, html: string): void {
   try {
-    if (isEditorEmpty(html)) localStorage.removeItem(draftKey(courseId, assignmentId));
-    else localStorage.setItem(draftKey(courseId, assignmentId), cleanEditorHtml(html));
+    if (isEditorEmpty(html)) localStorage.removeItem(draftKey(owner, courseId, assignmentId));
+    else localStorage.setItem(draftKey(owner, courseId, assignmentId), cleanEditorHtml(html));
   } catch {
     /* storage full or blocked: the draft just is not kept */
+  }
+}
+
+/** The storage keys of this account's drafts, and of drafts from before drafts had an owner. */
+export function draftKeys(owner: string): string[] {
+  try {
+    return Object.keys(localStorage).filter((k) => k.startsWith(`${DRAFT}${owner}.`) || LEGACY.test(k));
+  } catch {
+    return [];
+  }
+}
+
+export function clearDrafts(owner: string): void {
+  for (const key of draftKeys(owner)) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* blocked: nothing to do */
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useRef, useState, type FormEvent } from 'react';
 import type { Assignment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
-import { cleanEditorHtml, countWords, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
+import { cleanEditorHtml, countWords, draftOwner, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabBarClass, tabClass } from './ui';
@@ -43,14 +43,15 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
   const [url, setUrl] = useState('');
   const [files, setFiles] = useState<PickedFile[]>([]);
   // Text entry: written in the editor overlay, kept as a draft in this browser until it is submitted.
-  const [text, setTextState] = useState(() => loadDraft(courseId, assignmentId));
+  const owner = draftOwner(baseUrl, user?.id);
+  const [text, setTextState] = useState(() => loadDraft(owner, courseId, assignmentId));
   const [editorOpen, setEditorOpen] = useState(false);
   const setText = useCallback(
     (html: string) => {
       setTextState(html);
-      saveDraft(courseId, assignmentId, html);
+      saveDraft(owner, courseId, assignmentId, html);
     },
-    [courseId, assignmentId],
+    [owner, courseId, assignmentId],
   );
   const closeEditor = useCallback(() => setEditorOpen(false), []);
   const [submitting, setSubmitting] = useState(false);

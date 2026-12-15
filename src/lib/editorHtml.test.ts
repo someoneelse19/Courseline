@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanEditorHtml, countWords, equationImageHtml, isEditorEmpty, loadDraft, saveDraft } from './editorHtml';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanEditorHtml, clearDrafts, countWords, draftKeys, draftOwner, equationImageHtml, isEditorEmpty, loadDraft, saveDraft } from './editorHtml';
 
 afterEach(() => localStorage.clear());
 
@@ -52,11 +52,43 @@ describe('countWords', () => {
 });
 
 describe('drafts', () => {
+  const me = draftOwner('https://school.test', 5);
+  beforeEach(() => localStorage.clear());
+
   it('keeps a draft per assignment, cleaned, and forgets an empty one', () => {
-    saveDraft(1, 2, '<p onclick="x()">draft</p>');
-    expect(loadDraft(1, 2)).toBe('<p>draft</p>');
-    expect(loadDraft(1, 3)).toBe('');
-    saveDraft(1, 2, '<p></p>');
+    saveDraft(me, 1, 2, '<p onclick="x()">draft</p>');
+    expect(loadDraft(me, 1, 2)).toBe('<p>draft</p>');
+    expect(loadDraft(me, 1, 3)).toBe('');
+    saveDraft(me, 1, 2, '<p></p>');
+    expect(draftKeys(me)).toEqual([]);
+  });
+
+  it('belongs to one account: another student, or the same id on another Canvas, does not see it', () => {
+    saveDraft(me, 1, 2, '<p>mine</p>');
+    expect(loadDraft(draftOwner('https://school.test', 6), 1, 2)).toBe('');
+    expect(loadDraft(draftOwner('https://other.test', 5), 1, 2)).toBe('');
+    expect(loadDraft(me, 1, 2)).toBe('<p>mine</p>');
+  });
+
+  it('gives a draft from before drafts had an owner to the account that opens it', () => {
+    localStorage.setItem('courseline.draft.1.2', '<p>old</p>');
+    expect(draftKeys(me)).toEqual(['courseline.draft.1.2']);
+    expect(loadDraft(me, 1, 2)).toBe('<p>old</p>');
     expect(localStorage.getItem('courseline.draft.1.2')).toBeNull();
+    expect(loadDraft(draftOwner('https://school.test', 6), 1, 2)).toBe('');
+  });
+
+  it('clears one account’s drafts (and old unowned ones), and leaves another account’s', () => {
+    const other = draftOwner('https://school.test', 6);
+    saveDraft(me, 1, 2, '<p>a</p>');
+    saveDraft(me, 3, 4, '<p>b</p>');
+    saveDraft(other, 1, 2, '<p>c</p>');
+    localStorage.setItem('courseline.draft.9.9', '<p>old</p>');
+    localStorage.setItem('courseline.language', 'es');
+    expect(draftKeys(me)).toHaveLength(3);
+    clearDrafts(me);
+    expect(draftKeys(me)).toEqual([]);
+    expect(loadDraft(other, 1, 2)).toBe('<p>c</p>');
+    expect(localStorage.getItem('courseline.language')).toBe('es');
   });
 });

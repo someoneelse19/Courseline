@@ -28,6 +28,8 @@ const onSubmitted = vi.fn();
 const render = async (a = assignment()) => {
   await act(async () => root.render(<SubmissionForm courseId={1} assignmentId={2} assignment={a} onSubmitted={onSubmitted} />));
 };
+// Drafts belong to the account: the Canvas host and the user id from useAuth above.
+const DRAFT = 'courseline.draft.school.test~5.1.2';
 const q = <T extends Element>(sel: string) => host.querySelector<T>(sel);
 const text = () => host.textContent ?? '';
 const pick = async (...names: string[]) => {
@@ -142,7 +144,7 @@ describe('SubmissionForm: text entry', () => {
     expect(api.submitAssignment).toHaveBeenCalledWith(1, 2, { submission_type: 'online_text_entry', body: '<p>my <strong>answer</strong></p>' });
     expect(api.uploadSubmissionFile).not.toHaveBeenCalled();
     expect(q('[role=dialog]')).toBeNull(); // closes after a successful submit
-    expect(localStorage.getItem('courseline.draft.1.2')).toBeNull(); // and the draft is gone
+    expect(localStorage.getItem(DRAFT)).toBeNull(); // and the draft is gone
   });
 
   it('strips scripts and event handlers before submitting', async () => {
@@ -172,7 +174,7 @@ describe('SubmissionForm: text entry', () => {
     expect(q('[role=dialog]')).toBeNull();
     expect(q('[data-testid=preview]')!.textContent).toContain('half an essay');
     expect(text()).toContain('3 words');
-    expect(localStorage.getItem('courseline.draft.1.2')).toBe('<p>half an essay</p>');
+    expect(localStorage.getItem(DRAFT)).toBe('<p>half an essay</p>');
 
     act(() => root.unmount());
     root = createRoot(host);
@@ -184,7 +186,7 @@ describe('SubmissionForm: text entry', () => {
   });
 
   it('can submit a draft from the card without reopening the editor', async () => {
-    localStorage.setItem('courseline.draft.1.2', '<p>ready</p>');
+    localStorage.setItem(DRAFT, '<p>ready</p>');
     await render(assignment({ submission_types: ['online_text_entry'] }));
     await submit();
     expect(api.submitAssignment).toHaveBeenCalledWith(1, 2, { submission_type: 'online_text_entry', body: '<p>ready</p>' });

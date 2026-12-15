@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+import { t, tn } from '../i18n';
+import { clearDrafts, draftKeys, draftOwner } from '../lib/editorHtml';
+import { Overlay, OverlayPanel } from './Overlay';
+import { buttonClass } from './ui';
+
+/**
+ * Log out. With unsent drafts saved in this browser (text-entry submissions), asks first whether to delete them, since
+ * the next person on this computer could otherwise find them in storage.
+ */
+export function LogoutButton({ className }: { className: string }) {
+  const { logout, baseUrl, user } = useAuth();
+  const owner = draftOwner(baseUrl, user?.id);
+  const [drafts, setDrafts] = useState(0);
+
+  const start = () => {
+    const n = draftKeys(owner).length;
+    if (n === 0) logout();
+    else setDrafts(n);
+  };
+  const close = () => setDrafts(0);
+
+  return (
+    <>
+      <button type="button" onClick={start} className={className}>
+        {t('Log out')}
+      </button>
+      {drafts > 0 && (
+        <Overlay onClose={close} label={t('Log out')}>
+          <div className="mx-auto max-w-md">
+            <OverlayPanel title={t('Log out')} onClose={close} bodyClassName="space-y-3 p-4 text-sm">
+              <p>{tn(drafts, 'You have 1 unsent draft saved in this browser.', 'You have {n} unsent drafts saved in this browser.')}</p>
+              <p className="text-muted">{t('Delete them if other people use this computer. Drafts you keep come back when you sign in again with this account.')}</p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" onClick={close} className={buttonClass('secondary')}>
+                  {t('Cancel')}
+                </button>
+                <button type="button" onClick={logout} className={buttonClass('secondary')}>
+                  {t('Keep them and log out')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearDrafts(owner);
+                    logout();
+                  }}
+                  className={buttonClass('primary')}
+                >
+                  {t('Delete them and log out')}
+                </button>
+              </div>
+            </OverlayPanel>
+          </div>
+        </Overlay>
+      )}
+    </>
+  );
+}

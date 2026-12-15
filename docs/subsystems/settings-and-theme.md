@@ -18,7 +18,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.language` | `"en"`, `"es"` or `"pt"` (absent = the browser's language) | `LanguageContext` (`saveLanguage` in `i18n/index.ts`) |
 | `courseline.skip-extension` | `"1"` after logging out of extension mode, so the token form shows; removed by `enableExtension()`. Never written in the API-token edition | `AuthContext` |
 | `courseline.extension-status-open` | `"1"` / `"0"`: whether the sidebar's extension status is opened (full edition only) | `ExtensionStatus` |
-| `courseline.draft.<courseId>.<assignmentId>` | the unsent text entry (cleaned HTML); removed when it is submitted or emptied | `SubmissionForm` (`lib/editorHtml.ts`) |
+| `courseline.draft.<host>~<userId>.<courseId>.<assignmentId>` | the unsent text entry (cleaned HTML) of one account; removed when it is submitted or emptied, or on logout if the student chooses (a draft saved as `courseline.draft.<courseId>.<assignmentId>`, before drafts had an owner, moves to the account that opens it) | `SubmissionForm` (`lib/editorHtml.ts`) |
 | `courseline.trusted-sites` | hosts the student said not to ask about again before leaving Courseline (absent = ask for every site); Settings → Appearance → **Leaving Courseline** removes them | `LeaveContext` |
 | `courseline.editor-light-page` | `"1"` while the text-entry editor's **White page** is on (only offered in dark mode) | `RichTextEditor` |
 | `courseline.communities.hidden` | course ids of communities hidden from the feed and the count | `lib/communities.ts` |
