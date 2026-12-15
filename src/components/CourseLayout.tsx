@@ -2,7 +2,6 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { CourseTab } from '../api/types';
 import { useCourse, useCourseTabs } from '../hooks/useCanvasData';
-import { formatGrade, getGrade } from '../lib/format';
 import { CourseSearch } from './CourseSearch';
 import { courseGradeText } from '../lib/letterGrades';
 import { CourseTabs } from './CourseTabs';
@@ -50,9 +49,8 @@ export function CourseLayout() {
   return (
     <>
       <PageTitle>{course.data.name}</PageTitle>
-      <p className="-mt-3 mb-4 text-sm text-muted">{t('Current grade: {grade}', { grade: formatGrade(getGrade(course.data)) })}</p>
-      <CourseSearch courseId={courseId} />
       <p className="-mt-3 mb-4 text-sm text-muted">{t('Current grade: {grade}', { grade: courseGradeText(course.data) })}</p>
+      <CourseSearch courseId={courseId} />
       <CourseTabs courseId={courseId} />
       {/* Tabs load on first visit; keep the course header up meanwhile. */}
       <Suspense fallback={<Spinner />}>
