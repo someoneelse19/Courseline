@@ -1055,4 +1055,11 @@ export const pt: Record<string, string> = {
   'Your own files in Canvas.': 'Os seus próprios arquivos no Canvas.',
   'Shown once you are in a group. A course’s groups are always in its People tab.': 'Aparece quando você está em um grupo. Os grupos de um curso estão sempre na aba Pessoas.',
   'Your submitted files': 'Seus arquivos entregues',
+  'Recent history': 'Histórico recente',
+  'What you opened lately: in Canvas (its record keeps three weeks) and in Courseline (kept in this browser).': 'O que você abriu ultimamente: no Canvas (o registro dele guarda três semanas) e no Courseline (guardado neste navegador).',
+  'Nothing yet.': 'Nada ainda.',
+  'Opened in Canvas': 'Aberto no Canvas',
+  'Opened in Courseline': 'Aberto no Courseline',
+  'Show less': 'Ver menos',
+  'Clear Courseline’s record': 'Apagar o registro do Courseline',
 };

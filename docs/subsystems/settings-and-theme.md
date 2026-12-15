@@ -23,6 +23,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.editor-light-page` | `"1"` while the text-entry editor's **White page** is on (only offered in dark mode) | `RichTextEditor` |
 | `courseline.communities.hidden` | course ids of communities hidden from the feed and the count | `lib/communities.ts` |
 | `courseline.communities.kind` | `{ [courseId]: "class" \| "community" }`: the student's corrections to `looksLikeClass` | `lib/communities.ts` |
+| `courseline.visits.<host>~<userId>` | Courseline's own history: the 30 newest item pages opened (`{ path, title, context?, at }`), shown with Canvas's in Settings → Canvas account → Recent history, which can clear it; not exported | `lib/visits.ts` |
 | `courseline.sidebar` | `{ myFiles?: boolean, groups?: boolean }`: Settings → Appearance → **Sidebar** (absent = My files hidden, Groups shown while the student is in a current group) | `lib/sidebarEntries.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between

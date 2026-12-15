@@ -10,6 +10,7 @@ import { useAvatarOptions, useCanvasAccount, useEmailChannels, useEPortfolios, u
 import { categoryLabel, FREQUENCIES, groupNotificationCategories } from '../lib/notifications';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../components/ui';
 import { t } from '../i18n';
+import { RecentHistory } from './SettingsHistory';
 
 /** Canvas refused because the school does not allow it (as opposed to a network or server failure). */
 export const refusedByCanvas = (err: unknown) => err instanceof CanvasApiError && (err.kind === 'forbidden' || err.kind === 'unauthorized');
@@ -36,6 +37,7 @@ export function AccountTab() {
   return (
     <>
       <CanvasProfile />
+      <RecentHistory />
       <NotificationSettings />
     </>
   );

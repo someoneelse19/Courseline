@@ -12,6 +12,7 @@ const data: { assignment?: Assignment; sub?: Submission } = {};
 const query = <T,>(d: T | undefined) => ({ data: d, error: undefined, refetch: vi.fn(), loading: false });
 vi.mock('../hooks/useCanvasData', () => ({
   useAssignment: () => query(data.assignment),
+  useCourse: () => query({ id: 1, name: 'Biology' }),
   useMySubmission: () => query(data.sub),
   useQuizResult: () => query(undefined),
   useSubmissionHistory: () => query(undefined),
@@ -87,5 +88,16 @@ describe('AssignmentDetailPage: the submit card', () => {
     data.sub = { workflow_state: 'graded', score: 0, missing: true, attempt: null } as Submission;
     const el = await render();
     expect(el.querySelector('[data-testid=form]')).not.toBeNull();
+  });
+});
+
+describe('AssignmentDetailPage: history', () => {
+  it('adds the assignment to Courseline’s own history, with its course', async () => {
+    localStorage.clear();
+    data.assignment = assignment();
+    data.sub = { workflow_state: 'unsubmitted' } as Submission;
+    await render();
+    const visits = JSON.parse(localStorage.getItem('courseline.visits.school.test~5') ?? '[]');
+    expect(visits).toMatchObject([{ path: '/courses/1/assignments/7', title: 'Essay', context: 'Biology' }]);
   });
 });

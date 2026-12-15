@@ -9,6 +9,7 @@ import { ModuleItemNav } from '../components/ModuleProgress';
 import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
+import { useRecordVisit } from '../hooks/useRecordVisit';
 import { useMarkPostsRead } from '../hooks/useReadState';
 import type { QueryResult } from '../hooks/useQuery';
 import { checkpointProgress, type CheckpointProgress } from '../lib/discussions';
@@ -103,6 +104,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
   const replies = topic?.discussion_subentry_count ?? 0;
   const groupRoot = !!topic?.group_category_id && !topic.root_topic_id && courseId !== undefined;
   const assignmentId = topic?.assignment_id ?? topic?.assignment?.id;
+  useRecordVisit(topic?.title, name);
   const canvasUrl = courseId !== undefined ? `${baseUrl ?? ''}/courses/${courseId}/discussion_topics/${topicId}` : `${baseUrl ?? ''}/groups/${(context as { groupId: number }).groupId}/discussion_topics/${topicId}`;
 
   return (

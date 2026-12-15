@@ -2,7 +2,7 @@
 // Smart Search.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, SmartSearchResult, NotificationFrequency, NotificationPreference } from '../types';
+import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, HistoryEntry, SmartSearchResult, NotificationFrequency, NotificationPreference } from '../types';
 import { orHidden } from './shared';
 
 export function accountApi(client: CanvasClient) {
@@ -52,6 +52,12 @@ export function accountApi(client: CanvasClient) {
       client.send<unknown>('PUT', `/users/self/communication_channels/${channelId}/notification_preference_categories/${encodeURIComponent(category)}`, {
         notification_preferences: { frequency },
       }),
+
+    /**
+     * What the student opened in Canvas lately, newest first: Canvas keeps three weeks and leaves out visits through
+     * the API (so nothing opened in Courseline is in it). The first 50; [] when Canvas refuses.
+     */
+    getHistory: async (): Promise<HistoryEntry[]> => (await orHidden(() => client.getUpTo<HistoryEntry>('/users/self/history', { per_page: 50 }, 50, 1)))?.items ?? [],
 
     /** The student's own ePortfolios that are not deleted ([] when Canvas refuses: ePortfolios off at the school). */
     getEPortfolios: async (): Promise<EPortfolio[]> =>

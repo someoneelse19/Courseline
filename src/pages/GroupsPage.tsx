@@ -8,6 +8,7 @@ import { navIcons } from '../components/icons';
 import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
+import { useRecordVisit } from '../hooks/useRecordVisit';
 import { formatDue } from '../lib/format';
 import { splitGroups } from '../lib/groups';
 import { Avatar } from './CoursePeoplePage';
@@ -187,6 +188,7 @@ export function GroupPage() {
   const group = useGroup(groupId);
   const courses = useCourses();
   const courseName = group.data?.course_id != null ? courses.data?.find((c) => c.id === group.data!.course_id)?.name : undefined;
+  useRecordVisit(group.data?.name, courseName);
 
   return (
     <>

@@ -12,7 +12,8 @@ import { ToolCard } from '../components/ToolCard';
 import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
-import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory } from '../hooks/useCanvasData';
+import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
+import { useRecordVisit } from '../hooks/useRecordVisit';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
@@ -50,6 +51,7 @@ export function AssignmentDetailPage() {
   const readOnly = source === 'extension';
 
   const assignment = useAssignment(courseId, assignmentId);
+  useRecordVisit(assignment.data?.name, useCourse(courseId).data?.name);
   useEffect(() => {
     if (assignment.data) markSeen(courseId, 'assignments', [assignmentId]);
   }, [courseId, assignmentId, assignment.data]);

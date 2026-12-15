@@ -1,0 +1,115 @@
+// Settings → Canvas account → Recent history: what the student opened lately, in Canvas (Canvas's own record, the
+// last three weeks, which leaves out visits through the API) and in Courseline (its own record, lib/visits.ts), as
+// one short list, newest first.
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { HistoryEntry } from '../api/types';
+import { buttonClass, Card, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
+import { useCanvasHistory } from '../hooks/useCanvasData';
+import { draftOwner } from '../lib/editorHtml';
+import { canvasLink, canvasLinkRoute } from '../lib/html';
+import { listTime } from '../lib/messages';
+import { clearVisits, loadVisits, type Visit } from '../lib/visits';
+import { t } from '../i18n';
+
+export interface HistoryRow {
+  key: string;
+  title: string;
+  context?: string;
+  at: string;
+  where: 'canvas' | 'courseline';
+  /** A Courseline address, or (`external`) a Canvas one. */
+  to: string;
+  external?: boolean;
+}
+
+const SHORT = 8;
+
+/**
+ * The two records as one list, newest first. A Canvas entry opens in Courseline when Courseline has a screen for it
+ * (an assignment, a discussion…), else in Canvas; Canvas lists a page once per visit, so each address is kept once.
+ */
+export function historyRows(canvas: readonly HistoryEntry[], visits: readonly Visit[], baseUrl: string | null): HistoryRow[] {
+  const rows: HistoryRow[] = visits.map((v) => ({ key: `c:${v.path}`, title: v.title, context: v.context, at: v.at, where: 'courseline', to: v.path }));
+  const seen = new Set<string>();
+  for (const h of [...canvas].sort((a, b) => b.visited_at.localeCompare(a.visited_at))) {
+    if (seen.has(h.visited_url)) continue;
+    seen.add(h.visited_url);
+    const link = canvasLink(h.visited_url, baseUrl);
+    rows.push({
+      key: `k:${h.visited_url}`,
+      title: h.asset_name || h.asset_readable_category || h.visited_url,
+      context: h.context_name ?? undefined,
+      at: h.visited_at,
+      where: 'canvas',
+      ...(link ? { to: canvasLinkRoute(link) } : { to: h.visited_url, external: true }),
+    });
+  }
+  return rows.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export function RecentHistory() {
+  const { baseUrl, user } = useAuth();
+  const canvas = useCanvasHistory();
+  const owner = user ? draftOwner(baseUrl, user.id) : null;
+  const [visits, setVisits] = useState(() => (owner ? loadVisits(owner) : []));
+  const [all, setAll] = useState(false);
+  const rows = useMemo(() => historyRows(canvas.data ?? [], visits, baseUrl), [canvas.data, visits, baseUrl]);
+  const shown = all ? rows : rows.slice(0, SHORT);
+
+  return (
+    <Card title={t('Recent history')}>
+      <p className="-mt-1 mb-3 text-sm text-muted">
+        {t('What you opened lately: in Canvas (its record keeps three weeks) and in Courseline (kept in this browser).')}
+      </p>
+      {canvas.error && <ErrorMessage error={canvas.error} onRetry={canvas.refetch} />}
+      {!canvas.data && !canvas.error ? (
+        <Spinner />
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted">{t('Nothing yet.')}</p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {shown.map((r) => (
+            <li key={r.key} className="flex items-baseline gap-3 py-2 text-sm">
+              <span className="min-w-0 flex-1">
+                {r.external ? (
+                  <a href={r.to} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
+                    <ExternalLabel>{r.title}</ExternalLabel>
+                  </a>
+                ) : (
+                  <Link to={r.to} className="font-medium hover:underline">
+                    {r.title}
+                  </Link>
+                )}
+                <span className="block truncate text-xs text-muted">
+                  {[r.context, r.where === 'canvas' ? t('Opened in Canvas') : t('Opened in Courseline')].filter(Boolean).join(' · ')}
+                </span>
+              </span>
+              <span className="shrink-0 text-xs text-muted">{listTime(r.at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {rows.length > SHORT && (
+          <button type="button" onClick={() => setAll(!all)} className={buttonClass('secondary', 'sm')}>
+            {all ? t('Show less') : t('Show all ({n})', { n: rows.length })}
+          </button>
+        )}
+        {owner && visits.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              clearVisits(owner);
+              setVisits([]);
+            }}
+            className={buttonClass('ghost', 'sm')}
+          >
+            {t('Clear Courseline’s record')}
+          </button>
+        )}
+      </div>
+    </Card>
+  );
+}

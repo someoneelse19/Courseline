@@ -552,6 +552,12 @@ export function useEPortfolios() {
   return useQuery('eportfolios', () => api.getEPortfolios());
 }
 
+/** What the student opened in Canvas lately (Settings → Canvas account). Token mode only. */
+export function useCanvasHistory() {
+  const api = useApi();
+  return useQuery('history', () => api.getHistory());
+}
+
 /** What the course search panel found, and how: Canvas Smart Search, or Courseline's own word search. */
 export interface CourseSearchOutcome {
   via: 'smart' | 'local';

@@ -915,3 +915,16 @@ export interface RubricSelfAssessment {
   enabled: boolean;
   canUpdate: boolean;
 }
+
+/** A page the student opened in Canvas, from Canvas's own record (GET /users/self/history, the last three weeks). */
+export interface HistoryEntry {
+  asset_code: string; // "assignment_123", "wiki_page_4"…
+  asset_name?: string | null;
+  asset_readable_category?: string | null; // "Assignment", "Page"…
+  context_type?: string | null; // "Course", "Group", "User"
+  context_id?: number | null;
+  context_name?: string | null;
+  visited_url: string;
+  visited_at: string;
+  interaction_seconds?: number | null;
+}
