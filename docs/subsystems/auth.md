@@ -1,0 +1,35 @@
+# Authentication and credentials
+
+- Credentials are stored in `localStorage` under **`courseline.credentials`** as `{ v: 2, baseUrl, iv, iv2, token }`:
+  the address in the clear, the token AES-GCM ciphertext under two keys (`lib/tokenVault.ts`): a secret in the cookie
+  `courseline_vault` (encrypted on disk by Chrome with the OS key store) and a non-extractable `CryptoKey` in IndexedDB
+  (`courseline-vault`), both made the first time a token is saved. Clearing cookies or site data signs the student out. A sealed token is opened asynchronously on
+  start (`unsealing`: the app shows the spinner and does not try extension mode meanwhile). A token saved in plain text
+  by an older version is read once and saved sealed. If it cannot be opened (the key was cleared with the site data,
+  or the value was edited), it is removed and the login page shows. Where there is no IndexedDB, nothing is saved.
+- If `.env` has both `VITE_CANVAS_BASE_URL` and `VITE_CANVAS_API_TOKEN`, those are used when nothing is stored.
+- **Two ways in, one `AuthProvider`.** With saved credentials (or the `.env` pair), data comes from Canvas's API
+  (`source: 'token'`, `createCanvasApi`). With no credentials, the extension installed (`extensionInstalled()`: the
+  bridge's `data-courselineExtension` attribute on `<html>`) and `courseline.skip-extension` not set, it loads the
+  extension's snapshot instead (`source: 'extension'`, `createExtensionApi`; see [Extension mode](extension-mode.md) in
+  [File map](../file-map/app.md)). A saved token always wins over the extension.
+- **API-token edition** (`API_ONLY` from `src/edition.ts`, the `main` branch): `extensionInstalled()` is always false,
+  so only the token path exists, `LoginPage` shows only the token form, and nothing talks to the bridge.
+- On start, `AuthProvider` calls `getProfile()` (`GET /users/self/profile` with a token; in extension mode the captured
+  profile, else `currentUser`, else the user id on a captured course enrollment). Success → `authenticated`; failure →
+  `unauthenticated` (login screen) with an error message. In extension mode an empty snapshot also means
+  `unauthenticated` (the login page explains what to do and keeps listening, so the first capture signs the student
+  in), and an extension that does not answer in time leaves a signed-in student signed in.
+- `createCanvasApi` is given `onUnauthorized: logout`, so **any 401 about a bad token returns you to the login
+  screen**. (A 401 whose message says "not authorized" is treated as a permission problem, not a bad token — see
+  [Canvas quirks](../canvas-quirks.md).)
+- `useApi()` returns the API object (either kind; both have the `CanvasApi` type) and throws if called while logged out.
+  `useAuth()` exposes `status`, `user`, `api`, `baseUrl`, `token`, `login`, `logout`, `error`, and for extension mode
+  `source` (`'token'` or `'extension'`), `snapshot`, `dataVersion` (changes when new captured data arrives, see
+  [Cache and hooks](cache-and-hooks.md)), `extensionAvailable` (installed, but the student chose a token) and `enableExtension`.
+  In extension mode `token` is null and `baseUrl` comes from the snapshot (`baseUrlOf`).
+- **`login(baseUrl, token)`** normalizes the address (`normalizeBaseUrl`), trims the token, saves both and drops any
+  snapshot. **`logout()`** deletes the saved credentials; when the extension is installed it also sets
+  `courseline.skip-extension`, so the token form shows instead of signing straight back in with the extension.
+  **`enableExtension()`** (Connect, and Settings → Use the extension instead) clears that flag **and the saved token**,
+  then loads the snapshot.

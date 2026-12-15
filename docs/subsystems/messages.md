@@ -1,0 +1,74 @@
+# Messages (`MessagesPage.tsx`, `lib/messages.ts`)
+
+Canvas's Inbox (conversations), laid out like a texting app. It works the same in both editions with a token; with the
+extension, reading and sending go through the extension (see [Messages in extension mode](extension-mode.md#messages)
+and [risk 17](../security.md#risk-register)).
+
+- **List.** `useConversations('inbox')` and `useConversations('sent')`, merged by `mergeFolders`: each conversation
+  once, newest activity first, unread if either copy says so. If the sent folder fails, the inbox alone is shown. In the
+  sent folder Canvas puts your own newest message in `last_authored_message(_at)`; `getConversations('sent')` moves it
+  into `last_message(_at)`. A conversation is named by its subject (`chatName`; who it is with when it has none), with
+  the other people (`otherPeople`, `peopleLabel`) underneath. Its initials circle (list and thread header) is filled
+  with the color of the course it is about (`context_code` `course_<id>`, `useCourseColors`); gray with no course, a
+  group, or a course that is not among the student's.
+- **Thread.** `useConversation(id)`. Canvas answers newest first; `threadDays` sorts oldest first, groups by local day
+  and marks runs by one author (a gap of 10 minutes or more starts a new run). In a group thread (more than two
+  participants) the author's name heads each run by someone else. Bodies are plain text, never HTML: `linkify` turns
+  http(s) addresses into links (new tab, `rel="noopener noreferrer"`), everything else is text.
+- **Attachments.** Drawn by `components/Attachments.tsx` (shared with the assignment page): images show as thumbnails
+  (`thumbnail_url`, else `url`), other files as cards by kind (`attachmentKind`); both open through `openFile()` (the viewer with a token, Canvas in a new tab with the extension).
+  An attachment without a `url` (the extension leaves file links out of what it saves) opens the Canvas Inbox in a new tab.
+- **Read state.** With a token, Canvas marks a conversation read when `GET /conversations/:id` answers; opening one
+  the inbox list still shows as unread also sends `markConversationRead` once, then reloads the lists and the count
+  (`useMailRefresh`). With the extension nothing is marked read (`markConversationRead` does nothing, and the
+  extension reads threads with `auto_mark_as_read=false`).
+- **Unread badge.** `Sidebar` shows `useUnreadCount()` next to Messages ("99+" above 99) and refetches it every 60 s while the tab is visible.
+  With a token that is `GET /conversations/unread_count`; with the extension, the unread conversations in the captured
+  inbox.
+- **Folders, filters and search.** Pills over the list: **All** (the inbox and the sent folder merged, as above),
+  **Unread**, **Starred**, **Archived** and **Sent** (Canvas's own `scope=`; Starred and Archived with a token only,
+  since the extension reads neither). A course select and a person select narrow the folder on Canvas's side
+  (`filter[]=course_<id>` / `user_<id>`, `filter_mode=and` when both); the people offered are everyone in the loaded
+  inbox and sent folder (`correspondents`). The search box looks only through the loaded conversations (subject, last
+  message, names, course; every word, accents ignored: `searchConversations`); Canvas's REST API has no message search.
+  The choice lives in `MessagesPage` state, so it stays while conversations are opened. Keys: the unfiltered inbox and
+  sent folder keep `conversations:inbox` / `conversations:sent`; every other list is `conversations:<scope>|<filter>`
+  (`conversationsKey` in `useCanvasData.ts`), so `conversations:unread` stays the badge's.
+- **Thread actions** (token mode only). Star / Unstar, Mark as unread, Archive / Move to inbox, Delete (an inline
+  confirm; Canvas deletes the student's copy only). `useConversationAction` changes every loaded `conversations:` list
+  at once (`listAfterAction`: dropped from a folder it no longer belongs to), moves the badge (`unreadDelta`) and the
+  open thread's copy (`QueryStore.update`), then sends `updateConversation` / `deleteConversation` and reloads the lists
+  (`QueryStore.refreshStartingWith('conversations:')`). Mark as unread leaves the thread first and never reloads it:
+  `GET /conversations/:id` would mark it read again. Archive, Move to inbox and Delete go back to the list once Canvas
+  agrees.
+- **Not built.** *Forward:* Canvas documents `add_message`'s `recipients[]` and `included_messages[]` only for people
+  already in the conversation (and `add_recipients` only for group conversations), so there is no documented way to
+  forward to someone new; skipped. *Submission comments mailbox:* the REST API has no such scope (a conversation's
+  `submissions` field is marked obsolete: "Submissions are no longer linked to conversations"); Canvas's own Inbox reads
+  it through internal GraphQL; skipped.
+- **Reply.** Enter sends, Shift+Enter adds a line (ignored while an input method is composing); the box grows to
+  160 px. `replyToConversation(id, body, files)` uploads each attachment first (three-step upload into the student's
+  "conversation attachments" folder), then posts `add_message` with their ids. The message shows at once (Canvas's
+  answer, or a local copy) and the lists and thread reload.
+- **Answering one message.** **Reply** beside a bubble. Canvas's inbox has no such thing (a message only joins the
+  conversation), so the one being answered is sent inside the text, like email: a last line `> Name: text`, at most
+  140 characters of it (`withQuote`). `splitQuote` reads it back, so the thread draws it as a quote (`Quote` in
+  `ChatBubbles.tsx`, shared with `TopicReplies`) and the list's preview leaves it out; Canvas shows the line as it is.
+  It is last so that previews start with the answer. It still goes to everyone in the conversation.
+- **New message** (`/messages/new`). Course (the visible courses) → recipients (`useRecipientChoices` in
+  `MessagesPage.tsx`: teachers and TAs as chips, then at most 30 classmates as chips, one search box for both; the
+  student is left out). With a token the class is never read in full: `useCourseStaff`, and `useClassmates` for
+  Canvas's name search while typing, else the classmates written with and the first by name (see the `MessagesPage.tsx`
+  row in [File map](../file-map/app.md)); in extension mode `useCourseRecipients`, the captured class list → subject (up to 255 characters, may
+  be empty) → message. `createConversation` makes one shared conversation (`group_conversation: true`) with
+  `context_code: course_<id>`, then opens it. Canvas's compose address (`/conversations?context_id=course_1&user_id=5`),
+  opened on the app's own address, lands here filled in (`ComposeRedirect`, `composeTarget`); a person named in it who
+  is not in the class list still shows as chosen. Such links inside Canvas HTML shown in the app are not rerouted:
+  `HtmlContent` makes them absolute, so they open Canvas's own Inbox in a new tab.
+- **Limits.** Up to 10 files and 25 MB in all per message (`MAX_FILES`, `MAX_FILES_BYTES`; the extension's
+  `cleanSendRequest` enforces the same).
+- **Extension mode.** Opening Messages asks the extension to read the inbox, the sent folder and every thread
+  (`refreshMail`, at most every two minutes); a status line says "Updating messages from Canvas…", or offers "Load
+  latest messages" when the extension wants a click. Sending goes through `sendMessage` (attachments as base64,
+  `filesForExtension`), which waits up to a minute plus 30 s per file. A thread with fewer captured messages than its
+  `message_count` says only the newest have come through.

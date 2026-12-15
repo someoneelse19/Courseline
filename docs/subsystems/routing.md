@@ -1,0 +1,37 @@
+# Routing
+
+Defined in `App.tsx`. Unauthenticated users always get `LoginPage`. The dashboard, course list and course header are
+bundled with the app; every other screen is `lazyPage(...)`, a chunk fetched on first visit. Navigation runs in a
+transition (React Router 7), so the current screen stays up while the next one loads; `Suspense` in `Layout` and
+`CourseLayout` shows a spinner on a direct load.
+
+| URL | Component | Notes |
+|---|---|---|
+| `/` | `DashboardPage` | |
+| `/courses` | `CoursesPage` | |
+| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it; anything else stays on Pages (`courseHome`). |
+| `/courses/:courseId/pages` | redirect → `/courses/:courseId` | Old URL kept working. |
+| `/courses/:courseId/assignments` | `CourseDetailPage` | |
+| `/courses/:courseId/announcements` | `CourseAnnouncementsPage` | Announcements, newest first. |
+| `/courses/:courseId/announcements/:topicId`, `…/discussions/:topicId` | `AnnouncementPage`, `DiscussionPage` | One post with its replies; also under `/communities/:courseId`. |
+| `/groups/:groupId/announcements/:topicId`, `/groups/:groupId/discussions/:topicId` | `GroupDiscussionPage` (`TopicPage.tsx`, optional `back` prop) | A group's own discussion, read with `getDiscussionTopic({ groupId })`. A course's group discussion (`group_category_id`, no `root_topic_id`) shows a note linking here, to the student's group's copy from `group_topic_children` (`groupCopyOf`, `discussionRoute` in `lib/discussions.ts`). |
+| `/courses/:courseId/files` | `CourseFilesPage` | |
+| `/courses/:courseId/grades` | `CourseGradesPage` | |
+| `/courses/:courseId/syllabus` | `CourseSyllabusPage` | Syllabus tab (course tabs): `syllabus_body` through `HtmlContent`, "Open in Canvas". Shown when the Canvas menu has `syllabus`, or the menu cannot be read and the syllabus is not empty (`emptySyllabus`). |
+| `/courses/:courseId/tools` | `CourseToolsPage` | Quizzes, Outcomes, Conferences, Collaborations, external tools and "More from Canvas": every visible internal menu entry with no Courseline screen (`unmappedTabs`), plus any of the three sections Canvas refused, as "Open in Canvas" cards. |
+| `/courses/:courseId/assignments/:assignmentId` | `AssignmentDetailPage` | Keeps the Assignments tab highlighted. |
+| `/courses/:courseId/quizzes/:quizId` | `QuizRedirect` | A quiz link from Canvas HTML: redirects to the assignment it is graded as, else a card that opens it in Canvas. |
+| `/courses/:courseId/assignments/:assignmentId/submission` | redirect → the assignment | The full submission opens in an overlay there now; old links kept working. |
+| `/assignments` | `AssignmentsPage` | |
+| `/courses/:courseId/export` | redirect to the course | the removed AI export tab's old address |
+| `/calendar` | `CalendarPage` | |
+| `/messages` | `MessagesPage` | Conversation list (and an empty pane on wide screens). Full-bleed: `Layout` adds no padding. See [Messages](messages.md). |
+| `/messages/new` | `MessagesPage` | New message. `?context_id=course_<id>&user_id=<id>&user_name=…` (or `course`, `to`, `name`) fills in the course and person (`composeTarget`). |
+| `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
+| `/conversations` | redirect → `/messages` (`/messages/new` when the query has `user_id`; the query is kept) | Canvas's own Inbox and "message the teacher" links (`ComposeRedirect`). |
+| `/settings` | `SettingsPage` | `?tab=courses`, `?tab=account` (Canvas account), `?tab=connection` open those tabs. |
+| `/groups` | `GroupsPage` | The student's groups (token mode); groups of ended courses under "Past groups". Sidebar link only with a token. |
+| `/groups/:groupId` | `GroupPage` | One group on one page: announcements, discussions, pages, files, people, each only when the group's menu has it. |
+| `/files` | `MyFilesPage` | The student's own files (token mode); `?folder=<id>` opens a subfolder. Sidebar link only with a token. |
+| `/courses/:courseId/people?view=groups` | `CoursePeoplePage` | The People tab's Groups view (token mode). |
+| `*` | "Page not found" | |

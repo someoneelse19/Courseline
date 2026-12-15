@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
+import type { QuotedMessage } from '../lib/messages';
+import { Quote } from './ChatBubbles';
 import { UiIcon } from './icons';
 import { RemoveButton } from './ui';
 
@@ -104,7 +106,7 @@ function MessageInput({ value, onChange, onSend, disabled, label, focusOn }: { v
 
 /**
  * The whole box, to put inside a <form> whose onSubmit sends (the Send button); `onSend` is for Enter. `attach` (from useAttachments) left out: no files can be added. `canSend`: anything else the caller
- * needs before sending (recipients). `focusOn`: the text gets the focus when this changes to something.
+ * needs before sending (recipients). `answering`: the message being answered, quoted above with a × to drop it. `focusOn`: the text gets the focus when this changes to something.
  */
 export function Composer({
   text,
@@ -113,6 +115,7 @@ export function Composer({
   sending,
   error,
   canSend = true,
+  answering,
   onSend,
   label,
   focusOn,
@@ -123,6 +126,7 @@ export function Composer({
   sending: boolean;
   error: string | null;
   canSend?: boolean;
+  answering?: { quoted: QuotedMessage; cancelLabel: string; onCancel: () => void } | null;
   onSend: () => void;
   label: string;
   focusOn?: unknown;
@@ -131,6 +135,14 @@ export function Composer({
   return (
     <>
       {problem && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{problem}</p>}
+      {answering && (
+        <div className="mb-2 flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <Quote quoted={answering.quoted} />
+          </div>
+          <RemoveButton label={answering.cancelLabel} onClick={answering.onCancel} disabled={sending} />
+        </div>
+      )}
       {attach && <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />}
       <div className="flex items-end gap-2">
         {attach && <AttachButton onPick={attach.add} disabled={sending} multiple={attach.max > 1} />}

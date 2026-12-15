@@ -1,0 +1,23 @@
+# The Pages tab (`CoursePagesPage.tsx`)
+
+Shows **modules and wiki pages as one list** of collapsible, reorderable cards, so a teacher's choice of structure is
+invisible.
+
+- Sections = every module with items (rendered with `UnitItems`, shared with the Files tab) + every wiki page
+  (rendered with `HtmlContent`).
+- Default order: modules first, then pages; the user's saved order (`courseline.pages.<courseId>`) wins.
+- **Page discovery fallback chain** (`getPages` in `canvas.ts`): the index is asked for bodies (`include[]=body`), so
+  normally the whole tab is one request; pages that come back without a body (block-editor pages) are fetched one by
+  one. Many schools hide the Pages tab, which makes the `/pages` index fail (404 "disabled for this course") even
+  though individual pages load. So: try the index; if it is refused, **discover slugs** from module items of type
+  `Page` (`item.page_url`) plus links found in the course front page (both loaded in parallel; the front page itself is
+  reused, not refetched), fetch each, and **de-duplicate** (different slugs can resolve to the same page).
+- Either source may legitimately be unavailable; the tab only errors if both fail.
+- **Links between pages.** A link in a page to another page of the same course expands that page's card (and it stays
+  expanded, saved like a click), scrolls to it and rings it for a moment. A link may use a page's old slug (the teacher
+  renamed it; Canvas follows the old address, seen Nov 29, 2026 in Calculus: `group-project` →
+  `group-project-numerical-methods`), so a slug not in the list is asked of Canvas (`getPage`, cached as
+  `page:<id>:<slug>`) and matched by its current `url` or `page_id`. Not found either way: a note with a link to it in
+  Canvas. A page link anywhere else in the app (another course, an assignment's instructions) goes to
+  `/courses/<id>?page=<slug>`, which does the same on arrival and then drops the parameter.
+- **Linked assignments.** Under each page, the assignments and quizzes it links to as cards (`LinkedAssignments`).

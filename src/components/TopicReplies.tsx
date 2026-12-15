@@ -8,14 +8,14 @@ import { useTopicReplies } from '../hooks/useCanvasData';
 import { useFreshReplies } from '../hooks/useReadState';
 import { htmlText } from '../lib/html';
 import { canRate, contextKey, editableText, groupCopyOf } from '../lib/discussions';
-import { textToHtml, threadDays } from '../lib/messages';
+import { textToHtml, threadDays, type QuotedMessage } from '../lib/messages';
 import { t, tn } from '../i18n';
 import { Attachments } from './Attachments';
-import { ChatBubbles } from './ChatBubbles';
+import { ChatBubbles, Quote, ReplyAction } from './ChatBubbles';
 import { Composer, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { UiIcon } from './icons';
-import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, RemoveButton, Spinner } from './ui';
+import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from './ui';
 
 // The replies to an announcement or a discussion, drawn like a conversation in Messages: bubbles in the order they were
 // written, yours on the right. One that answers another reply quotes it on top, and unread ones have the dot for this visit. Under them, the
@@ -24,22 +24,10 @@ import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPil
 // The student's own replies can be edited and deleted from a small menu beside them (others' can be marked unread
 // there), and liked where the topic allows it. `context` is the course id, or `{ groupId }` for a group's discussion.
 
-/** What a reply answers, as a short quote. `of` is undefined when that reply was deleted. */
-function Quote({ of, mine }: { of: TopicReply | undefined; mine: boolean }) {
-  const text = useMemo(() => (of ? htmlText(of.message).slice(0, 140) || of.attachments[0]?.display_name : null), [of]);
-  return (
-    <div className={`mb-1.5 border-l-2 pl-2 text-xs ${mine ? 'border-white/60 text-white/85' : 'border-accent-500 text-muted'}`}>
-      {of ? (
-        <>
-          <p className="font-medium">{of.author ?? t('Unknown author')}</p>
-          <p className="line-clamp-2">{text}</p>
-        </>
-      ) : (
-        <p>{t('Deleted reply')}</p>
-      )}
-    </div>
-  );
-}
+const nameOf = (r: TopicReply) => r.author ?? t('Unknown author');
+
+/** A reply as the quote on top of its answers. */
+const quoteOf = (r: TopicReply): QuotedMessage => ({ name: nameOf(r), text: htmlText(r.message).slice(0, 140) || (r.attachments[0]?.display_name ?? '') });
 
 /**
  * May the student reply here? Not when it is closed, nor on a course's group discussion, where each group talks in its
@@ -101,14 +89,6 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
         void send();
       }}
     >
-      {to && (
-        <div className="mb-2 flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <Quote of={to} mine={false} />
-          </div>
-          <RemoveButton label={t('Reply to everyone instead')} onClick={onCancelTo} disabled={sending} />
-        </div>
-      )}
       <Composer
         text={text}
         onText={setText}
@@ -116,7 +96,8 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
         sending={sending}
         error={error}
         onSend={() => void send()}
-        label={to ? t('Reply to {name} (the class sees it)', { name: to.author ?? t('Unknown author') }) : t('Reply to the class')}
+        label={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
+        answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: onCancelTo }}
         focusOn={to}
       />
     </form>
@@ -360,18 +341,14 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
         {data.length === 0 && <EmptyState>{t('No replies.')}</EmptyState>}
         <ChatBubbles
           days={days}
-          nameOf={(r) => r.author ?? t('Unknown author')}
+          nameOf={nameOf}
           isNew={(r) => fresh.has(r.id) || unreadAgain.has(r.id)}
           action={(r) => {
             const mine = meId !== null && r.author_id === meId;
-            const name = r.author ?? t('Unknown author');
+            const name = nameOf(r);
             return (
               <span className="flex items-center">
-                {open && topic.discussion_type !== 'not_threaded' && (
-                  <button type="button" onClick={() => setTo(r)} aria-label={t('Reply to {name}', { name })} className={buttonClass('ghost', 'xs')}>
-                    {t('Reply')}
-                  </button>
-                )}
+                {open && topic.discussion_type !== 'not_threaded' && <ReplyAction name={name} onClick={() => setTo(r)} />}
                 <ReplyMenu
                   name={name}
                   items={
@@ -392,7 +369,7 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
         >
           {(r, mine) => (
             <>
-              {r.parent_id != null && <Quote of={byId.get(r.parent_id)} mine={mine} />}
+              {r.parent_id != null && <Quote quoted={byId.has(r.parent_id) ? quoteOf(byId.get(r.parent_id)!) : null} mine={mine} />}
               {editing === r.id ? <EditReply reply={r} onSave={(html) => edit(r, html)} onCancel={() => setEditing(null)} /> : r.message && <HtmlContent html={r.message} />}
               {r.attachments.length > 0 && (
                 <div className={r.message ? 'mt-2' : ''}>

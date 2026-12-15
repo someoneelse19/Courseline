@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, textToHtml } from './messages';
+import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
 import type { Conversation } from '../api/types';
 import { actionChange, correspondents, listAfterAction, mailFilter, matchesMailFilter, searchConversations, unreadDelta } from './messages';
 
@@ -160,5 +160,18 @@ describe('folders, thread actions, filters and search', () => {
     expect(searchConversations(list, 'gomez lab').map((c) => c.id)).toEqual([1]);
     expect(searchConversations(list, 'BIOLOGIA monday').map((c) => c.id)).toEqual([2]);
     expect(searchConversations(list, 'lab monday')).toEqual([]);
+  });
+});
+
+describe('withQuote and splitQuote', () => {
+  it('puts the message answered in a last line, and reads it back', () => {
+    const body = withQuote(' Friday.\nSee you ', { name: 'Ana López', text: 'When is it due?\nAt: 10:00?' });
+    expect(body).toBe('Friday.\nSee you\n\n> Ana López: When is it due? At: 10:00?');
+    expect(splitQuote(body)).toEqual({ text: 'Friday.\nSee you', quoted: { name: 'Ana López', text: 'When is it due? At: 10:00?' } });
+  });
+
+  it('shortens a long one, and leaves other messages alone', () => {
+    expect(splitQuote(withQuote('ok', { name: 'A', text: 'x'.repeat(300) })).quoted!.text).toBe(`${'x'.repeat(140)}…`);
+    for (const body of ['plain', '> Ana: only a quote', 'a\n> Ana: no blank line', 'a\n\n> no name', 'a\n\n> Ana: quoted\n\nthen more']) expect(splitQuote(body)).toEqual({ text: body });
   });
 });

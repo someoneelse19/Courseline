@@ -1,9 +1,35 @@
 import type { ReactNode } from 'react';
 import { t } from '../i18n';
-import { dayHeading, timeOf, type DayGroup, type Threaded } from '../lib/messages';
+import { dayHeading, timeOf, type DayGroup, type QuotedMessage, type Threaded } from '../lib/messages';
+import { buttonClass } from './ui';
 
 // A thread of bubbles, like a texting app: days as headings, runs by one person together, the student's own on the
 // right. Messages and the replies to announcements and discussions are both drawn with it.
+
+/** What a message answers, on top of its text. `quoted` null: that message was deleted. */
+export function Quote({ quoted, mine = false }: { quoted: QuotedMessage | null; mine?: boolean }) {
+  return (
+    <div className={`mb-1.5 border-l-2 pl-2 text-xs ${mine ? 'border-white/60 text-white/85' : 'border-accent-500 text-muted'}`}>
+      {quoted ? (
+        <>
+          <p className="font-medium">{quoted.name}</p>
+          <p className="line-clamp-2">{quoted.text}</p>
+        </>
+      ) : (
+        <p>{t('Deleted reply')}</p>
+      )}
+    </div>
+  );
+}
+
+/** The "Reply" control beside a bubble (ChatBubbles' `action`). */
+export function ReplyAction({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={t('Reply to {name}', { name })} className={buttonClass('ghost', 'xs')}>
+      {t('Reply')}
+    </button>
+  );
+}
 
 /**
  * `nameOf` gives the name above a run by someone else (nothing when empty: a conversation between two people).

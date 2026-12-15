@@ -415,6 +415,7 @@ export const pt: Record<string, string> = {
   'Attach a file': 'Anexar um arquivo',
   'Replies': 'Respostas',
   'Reply to everyone instead': 'Responder a todos em vez disso',
+  'Cancel reply': 'Cancelar resposta',
   'Reply to {name} (the class sees it)': 'Responder a {name} (a turma toda vê)',
   'Reply to {name}': 'Responder a {name}',
   'Reply to the class': 'Responder à turma',

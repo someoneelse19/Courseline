@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as XLSX from 'xlsx';
 import { describe, expect, it } from 'vitest';
-import { SheetTable } from './FileViewer';
-import type { SheetLayout } from '../lib/xlsxStyles';
+import { SheetTable } from './SheetTable';
+import type { SheetLayout } from '../../lib/xlsxStyles';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

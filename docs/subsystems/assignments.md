@@ -1,0 +1,53 @@
+# Assignments and submissions
+
+- `AssignmentDetailPage`: there is no Details card. The header holds the title and, on the right, the status pill and
+  the "Submit in Canvas" / "Open in Canvas" button; under the title a wrapping facts line (`Facts`: "Due … · 10 pts ·
+  Available from … · Closes …", or "No due date" / "No points"). How to submit and the allowed file types are added to
+  that line only when `SubmissionForm` is not on the page (extension mode, or no upload/text-entry type), since the
+  form already shows both (its tabs and "Allowed: …"). The wide left column has the instructions (sanitized), files found in the instructions (opened in the viewer) and the rubric. The right column
+  holds three cards whose order depends on whether anything is handed in yet (`submitted`: a submission not in Canvas's
+  `unsubmitted` state, graded ones included). Not yet: `SubmissionForm` ("Submit assignment"), feedback, your
+  submission. Handed in: your submission, feedback, then `SubmissionForm` with `resubmit` ("Resubmit assignment", a
+  "Resubmit" button). The cards are keyed by name, so a half-written reply survives the switch. Your submission: files
+  as `Attachments` cards; long text or more than two files is cut short, and **…view full submission** opens it whole
+  in the overlay; feedback: comments with a **Reply** box
+  (`postSubmissionComment`). A graded submission shows its score in a
+  ring filled to the share of the points (`ScoreRing` from `GradeCard.tsx`, "Out of N pts" beside it) and, when the assignment has
+  `score_statistics`, the class bar modelled on the Canvas app's grade card (`ClassStats`, drawing `StatsTrack`): a track from 0 to the
+  points possible (or the highest score, if above), ticks at the low and high with a heavier band between them, a line
+  at the mean (amber) and one at the median, a dot for your score, and "Low / Mean / Median / High" under it. With a token the statistics come from
+  `getAssignment`; in extension mode from the Grades page's statistics (merged in through `assignmentsOf`), so they
+  appear once that course's Grades page has synced. Hidden by the instructor → no bar. Unread feedback
+  ([Unread markers](unread-markers.md)): what was unread when the page opened is kept for the
+  visit (Canvas's read state with a token, else the record in `lib/feedback.ts`), so a **New feedback** pill in the
+  header, **New grade** over the score and **New** on each new comment (with "· n new" in the Feedback card title)
+  stay while you read; then it is marked read (in Canvas with a token, `markSubmissionRead`, and in the record here)
+  once the full submission (with comments) and Canvas's read state have loaded. With a token the lists know about
+  comments too (Canvas's read state covers them); with the extension they know only what their submission carries
+  (the grade time always, comments rarely), so a comment-only reply shows on the assignment itself but not in the list. In extension mode (`readOnly`) the
+  submission form and the Reply box are replaced by a note that submitting and replying need an access token, and the
+  header's "Submit in Canvas" button does it in Canvas.
+- **`SubmissionForm`** shows a File-upload tab and/or a Text-entry tab depending on the assignment's
+  `submission_types`. Text entry is written in an overlay (`RichTextEditor` in an `OverlayPanel`, with **Done** and
+  **Submit** in its footer); the card shows the draft cut short with its word count and **Continue editing**, and its own
+  Submit works too. The draft is saved in this browser on every change (`courseline.draft.<course>.<assignment>`) and
+  removed after a successful submit. The editor has Canvas's tools: blocks (paragraph, headings 2–4, preformatted), font
+  size (8–36pt), bold, italic, underline, strikethrough, text and background color (palette or custom), superscript,
+  subscript, inline code, links (Ctrl/⌘+K), images (upload into your files' "Uploaded Media" folder, or an address; alt
+  text or "decorative"), documents (uploaded, then linked), equations (LaTeX with a symbol palette and a preview drawn by
+  Canvas; a selected equation opens for editing), alignment, bulleted and numbered lists with marker styles,
+  indent/outdent, left-to-right / right-to-left, quote, tables (rows, columns, header row, merge/split, delete), horizontal
+  line, clear formatting, undo/redo, an HTML view, the element path, a word count and a keyboard-shortcut list. In dark
+  mode, **White page** (next to the word count) writes on white with black text instead, and keeps the text colors the
+  student picked visible (dark mode otherwise mutes them); remembered as `courseline.editor-light-page`. Pasting
+  keeps formatting the editor knows. Not there (Canvas-only): recording media, apps (LTI tools), links to course
+  content, the accessibility checker. For files: pick several, see each with its size, remove any; files whose extension is not in the
+  assignment's `allowed_extensions` are flagged and block the submit. On Submit it uploads the files one at a time,
+  and **only if every upload succeeded** posts one submission with all their ids. If one fails nothing is submitted;
+  files that already uploaded keep their id, so a retry only re-uploads the failed ones.
+- **The upload itself (`client.uploadFile`)** follows Canvas's three steps: (1) ask for an upload slot, (2) POST the
+  slot's fields plus the file (as the **last** form field) to the storage URL, with no token, (3) confirm. Because a
+  browser cannot read a redirect's `Location` from another host, step 3 relies on the browser following the redirect
+  and, if that lands on a Canvas URL answering 401/403, repeats the GET with the token; it also accepts a direct JSON
+  answer or a `Location` header. A confirm address on any host other than Canvas is fetched without the token. If the storage host refuses the browser (CORS) the message says to use "Submit in
+  Canvas" (the button in the page header).

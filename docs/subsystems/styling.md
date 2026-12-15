@@ -1,0 +1,29 @@
+# Styling system
+
+- **Tailwind 4 only**, no CSS modules. Everything global lives in `src/index.css`. Tailwind scans only `index.html` and
+  `src/**/*.{ts,tsx}` (the `@source` lines), so write **complete class names** in source; names assembled from pieces
+  (`` `bg-${color}-600` ``) are never generated.
+- **Tailwind 4 differences worth knowing** (the project migrated from 3): borders default to `currentColor`, so always give
+  a border its color (`border border-separator`); utilities were renamed (`shadow-sm`→`shadow-xs`, `shadow`→`shadow-sm`,
+  `rounded`→`rounded-sm`, `outline-none`→`outline-hidden`); buttons no longer get a pointer cursor and placeholders no longer
+  get a gray color, so small rules in `@layer base` restore both (and draw one accent focus ring for everything).
+  `@apply` only works inside `src/index.css`.
+- **Grays are the color roles**, not a scale: `bg-page`, `bg-surface`, `bg-surface-2`, `bg-fill`, `bg-fill-strong`,
+  `border-separator`, `border-edge`, `border-control`, `text-label`, `text-muted`, `text-faint` (see 6.6). They carry
+  their own dark values, so they need no `dark:` twin. Do not reach for `neutral-*` (or `slate`/`gray`/`zinc`) in the
+  interface; the only `neutral-*` left are paper renderings that stay light in both themes. The UI is deliberately
+  color-neutral so the accent is the only brand color.
+- **Controls come from `components/ui.tsx`** (`buttonClass`, `iconButtonClass`, `fieldClass`, `tabClass`, `pillClass`,
+  `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
+  so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields keep
+  an outline (`border-control`).
+- **Brand color is `accent-*`** (never `indigo`/`blue` directly).
+- **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
+  accent. Always pair a status color with a text label.
+- **Dark mode:** every colored class that is not a color role needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is
+  white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made; and
+  the text-entry editor's optional white page, which uses `.force-light` to switch every `dark:` style inside it off.
+- **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
+  (`/messages` and below): `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
+  panes scroll on their own.
+- Responsive: mobile-first; the sidebar is a drawer below `md`.
