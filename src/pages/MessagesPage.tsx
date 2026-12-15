@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MailScope, MessageAttachment, Recipient } from '../api/types';
+import { isCut, withMore } from '../api/cutList';
 import { Attachments } from '../components/Attachments';
 import { ChatBubbles, Quote, ReplyAction } from '../components/ChatBubbles';
 import { Composer, useAttachments } from '../components/Composer';
@@ -9,7 +10,7 @@ import { buttonClass, ErrorMessage, iconButtonClass, pillClass, RemoveButton, Sp
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { refreshMail } from '../extension/bridge';
-import { useClassmates, useConversation, useConversations, useCourseColors, useCourseRecipients, useCourseStaff, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
+import { conversationsKey, useClassmates, useConversation, useConversations, useLoadOlderConversations, useCourseColors, useCourseRecipients, useCourseStaff, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, type QuotedMessage } from '../lib/messages';
 import { actionChange, applyAction, correspondents, listAfterAction, MAIL_VIEWS, mailFilter, searchConversations, unreadDelta, type ConversationAction, type MailView } from '../lib/messages';
 import { t } from '../i18n';
@@ -19,15 +20,15 @@ import { t } from '../i18n';
 // thread and is asked for when starting a new message. Routes: /messages, /messages/:conversationId, /messages/new
 // (?context_id=course_1&user_id=5, Canvas's own compose link, works too).
 
-/** After sending: the lists and the thread load again (in place, the old copy stays until the new one arrives). */
+/**
+ * After sending or a thread action: the lists and the thread load again (in place, the old copy stays until the new
+ * one arrives). Every folder, filtered list and the unread badge: reloaded if shown, each to as many pages as it
+ * shows, else stale until it is. Only what is shown is read again, never the whole mailbox.
+ */
 function useMailRefresh() {
   const store = useQueryStore();
   const api = useApi();
   return (conversationId?: number) => {
-    store.load('conversations:inbox', () => api.getConversations('inbox'), true);
-    store.load('conversations:sent', () => api.getConversations('sent'), true);
-    store.load('conversations:unread', api.getUnreadCount, true);
-    // Every other folder or filtered list: reloaded if shown, else stale until it is.
     store.refreshStartingWith('conversations:');
     if (conversationId) store.load(`conversation:${conversationId}`, () => api.getConversation(conversationId), true);
   };
@@ -46,7 +47,7 @@ function useConversationAction() {
     const id = Number(c.id);
     for (const key of store.keysStartingWith('conversations:')) {
       if (key === 'conversations:unread') store.update<number>(key, (n) => Math.max(0, n + unreadDelta(c, action)));
-      else store.update<Conversation[]>(key, (list) => listAfterAction(list, key.slice('conversations:'.length).split('|')[0] as MailScope, id, action));
+      else store.update<Conversation[]>(key, (list) => withMore(listAfterAction(list, key.slice('conversations:'.length).split('|')[0] as MailScope, id, action), isCut(list)));
     }
     store.update<Conversation>(`conversation:${id}`, (conv) => applyAction(conv, action) ?? conv);
     const change = actionChange(action);
@@ -213,8 +214,11 @@ function ListControls({ choice, onChoice }: { choice: ListChoice; onChoice: (c: 
 function ConversationList({ openId, choice }: { openId: number | null; choice: ListChoice }) {
   const filter = useMemo(() => mailFilter(choice.courseId, choice.personId), [choice.courseId, choice.personId]);
   const all = choice.view === 'all';
-  const main = useConversations(choice.view === 'all' ? 'inbox' : choice.view, filter);
+  const mainScope = choice.view === 'all' ? 'inbox' : choice.view;
+  const main = useConversations(mainScope, filter);
   const sent = useConversations('sent', filter, all);
+  const loadOlder = useLoadOlderConversations();
+  const older = () => loadOlder([...(isCut(main.data) ? [conversationsKey(mainScope, filter)] : []), ...(all && isCut(sent.data) ? [conversationsKey('sent', filter)] : [])]);
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
   const data = useMemo(
@@ -256,7 +260,34 @@ function ConversationList({ openId, choice }: { openId: number | null; choice: L
           </li>
         );
       })}
+      {isCut(data) && <LoadOlder loading={main.loading || (all && sent.loading)} onLoad={older} />}
     </ul>
+  );
+}
+
+/**
+ * The end of a folder Canvas has more of: the next 50 load when it scrolls into view (where the browser can tell),
+ * or on a click. Only what is loaded is searched, which the button's place at the end makes plain.
+ */
+function LoadOlder({ loading, onLoad }: { loading: boolean; onLoad: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const load = useRef(onLoad);
+  load.current = onLoad;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || loading || typeof IntersectionObserver === 'undefined') return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) load.current();
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [loading]);
+  return (
+    <li className="p-3 text-center">
+      <button ref={ref} type="button" disabled={loading} onClick={onLoad} className="text-sm font-medium text-accent-700 hover:underline disabled:opacity-60 dark:text-accent-300">
+        {loading ? t('Loading…') : t('Load older conversations')}
+      </button>
+    </li>
   );
 }
 

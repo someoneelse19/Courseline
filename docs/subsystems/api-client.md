@@ -8,7 +8,7 @@
   Canvas origin, so a `Link` header cannot send the token elsewhere. Anything that may point at another host (file
   storage, an upload's confirm address) is fetched **without** the token; `isCanvasOrigin(url, baseUrl)` is the check.
 - **`get(path, params)`** — one JSON resource. **`getAll(path, params)`** — a list: requests `per_page=100` and follows
-  the `Link: rel="next"` header until there is none (max 50 pages as a runaway guard). **`send(method, path, body)`**
+  the `Link: rel="next"` header until there is none (max 50 pages as a runaway guard; a list cut there is marked `more`, which `isCut` in `api/cutList.ts` reads, and `components/CutNote.tsx` says so under Files, Pages, Announcements, Discussions and a group's lists). An API function that filters or maps such a list carries the mark over with `withMore` (`getPages` does). `getUpTo(path, params, max, maxPages)` reads at most `max` items or `maxPages` pages and returns `{ items, more }` (Messages pages its folders with it). **`send(method, path, body)`**
   — POST/PUT/DELETE with a JSON body. **`uploadFile(slotPath, file, extra)`** — Canvas's three-step upload (see
   [Assignments and submissions](assignments.md)); `extra` adds fields to the slot request (Messages passes
   `parent_folder_path: 'conversation attachments'`).

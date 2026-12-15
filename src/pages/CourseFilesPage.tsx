@@ -4,6 +4,7 @@ import type { CourseFile, Module, ModuleItem } from '../api/types';
 import { CanvasApiError } from '../api/client';
 import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
+import { CutNote } from '../components/CutNote';
 import { useCourseFiles, useModules, usePage } from '../hooks/useCanvasData';
 import { useFileViewer } from '../context/FileViewerContext';
 import { formatBytes, formatDay } from '../lib/format';
@@ -37,6 +38,7 @@ export function CourseFilesPage() {
   const courseId = Number(useParams().courseId);
   const modules = useModules(courseId);
   const files = useCourseFiles(courseId);
+  const { baseUrl } = useAuth();
   const [mode, setMode] = useState<Mode>('files');
   const [query, setQuery] = useState('');
 
@@ -117,6 +119,7 @@ export function CourseFilesPage() {
             </ul>
           </details>
         )}
+        <CutNote list={fileList} canvasUrl={baseUrl ? `${baseUrl}/courses/${courseId}/files` : null} />
       </div>
 
       {moduleList.length > 0 && units.length === 0 && loose.length === 0 && <EmptyState>{t('Nothing matches.')}</EmptyState>}

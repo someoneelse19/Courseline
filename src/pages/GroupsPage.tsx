@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
 import { FileRows } from '../components/FileRows';
+import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
 import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
@@ -113,7 +114,12 @@ function TopicRows({ groupId, kind, topics }: { groupId: number; kind: 'announce
 function Section<T>({ title, query, empty, children }: { title: string; query: { data?: T[] | null; error?: Error | null; refetch: () => void }; empty: string; children: (list: T[]) => ReactNode }) {
   if (query.error) return <Card title={title}><ErrorMessage error={query.error} onRetry={query.refetch} /></Card>;
   if (!query.data) return null;
-  return <Card title={title}>{query.data.length === 0 ? <EmptyState>{empty}</EmptyState> : children(query.data)}</Card>;
+  return (
+    <Card title={title}>
+      {query.data.length === 0 ? <EmptyState>{empty}</EmptyState> : children(query.data)}
+      <CutNote list={query.data} />
+    </Card>
+  );
 }
 
 function GroupSections({ group }: { group: Group }) {

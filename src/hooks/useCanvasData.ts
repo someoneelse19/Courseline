@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { pinnedIds } from '../extension/extensionApi';
 import { orderCourses, useCourseFilter } from '../context/CourseFilterContext';
-import { useQueryStore } from '../context/DataContext';
+import { useQueryStore, type QueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
@@ -325,11 +325,34 @@ export function useGradingStandard(courseId: number, standardId: number | null |
 export const conversationsKey = (scope: MailScope, filter: readonly string[] = []) =>
   (scope === 'inbox' || scope === 'sent') && !filter.length ? `conversations:${scope}` : `conversations:${scope}|${filter.join(',')}`;
 
+/** How many pages of each folder Messages has asked for (one, until older conversations are loaded), per store. */
+const mailPages = new WeakMap<QueryStore, Map<string, number>>();
+const pagesOf = (store: QueryStore, key: string) => mailPages.get(store)?.get(key) ?? 1;
+
+/**
+ * A folder, its first page of 50 until older conversations are asked for (`useLoadOlderConversations`); the list is
+ * marked `more` (isCut) while Canvas has older ones. A reload reads as many pages as are shown.
+ */
 export function useConversations(scope: MailScope, filter: readonly string[] = [], enabled = true) {
   const api = useApi();
+  const store = useQueryStore();
   const key = conversationsKey(scope, filter);
   // Disabled (a folder that is not shown): one shared empty key, no request.
-  return useQuery(enabled ? key : 'conversations-off', async () => (enabled ? api.getConversations(scope, filter) : []));
+  return useQuery(enabled ? key : 'conversations-off', async () => (enabled ? api.getConversations(scope, filter, pagesOf(store, key)) : []));
+}
+
+/** One more page of each of these folders (keys from conversationsKey); what is shown stays until it arrives. */
+export function useLoadOlderConversations() {
+  const store = useQueryStore();
+  return useCallback(
+    (keys: readonly string[]) => {
+      let pages = mailPages.get(store);
+      if (!pages) mailPages.set(store, (pages = new Map()));
+      for (const key of keys) pages.set(key, pagesOf(store, key) + 1);
+      store.refreshMatching((key) => keys.includes(key));
+    },
+    [store],
+  );
 }
 
 export function useConversation(id: number) {

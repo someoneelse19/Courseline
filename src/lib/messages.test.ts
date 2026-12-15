@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isCut, withMore } from '../api/cutList';
 import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
 import type { Conversation } from '../api/types';
 import { actionChange, correspondents, listAfterAction, mailFilter, matchesMailFilter, searchConversations, unreadDelta } from './messages';
@@ -59,6 +60,16 @@ describe('mergeFolders', () => {
     expect(merged.map((x) => x.id)).toEqual([2, 3, 1]);
     expect(merged[2]).toMatchObject({ last_message: 'mine', last_message_at: '2026-10-03', workflow_state: 'unread' });
     expect(merged[2].participants).toHaveLength(2);
+  });
+
+  it('ends at the oldest conversation of a folder read only in part, and says there is more', () => {
+    // The inbox's first page reaches back to Oct 4; the sent folder is whole. Its Oct 2 conversation would show
+    // before inbox conversations from Oct 3 that are still to load, so it waits for them.
+    const inbox = withMore([c(1, '2026-10-06', 'a'), c(2, '2026-10-04', 'b')], true);
+    const merged = mergeFolders(inbox, [c(3, '2026-10-05', 'c'), c(4, '2026-10-02', 'd')]);
+    expect(merged.map((x) => x.id)).toEqual([1, 3, 2]);
+    expect(isCut(merged)).toBe(true);
+    expect(isCut(mergeFolders([c(1, '2026-10-06', 'a')], [c(4, '2026-10-02', 'd')]))).toBe(false);
   });
 });
 

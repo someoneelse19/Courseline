@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFetch, json, redirected } from '../test/fakeFetch';
 import { CanvasApiError, createClient, downloadTarget, normalizeBaseUrl } from './client';
+import { isCut } from './cutList';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -67,10 +68,17 @@ describe('getAll pagination', () => {
     expect(calls[1].url.pathname).toBe('/canvas-proxy/api/v1/courses');
   });
 
-  it('stops after 50 pages instead of looping forever', async () => {
+  it('stops after 50 pages instead of looping forever, and says the list was cut', async () => {
     const { calls } = installFetch(() => json([{ id: 1 }], { headers: { Link: link(2) } }));
-    await make().getAll('/courses');
+    const list = await make().getAll('/courses');
     expect(calls).toHaveLength(50);
+    expect(isCut(list)).toBe(true);
+    expect(JSON.parse(JSON.stringify(list))).toHaveLength(50); // still a plain array to everything else
+  });
+
+  it('does not mark a list that ends before the limit as cut', async () => {
+    installFetch(({ url }) => (url.searchParams.get('page') ? json([{ id: 2 }]) : json([{ id: 1 }], { headers: { Link: link(2) } })));
+    expect(isCut(await make().getAll('/courses'))).toBe(false);
   });
 });
 

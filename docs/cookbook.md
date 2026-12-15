@@ -113,7 +113,7 @@ Messages follows the usual data path in both modes. Its code is in `api/canvas/m
    (GraphQL) with REST-shaped records. Canvas loads a thread only when it is clicked, so threads reach the extension
    through `refreshMail` (opening Messages), not through Sync now.
 2. **Writes:** after any change, call `useMailRefresh()` (in `MessagesPage.tsx`) so the lists, the unread count and the
-   open thread reload in place (it also reloads every other `conversations:` key with `refreshStartingWith`); for an
+   open thread reload in place (every `conversations:` key, with `refreshStartingWith`; a folder reads only as many pages as it shows); for an
    instant change first, see `useConversationAction`. In extension mode a write either rejects with `needsToken` or is sent by the extension,
    which on purpose accepts only a reply or a new message: anything else means changing `cleanSendRequest` and
    `sendRequestFor` in `extension/lib/message.js` (and its tests), the path check in the `send` handler of

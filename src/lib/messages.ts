@@ -3,6 +3,7 @@
 import type { Conversation, ConversationChange, ConversationMessage, ConversationParticipant, MailScope, MessageAttachment, Recipient } from '../api/types';
 import { getLocale, t } from '../i18n';
 import { withClock } from './systemClock';
+import { isCut, withMore } from '../api/cutList';
 
 /** What a thread needs to know of a message (Messages' own, or a reply to an announcement or discussion). */
 export interface Threaded {
@@ -71,6 +72,8 @@ export function chatName(c: Pick<Conversation, 'subject'>, people: readonly Conv
 /**
  * One list, like a texting app: the inbox and the sent folder together, each conversation once, newest activity
  * first. Where it is in both, the newer of its two last messages wins, and it is unread if the inbox says so.
+ * A folder read only in part (isCut) ends the list at its oldest conversation read: past it the other folder's would
+ * show where older ones of its own are still to load. The list is then marked `more` too.
  */
 export function mergeFolders(inbox: readonly Conversation[], sent: readonly Conversation[]): Conversation[] {
   const byId = new Map<string, Conversation>();
@@ -91,7 +94,12 @@ export function mergeFolders(inbox: readonly Conversation[], sent: readonly Conv
       participants: had.participants.length >= c.participants.length ? had.participants : c.participants,
     });
   }
-  return [...byId.values()].sort((a, b) => String(b.last_message_at ?? '').localeCompare(String(a.last_message_at ?? '')));
+  const merged = [...byId.values()].sort((a, b) => String(b.last_message_at ?? '').localeCompare(String(a.last_message_at ?? '')));
+  const cut = [inbox, sent].filter(isCut);
+  if (!cut.length) return merged;
+  const oldest = (list: readonly Conversation[]) => list.reduce((min, c) => (c.last_message_at && (!min || c.last_message_at < min) ? c.last_message_at : min), '');
+  const end = cut.map(oldest).reduce((a, b) => (a > b ? a : b));
+  return withMore(end ? merged.filter((c) => String(c.last_message_at ?? '') >= end) : merged, true);
 }
 
 export type AttachmentKind = 'image' | 'pdf' | 'doc' | 'sheet' | 'slides' | 'code' | 'video' | 'audio' | 'archive' | 'file';

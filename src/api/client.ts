@@ -1,6 +1,8 @@
 // Low-level Canvas HTTP client: auth header, query building, pagination, errors.
 // Knows nothing about specific endpoints — see canvas/ for those.
 
+import { withMore, type CutList } from './cutList';
+
 export type ErrorKind =
   | 'unauthorized' // bad/expired/revoked token
   | 'forbidden' // valid token, not allowed to see this resource
@@ -221,8 +223,10 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
   }
 
   /** GET a list endpoint and follow every `next` page. Use per_page=100 (Canvas's max). */
-  async function getAll<T>(path: string, params?: Params): Promise<T[]> {
-    return (await getUpTo<T>(path, params, Infinity, 50)).items; // 50 pages: a safety valve against runaway loops
+  async function getAll<T>(path: string, params?: Params): Promise<CutList<T>> {
+    // 50 pages: a safety valve against runaway loops. A list cut there says so (isCut), so a screen can tell.
+    const { items, more } = await getUpTo<T>(path, params, Infinity, 50);
+    return withMore(items, more);
   }
 
   /**

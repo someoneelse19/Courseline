@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFetch, json } from '../../test/fakeFetch';
 import { createCanvasApi } from './createCanvasApi';
 import { CanvasApiError } from '../client';
+import { isCut } from '../cutList';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -342,6 +343,37 @@ describe('getConversations', () => {
     const [sent] = await api.getConversations('sent');
     expect(sent).toMatchObject({ last_message: 'Mine', last_message_at: '2026-10-29T10:42:00Z' });
     expect(sent).not.toHaveProperty('last_authored_message');
+  });
+
+  // A mailbox of 4 pages of 50: Messages reads one page, marked as having more, and older pages only when asked.
+  const mailbox = () =>
+    installFetch(({ url }) => {
+      if (url.pathname !== '/api/v1/conversations') return undefined;
+      const page = Number(url.searchParams.get('page') ?? 1);
+      const items = Array.from({ length: 50 }, (_, i) => ({ id: (page - 1) * 50 + i + 1, participants: [] }));
+      const next = page < 4 ? { Link: `<https://school.test/api/v1/conversations?scope=inbox&page=${page + 1}&per_page=50>; rel="next"`, 'Content-Type': 'application/json' } : undefined;
+      return json(items, next ? { headers: next } : {});
+    });
+
+  it('reads one page of a folder, marked as cut while Canvas has older conversations', async () => {
+    const { calls } = mailbox();
+    const list = await createCanvasApi({ baseUrl: 'https://school.test', token: 't' }).getConversations('inbox');
+    expect(calls).toHaveLength(1);
+    expect(list).toHaveLength(50);
+    expect(isCut(list)).toBe(true);
+    expect(Object.keys(list)).not.toContain('more'); // a plain array to everything else
+  });
+
+  it('reads as many pages as asked, and is not cut once the folder ends', async () => {
+    const { calls } = mailbox();
+    const api = createCanvasApi({ baseUrl: 'https://school.test', token: 't' });
+    const two = await api.getConversations('inbox', [], 2);
+    expect(calls).toHaveLength(2);
+    expect(two.map((c) => c.id).slice(48, 52)).toEqual([49, 50, 51, 52]);
+    expect(isCut(two)).toBe(true);
+    const all = await api.getConversations('inbox', [], 4);
+    expect(all).toHaveLength(200);
+    expect(isCut(all)).toBe(false);
   });
 });
 

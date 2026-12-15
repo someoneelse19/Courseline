@@ -1048,4 +1048,7 @@ export const es: Record<string, string> = {
   'Your reply': 'Tu respuesta',
   'Start the discussion': 'Iniciar la discusión',
   'Opens in a new tab.': 'Se abre en una pestaña nueva.',
+  'Load older conversations': 'Cargar conversaciones anteriores',
+  'This list is longer than Courseline can load, so some of it is not shown.': 'Esta lista es más larga de lo que Courseline puede cargar, así que parte de ella no se muestra.',
+  'See all of it in Canvas': 'Verla completa en Canvas',
 };

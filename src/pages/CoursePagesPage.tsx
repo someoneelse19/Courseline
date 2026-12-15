@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
+import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
@@ -221,6 +222,7 @@ export function CoursePagesPage() {
           </SectionCard>
         ))}
       </div>
+      <CutNote list={pages.data} />
     </>
   );
 }

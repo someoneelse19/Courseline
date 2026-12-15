@@ -2,6 +2,7 @@
 // the student's own folders.
 
 import { CanvasApiError, type CanvasClient } from '../client';
+import { isCut, withMore } from '../cutList';
 import type { CourseFile, Folder, Module, ModuleItem, ModuleItemSequence, Page } from '../types';
 
 export function modulesApi(client: CanvasClient) {
@@ -71,7 +72,7 @@ export function modulesApi(client: CanvasClient) {
       if (list) {
         // One page Canvas refuses on its own (locked, or deleted since the list was made) is left out, not the list.
         const pages = await Promise.all(list.map((p) => (p.body !== undefined ? p : orNull(client.get<Page>(`/courses/${courseId}/pages/${p.url}`)))));
-        return pages.filter((p): p is Page => p !== null);
+        return withMore(pages.filter((p): p is Page => p !== null), isCut(list));
       }
 
       const [modules, front] = await Promise.all([orNull(loadModules()), orNull(client.get<Page>(`/courses/${courseId}/front_page`))]);

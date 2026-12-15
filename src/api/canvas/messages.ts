@@ -1,7 +1,11 @@
 // The inbox: folders, threads, replies, new messages with attachments, and who the student can write to.
 
 import { type CanvasClient } from '../client';
+import { withMore, type CutList } from '../cutList';
 import type { Conversation, MailScope, NewMessage, Recipient, ConversationChange } from '../types';
+
+/** Conversations per page of a folder. */
+const PAGE = 50;
 
 export function messagesApi(client: CanvasClient) {
   /** Message attachments go to the student's own "conversation attachments" folder, one at a time, as Canvas does. */
@@ -15,20 +19,24 @@ export function messagesApi(client: CanvasClient) {
     // --- Inbox ---------------------------------------------------------------------------------------------------
 
     /**
-     * A folder (inbox, sent, unread, starred, archived), newest activity first. `filter` narrows it to a course and/or a
-     * person ("course_12", "user_5"; Canvas's documented `filter[]`); with both, a conversation must match both.
+     * A folder (inbox, sent, unread, starred, archived), newest activity first, its first `pages` pages of 50 (the
+     * list is marked `more` when Canvas has older ones: Messages loads them as the student scrolls). `filter` narrows
+     * it to a course and/or a person ("course_12", "user_5"; Canvas's documented `filter[]`); with both, a
+     * conversation must match both.
      */
-    getConversations: async (scope: MailScope, filter: readonly string[] = []) => {
+    getConversations: async (scope: MailScope, filter: readonly string[] = [], pages = 1): Promise<CutList<Conversation>> => {
       // QUIRK: in the sent folder Canvas describes your own newest message as last_authored_message(_at) and may leave
       // last_message(_at) empty; the list wants one pair either way.
-      const list = await client.getAll<Conversation & { last_authored_message?: string | null; last_authored_message_at?: string | null }>('/conversations', {
-        scope,
-        per_page: 50,
-        ...(filter.length ? { filter: [...filter], filter_mode: 'and' } : {}),
-      });
-      return list.map(({ last_authored_message, last_authored_message_at, ...c }) =>
+      const { items, more } = await client.getUpTo<Conversation & { last_authored_message?: string | null; last_authored_message_at?: string | null }>(
+        '/conversations',
+        { scope, per_page: PAGE, ...(filter.length ? { filter: [...filter], filter_mode: 'and' } : {}) },
+        pages * PAGE,
+        pages,
+      );
+      const list = items.map(({ last_authored_message, last_authored_message_at, ...c }) =>
         scope === 'sent' ? { ...c, last_message: last_authored_message ?? c.last_message, last_message_at: last_authored_message_at ?? c.last_message_at } : c,
       );
+      return withMore(list, more);
     },
 
     /** One conversation with its whole thread (newest message first). Opening it marks it read, as in Canvas. */

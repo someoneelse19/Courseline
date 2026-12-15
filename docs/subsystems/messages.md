@@ -11,6 +11,12 @@ and [risk 17](../security.md#risk-register)).
   the other people (`otherPeople`, `peopleLabel`) underneath. Its initials circle (list and thread header) is filled
   with the color of the course it is about (`context_code` `course_<id>`, `useCourseColors`); gray with no course, a
   group, or a course that is not among the student's.
+- **Paging.** Each folder reads its first page of 50 (`getConversations(scope, filter, pages)`, `client.getUpTo`); the
+  list is marked `more` (`isCut`, `api/cutList.ts`) while Canvas has older conversations. A "Load older conversations"
+  button ends the list and loads the next 50 when it scrolls into view (an `IntersectionObserver`) or is clicked
+  (`useLoadOlderConversations`, which keeps the pages wanted per cache key). A merged list with a folder read only in
+  part stops at that folder's oldest conversation, so the other folder's never show ahead of ones still to load. Every
+  reload reads as many pages as are shown, never the whole mailbox. The search box only looks through what is loaded.
 - **Thread.** `useConversation(id)`. Canvas answers newest first; `threadDays` sorts oldest first, groups by local day
   and marks runs by one author (a gap of 10 minutes or more starts a new run). In a group thread (more than two
   participants) the author's name heads each run by someone else. Bodies are plain text, never HTML: `linkify` turns
@@ -20,7 +26,7 @@ and [risk 17](../security.md#risk-register)).
   An attachment without a `url` (the extension leaves file links out of what it saves) opens the Canvas Inbox in a new tab.
 - **Read state.** With a token, Canvas marks a conversation read when `GET /conversations/:id` answers; opening one
   the inbox list still shows as unread also sends `markConversationRead` once, then reloads the lists and the count
-  (`useMailRefresh`). With the extension nothing is marked read (`markConversationRead` does nothing, and the
+  (`useMailRefresh`, which reloads every shown `conversations:` key, each to the pages it shows). With the extension nothing is marked read (`markConversationRead` does nothing, and the
   extension reads threads with `auto_mark_as_read=false`).
 - **Unread badge.** `Sidebar` shows `useUnreadCount()` next to Messages ("99+" above 99) and refetches it every 60 s while the tab is visible.
   With a token that is `GET /conversations/unread_count`; with the extension, the unread conversations in the captured

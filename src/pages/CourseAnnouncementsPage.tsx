@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
 import { Attachments } from '../components/Attachments';
+import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { RichTextOverlay } from '../components/RichTextOverlay';
 import { Composer, useAttachments } from '../components/Composer';
@@ -100,6 +101,7 @@ function Section({ courseId, tab, empty, query, fresh }: { courseId: number; tab
           ))}
         </ul>
       )}
+      <CutNote list={query.data} />
     </Card>
   );
 }
