@@ -484,3 +484,50 @@ describe('getConferences and getCollaborations', () => {
     expect(await api().getCollaborations(9)).toBeNull();
   });
 });
+
+// modules-links
+describe('module progress and the item sequence', () => {
+  it('reads module state, prerequisites and item requirements as Canvas sends them', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/3/modules'
+        ? json([
+            {
+              id: 10,
+              name: 'Week 2',
+              position: 2,
+              state: 'locked',
+              unlock_at: '2026-12-20T08:00:00Z',
+              prerequisite_module_ids: [9],
+              require_sequential_progress: true,
+              items_count: 1,
+              items: [
+                { id: 100, module_id: 10, position: 1, title: 'Read me', type: 'Page', page_url: 'read-me', completion_requirement: { type: 'must_mark_done', completed: false }, content_details: { locked_for_user: true, lock_explanation: 'This page is locked until <b>Dec 20</b>.' } },
+              ],
+            },
+          ])
+        : undefined,
+    );
+    const [m] = await api().getModules(3);
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['items', 'content_details']);
+    expect(m).toMatchObject({ state: 'locked', prerequisite_module_ids: [9], require_sequential_progress: true });
+    expect(m.items?.[0].completion_requirement).toEqual({ type: 'must_mark_done', completed: false });
+    expect(m.items?.[0].content_details?.locked_for_user).toBe(true);
+  });
+
+  it('marks an item done with PUT and undoes it with DELETE', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/courses/3/modules/10/items/100/done' ? new Response(null, { status: 204 }) : undefined));
+    await api().setModuleItemDone(3, 10, 100, true);
+    await api().setModuleItemDone(3, 10, 100, false);
+    expect(calls.map((c) => c.init?.method)).toEqual(['PUT', 'DELETE']);
+  });
+
+  it('asks for the sequence by asset, and treats a 404 as not in a module', async () => {
+    const seq = { items: [{ prev: null, current: { id: 100, module_id: 10, position: 1, title: 'A', type: 'Assignment', content_id: 5 }, next: { id: 101, module_id: 10, position: 2, title: 'B', type: 'Page', page_url: 'b' } }], modules: [{ id: 10, name: 'Week 2' }] };
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/3/module_item_sequence' ? (url.searchParams.get('asset_id') === '5' ? json(seq) : err(404, 'not found')) : undefined,
+    );
+    expect(await api().getModuleItemSequence(3, 'Assignment', 5)).toEqual(seq);
+    expect(calls[0].url.searchParams.get('asset_type')).toBe('Assignment');
+    expect(await api().getModuleItemSequence(3, 'Discussion', 6)).toEqual({ items: [] });
+  });
+});

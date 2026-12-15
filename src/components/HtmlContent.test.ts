@@ -71,8 +71,8 @@ describe('sanitize: untrusted instructor HTML', () => {
 
 describe('sanitize: links', () => {
   it('makes root-relative links and images absolute against Canvas', () => {
-    const root = dom(sanitize('<a href="/courses/1/discussion_topics/4">p</a><img src="/files/9/preview">', BASE));
-    expect(root.querySelector('a')?.getAttribute('href')).toBe('https://school.test/courses/1/discussion_topics/4');
+    const root = dom(sanitize('<a href="/courses/1/conferences/4">p</a><img src="/files/9/preview">', BASE));
+    expect(root.querySelector('a')?.getAttribute('href')).toBe('https://school.test/courses/1/conferences/4');
     expect(root.querySelector('img')?.getAttribute('src')).toBe('https://school.test/files/9/preview');
   });
 
@@ -101,12 +101,25 @@ describe('sanitize: links', () => {
     expect([p.getAttribute('data-canvas-kind'), p.getAttribute('data-canvas-course'), p.getAttribute('data-canvas-page')]).toEqual(['page', '2', 'week-1 intro']);
   });
 
-  it('leaves links to another site’s assignments, and Canvas lists, as ordinary links', () => {
-    const root = dom(sanitize('<a href="https://other.test/courses/1/assignments/7">x</a><a href="/courses/1/assignments">all</a><a href="/courses/1/assignments/syllabus">s</a>', BASE));
-    for (const a of root.querySelectorAll('a')) {
-      expect(a.getAttribute('target')).toBe('_blank');
-      expect(a.hasAttribute('data-canvas-kind')).toBe(false);
-    }
+  it('leaves links to another site’s assignments as ordinary links', () => {
+    const a = dom(sanitize('<a href="https://other.test/courses/1/assignments/7">x</a>', BASE)).querySelector('a')!;
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.hasAttribute('data-canvas-kind')).toBe(false);
+  });
+
+  it('points discussion, announcement and course-list links at Courseline, and keeps file links for the viewer', () => {
+    const root = dom(
+      sanitize(
+        '<a href="/courses/1/discussion_topics/4">D</a><a href="/courses/1/announcements/5">N</a><a href="/courses/1/assignments">all</a><a href="/courses/1/assignments/syllabus">s</a><a href="/courses/1/modules/items/9">m</a><a href="/courses/1/files/folder/Labs">f</a><a href="/courses/1/files/12">file</a>',
+        BASE,
+      ),
+    );
+    const links = [...root.querySelectorAll('a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/courses/1/discussion_topics/4', '/courses/1/announcements/5', '/courses/1/assignments', '/courses/1/syllabus', '/courses/1', '/courses/1/files', '#']);
+    expect(links.map((a) => a.getAttribute('data-canvas-kind'))).toEqual(['discussion', 'announcement', 'section', 'section', 'section', 'section', null]);
+    expect(links[4].getAttribute('data-canvas-section')).toBe('pages');
+    expect(links[6].getAttribute('data-canvas-file')).toBe('https://school.test/courses/1/files/12');
+    for (const a of links) expect(a.hasAttribute('target')).toBe(false);
   });
 
   it('never lets instructor HTML skip the leaving question; only the “Open in a new tab” under an embed does', () => {

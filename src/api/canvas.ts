@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -732,6 +732,25 @@ export function createCanvasApi(config: ClientConfig) {
     getDiscussionCheckpoints: async (courseId: number, assignmentId: number): Promise<DiscussionCheckpoint[]> => {
       const a = await client.get<{ has_sub_assignments?: boolean; checkpoints?: DiscussionCheckpoint[] }>(`/courses/${courseId}/assignments/${assignmentId}`, { include: ['checkpoints'] });
       return a.has_sub_assignments === false ? [] : (a.checkpoints ?? []);
+    },
+
+    // ── modules-links: module progress and the item sequence ──
+
+    /** Marks a module item done (its requirement is "mark as done"), or undoes that. Canvas answers 204. */
+    setModuleItemDone: (courseId: number, moduleId: number, itemId: number, done: boolean) =>
+      client.send<void>(done ? 'PUT' : 'DELETE', `/courses/${courseId}/modules/${moduleId}/items/${itemId}/done`),
+
+    /**
+     * Where an assignment, discussion, page or quiz (or one module item, `ModuleItem` with its id) sits in the course's
+     * modules, with the items before and after it. Not in any module: no items (Canvas answers an empty list, or 404).
+     */
+    getModuleItemSequence: async (courseId: number, assetType: 'Assignment' | 'Discussion' | 'Page' | 'Quiz' | 'ModuleItem', assetId: number | string): Promise<ModuleItemSequence> => {
+      try {
+        return await client.get<ModuleItemSequence>(`/courses/${courseId}/module_item_sequence`, { asset_type: assetType, asset_id: assetId });
+      } catch (err) {
+        if (err instanceof CanvasApiError && err.kind === 'not_found') return { items: [] };
+        throw err;
+      }
     },
 
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=

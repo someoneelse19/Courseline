@@ -13,6 +13,7 @@ import { Disclosure, UiIcon, type UiIconName } from '../components/icons';
 import { ToolCard } from '../components/ToolCard';
 import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
+import { ItemRequirement, lockText, ModuleBadge, ModuleNote, useMarkViewed } from '../components/ModuleProgress';
 
 // The "Files" tab (grouped by unit). Header + tabs come from CourseLayout.
 // "Units" are Canvas modules. Unit order and item order are the instructor's own
@@ -98,7 +99,7 @@ export function CourseFilesPage() {
 
       <div className="space-y-3">
         {units.map(({ module, items }) => (
-          <Unit key={module.id} module={module} items={items} courseId={courseId} fileById={fileById} />
+          <Unit key={module.id} module={module} modules={moduleList} items={items} courseId={courseId} fileById={fileById} />
         ))}
 
         {mode === 'files' && loose.length > 0 && (
@@ -133,7 +134,7 @@ export function CourseFilesPage() {
 /** A unit's (or the loose files') heading: the disclosure arrow, the name and the count. */
 const summary = 'flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden';
 
-function Unit({ module, items, courseId, fileById }: { module: Module; items: ModuleItem[]; courseId: number; fileById: Map<number, CourseFile> }) {
+function Unit({ module, modules, items, courseId, fileById }: { module: Module; modules: Module[]; items: ModuleItem[]; courseId: number; fileById: Map<number, CourseFile> }) {
   const count = items.filter((i) => i.type !== 'SubHeader').length;
   return (
     <details open className={`group ${cardClass}`}>
@@ -142,8 +143,11 @@ function Unit({ module, items, courseId, fileById }: { module: Module; items: Mo
         <span>
           {module.name} <span className="font-normal text-muted">· {count}</span>
         </span>
-        {module.state === 'locked' && <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-amber-700 dark:text-amber-400"><UiIcon name="lock" className="h-3.5 w-3.5" />{t('locked')}</span>}
+        <span className="ml-2">
+          <ModuleBadge module={module} />
+        </span>
       </summary>
+      <ModuleNote module={module} modules={modules} className="mx-4" />
       <UnitItems items={items} courseId={courseId} fileById={fileById} className="px-4" />
     </details>
   );
@@ -179,7 +183,7 @@ export function UnitItems({
   );
 }
 
-function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode, meta?: string, iconClass = 'text-muted') {
+function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode, meta?: string, iconClass = 'text-muted', aside?: ReactNode) {
   return (
     <li className="flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: indent * 16 }}>
       <span className={iconClass}>{icon ? <UiIcon name={icon} /> : <span className="block h-4 w-4" />}</span>
@@ -187,6 +191,7 @@ function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode,
         {body}
         {meta && <span className="block text-xs text-muted">{meta}</span>}
       </span>
+      {aside}
     </li>
   );
 }
@@ -198,6 +203,7 @@ function FileRow({ courseId, title, file, item }: { courseId: number; title: str
   const { openFile } = useFileViewer();
   const { baseUrl } = useAuth();
   const api = useApi();
+  const markViewed = useMarkViewed(courseId, item);
   const fileId = item ? item.content_id : file?.id;
   const href = fileId ? (baseUrl ? `${baseUrl}/courses/${courseId}/files/${fileId}${item ? `?module_item_id=${item.id}` : ''}` : undefined) : item?.html_url;
   const locked = file?.locked || item?.content_details?.locked_for_user;
@@ -219,36 +225,49 @@ function FileRow({ courseId, title, file, item }: { courseId: number; title: str
         onClick={() => {
           openFile(href, name);
           // Canvas used to count a module-item click as "viewed" (for must-view requirements); keep that.
-          if (item) api.markModuleItemRead(courseId, item.module_id, item.id).catch(() => {});
+          if (item?.completion_requirement?.type === 'must_view') markViewed(); // and the check shows
+          else if (item) api.markModuleItemRead(courseId, item.module_id, item.id).catch(() => {});
         }}
         className="text-left font-medium hover:underline"
       >
         {name}
       </button>
     );
-  return rowShell(kind.name, item?.indent ?? 0, body, meta, kind.className);
+  return rowShell(kind.name, item?.indent ?? 0, body, meta, kind.className, item && <ItemRequirement item={item} courseId={courseId} />);
 }
 
 function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
   const indent = item.indent ?? 0;
   const icon = icons[item.type];
+  const markViewed = useMarkViewed(courseId, item);
+  const aside = <ItemRequirement item={item} courseId={courseId} />;
+  const locked = item.content_details?.locked_for_user;
+  const lock = locked && <UiIcon name="lock" className="ml-1 inline h-3.5 w-3.5 align-[-2px] text-muted" />;
+  const meta = locked ? lockText(item) : undefined;
 
   // Pages: fetch content and extract embedded files (slug comes from page_url, not html_url)
   if (item.type === 'Page' && item.page_url)
-    return <PageItemRow key={item.id} item={item} courseId={courseId} pageUrl={item.page_url} indent={indent} />;
+    return <PageItemRow key={item.id} item={item} courseId={courseId} pageUrl={item.page_url} indent={indent} aside={aside} onOpen={markViewed} />;
 
-  // Assignments have an in-app page; everything else opens in Canvas.
-  if (item.type === 'Assignment' && item.content_id)
+  // Assignments and discussions have an in-app page; everything else opens in Canvas. The module item's id keeps
+  // Previous / Next on this unit there (ModuleItemNav).
+  if ((item.type === 'Assignment' || item.type === 'Discussion') && item.content_id)
     return rowShell(icon, indent, (
-      <Link to={`/courses/${courseId}/assignments/${item.content_id}`} className="font-medium hover:underline">
-        {item.title}
-      </Link>
-    ));
+      <>
+        <Link to={`/courses/${courseId}/${item.type === 'Assignment' ? 'assignments' : 'discussions'}/${item.content_id}?module_item_id=${item.id}`} onClick={markViewed} className="font-medium hover:underline">
+          {item.title}
+        </Link>
+        {lock}
+      </>
+    ), meta, undefined, aside);
   // Quizzes and external tools open in a new tab, without Canvas's menus (lib/canvasTab.ts).
   if ((item.type === 'Quiz' || item.type === 'ExternalTool') && item.html_url)
     return (
-      <li className="py-1.5" style={{ paddingLeft: indent * 16 }}>
-        <ToolCard url={item.html_url} name={item.title} icon={item.type === 'Quiz' ? 'quiz' : isAttendanceTool(item.title) ? 'attendance' : 'externalTool'} />
+      <li className="flex items-center gap-3 py-1.5" style={{ paddingLeft: indent * 16 }}>
+        <div className="min-w-0 flex-1">
+          <ToolCard url={item.html_url} name={item.title} icon={item.type === 'Quiz' ? 'quiz' : isAttendanceTool(item.title) ? 'attendance' : 'externalTool'} detail={meta} />
+        </div>
+        {aside}
       </li>
     );
   const href = item.external_url ?? item.html_url;
@@ -256,16 +275,19 @@ function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
     icon,
     indent,
     href ? (
-      <a href={href} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+      <a href={href} target="_blank" rel="noreferrer" onClick={markViewed} className="font-medium hover:underline">
         {item.title} <UiIcon name="newWindow" className="inline h-3.5 w-3.5 align-[-2px] text-faint" />
       </a>
     ) : (
       <span>{item.title}</span>
     ),
+    meta,
+    undefined,
+    aside,
   );
 }
 
-function PageItemRow({ item, courseId, pageUrl, indent }: { item: ModuleItem; courseId: number; pageUrl: string; indent: number }) {
+function PageItemRow({ item, courseId, pageUrl, indent, aside, onOpen }: { item: ModuleItem; courseId: number; pageUrl: string; indent: number; aside: ReactNode; onOpen: () => void }) {
   const { openFile } = useFileViewer();
   const page = usePage(courseId, pageUrl);
   const body = page.data?.body ?? '';
@@ -276,9 +298,13 @@ function PageItemRow({ item, courseId, pageUrl, indent }: { item: ModuleItem; co
       {rowShell(
         icons.Page,
         indent,
-        <a href={item.html_url} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-          {item.title} <UiIcon name="newWindow" className="inline h-3.5 w-3.5 align-[-2px] text-faint" />
-        </a>,
+        // The page's own section on the Pages tab (expanded and scrolled to), not Canvas.
+        <Link to={`/courses/${courseId}?page=${encodeURIComponent(pageUrl)}`} onClick={onOpen} className="font-medium hover:underline">
+          {item.title}
+        </Link>,
+        item.content_details?.locked_for_user ? lockText(item) : undefined,
+        undefined,
+        aside,
       )}
       {files.map((file) => (
         <li key={file.id} className="flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: (indent + 1) * 16 }}>

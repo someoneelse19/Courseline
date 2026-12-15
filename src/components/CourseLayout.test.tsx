@@ -1,0 +1,93 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Course, CourseTab } from '../api/types';
+import { courseHome, CourseLayout } from './CourseLayout';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let course: Partial<Course> = {};
+let tabs: { data?: CourseTab[]; error?: Error } = {};
+vi.mock('../hooks/useCanvasData', () => ({
+  useCourse: () => ({ data: { id: 3, name: 'Biology', ...course } }),
+  useCourseTabs: () => tabs,
+}));
+vi.mock('./CourseTabs', () => ({ CourseTabs: () => null }));
+
+const tab = (id: string, hidden = false) => ({ id, label: id, type: 'internal', html_url: `/courses/3/${id}`, hidden });
+
+describe('courseHome', () => {
+  it('follows the Canvas home page, and Pages for anything else', () => {
+    expect(courseHome(3, 'assignments', {})).toBe('/courses/3/assignments');
+    expect(courseHome(3, 'modules', {})).toBeNull();
+    expect(courseHome(3, 'wiki', {})).toBeNull();
+    expect(courseHome(3, undefined, {})).toBeNull();
+  });
+
+  it('opens the syllabus only when the course menu has it, or cannot be read', () => {
+    expect(courseHome(3, 'syllabus', {})).toBeUndefined(); // still loading
+    expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus')] })).toBe('/courses/3/syllabus');
+    expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus', true)] })).toBeNull();
+    expect(courseHome(3, 'syllabus', { failed: true })).toBe('/courses/3/syllabus');
+  });
+});
+
+describe('CourseLayout', () => {
+  let host: HTMLElement;
+  let root: ReturnType<typeof createRoot>;
+  let where = '';
+  let go: (to: string) => void = () => {};
+  function Spy({ name }: { name: string }) {
+    const loc = useLocation();
+    go = useNavigate();
+    where = `${name} ${loc.pathname}${loc.search}`;
+    return null;
+  }
+  beforeEach(() => {
+    course = {};
+    tabs = { data: [] };
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+  const render = (at: string) =>
+    act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={[at]}>
+          <Routes>
+            <Route path="courses/:courseId" element={<CourseLayout />}>
+              <Route index element={<Spy name="pages" />} />
+              <Route path="assignments" element={<Spy name="assignments" />} />
+              <Route path="syllabus" element={<Spy name="syllabus" />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+
+  it('opens the Assignments tab on arrival, but the Pages tab stays when clicked afterwards', async () => {
+    course = { default_view: 'assignments' };
+    await render('/courses/3');
+    expect(where).toBe('assignments /courses/3/assignments');
+    await act(async () => go('/courses/3'));
+    expect(where).toBe('pages /courses/3');
+  });
+
+  it('keeps a ?page= link on Pages', async () => {
+    course = { default_view: 'assignments' };
+    await render('/courses/3?page=intro');
+    expect(where).toBe('pages /courses/3?page=intro');
+  });
+
+  it('opens the syllabus when the menu has it', async () => {
+    course = { default_view: 'syllabus' };
+    tabs = { data: [tab('syllabus')] };
+    await render('/courses/3');
+    expect(where).toBe('syllabus /courses/3/syllabus');
+  });
+});

@@ -4,7 +4,7 @@ import DOMPurify from 'dompurify';
 import { useAuth } from '../context/AuthContext';
 import { useFileViewer } from '../context/FileViewerContext';
 import { EMBEDS, type Embed } from '../lib/csp';
-import { canvasLink, canvasLinkRoute, fileLinkName } from '../lib/html';
+import { canvasLink, canvasLinkRoute, fileLinkName, PAGES_TAB_STATE } from '../lib/html';
 import { t } from '../i18n';
 
 // Canvas gives us HTML written by instructors (assignment descriptions, submission
@@ -103,7 +103,7 @@ export function sanitize(html: string, baseUrl: string | null): string {
       }
       const link = href ? canvasLink(absolute(href), baseUrl) : null;
       if (href && link) {
-        // An assignment, quiz or page of this Canvas opens in Courseline: the href is the app's own address (so a
+        // An assignment, quiz, page, discussion, announcement or course list of this Canvas opens in Courseline: the href is the app's own address (so a
         // middle-click opens it in a new Courseline tab), and a plain click is routed in place (see HtmlContent).
         node.setAttribute('href', canvasLinkRoute(link));
         node.setAttribute('data-canvas-href', absolute(href));
@@ -112,6 +112,7 @@ export function sanitize(html: string, baseUrl: string | null): string {
           node.setAttribute('data-canvas-course', String(link.courseId));
           node.setAttribute('data-canvas-page', link.slug);
         }
+        if (link.kind === 'section') node.setAttribute('data-canvas-section', link.section);
         node.removeAttribute('target');
         node.removeAttribute('rel');
         return;
@@ -167,12 +168,12 @@ export function HtmlContent({ html, onPageLink }: { html: string; onPageLink?: (
       openFile(file.getAttribute('data-canvas-file') ?? '', fileLinkName(file) || 'File');
       return;
     }
-    // Assignments, quizzes and pages open in the app. A modified click keeps the browser's own behavior (new tab…).
+    // Assignments, quizzes, pages, posts and course lists open in the app. A modified click keeps the browser's own behavior (new tab…).
     const link = target.closest('a[data-canvas-kind]');
     if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (link.getAttribute('data-canvas-kind') === 'page' && onPageLink?.(Number(link.getAttribute('data-canvas-course')), link.getAttribute('data-canvas-page') ?? '')) return;
-    navigate(link.getAttribute('href') ?? '/');
+    navigate(link.getAttribute('href') ?? '/', link.getAttribute('data-canvas-section') === 'pages' ? { state: PAGES_TAB_STATE } : undefined);
   };
 
   return <div className="canvas-html" onClick={onClick} dangerouslySetInnerHTML={{ __html: clean }} />;

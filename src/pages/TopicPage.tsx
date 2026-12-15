@@ -5,6 +5,7 @@ import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
 import { UiIcon } from '../components/icons';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
+import { ModuleItemNav } from '../components/ModuleProgress';
 import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
@@ -157,6 +158,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
               )
             )}
           </div>
+          <ModuleItemNav courseId={courseId} assetType="Discussion" assetId={topic.id} />
         </>
       )}
     </>

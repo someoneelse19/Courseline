@@ -52,6 +52,7 @@ export interface Course {
   apply_assignment_group_weights?: boolean;
   enrollments?: Enrollment[]; // present on /users/self/courses
   syllabus_body?: string | null; // HTML; only with include[]=syllabus_body
+  default_view?: 'wiki' | 'modules' | 'syllabus' | 'assignments' | 'feed' | string; // the course's Canvas home page
 }
 
 export interface SubmissionComment {
@@ -235,7 +236,8 @@ export interface ModuleItem {
   html_url?: string; // opens the item inside Canvas
   external_url?: string; // ExternalUrl items
   page_url?: string; // Page items: the wiki page slug (html_url points at /modules/items/:id, NOT the page)
-  content_details?: { locked_for_user?: boolean; size?: number; due_at?: string | null };
+  content_details?: { locked_for_user?: boolean; lock_explanation?: string; unlock_at?: string | null; size?: number; due_at?: string | null };
+  completion_requirement?: ModuleCompletionRequirement; // what completes the item, for the module's progress
 }
 
 // A Canvas "module" is what instructors use as a unit/week/chapter.
@@ -245,6 +247,9 @@ export interface Module {
   position: number;
   state?: 'locked' | 'unlocked' | 'started' | 'completed';
   unlock_at?: string | null;
+  prerequisite_module_ids?: CanvasId[]; // modules to complete before this one opens
+  require_sequential_progress?: boolean; // items must be completed in order
+  completed_at?: string | null;
   items_count?: number;
   // QUIRK: `items` is omitted when a module has more than 50 items; getModules() fetches those separately.
   items?: ModuleItem[];
@@ -470,4 +475,20 @@ export interface Collaboration {
   url?: string | null;
   user_name?: string | null;
   updated_at?: string | null;
+}
+
+// ── modules-links: module progress and the module item sequence ──
+
+/** What completes a module item. `completed` is the student's own state (sent to students only). */
+export interface ModuleCompletionRequirement {
+  type: 'must_view' | 'must_submit' | 'must_contribute' | 'min_score' | 'min_percentage' | 'must_mark_done' | string;
+  min_score?: number;
+  min_percentage?: number;
+  completed?: boolean;
+}
+
+/** GET /courses/:id/module_item_sequence: where an item sits in its module(s), with the items before and after it. */
+export interface ModuleItemSequence {
+  items: Array<{ prev: ModuleItem | null; current: ModuleItem | null; next: ModuleItem | null }>;
+  modules?: Array<Pick<Module, 'id' | 'name'>>;
 }
