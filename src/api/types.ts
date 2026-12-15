@@ -595,6 +595,9 @@ export interface AppointmentGroup {
   appointments?: CalendarEvent[];
   /** include[]=reserved_times: the student's own bookings. */
   reserved_times?: { id: CanvasId; start_at: string; end_at: string }[];
+  /** "Group": a slot is booked for a whole group, one of the group sets in `sub_context_codes` ("group_category_5"). */
+  participant_type?: 'User' | 'Group' | string;
+  sub_context_codes?: string[];
 }
 
 /** What Canvas's planner says about the student's own submission (false for items without one). */

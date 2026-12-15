@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import type { AppointmentGroup, CalendarEvent } from '../api/types';
+import type { AppointmentGroup, CalendarEvent, Group } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { getLocale, t } from '../i18n';
-import { eventTime, inSeries, openSlots, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
+import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
 
 // calendar-dashboard (finish): the calendar's scheduler sign-ups, personal event form and calendar feed button.
@@ -12,19 +12,27 @@ const SLOTS_SHOWN = 8;
 
 const slotDay = (e: CalendarEvent) => (e.start_at ? new Date(e.start_at).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '');
 
-/** "Sign-up slots": each sheet the student can book, its open slots, and Reserve (with a confirm). */
-export function SignupSlotsCard({ groups, bookings, onChange }: { groups: AppointmentGroup[]; bookings: Booking[]; onChange: () => void }) {
+/**
+ * "Sign-up slots": each sheet the student can book, its open slots, and Reserve (with a confirm). A sheet booked by
+ * groups books for the student's group in it (a choice when they are in more than one), and says so when they are in none.
+ */
+export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: { groups: AppointmentGroup[]; bookings: Booking[]; myGroups?: Group[]; onChange: () => void }) {
   const api = useApi();
   const [busy, setBusy] = useState<number | null>(null);
   const [failed, setFailed] = useState<Error | null>(null);
+  // The group each group sheet books for, when the student picked one.
+  const [forGroup, setForGroup] = useState<Record<number, number>>({});
   const now = new Date();
 
-  const reserve = async (group: AppointmentGroup, slot: CalendarEvent) => {
-    if (!window.confirm(t('Reserve {name} on {date}, {time}?', { name: group.title, date: slotDay(slot), time: eventTime(slot) }))) return;
+  const reserve = async (group: AppointmentGroup, slot: CalendarEvent, team?: Group) => {
+    const question = team
+      ? t('Reserve {name} on {date}, {time} for {group}?', { name: group.title, date: slotDay(slot), time: eventTime(slot), group: team.name })
+      : t('Reserve {name} on {date}, {time}?', { name: group.title, date: slotDay(slot), time: eventTime(slot) });
+    if (!window.confirm(question)) return;
     setBusy(slot.id);
     setFailed(null);
     try {
-      await api.reserveSlot(slot.id);
+      await api.reserveSlot(slot.id, team?.id);
       onChange();
     } catch (err) {
       setFailed(err as Error);
@@ -41,6 +49,9 @@ export function SignupSlotsCard({ groups, bookings, onChange }: { groups: Appoin
           const open = openSlots([group], now);
           const full = sheetFull(group, bookings);
           const mine = bookings.filter((b) => b.group.id === group.id);
+          const byGroup = group.participant_type === 'Group';
+          const teams = sheetGroups(group, myGroups);
+          const team = teams.find((g) => g.id === forGroup[group.id]) ?? teams[0];
           return (
             <li key={group.id}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -57,7 +68,22 @@ export function SignupSlotsCard({ groups, bookings, onChange }: { groups: Appoin
                   {t('Booked: {times}', { times: mine.map((b) => `${slotDay(b.slot)} ${eventTime(b.slot)}`).join(', ') })}
                 </p>
               )}
-              {full ? (
+              {byGroup && teams.length > 1 && (
+                <label className="mt-1 flex items-center gap-2 text-xs text-muted">
+                  {t('Book for')}
+                  <select value={team?.id} onChange={(e) => setForGroup((m) => ({ ...m, [group.id]: Number(e.target.value) }))} className={`${fieldClass} px-2 py-1`}>
+                    {teams.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {byGroup && teams.length === 1 && <p className="mt-1 text-xs text-muted">{t('Booked for your group, {group}.', { group: teams[0].name })}</p>}
+              {byGroup && teams.length === 0 ? (
+                <p className="mt-1 text-sm text-muted">{t('This sheet is booked by groups, and you are not in one of its groups. Open it in Canvas.')}</p>
+              ) : full ? (
                 <p className="mt-1 text-sm text-muted">{t('You have booked as many slots as this sheet allows.')}</p>
               ) : open.length === 0 ? (
                 <p className="mt-1 text-sm text-muted">{t('No open slots.')}</p>
@@ -69,7 +95,7 @@ export function SignupSlotsCard({ groups, bookings, onChange }: { groups: Appoin
                         {slotDay(slot)} · {eventTime(slot)}
                         {slot.available_slots != null && <span className="text-xs text-muted"> · {t('{n} left', { n: slot.available_slots })}</span>}
                       </span>
-                      <button type="button" disabled={busy !== null} onClick={() => reserve(group, slot)} className={buttonClass('primary', 'xs')}>
+                      <button type="button" disabled={busy !== null} onClick={() => reserve(group, slot, byGroup ? team : undefined)} className={buttonClass('primary', 'xs')}>
                         {t('Reserve')}
                       </button>
                     </li>

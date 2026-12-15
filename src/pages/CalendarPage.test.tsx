@@ -39,6 +39,9 @@ const personal: { id: number; title: string; start_at: string; end_at: string; c
 };
 
 const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
+/** Sheets to answer with instead of the usual one; the student's group in set 5. */
+let sheets: object[] | null = null;
+let groupsInSet = false;
 const method = (c: Call) => c.init?.method ?? 'GET';
 const body = (c: Call) => JSON.parse(String(c.init?.body ?? '{}'));
 
@@ -55,8 +58,8 @@ beforeEach(() => {
     if (p === '/api/v1/users/self/profile') return json({ id: 42, name: 'Sam Student', short_name: 'Sam', calendar: { ics: 'https://school.test/feeds/calendars/user_abc.ics' } });
     if (p === '/api/v1/courses') return json([{ id: 1, name: 'Biology', enrollments: [] }]);
     if (p === '/api/v1/courses/1/assignments') return json([]);
-    if (p === '/api/v1/appointment_groups') return json([sheet()]);
-    if (p === '/api/v1/users/self/groups') return json([{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course' }]);
+    if (p === '/api/v1/appointment_groups') return json(sheets ?? [sheet()]);
+    if (p === '/api/v1/users/self/groups') return json([{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', ...(groupsInSet ? { group_category_id: 5 } : {}) }]);
     if (p === '/api/v1/calendar_events' && method(c) === 'GET' && c.url.searchParams.get('undated') === 'true')
       return json(c.url.searchParams.getAll('context_codes[]').includes('group_7') ? [{ id: 400, title: 'Pick a project topic', start_at: null, end_at: null, context_code: 'group_7' }] : []);
     if (p === '/api/v1/calendar_events' && method(c) === 'GET')
@@ -198,6 +201,25 @@ describe('calendar repeating and all-day events', () => {
       expect(deleted.url.searchParams.get('which')).toBe('all');
     } finally {
       delete personal.series_uuid;
+    }
+  }, 15_000);
+});
+
+describe('calendar group sign-ups', () => {
+  it('books a group sheet’s slot for the student’s group in it', async () => {
+    const groupSheet = { ...sheet(), id: 10, title: 'Project check-in', participant_type: 'Group', sub_context_codes: ['group_category_5'], appointments: [sheet().appointments[0]] };
+    groupsInSet = true;
+    sheets = [groupSheet];
+    try {
+      await show();
+      await until('Project check-in', 'Booked for your group, Lab team.');
+      await click('Reserve');
+      expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('for Lab team'));
+      await until('Project check-in');
+      expect(sent('POST', '/api/v1/calendar_events/1/reservations/7')).toHaveLength(1);
+    } finally {
+      sheets = null;
+      groupsInSet = false;
     }
   }, 15_000);
 });

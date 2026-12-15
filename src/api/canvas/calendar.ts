@@ -51,8 +51,9 @@ export function calendarApi(client: CanvasClient) {
     /** Scheduler sign-up sheets the student can book, with their slots and the student's bookings; null when refused. */
     getAppointmentGroups: () =>
       orNull(client.getAll<AppointmentGroup>('/appointment_groups', { scope: 'reservable', include: ['appointments', 'child_events', 'reserved_times'] })),
-    /** Book a slot (a calendar event of an appointment group). */
-    reserveSlot: (slotId: number) => client.send<CalendarEvent>('POST', `/calendar_events/${slotId}/reservations`, {}),
+    /** Book a slot (a calendar event of an appointment group); for a group sheet, `groupId` is the group it is for. */
+    reserveSlot: (slotId: number, groupId?: number) =>
+      client.send<CalendarEvent>('POST', `/calendar_events/${slotId}/reservations${groupId != null ? `/${groupId}` : ''}`, {}),
 
     /** The To Do (planner items: assignments, quizzes, discussions, pages, notes…) between two dates; null when refused. */
     getPlannerItems: (startDate: string, endDate: string) => orNull(client.getAll<PlannerItem>('/planner/items', { start_date: startDate, end_date: endDate })),

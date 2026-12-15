@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupIdFromContext, addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
+import { sheetGroups, groupIdFromContext, addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -199,5 +199,15 @@ describe('group calendars', () => {
     expect(calendarContexts([1, 2], 42, [7])).toEqual(['course_1', 'course_2', 'user_42', 'group_7']);
     expect(groupIdFromContext('group_7')).toBe(7);
     expect(groupIdFromContext('course_7')).toBeNull();
+  });
+});
+
+describe('sheetGroups', () => {
+  const sheet = (o: object) => ({ id: 9, title: 'Project check-in', ...o });
+  const groups = [{ id: 7, group_category_id: 5 }, { id: 8, group_category_id: 6 }, { id: 9, group_category_id: null }];
+  it('gives the student’s groups in the sheet’s group sets, for a sheet booked by groups only', () => {
+    expect(sheetGroups(sheet({ participant_type: 'Group', sub_context_codes: ['group_category_5'] }), groups).map((g) => g.id)).toEqual([7]);
+    expect(sheetGroups(sheet({ participant_type: 'Group', sub_context_codes: ['group_category_4'] }), groups)).toEqual([]);
+    expect(sheetGroups(sheet({ participant_type: 'User', sub_context_codes: ['group_category_5'] }), groups)).toEqual([]);
   });
 });

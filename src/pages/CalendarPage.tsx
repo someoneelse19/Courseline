@@ -309,7 +309,7 @@ function Month({ courses }: { courses: Course[] }) {
 
       <UndatedCard assignments={(data ?? []).filter((a) => !a.due_at)} events={undated.data ?? []} names={names} eventColor={eventColor} eventPlace={eventPlace} />
 
-      {slots.data && slots.data.length > 0 && <SignupSlotsCard groups={slots.data} bookings={bookings} onChange={refreshEvents} />}
+      {slots.data && slots.data.length > 0 && <SignupSlotsCard groups={slots.data} bookings={bookings} myGroups={groups} onChange={refreshEvents} />}
     </div>
   );
 }

@@ -153,6 +153,16 @@ export function ownBookings(groups: readonly AppointmentGroup[]): Booking[] {
   );
 }
 
+/**
+ * For a sheet booked by groups: the student's groups it can be booked for (those in one of its group sets). Empty for
+ * a sheet booked by people, or when the student is in none of its sets.
+ */
+export function sheetGroups<G extends { id: number; group_category_id?: number | null }>(sheet: AppointmentGroup, groups: readonly G[]): G[] {
+  if (sheet.participant_type !== 'Group') return [];
+  const sets = new Set(sheet.sub_context_codes ?? []);
+  return groups.filter((g) => g.group_category_id != null && sets.has(`group_category_${g.group_category_id}`));
+}
+
 /** A sheet where the student already holds as many bookings as it allows. */
 export function sheetFull(group: AppointmentGroup, bookings: readonly Booking[]): boolean {
   const max = group.max_appointments_per_participant;

@@ -1099,4 +1099,8 @@ export const pt: Record<string, string> = {
   'Undated': 'Sem data',
   'Undated events': 'Eventos sem data',
   'No date': 'Sem data',
+  'Reserve {name} on {date}, {time} for {group}?': 'Reservar {name} em {date}, {time} para {group}?',
+  'Book for': 'Reservar para',
+  'Booked for your group, {group}.': 'A reserva é para o seu grupo, {group}.',
+  'This sheet is booked by groups, and you are not in one of its groups. Open it in Canvas.': 'Esta folha é reservada por grupos, e você não está em nenhum dos grupos dela. Abra no Canvas.',
 };
