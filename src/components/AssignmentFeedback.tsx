@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import type { Assignment, ScoreStatistics, Submission, SubmissionComment } from '../api/types';
+import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import type { QueryResult } from '../hooks/useQuery';
 import { formatDue, formatPoints } from '../lib/format';
@@ -11,7 +11,7 @@ import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, fieldClass, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
-import { canvasHref, peerReviewPath, peerReviewStatus, type PeerReviewStatus } from '../lib/submissionInfo';
+import { attemptSubmission, canvasHref, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
 import { t } from '../i18n';
 
 // What was handed in and the feedback on it: the "Your submission" and "Feedback" cards of the assignment page, also
@@ -25,6 +25,7 @@ export function SubmissionCard({
   sub,
   newGrade,
   children,
+  history,
 }: {
   assignment: Assignment;
   /** The full submission, as loading. */
@@ -34,13 +35,29 @@ export function SubmissionCard({
   newGrade?: boolean;
   /** Shown under the submission: a quiz's question results. */
   children?: ReactNode;
+  /** Every attempt (`submission_history`); with two or more, a switcher picks the one shown. */
+  history?: SubmissionAttempt[];
 }) {
+  const attempts = useMemo(() => submittedAttempts(history), [history]);
+  // null: the latest (the submission itself, which carries the class statistics and the question results).
+  const [picked, setPicked] = useState<number | null>(null);
+  const latest = attempts[attempts.length - 1]?.attempt ?? null;
+  const older = picked != null && picked !== latest ? attempts.find((h) => h.attempt === picked) : undefined;
+  const switcher =
+    attempts.length > 1 ? (
+      <AttemptSwitcher attempts={attempts} value={older ? picked! : latest!} onChange={(n) => setPicked(n === latest ? null : n)} />
+    ) : undefined;
   return (
-    <Card title={t('Your submission')}>
+    <Card title={t('Your submission')} action={switcher}>
       {submission.error && !a.submission ? (
         <ErrorMessage error={submission.error} onRetry={submission.refetch} />
       ) : !sub && submission.loading ? (
         <Spinner />
+      ) : older ? (
+        <div className="space-y-3 text-sm">
+          <p className="text-xs text-muted">{t('An earlier attempt, as you handed it in.')}</p>
+          <SubmissionView key={`attempt-${older.attempt}`} sub={attemptSubmission(older)} points={a.points_possible} />
+        </div>
       ) : (
         <div className="space-y-3 text-sm">
           <SubmissionView sub={sub} points={a.points_possible} stats={a.score_statistics} newGrade={newGrade} />
@@ -48,6 +65,26 @@ export function SubmissionCard({
         </div>
       )}
     </Card>
+  );
+}
+
+/** Picks which attempt the submission card shows: "Attempt 2 · Nov 3, 10:00", the latest marked. */
+function AttemptSwitcher({ attempts, value, onChange }: { attempts: SubmissionAttempt[]; value: number; onChange: (attempt: number) => void }) {
+  const latest = attempts[attempts.length - 1]?.attempt;
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      aria-label={t('Attempt')}
+      className={`max-w-[14rem] px-2 py-1 text-xs ${fieldClass}`}
+    >
+      {[...attempts].reverse().map((h) => (
+        <option key={h.attempt!} value={h.attempt!}>
+          {h.attempt === latest ? t('Attempt {n} (latest)', { n: h.attempt! }) : t('Attempt {n}', { n: h.attempt! })}
+          {h.submitted_at ? ` · ${formatDue(h.submitted_at)}` : ''}
+        </option>
+      ))}
+    </select>
   );
 }
 

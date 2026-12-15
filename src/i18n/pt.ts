@@ -958,4 +958,9 @@ export const pt: Record<string, string> = {
   'Late penalty: −{n} pts': 'Penalidade por atraso: −{n} pts',
   'View feedback annotations: {name}': 'Ver anotações de correção: {name}',
   'Enter a full web address, starting with https://': 'Digite um endereço web completo, começando com https://',
+  // finish/assignments: attempt switcher
+  'Attempt': 'Tentativa',
+  'Attempt {n}': 'Tentativa {n}',
+  'Attempt {n} (latest)': 'Tentativa {n} (a mais recente)',
+  'An earlier attempt, as you handed it in.': 'Uma tentativa anterior, como você a entregou.',
 };

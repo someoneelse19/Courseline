@@ -104,7 +104,7 @@ export function AssignmentDetailPage() {
     <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={submission.refetch} resubmit={submitted} />
   );
   const submissionCard = (
-    <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade}>
+    <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} history={history.data}>
       {/* Not shown when Canvas refuses: the quiz's own card still opens it in Canvas. */}
       {quizResult.data && <QuizResultsSummary result={quizResult.data} />}
     </SubmissionCard>

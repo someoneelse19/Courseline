@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attemptsInfo, canvasHref, gradedDiscussionPath, peerReviewPath, peerReviewStatus } from './submissionInfo';
+import { attemptsInfo, attemptSubmission, canvasHref, gradedDiscussionPath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts } from './submissionInfo';
 
 describe('gradedDiscussionPath', () => {
   it('links a graded discussion to its topic in Courseline', () => {
@@ -43,5 +43,59 @@ describe('attemptsInfo', () => {
     expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'unsubmitted', attempt: null })).toEqual({ allowed: 2, used: 0, left: 2 });
     expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'submitted', attempt: 1 })).toEqual({ allowed: 2, used: 1, left: 1 });
     expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'graded', attempt: 3 })).toEqual({ allowed: 2, used: 3, left: 0 });
+  });
+});
+
+// --- finish/assignments: attempt switcher and similarity scores ---
+
+describe('submittedAttempts', () => {
+  it('keeps one entry per handed-in attempt, oldest first, the last entry of a number winning', () => {
+    const list = submittedAttempts([
+      { attempt: null, workflow_state: 'unsubmitted' },
+      { attempt: 2, score: null, body: 'second' },
+      { attempt: 1, score: 4 },
+      { attempt: 2, score: 9, body: 'second, graded' },
+    ]);
+    expect(list.map((h) => [h.attempt, h.score])).toEqual([[1, 4], [2, 9]]);
+    expect(submittedAttempts(undefined)).toEqual([]);
+  });
+  it('shows an attempt as a submission (handed in unless it says otherwise)', () => {
+    expect(attemptSubmission({ attempt: 1 }).workflow_state).toBe('submitted');
+    expect(attemptSubmission({ attempt: 1, workflow_state: 'graded' }).workflow_state).toBe('graded');
+  });
+});
+
+describe('similarityReports', () => {
+  const files = [
+    { id: 7, display_name: 'b.pdf', url: 'u' },
+    { id: 3, display_name: 'a.docx', url: 'u' },
+  ];
+  it('reads each file and the text entry from both tools, in the files order, skipping other keys and attempts', () => {
+    const list = similarityReports({
+      attachments: files,
+      turnitin_data: {
+        provider: 'turnitin',
+        attachment_3: { similarity_score: '12.345', state: 'acceptable', status: 'scored', report_url: '/r/3' },
+        attachment_7: { status: 'pending' },
+        attachment_99: { similarity_score: 50 },
+        submission_5: { similarity_score: 0, state: 'none' },
+      },
+      vericite_data: { attachment_7: { similarity_score: 61, state: 'problem' } },
+    });
+    expect(list.map((s) => [s.tool, s.name, s.score])).toEqual([
+      ['turnitin', null, 0],
+      ['turnitin', 'b.pdf', null],
+      ['vericite', 'b.pdf', 61],
+      ['turnitin', 'a.docx', 12.3],
+    ]);
+    expect(list[3].reportUrl).toBe('/r/3');
+    expect(similarityReports({})).toEqual([]);
+  });
+  it('tells scored, pending and failed checks apart', () => {
+    expect(similarityStatus({ score: 0 })).toBe('scored');
+    expect(similarityStatus({ score: null, status: 'pending' })).toBe('pending');
+    expect(similarityStatus({ score: null })).toBe('pending');
+    expect(similarityStatus({ score: null, status: 'error' })).toBe('error');
+    expect(similarityStatus({ score: null, state: 'failure' })).toBe('error');
   });
 });
