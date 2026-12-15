@@ -27,6 +27,7 @@ What the code does to reduce the risk:
 - **The extension takes the app's commands only from the app**: `background.js` ignores `setCanvasHost`, `openPage`,
   `cancelPull`, `setPinned`, `sendMessage` and `refreshMail` (`APP_ONLY`) unless they come from a `localhost`/`127.0.0.1`
   tab (where `bridge.js` runs).
+- **Dependencies are audited in CI** (`npm audit --audit-level=high` after `npm ci`: a high or critical advisory fails the run).
 - **PDF.js** runs on the patched major version (older ones had a code-execution advisory for malicious PDFs).
 - **File links never navigate or download** without an explicit Download click.
 
@@ -34,7 +35,6 @@ What it does *not* do (do these before anyone else uses this):
 
 - Move the token out of the browser (a small backend that holds it, or Canvas OAuth2 with a developer key).
 - Tighten the Content-Security-Policy (it exists but allows inline scripts and any https host; see risk 13).
-- Audit dependencies in CI (it installs the locked versions with `npm ci`, but runs no `npm audit`).
 
 Practical rules:
 

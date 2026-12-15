@@ -14,4 +14,12 @@
 | `vitest`, `jsdom` | Test runner and the simulated browser it runs in | Configured in `vite.config.ts` (`test:`) |
 | `vite` (6.4), `@vitejs/plugin-react`, `typescript`, `tailwindcss` (4) with `@tailwindcss/vite`, `@types/node` | Build tooling (`@types/node` types `vite.config.ts` and the dev server's `lib/systemClockServer.ts`) | Vite is kept on 6.4.x: versions up to 6.4.2 have path-traversal advisories fixed in 6.4.3+, and Vitest 5 supports 6.4+. |
 
-`npm audit` currently reports **no critical and no high findings**. Three moderate and two low remain, and none is fixable without breaking something or reachable from this app: `echarts` and `uuid` come in through `pptx-preview` (an XSS in a chart type, 'Lines' series with tooltips, that PowerPoint rendering never uses; and a buffer-bounds issue in uuid forms the library does not call, since it only calls `v4()` with no arguments), and `monaco-editor` carries its own internal copy of `dompurify` (the app's direct `dompurify` is patched). Dependabot will list the same items; they are known and accepted. Do not run `npm audit fix --force` blindly: it makes breaking major upgrades (for `pptx-preview` it would even downgrade).
+`npm audit` currently reports **no critical and no high findings** (checked December 15, 2026, after updating
+`dompurify` to 3.5.0, `react-router` to 7.18.7, `vite` to 6.4.6, `ws` to 8.23.2 and `monaco-editor` to 0.58.0). CI runs
+`npm audit --audit-level=high`, so a new high or critical finding fails the build. Three moderate findings remain, and
+none is fixable without breaking something or reachable from this app: `echarts` and `uuid` come in through
+`pptx-preview` (an XSS in a chart type, 'Lines' series with tooltips, that PowerPoint rendering never uses; and a
+buffer-bounds issue in uuid forms the library does not call, since it only calls `v4()` with no arguments). `monaco-editor`
+pins its own copy of `dompurify`; the `overrides` entry in `package.json` (`"dompurify": "$dompurify"`) makes it use the
+app's patched one instead, so update the direct dependency and Monaco follows. Dependabot will list the moderate items;
+they are known and accepted. Do not run `npm audit fix --force` blindly: it makes breaking major upgrades (for `pptx-preview` it would even downgrade).
