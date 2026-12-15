@@ -87,6 +87,12 @@ export function sanitize(html: string, baseUrl: string | null): string {
   const hook = (node: Element) => {
     // The markers that let a link open without asking first (context/LeaveContext.tsx) are never the instructor's.
     node.removeAttribute('data-leave-label');
+    // A fixed element escapes the content box and can cover the app's own screens (a fake sign-in box, a hidden button).
+    const style = (node as HTMLElement).style;
+    if (style && /fixed/i.test(style.getPropertyValue('position'))) {
+      style.removeProperty('position');
+      if (!style.length) node.removeAttribute('style');
+    }
     if (node.tagName === 'A') {
       const href = node.getAttribute('href');
       node.removeAttribute('download');
@@ -142,7 +148,13 @@ export function sanitize(html: string, baseUrl: string | null): string {
   DOMPurify.addHook('afterSanitizeAttributes', hook);
   DOMPurify.addHook('uponSanitizeElement', dropFrames);
   try {
-    return DOMPurify.sanitize(rewriteFrames(html, absolute), { USE_PROFILES: { html: true }, ADD_TAGS: ['iframe'], ADD_ATTR: ['allowfullscreen', 'frameborder'] });
+    return DOMPurify.sanitize(rewriteFrames(html, absolute), {
+      USE_PROFILES: { html: true },
+      ADD_TAGS: ['iframe'],
+      ADD_ATTR: ['allowfullscreen', 'frameborder'],
+      // A <style> tag would restyle the whole app, not just this content (and its rules are dropped with it).
+      FORBID_TAGS: ['style'],
+    });
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes', hook);
     DOMPurify.removeHook('uponSanitizeElement', dropFrames);

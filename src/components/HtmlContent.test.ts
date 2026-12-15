@@ -62,6 +62,21 @@ describe('sanitize: untrusted instructor HTML', () => {
     for (const html of dropped) expect(dom(sanitize(html, BASE)).querySelector('iframe')).toBeNull();
   });
 
+  it('removes <style> tags with their rules, which would restyle the whole app', () => {
+    const out = sanitize('<style>body { display: none } .sidebar { opacity: 0 }</style><p>Read this</p>', BASE);
+    expect(out).not.toMatch(/<style|display: none|sidebar/i);
+    expect(out).toContain('Read this');
+  });
+
+  it('removes position:fixed, which lets content cover the app, and keeps the rest of the style', () => {
+    const root = dom(sanitize('<div style="position: fixed; inset: 0; color: red">cover</div><div style="POSITION:FIXED !important">x</div><p style="position: relative">ok</p>', BASE));
+    const [cover, shouted, ok] = [...root.querySelectorAll<HTMLElement>('div, p')];
+    expect(cover.style.position).toBe('');
+    expect(cover.style.color).toBe('red');
+    expect(shouted.hasAttribute('style')).toBe(false);
+    expect(ok.style.position).toBe('relative');
+  });
+
   it('keeps ordinary formatting', () => {
     const root = dom(sanitize('<h2>T</h2><table><tr><td>cell</td></tr></table><ul><li>a</li></ul>', BASE));
     expect(root.querySelector('h2')).not.toBeNull();

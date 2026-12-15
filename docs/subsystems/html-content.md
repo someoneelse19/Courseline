@@ -7,8 +7,11 @@ address on one of `VIDEO_EMBEDS` in `lib/csp.ts`: Vimeo's `player.vimeo.com/vide
 introduction video", a Vimeo embed) shows it. Any other iframe is removed whole (`uponSanitizeElement`); a kept one gets
 `sandbox` (scripts, same-origin, presentation, popups), a fixed `allow` (autoplay, fullscreen, picture-in-picture,
 encrypted-media), `referrerpolicy` and `loading="lazy"`, and keeps its `style` (Canvas's 16:9 wrapper). The CSP's
-`frame-src` allows only those hosts. A post-sanitize hook then:
+`frame-src` allows only those hosts. `<style>` tags are removed with their rules (`FORBID_TAGS`), since a rule there would restyle the whole app, not just
+the content. A post-sanitize hook then:
 
+- removes `position: fixed` from inline styles (the rest of the style stays), so content cannot cover the app's own
+  screens;
 - makes relative URLs absolute (Canvas uses root-relative links that would otherwise resolve against *our* origin);
 - removes `download` attributes;
 - turns links to Canvas files into `href="#"` + `data-canvas-file` (so they cannot navigate or download);
