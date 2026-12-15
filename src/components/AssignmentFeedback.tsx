@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { SubmissionMarks } from './SubmissionMarks';
 import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import type { QueryResult } from '../hooks/useQuery';
@@ -61,6 +62,7 @@ export function SubmissionCard({
         </div>
       ) : (
         <div className="space-y-3 text-sm">
+          {sub && <SubmissionMarks courseId={Number(a.course_id)} sub={sub} />}
           <SubmissionView sub={sub} points={a.points_possible} stats={a.score_statistics} newGrade={newGrade} />
           {children}
         </div>

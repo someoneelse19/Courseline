@@ -1,7 +1,7 @@
 // Assignments, submissions, quizzes, grading periods and schemes, read state and peer reviews.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile, CanvasId } from '../types';
+import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile, CanvasId, CustomGradeStatus } from '../types';
 import { orHidden, orNull } from './shared';
 
 /** One submission's read state in Canvas (see getSubmissionReadStates). */
@@ -12,6 +12,10 @@ export interface SubmissionReadState {
   /** Comments not yet seen (Canvas counts 0 once the submission is read). */
   unreadComments: number;
 }
+
+const CUSTOM_GRADE_STATUSES = `query CourselineCustomGradeStatuses($courseId: ID!) {
+  course(id: $courseId) { customGradeStatusesConnection { nodes { _id name color } } }
+}`;
 
 const SUBMISSION_READ_STATES = `query CourselineSubmissionReadStates($courseId: ID!, $after: String) {
   course(id: $courseId) {
@@ -290,6 +294,20 @@ export function assignmentsApi(client: CanvasClient) {
         ...(r.anonymizedUser ? { userId: Number(r.anonymizedUser._id), userName: r.anonymizedUser.name ?? undefined } : {}),
         ...(r.anonymousId ? { anonymousId: r.anonymousId } : {}),
       }));
+    },
+
+    /**
+     * The school's own submission statuses for a course (GraphQL only; REST gives a submission just the status id).
+     * [] when Canvas refuses or does not have them.
+     */
+    getCustomGradeStatuses: async (courseId: number): Promise<CustomGradeStatus[]> => {
+      try {
+        type Answer = { course: { customGradeStatusesConnection?: { nodes: { _id: string; name: string; color?: string | null }[] } | null } | null };
+        const data = await client.graphql<Answer>(CUSTOM_GRADE_STATUSES, { courseId: String(courseId) });
+        return (data.course?.customGradeStatusesConnection?.nodes ?? []).map((n) => ({ id: Number(n._id), name: n.name, color: n.color ?? null }));
+      } catch {
+        return [];
+      }
     },
 
     /** Whether the rubric can be filled in by the student (GraphQL only; the assessing itself happens in Canvas). */

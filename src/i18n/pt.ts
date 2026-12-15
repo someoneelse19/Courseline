@@ -1110,4 +1110,8 @@ export const pt: Record<string, string> = {
   'A group assignment: you hand it in together, and each of you gets a grade of your own.': 'Uma tarefa em grupo: vocês entregam juntos e cada um recebe a própria nota.',
   'A group assignment: you hand it in together, and the grade is for the whole group.': 'Uma tarefa em grupo: vocês entregam juntos e a nota é para o grupo todo.',
   'Send to the whole group': 'Enviar para o grupo todo',
+  'Your teacher asked you to redo this. Hand it in again.': 'Seu professor pediu para você refazer isto. Entregue de novo.',
+  'Status: {name}': 'Status: {name}',
+  'Your teacher gave this a status of the school’s own.': 'Seu professor deu a isto um status próprio da escola.',
+  'A sticker from your teacher: {name}': 'Um adesivo do seu professor: {name}',
 };

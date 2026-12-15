@@ -967,3 +967,13 @@ describe('group assignments', () => {
     expect(JSON.parse(String(calls[2].init?.body))).toEqual({ comment: { text_comment: 'Just me' } });
   });
 });
+
+describe('getCustomGradeStatuses', () => {
+  it('reads the course’s statuses from GraphQL, and gives none when Canvas refuses', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ data: { course: { customGradeStatusesConnection: { nodes: [{ _id: '3', name: 'Incomplete', color: '#c00' }] } } } }) : undefined));
+    expect(await api().getCustomGradeStatuses(1)).toEqual([{ id: 3, name: 'Incomplete', color: '#c00' }]);
+    vi.unstubAllGlobals();
+    installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ errors: [{ message: "Field 'customGradeStatusesConnection' doesn't exist" }] }) : undefined));
+    expect(await api().getCustomGradeStatuses(1)).toEqual([]);
+  });
+});

@@ -878,6 +878,12 @@ export interface Assignment {
 }
 
 export interface Submission {
+  /** The teacher asked for it again ("Mark for redo" in SpeedGrader). */
+  redo_request?: boolean | null;
+  /** A status of the school's own, in place of late / missing (its name is GraphQL's customGradeStatusesConnection). */
+  custom_grade_status_id?: CanvasId | null;
+  /** A sticker the teacher put on the submission ("trophy", "star"…). */
+  sticker?: string | null;
   points_deducted?: number | null; // the late penalty, in points
   seconds_late?: number | null;
   preview_url?: string | null; // Canvas's preview of the submission (DocViewer for files)
@@ -929,6 +935,13 @@ export interface PeerReviewTask {
 }
 
 /** Whether the student may assess themselves with the rubric (GraphQL only; there is no student REST for it). */
+/** A status the school made up for submissions (Canvas's custom grade statuses), e.g. "Incomplete". */
+export interface CustomGradeStatus {
+  id: number;
+  name: string;
+  color?: string | null;
+}
+
 export interface RubricSelfAssessment {
   enabled: boolean;
   canUpdate: boolean;

@@ -718,6 +718,14 @@ export function usePeerReviewTasks(assignmentId: number, enabled: boolean) {
 }
 
 /** Whether the rubric takes a self-assessment (token mode, assignments with a rubric). */
+/** The school's own submission statuses for a course (only asked when a submission has one). Token mode only. */
+export function useCustomGradeStatuses(courseId: number, enabled: boolean) {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = enabled && source === 'token';
+  return useQuery(ask ? `customStatuses:${courseId}` : 'customStatuses:none', async () => (ask ? api.getCustomGradeStatuses(courseId) : []));
+}
+
 export function useRubricSelfAssessment(assignmentId: number, enabled: boolean) {
   const api = useApi();
   return useQuery(enabled ? `rubricSelf:${assignmentId}` : 'rubricSelf:none', async () => (enabled ? api.getRubricSelfAssessment(assignmentId) : null));

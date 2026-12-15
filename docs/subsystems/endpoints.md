@@ -38,6 +38,7 @@ write that works (through the extension).
 | `setModuleItemDone` (modules-links) | `PUT` / `DELETE /courses/:id/modules/:mid/items/:iid/done` (204); `needsToken` in extension mode | "Mark as done" on a module row (`components/ModuleProgress.tsx`), then `modules:<id>` reloads |
 | `getModuleItemSequence` (modules-links) | `GET /courses/:id/module_item_sequence?asset_type=Assignment\|Discussion\|Page\|Quiz\|ModuleItem&asset_id=…` (a 404 is read as "in no module"); `needsToken` in extension mode; cache key `moduleSequence:<cid>:<type>:<id>` | Previous / Next under an assignment or a discussion (`ModuleItemNav`) |
 | `postSubmissionComment` | `PUT /courses/:id/assignments/:aid/submissions/:userId` (`{ group: true }` adds `comment[group_comment]`: on a group assignment, to every member) | Reply box |
+| `getCustomGradeStatuses` | GraphQL `course { customGradeStatusesConnection { nodes { _id name color } } }`; `[]` when refused or unknown to the school's Canvas; `needsToken` in extension mode | Your submission, a school status's name |
 | `getAssignmentTeammates` | `GET /courses/:id/assignments/:aid/users/:userId/group_members`; `needsToken` in extension mode | Assignment page, **Your group** |
 | `uploadSubmissionFile` | `POST /courses/:id/assignments/:aid/submissions/self/files`, then the returned upload URL, then the confirmation URL | submission form |
 | `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids \| url } }`) | submission form |

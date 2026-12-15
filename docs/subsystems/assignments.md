@@ -27,6 +27,11 @@
   (the grade time always, comments rarely), so a comment-only reply shows on the assignment itself but not in the list. In extension mode (`readOnly`) the
   submission form and the Reply box are replaced by a note that submitting and replying need an access token, and the
   header's "Submit in Canvas" button does it in Canvas.
+- **Marks on the submission** (`components/SubmissionMarks.tsx`, top of Your submission): a redo request
+  (`redo_request`, "Mark for redo" in SpeedGrader) as an amber note to hand it in again; a status of the school's own
+  (`custom_grade_status_id`, named from GraphQL's `customGradeStatusesConnection`, asked only when a submission has
+  one; "a status of the school's own" when Canvas will not name it); a sticker (`sticker`, as an emoji with its name).
+  Canvas added these lately; each shows only when Canvas sends it (not yet seen on the school's Canvas).
 - **Group assignments** (`group_category_id` set): a **Your group** card leads the right column (`components/Teammates.tsx`,
   `getAssignmentTeammates`: `GET /courses/:id/assignments/:aid/users/:userId/group_members`, token mode) with everyone
   else in the student's group and a Message link each, and says whether the grade is for the group or per student
