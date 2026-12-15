@@ -690,3 +690,52 @@ describe('grading periods', () => {
     expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['total_scores', 'term', 'current_grading_period_scores', 'restrict_quantitative_data']);
   });
 });
+
+// --- gaps/assignments ---------------------------------------------------------------------------------------------------
+
+describe('assignment page extras', () => {
+  it('reads the peer reviews assigned to the student, keeping anonymous ones nameless', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/graphql'
+        ? json({
+            data: {
+              assignment: {
+                assessmentRequestsForCurrentUser: [
+                  { _id: '11', workflowState: 'assigned', available: true, anonymousId: null, anonymizedUser: { _id: '7', name: 'Ana' } },
+                  { _id: '12', workflowState: 'completed', available: true, anonymousId: 'xY1z', anonymizedUser: null },
+                ],
+              },
+            },
+          })
+        : undefined,
+    );
+    expect(await api().getPeerReviewTasks(5)).toEqual([
+      { id: '11', workflowState: 'assigned', available: true, userId: 7, userName: 'Ana' },
+      { id: '12', workflowState: 'completed', available: true, anonymousId: 'xY1z' },
+    ]);
+    expect(JSON.parse(String(calls[0].init?.body)).variables).toEqual({ id: '5' });
+  });
+
+  it('reads whether the rubric takes a self-assessment', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ data: { assignment: { rubricSelfAssessmentEnabled: true, canUpdateRubricSelfAssessment: false } } }) : undefined));
+    expect(await api().getRubricSelfAssessment(5)).toEqual({ enabled: true, canUpdate: false });
+  });
+
+  it('posts a comment with attached files, uploaded to the comment slot first', async () => {
+    const { calls } = installFetch(
+      ({ url }) => (url.pathname === '/api/v1/courses/1/assignments/2/submissions/99/comments/files' ? json({ upload_url: 'https://storage.test/u', upload_params: {} }) : undefined),
+      ({ url }) => (url.host === 'storage.test' ? json({ id: 8 }, { status: 201 }) : undefined),
+      ({ url }) => (url.pathname === '/api/v1/courses/1/assignments/2/submissions/99' ? json({}) : undefined),
+    );
+    const file = await api().uploadSubmissionCommentFile(1, 2, 99, new File(['x'], 'notes.txt'));
+    await api().postSubmissionComment(1, 2, 99, 'see attached', [file.id]);
+    const put = calls.find((c) => c.init?.method === 'PUT')!;
+    expect(JSON.parse(String(put.init?.body))).toEqual({ comment: { text_comment: 'see attached', file_ids: [8] } });
+  });
+
+  it('submits a website address', async () => {
+    const { calls } = installFetch(() => json({ workflow_state: 'submitted' }));
+    await api().submitAssignment(1, 2, { submission_type: 'online_url', url: 'https://example.org/work' });
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ submission: { submission_type: 'online_url', url: 'https://example.org/work' } });
+  });
+});

@@ -190,3 +190,30 @@ describe('SubmissionForm: text entry', () => {
     expect(host.innerHTML).toBe('');
   });
 });
+
+describe('SubmissionForm: website URL', () => {
+  const type = async (value: string) => {
+    const input = q<HTMLInputElement>('input[type=url]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    await act(async () => {
+      setter.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('submits a web address as online_url', async () => {
+    await render(assignment({ submission_types: ['online_url'] }));
+    await type('https://example.org/my-work');
+    await submit();
+    expect(api.submitAssignment).toHaveBeenCalledWith(1, 2, { submission_type: 'online_url', url: 'https://example.org/my-work' });
+    expect(onSubmitted).toHaveBeenCalled();
+  });
+
+  it('refuses something that is not a full address', async () => {
+    await render(assignment({ submission_types: ['online_url'] }));
+    await type('example.org');
+    await submit();
+    expect(api.submitAssignment).not.toHaveBeenCalled();
+    expect(text()).toContain('starting with https://');
+  });
+});

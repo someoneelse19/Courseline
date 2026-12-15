@@ -4,7 +4,7 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { cleanEditorHtml, countWords, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
-import { buttonClass, Card, ErrorMessage, RemoveButton, Spinner, tabBarClass, tabClass } from './ui';
+import { buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabBarClass, tabClass } from './ui';
 import { htmlText } from '../lib/html';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
@@ -37,7 +37,8 @@ const megabytes = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted, resubmit = false }: SubmissionFormProps) {
   const api = useApi();
   const { baseUrl, user } = useAuth();
-  const [tab, setTab] = useState<'upload' | 'text'>('upload');
+  const [tab, setTab] = useState<'upload' | 'text' | 'url'>('upload');
+  const [url, setUrl] = useState('');
   const [files, setFiles] = useState<PickedFile[]>([]);
   // Text entry: written in the editor overlay, kept as a draft in this browser until it is submitted.
   const [text, setTextState] = useState(() => loadDraft(courseId, assignmentId));
@@ -57,11 +58,13 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
   const types = assignment.submission_types ?? [];
   const canUpload = types.includes('online_upload');
   const canText = types.includes('online_text_entry');
+  const canUrl = types.includes('online_url');
   const allowed = (assignment.allowed_extensions ?? []).map((e) => e.toLowerCase().replace(/^\./, ''));
 
-  if (!canUpload && !canText) return null;
+  if (!canUpload && !canText && !canUrl) return null;
   // Whichever tab is not offered must not be the active one.
-  const activeTab = tab === 'upload' && !canUpload ? 'text' : tab === 'text' && !canText ? 'upload' : tab;
+  const offered = { upload: canUpload, text: canText, url: canUrl };
+  const activeTab = offered[tab] ? tab : canUpload ? 'upload' : canText ? 'text' : 'url';
 
   const update = (key: number, patch: Partial<PickedFile>) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
 
@@ -113,6 +116,11 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
         await api.submitAssignment(courseId, assignmentId, { submission_type: 'online_upload', file_ids: ids });
         setFiles([]);
         onSubmitted?.();
+      } else if (activeTab === 'url') {
+        if (!/^https?:\/\/\S+$/i.test(url.trim())) throw new Error(t('Enter a full web address, starting with https://'));
+        await api.submitAssignment(courseId, assignmentId, { submission_type: 'online_url', url: url.trim() });
+        setUrl('');
+        onSubmitted?.();
       } else {
         if (isEditorEmpty(text)) throw new Error(t('Write something to submit.'));
         await api.submitAssignment(courseId, assignmentId, { submission_type: 'online_text_entry', body: cleanEditorHtml(text) });
@@ -127,7 +135,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
     }
   };
 
-  const canSubmit = activeTab === 'upload' ? files.length > 0 : !isEditorEmpty(text);
+  const canSubmit = activeTab === 'upload' ? files.length > 0 : activeTab === 'url' ? url.trim() !== '' : !isEditorEmpty(text);
 
   return (
     <Card title={resubmit ? t('Resubmit assignment') : t('Submit assignment')}>
@@ -144,9 +152,14 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
             {t('Text entry')}
           </button>
         )}
+        {canUrl && (
+          <button type="button" onClick={() => setTab('url')} className={tabClass(activeTab === 'url')}>
+            {t('Website URL')}
+          </button>
+        )}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeTab === 'upload' && (
           <>
             <label className="block cursor-pointer rounded-lg border-2 border-dashed border-control p-6 text-center text-sm text-muted">
@@ -183,6 +196,17 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
               </ul>
             )}
           </>
+        )}
+
+        {activeTab === 'url' && (
+          <input
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://"
+            aria-label={t('Website URL')}
+            className={`w-full px-3 py-2 ${fieldClass}`}
+          />
         )}
 
         {activeTab === 'text' &&

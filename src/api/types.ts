@@ -815,3 +815,70 @@ export interface GradingPeriod {
   weight?: number | null; // percent of the course total, when the periods are weighted
   is_closed?: boolean;
 }
+
+// --- Assignment page and submissions (gaps/assignments) ---------------------------------------------------------------
+// Extra fields declared by interface merging, so this area's additions stay in one block.
+
+export interface Assignment {
+  discussion_topic?: { id: CanvasId; html_url?: string } | null; // a graded discussion: replying there is the submission
+  peer_reviews?: boolean; // students review each other's work
+  anonymous_peer_reviews?: boolean;
+  allowed_attempts?: number | null; // -1 or null: unlimited
+}
+
+export interface Submission {
+  points_deducted?: number | null; // the late penalty, in points
+  seconds_late?: number | null;
+  preview_url?: string | null; // Canvas's preview of the submission (DocViewer for files)
+  turnitin_data?: Record<string, SimilarityReport | unknown>; // keyed `attachment_<id>` (or `submission_<id>` for text)
+  vericite_data?: Record<string, SimilarityReport | unknown>;
+}
+
+/** One attempt in `submission_history`: the same shape as the submission at the time. */
+export interface SubmissionAttempt {
+  grade?: string | null;
+  late?: boolean;
+  body?: string | null;
+  url?: string | null;
+  submission_type?: string | null;
+  attachments?: FileAttachment[];
+  points_deducted?: number | null;
+  workflow_state?: string;
+  turnitin_data?: Submission['turnitin_data'];
+  vericite_data?: Submission['vericite_data'];
+}
+
+export interface SubmissionComment {
+  /** A recorded audio or video comment; `url` opens through Canvas's media download (needs a Canvas session). */
+  media_comment?: { media_id?: string; media_type?: 'audio' | 'video' | string; display_name?: string; url?: string; 'content-type'?: string } | null;
+}
+
+export interface FileAttachment {
+  preview_url?: string | null; // DocViewer (with the instructor's annotations) when Canvas can preview the file
+}
+
+/** A plagiarism tool's result for one file or text, as Canvas passes it through. */
+export interface SimilarityReport {
+  similarity_score?: number | null;
+  state?: string; // "none" | "acceptable" | "warning" | "problem" | "failure"
+  status?: string; // "scored", "pending", "error"
+  report_url?: string | null;
+}
+
+/** A classmate's work the student was asked to review (GraphQL assessmentRequestsForCurrentUser). */
+export interface PeerReviewTask {
+  id: string;
+  /** The classmate; absent when the reviews are anonymous. */
+  userId?: CanvasId;
+  userName?: string;
+  anonymousId?: string;
+  workflowState: 'assigned' | 'completed' | string;
+  /** False until the classmate has handed something in. */
+  available?: boolean;
+}
+
+/** Whether the student may assess themselves with the rubric (GraphQL only; there is no student REST for it). */
+export interface RubricSelfAssessment {
+  enabled: boolean;
+  canUpdate: boolean;
+}

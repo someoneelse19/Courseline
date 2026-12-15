@@ -1,20 +1,22 @@
 import { Fragment, useEffect, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import type { Assignment, RubricCriterion, Submission } from '../api/types';
-import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
+import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { QuizResultsSummary } from '../components/QuizResultsView';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
 import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useAssignment, useMySubmission } from '../hooks/useCanvasData';
+import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory } from '../hooks/useCanvasData';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
 import { markSeen } from '../lib/seen';
+import { attemptsInfo, gradedDiscussionPath } from '../lib/submissionInfo';
 import { formatDue } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
@@ -22,8 +24,8 @@ import { t } from '../i18n';
 // Header + course tabs come from CourseLayout. Layout: title with status, the Canvas button and a line of facts (due,
 // points, availability) on top; instructions, files and rubric on the left; on the right the submission form, your submission and feedback (with reply), ordered by whether
 // anything is handed in yet (see sideCards).
-// Types the form doesn't handle (URL, media, quizzes...) go through the "Submit in Canvas" button.
-// TODO: peer reviews, quiz assignments (submission_types includes 'online_quiz'), discussion-type assignments.
+// Types the form doesn't handle (media, annotation...) go through the "Submit in Canvas" button; quizzes and tools open
+// in a new tab; a graded discussion is answered on its own page here (replying there is the submission).
 
 const typeLabels: Record<string, string> = {
   online_upload: 'File upload',
@@ -32,6 +34,7 @@ const typeLabels: Record<string, string> = {
   online_quiz: 'Quiz',
   discussion_topic: 'Discussion',
   media_recording: 'Media recording',
+  student_annotation: 'Student annotation',
   external_tool: 'External tool',
   on_paper: 'On paper',
   none: 'No submission',
@@ -55,19 +58,43 @@ export function AssignmentDetailPage() {
   const description = assignment.data?.description ?? '';
   const attachedFiles = useMemo(() => linkedFiles(description), [description]);
   const canvasTab = useCanvasTab();
+  // Every attempt (token mode, once something is handed in): the attempt switcher and a classic quiz's question results.
+  const handedIn = !!sub && sub.workflow_state !== 'unsubmitted';
+  const classicQuizId = assignment.data?.quiz_id;
+  const history = useSubmissionHistory(courseId, assignmentId, !readOnly && handedIn && (classicQuizId != null || (sub?.attempt ?? 0) > 1));
+  const quizResult = useQuizResult(
+    courseId,
+    classicQuizId != null && assignment.data ? { id: classicQuizId, title: assignment.data.name, assignmentId, points: assignment.data.points_possible } : null,
+    history.data,
+  );
 
   if (assignment.error) return <ErrorMessage error={assignment.error} onRetry={assignment.refetch} />;
   if (!assignment.data) return <Spinner />;
   const a = assignment.data;
 
   const st = assignmentStatus({ ...a, submission: sub });
-  // Handed in (or graded): the same test as SubmissionView's "Nothing submitted yet."
-  const submitted = !!sub && sub.workflow_state !== 'unsubmitted';
+  // Handed in (or graded): the same test as SubmissionView's "Nothing submitted yet." (handedIn, above).
+  const submitted = handedIn;
 
   // The form shows its own tabs (upload / text) and allowed file types, so the facts line skips those while it is shown.
-  const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry');
+  const formShown = !readOnly && (a.submission_types ?? []).some((ty) => ty === 'online_upload' || ty === 'online_text_entry' || ty === 'online_url');
 
-  const submitCard = readOnly ? (
+  // A graded discussion: the reply in the topic is the submission, so the page links to the topic instead of a form.
+  const topicPath = gradedDiscussionPath(courseId, a);
+  const attempts = attemptsInfo(a, sub);
+
+  const submitCard = topicPath ? (
+    <Card title={t('Graded discussion')}>
+      <p className="mb-3 text-sm text-muted">{t('Your reply in the discussion is your submission.')}</p>
+      <Link to={topicPath} className={buttonClass('secondary')}>
+        {t('Go to the discussion')}
+      </Link>
+    </Card>
+  ) : attempts && attempts.left === 0 && !readOnly ? (
+    <Card title={t('Resubmit assignment')}>
+      <p className="text-sm text-muted">{t('You have used all {n} attempts for this assignment.', { n: attempts.allowed })}</p>
+    </Card>
+  ) : readOnly ? (
     <Card title={t('Submit your work')}>
       <p className="text-sm text-muted">
         {t('Submitting and replying need a Canvas access token, which you are not using. Use the Canvas button at the top to do it in Canvas, or add a token in Settings → Connection.')}
@@ -76,16 +103,23 @@ export function AssignmentDetailPage() {
   ) : (
     <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={submission.refetch} resubmit={submitted} />
   );
-  const submissionCard = <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} />;
+  const submissionCard = (
+    <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade}>
+      {/* Not shown when Canvas refuses: the quiz's own card still opens it in Canvas. */}
+      {quizResult.data && <QuizResultsSummary result={quizResult.data} />}
+    </SubmissionCard>
+  );
   const feedbackCard = (
     <FeedbackCard courseId={courseId} assignmentId={assignmentId} comments={sub?.submission_comments ?? []} newCommentIds={newCommentIds} readOnly={readOnly} onSent={submission.refetch} />
   );
   // Right column: once something is handed in, what you handed in and the feedback on it come first and the form moves
   // to the bottom as "Resubmit"; before that, the form leads.
   // Keyed by card, so a card keeps its state (a half-written reply) when the order flips.
+  // Peer reviews need GraphQL with a token; the extension has no such data.
+  const peerCard = a.peer_reviews && !readOnly ? <PeerReviewsCard courseId={courseId} assignment={a} /> : null;
   const sideCards = submitted
-    ? { submission: submissionCard, feedback: feedbackCard, submit: submitCard }
-    : { submit: submitCard, feedback: feedbackCard, submission: submissionCard };
+    ? { submission: submissionCard, feedback: feedbackCard, peer: peerCard, submit: submitCard }
+    : { submit: submitCard, feedback: feedbackCard, submission: submissionCard, peer: peerCard };
 
   return (
     <>
@@ -97,7 +131,11 @@ export function AssignmentDetailPage() {
             {hasNewFeedback && <NewPill>{t('New feedback')}</NewPill>}
             <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
             {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
-            {isToolAssignment(a) ? (
+            {topicPath ? (
+              <Link to={topicPath} className={buttonClass('primary')}>
+                {t('Open discussion')}
+              </Link>
+            ) : isToolAssignment(a) ? (
               <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
                 {isQuiz(a) ? t('Open quiz') : t('Open activity')}
               </button>
@@ -113,7 +151,7 @@ export function AssignmentDetailPage() {
             )}
           </div>
         </div>
-        <Facts a={a} formShown={formShown} />
+        <Facts a={a} formShown={formShown} attempts={attempts} />
         {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
       </div>
 
@@ -171,13 +209,14 @@ export function AssignmentDetailPage() {
 
 /** The assignment's facts as one wrapping line under the title: "Due … · 10 pts · Closes …". How to submit and which
  *  file types are allowed only appear when the submission form (which says both) is not on the page. */
-function Facts({ a, formShown }: { a: Assignment; formShown: boolean }) {
+function Facts({ a, formShown, attempts }: { a: Assignment; formShown: boolean; attempts: ReturnType<typeof attemptsInfo> }) {
   const facts: { label?: string; value: string }[] = [
     a.due_at ? { label: t('Due'), value: formatDue(a.due_at) } : { value: t('No due date') },
     { value: a.points_possible != null ? t('{n} pts', { n: a.points_possible }) : t('No points') },
   ];
   if (a.unlock_at) facts.push({ label: t('Available from'), value: formatDue(a.unlock_at) });
   if (a.lock_at) facts.push({ label: t('Closes'), value: formatDue(a.lock_at) });
+  if (attempts) facts.push({ label: t('Attempts'), value: t('{used} of {allowed} used', { used: attempts.used, allowed: attempts.allowed }) });
   if (!formShown) {
     const types = (a.submission_types ?? []).map((ty) => t(typeLabels[ty] ?? ty));
     if (types.length > 0) facts.push({ label: t('Submit via'), value: types.join(', ') });

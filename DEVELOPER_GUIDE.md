@@ -862,7 +862,7 @@ write that works (through the extension).
 | `getModuleItemSequence` (modules-links) | `GET /courses/:id/module_item_sequence?asset_type=Assignment\|Discussion\|Page\|Quiz\|ModuleItem&asset_id=…` (a 404 is read as "in no module"); `needsToken` in extension mode; cache key `moduleSequence:<cid>:<type>:<id>` | Previous / Next under an assignment or a discussion (`ModuleItemNav`) |
 | `postSubmissionComment` | `PUT /courses/:id/assignments/:aid/submissions/:userId` | Reply box |
 | `uploadSubmissionFile` | `POST /courses/:id/assignments/:aid/submissions/self/files`, then the returned upload URL, then the confirmation URL | submission form |
-| `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids } }`) | submission form |
+| `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids \| url } }`) | submission form |
 | `uploadEditorFile` | `POST /users/self/files` (`parent_folder_path: Uploaded Media`, as Canvas's editor does), then the three upload steps | images and documents in the text-entry editor; embedded at `/users/:uid/files/:id/preview?verifier=<uuid>`, linked at `/users/:uid/files/:id?verifier=<uuid>&wrap=1` |
 | `getUpcoming` | `GET /users/self/upcoming_events` | the Claude desktop connector's `get_upcoming` (the dashboard reads each course's assignment groups instead, since Nov 23, 2026) |
 | `getAnnouncements` | `GET /courses/:id/discussion_topics?only_announcements=true&order_by=recent_activity` (not the account-wide `/announcements`, which only returns a window around today), then sorted by `posted_at`, newest first | Announcements tab |
@@ -904,6 +904,10 @@ write that works (through the extension).
 | `getPersonProfile`, `getCourseGroups`, `getRootFolder` / `getFolder` / `getSubfolders` / `getFolderFiles` | `GET /users/:id/profile`, `GET /courses/:id/groups` (both `null` when refused), `GET /users/self/folders/root` (or `/groups/:id/…`), `/folders/:id`, `…/folders`, `…/files` | not used yet (People profile card, course groups, My files: still to build) |
 | `getGradingPeriods` (grades) | `GET /courses/:id/grading_periods?per_page=100` (`{ grading_periods }`, sorted by start); `needsToken` in extension mode | Grades period picker |
 | `getPeriodGrades` (grades) | `GET /courses/:id/enrollments?user_id=self&type[]=StudentEnrollment&grading_period_id=…` → the enrollment's `grades`; `needsToken` in extension mode | Grades headline for a period other than the current one |
+| `getPeerReviewTasks` *(gaps/assignments)* | GraphQL `assignment(id) { assessmentRequestsForCurrentUser { _id workflowState available anonymousId anonymizedUser { _id name } } }` (the REST `peer_reviews` list gives a student only reviews of their own work); `needsToken` in extension mode | assignment page, Peer reviews card |
+| `getRubricSelfAssessment` *(gaps/assignments)* | GraphQL `assignment(id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }`; `needsToken` in extension mode | not used by a screen yet (for an "Assess yourself in Canvas" link) |
+| `uploadSubmissionCommentFile` *(gaps/assignments)* | `POST /courses/:id/assignments/:aid/submissions/:userId/comments/files`, then the upload steps; the ids go to `postSubmissionComment(…, fileIds)` as `comment[file_ids]`; `needsToken` in extension mode | not used by a screen yet |
+| `readQuizResult` (in `lib/quizResults.ts`) *(gaps/assignments)* | `getMyQuizSubmissions`, then `getQuizQuestionsForAttempt` or `getQuizSubmissionQuestions`, with `getMySubmission({ history: true })` | assignment page (Question results), AI export, Claude connector |
 
 ### 6.4 Cache and hooks
 
@@ -937,6 +941,7 @@ write that works (through the extension).
   (`recipients:none` before a course is chosen), `calendarEvents:<codes>:<start>:<end>`, `plannerItems:<start>:<end>`,
   `plannerNotes:<start>:<end>`, `activity`, `activity:summary`, `accountNotifications`, `appointmentGroups`.
   `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `canvasAccount`, `avatars`, `emailChannels`, `notificationPrefs:<channelId>`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
+  `submissionHistory:<cid>:<aid>`, `peerReviews:<aid>`, `rubricSelf:<aid>`, `quizResult:<cid>:<quizId>:<attempt>` (each `…:none` when off), `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
   Courses and groups: `groups`, `group:<id>`, `groupAnnouncements:<id>`, `groupDiscussions:<id>`, `groupPages:<id>`,
   `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out), `courses:completed`, `courses:invited_or_pending` (`courses:none`
@@ -2081,6 +2086,14 @@ The app is in real use, so treat every change as something a student will hit to
 - Courses and groups (token mode only): groups are read-only here (no joining, leaving or creating groups, no
   group conferences or collaborations); a group's posts are answered on the post's page.
   Not built yet (API functions exist): the People tab's course-groups view and profile card, and a "My files" page.
+
+- Assignment page *(gaps/assignments)*: graded discussions link to their topic in Courseline; peer reviews assigned to
+  the student are listed (reviewing itself happens in Canvas); classic quiz results show question by question (New
+  Quizzes have no student API); late penalty and attempts used of allowed show, and the form is replaced when none are
+  left; a website URL can be submitted; files Canvas can preview link to their feedback annotations (DocViewer, in
+  Canvas). Not built yet: an attempt switcher (the `submissionHistory` hook is there), attaching files to comments and
+  playing media comments (the upload endpoint is there), similarity scores, and a rubric self-assessment link
+  (`getRubricSelfAssessment` is there; there is no student REST endpoint to submit one).
 
 ### Pending
 

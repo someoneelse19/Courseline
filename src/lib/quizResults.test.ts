@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QuizQuestion } from '../api/types';
-import { buildQuizResult, tally } from './quizResults';
+import { buildQuizResult, tally, readQuizResult } from './quizResults';
 
 const mc = (id: number, position: number, extra: Partial<QuizQuestion> = {}): QuizQuestion => ({
   id,
@@ -71,5 +71,30 @@ describe('buildQuizResult', () => {
     const r = buildQuizResult({ ...base, questions: [{ id: 1, question_type: 'text_only_question', question_text: 'Read this' }, mc(2, 2)], data: [{ question_id: 2, correct: true, answer_id: 1 }] });
     expect(r.questions).toHaveLength(1);
     expect(r.questions[0].number).toBe(1);
+  });
+});
+
+describe('readQuizResult', () => {
+  it('reads the latest finished attempt, falling back to the submission questions when the weighted ones are refused', async () => {
+    const result = await readQuizResult(
+      {
+        getMyQuizSubmissions: async () => [
+          { id: 70, quiz_id: 3, attempt: 1, workflow_state: 'complete', score: 1 },
+          { id: 71, quiz_id: 3, attempt: 2, workflow_state: 'complete', score: 2 },
+        ],
+        getQuizQuestionsForAttempt: async () => {
+          throw new Error('403');
+        },
+        getQuizSubmissionQuestions: async (id) => (id === 71 ? [{ id: 9, question_type: 'short_answer_question', question_text: '<p>Q</p>', answer: 'yes' }] : []),
+      },
+      1,
+      { id: 3, title: 'Quiz', assignment_id: 5, points_possible: 2 },
+      [{ attempt: 1 }, { attempt: 2, submission_data: [{ question_id: 9, correct: true, points: 2 }] }],
+    );
+    expect(result).toMatchObject({ attempt: 2, score: 2, questions: [{ number: 1, outcome: 'correct', yourAnswer: 'yes', points: 2 }] });
+  });
+
+  it('is null before any attempt is finished', async () => {
+    expect(await readQuizResult({ getMyQuizSubmissions: async () => [{ id: 70, quiz_id: 3, workflow_state: 'untaken' }] }, 1, { id: 3, title: 'Quiz' }, [])).toBeNull();
   });
 });

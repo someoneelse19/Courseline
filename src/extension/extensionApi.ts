@@ -1430,6 +1430,10 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     getFolder: needsToken,
     getSubfolders: needsToken,
     getFolderFiles: needsToken,
+    // gaps/assignments
+    getPeerReviewTasks: needsToken,
+    getRubricSelfAssessment: needsToken,
+    uploadSubmissionCommentFile: needsToken,
 
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.
     getUpcoming: async (): Promise<UpcomingEvent[]> => {

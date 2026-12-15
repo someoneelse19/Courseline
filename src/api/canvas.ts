@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange, AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, NotificationFrequency, NotificationPreference, CourseState, Folder, Group, GroupMember, OtherCourse, PersonProfile, Enrollment, GradingPeriod } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange, AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, NotificationFrequency, NotificationPreference, CourseState, Folder, Group, GroupMember, OtherCourse, PersonProfile, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment } from './types';
 // account-search
 
 /**
@@ -72,6 +72,16 @@ const SUBMISSION_READ_STATES = `query CourselineSubmissionReadStates($courseId: 
       pageInfo { hasNextPage endCursor }
     }
   }
+}`;
+
+// gaps/assignments: GraphQL for the assignment page.
+const PEER_REVIEW_TASKS = `query CourselinePeerReviews($id: ID!) {
+  assignment(id: $id) {
+    assessmentRequestsForCurrentUser { _id workflowState available anonymousId anonymizedUser { _id name } }
+  }
+}`;
+const RUBRIC_SELF_ASSESSMENT = `query CourselineRubricSelfAssessment($id: ID!) {
+  assignment(id: $id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }
 }`;
 
 /** An entry of a topic's /view, as Canvas sends it. `new_entries` has no `replies`: those name their `parent_id`. */
@@ -622,9 +632,9 @@ export function createCanvasApi(config: ClientConfig) {
     /** Marks an announcement or discussion and every reply to it read in Canvas. */
     markRepliesRead: (context: TopicContext, topicId: number) => client.send<void>('PUT', `${contextPath(context)}/discussion_topics/${topicId}/read_all`),
 
-    postSubmissionComment: (courseId: number, assignmentId: number, userId: number, text: string) =>
+    postSubmissionComment: (courseId: number, assignmentId: number, userId: number, text: string, fileIds: number[] = []) =>
       client.send<Submission>('PUT', `/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`, {
-        comment: { text_comment: text },
+        comment: { text_comment: text, ...(fileIds.length ? { file_ids: fileIds } : {}) },
       }),
 
     /** Upload one file for a submission (all three steps); returns the new file's id. Pass the ids to submitAssignment. */
@@ -637,11 +647,11 @@ export function createCanvasApi(config: ClientConfig) {
      */
     uploadEditorFile: (file: File) => client.uploadFile('/users/self/files', file, { parent_folder_path: 'Uploaded Media' }),
 
-    /** Submit an assignment via text entry or file upload. */
+    /** Submit an assignment via text entry, file upload or a website address (`online_url`). */
     submitAssignment: (
       courseId: number,
       assignmentId: number,
-      submission: { submission_type: string; body?: string; file_ids?: number[] }
+      submission: { submission_type: string; body?: string; file_ids?: number[]; url?: string }
     ) =>
       client.send<Submission>('POST', `/courses/${courseId}/assignments/${assignmentId}/submissions`, {
         submission,
@@ -922,6 +932,48 @@ export function createCanvasApi(config: ClientConfig) {
       const list = await client.getAll<Enrollment>(`/courses/${courseId}/enrollments`, { user_id: 'self', type: ['StudentEnrollment'], grading_period_id: gradingPeriodId });
       return list.find((e) => e.grades)?.grades ?? null;
     },
+
+    // --- Assignment page and submissions (gaps/assignments) -------------------------------------------------------
+
+    /**
+     * The classmates' work the student was asked to review on one assignment. GraphQL, because the REST peer_reviews
+     * list answers a student only with the reviews of their own work. `anonymizedUser` is null when reviews are anonymous.
+     */
+    getPeerReviewTasks: async (assignmentId: number): Promise<PeerReviewTask[]> => {
+      type Answer = {
+        assignment: {
+          assessmentRequestsForCurrentUser:
+            | { _id: string; workflowState: string; available?: boolean | null; anonymousId?: string | null; anonymizedUser?: { _id: string; name?: string | null } | null }[]
+            | null;
+        } | null;
+      };
+      const data = await client.graphql<Answer>(PEER_REVIEW_TASKS, { id: String(assignmentId) });
+      return (data.assignment?.assessmentRequestsForCurrentUser ?? []).map((r) => ({
+        id: r._id,
+        workflowState: r.workflowState,
+        ...(r.available != null ? { available: r.available } : {}),
+        ...(r.anonymizedUser ? { userId: Number(r.anonymizedUser._id), userName: r.anonymizedUser.name ?? undefined } : {}),
+        ...(r.anonymousId ? { anonymousId: r.anonymousId } : {}),
+      }));
+    },
+
+    /** Whether the rubric can be filled in by the student (GraphQL only; the assessing itself happens in Canvas). */
+    getRubricSelfAssessment: async (assignmentId: number): Promise<RubricSelfAssessment> => {
+      const data = await client.graphql<{ assignment: { rubricSelfAssessmentEnabled?: boolean | null; canUpdateRubricSelfAssessment?: boolean | null } | null }>(
+        RUBRIC_SELF_ASSESSMENT,
+        { id: String(assignmentId) },
+      );
+      return { enabled: !!data.assignment?.rubricSelfAssessmentEnabled, canUpdate: !!data.assignment?.canUpdateRubricSelfAssessment };
+    },
+
+    /**
+     * Upload one file to attach to a comment on the student's submission (all three steps); pass the ids to
+     * postSubmissionComment. QUIRK: like the comment itself, this takes the real user id.
+     */
+    uploadSubmissionCommentFile: (courseId: number, assignmentId: number, userId: number, file: File) =>
+      client.uploadFile(`/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}/comments/files`, file),
+
+    // --- end of gaps/assignments -----------------------------------------------------------------------------------
 
     // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
     // --- Calendar and dashboard (calendar-dashboard): calendar events, planner, activity, account announcements ------
