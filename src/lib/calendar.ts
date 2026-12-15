@@ -1,4 +1,4 @@
-import type { CalendarEvent } from '../api/types';
+import type { AppointmentGroup, CalendarEvent, PersonalEventInput } from '../api/types';
 import { getLocale, t } from '../i18n';
 import { withClock } from './systemClock';
 
@@ -74,3 +74,101 @@ export function eventTime(e: Pick<CalendarEvent, 'all_day' | 'start_at' | 'end_a
   return `${time(start)} – ${endText}`;
 }
 
+
+// --- calendar-dashboard (finish): scheduler sign-up slots and personal events ---------------------------------------
+
+/** One slot of a sign-up sheet, with the sheet it belongs to. */
+export interface SheetSlot {
+  group: AppointmentGroup;
+  slot: CalendarEvent;
+}
+
+/** The student's own booking of a slot, as an event of its own (`id` is what DELETE /calendar_events/:id cancels). */
+export interface Booking extends SheetSlot {
+  bookingId: number;
+}
+
+/** The student's booking of this slot: its own child event, else a reserved time at the same start. */
+function bookingOf(group: AppointmentGroup, slot: CalendarEvent): number | null {
+  const own = slot.child_events?.find((c) => c.own_reservation);
+  if (own) return own.id;
+  const time = group.reserved_times?.find((r) => slot.start_at && new Date(r.start_at).getTime() === new Date(slot.start_at).getTime());
+  return time?.id ?? null;
+}
+
+/** Slots still open to book: not started yet, not full, not already booked by the student; soonest first. */
+export function openSlots(groups: readonly AppointmentGroup[], now: Date): SheetSlot[] {
+  return groups
+    .flatMap((group) => (group.appointments ?? []).map((slot) => ({ group, slot })))
+    .filter(({ group, slot }) => slot.start_at && new Date(slot.start_at) > now && slot.available_slots !== 0 && !slot.reserved && bookingOf(group, slot) == null)
+    .sort((a, b) => new Date(a.slot.start_at!).getTime() - new Date(b.slot.start_at!).getTime());
+}
+
+/** The student's own bookings across the sheets. */
+export function ownBookings(groups: readonly AppointmentGroup[]): Booking[] {
+  return groups.flatMap((group) =>
+    (group.appointments ?? []).flatMap((slot) => {
+      const id = bookingOf(group, slot);
+      return id != null || slot.reserved ? [{ group, slot, bookingId: id ?? slot.id }] : [];
+    }),
+  );
+}
+
+/** A sheet where the student already holds as many bookings as it allows. */
+export function sheetFull(group: AppointmentGroup, bookings: readonly Booking[]): boolean {
+  const max = group.max_appointments_per_participant;
+  return max != null && max > 0 && bookings.filter((b) => b.group.id === group.id).length >= max;
+}
+
+/**
+ * The calendar's events with the student's bookings added (as events titled by their sheet), and which event ids
+ * cancel which booking. A booking Canvas already listed among the events (as itself or as its slot) is not doubled.
+ */
+export function withBookings(events: readonly CalendarEvent[], bookings: readonly Booking[]): { events: CalendarEvent[]; cancels: Map<number, number> } {
+  const ids = new Set(events.map((e) => e.id));
+  const cancels = new Map<number, number>();
+  const added: CalendarEvent[] = [];
+  for (const b of bookings) {
+    cancels.set(b.bookingId, b.bookingId);
+    cancels.set(b.slot.id, b.bookingId);
+    if (ids.has(b.bookingId) || ids.has(b.slot.id)) continue;
+    added.push({
+      ...b.slot,
+      id: b.bookingId,
+      title: b.slot.title || b.group.title,
+      location_name: b.slot.location_name ?? b.group.location_name,
+      html_url: b.slot.html_url ?? b.group.html_url,
+      appointment_group_id: b.group.id,
+    });
+  }
+  return { events: [...events, ...added], cancels };
+}
+
+/** What the personal event form holds: a day, start and end times ("HH:MM", local) and an optional place. */
+export interface PersonalEventFields {
+  title: string;
+  date: string;
+  start: string;
+  end: string;
+  location: string;
+}
+
+/** The form's fields for an existing event (an all-day one gets 09:00 – 10:00 to start from). */
+export function personalEventFields(e: Pick<CalendarEvent, 'title' | 'start_at' | 'end_at' | 'all_day' | 'all_day_date' | 'location_name'>): PersonalEventFields {
+  const time = (iso: string | null | undefined, fallback: string) => (iso && !e.all_day ? localInputValue(new Date(iso)).slice(11) : fallback);
+  const date = e.all_day && e.all_day_date ? e.all_day_date : e.start_at ? dateKey(new Date(e.start_at)) : dateKey(new Date());
+  return { title: e.title, date, start: time(e.start_at, '09:00'), end: time(e.end_at ?? e.start_at, '10:00'), location: e.location_name ?? '' };
+}
+
+/** The request body for the form's fields (local times to ISO), or null when the title is empty or it ends before it starts. */
+export function personalEventInput(f: PersonalEventFields): PersonalEventInput | null {
+  const start = new Date(`${f.date}T${f.start}`);
+  const end = new Date(`${f.date}T${f.end}`);
+  if (!f.title.trim() || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
+  return { title: f.title.trim(), start_at: start.toISOString(), end_at: end.toISOString(), all_day: false, location_name: f.location.trim() };
+}
+
+/** A personal event the student made (not a booking): one they can edit and delete. */
+export function isOwnPersonalEvent(e: Pick<CalendarEvent, 'context_code' | 'appointment_group_id'>, userId: number | null | undefined): boolean {
+  return userId != null && e.context_code === `user_${userId}` && e.appointment_group_id == null;
+}
