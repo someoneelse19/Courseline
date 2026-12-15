@@ -596,6 +596,25 @@ describe('getCanvasAccount', () => {
   });
 });
 
+describe('smartSearch', () => {
+  it('sends q and reads Canvas\'s { results } wrapper, closest first', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/3/smartsearch'
+        ? json({ results: [{ content_id: 1, content_type: 'WikiPage', title: 'Far', html_url: 'x', distance: 0.8 }, { content_id: 2, content_type: 'Assignment', title: 'Near', html_url: 'y', distance: 0.2 }] })
+        : undefined,
+    );
+    expect((await api().smartSearch(3, 'cell wall')).map((r) => r.title)).toEqual(['Near', 'Far']);
+    expect(calls[0].url.searchParams.get('q')).toBe('cell wall');
+  });
+
+  it('reads a bare list too, and throws when Smart Search is off', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/3/smartsearch' ? json([{ content_id: 1, content_type: 'WikiPage', title: 'A', html_url: 'x' }]) : undefined));
+    expect(await api().smartSearch(3, 'a')).toHaveLength(1);
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/4/smartsearch' ? err(404, 'The specified resource does not exist.') : undefined));
+    await expect(api().smartSearch(4, 'a')).rejects.toMatchObject({ kind: 'not_found' });
+  });
+});
+
 describe('profile changes', () => {
   it('sends the changed fields as user[…] to /users/self', async () => {
     const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined));

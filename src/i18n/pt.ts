@@ -891,6 +891,11 @@ export const pt: Record<string, string> = {
   'Account notification': 'Aviso da conta',
   'Blueprint sync': 'Sincronização de modelo',
   'Recording ready': 'Gravação pronta',
+  'Search this course': 'Pesquisar neste curso',
+  'Searching…': 'Pesquisando…',
+  'Nothing in this course matches your search.': 'Nada neste curso corresponde à sua pesquisa.',
+  'Found by Canvas Smart Search.': 'Encontrado pela Pesquisa inteligente do Canvas.',
+  'Searched the syllabus, pages, assignments, announcements, discussions and file names.': 'Foram pesquisados o plano de ensino, as páginas, as tarefas, os avisos, as discussões e os nomes dos arquivos.',
   // --- courses-groups ---
   'Groups': 'Grupos',
   'Groups need a Canvas access token.': 'Os grupos precisam de um token de acesso do Canvas.',
