@@ -60,6 +60,8 @@ beforeEach(() => {
     if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'completed') return json([{ id: 2, name: 'Old Physics' }]);
     if (path(c) === '/api/v1/users/self/enrollments') return json([{ id: 900, course_id: 3, enrollment_state: 'invited' }]);
     if (c.init?.method === 'POST' && path(c).startsWith('/api/v1/courses/3/enrollments/900/')) return json({ success: true });
+    if (path(c) === '/api/v1/courses/1/users')
+      return json(c.url.searchParams.getAll('enrollment_type[]').includes('teacher') ? [{ id: 9, name: 'Dr. Ruiz', enrollments: [{ type: 'TeacherEnrollment' }] }] : [{ id: 5, name: 'Ana Pérez', enrollments: [{ type: 'StudentEnrollment' }] }]);
     return path(c) in routes ? json(routes[path(c)]) : undefined;
   }));
   host = document.createElement('div');
@@ -137,6 +139,41 @@ describe('People tab: groups view', () => {
     } finally {
       routes['/api/v1/courses/1/groups'] = [{ id: 8, name: 'Alpha team', members_count: 4 }, { id: 7, name: 'Lab team', members_count: 3 }];
     }
+  }, 15_000);
+});
+
+describe('People tab: profile card', () => {
+  // (Not querySelector: jsdom reads the `&` of an address in a selector as CSS nesting.)
+  const hrefs = (el: Element) => [...el.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  const openCard = async (name: string) => {
+    await show('/courses/1/people');
+    await until(name);
+    await act(async () => (host.querySelector(`button[aria-label="Open the profile of ${name}"]`) as HTMLButtonElement).click());
+  };
+
+  it('opens on a name with the Canvas profile’s title and bio, and the Message button', async () => {
+    routes['/api/v1/users/9/profile'] = { id: 9, name: 'Dr. Ruiz', title: 'Professor of Biology', bio: 'Plants and more plants.', pronouns: 'he/him' };
+    try {
+      await openCard('Dr. Ruiz');
+      await until('Professor of Biology', 'Plants and more plants.', '(he/him)');
+      const dialog = host.querySelector('[role="dialog"]')!;
+      expect(dialog.textContent).toContain('Teacher');
+      expect(hrefs(dialog)).toContain('/messages/new?context_id=course_1&user_id=9');
+    } finally {
+      delete routes['/api/v1/users/9/profile'];
+    }
+  }, 15_000);
+
+  it('falls back to the roster when Canvas refuses the profile', async () => {
+    await openCard('Ana Pérez');
+    await until('Profile');
+    for (let i = 0; i < 50 && calls.every((c) => path(c) !== '/api/v1/users/5/profile'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    const dialog = host.querySelector('[role="dialog"]')!;
+    expect(dialog.textContent).toContain('Ana Pérez');
+    expect(dialog.textContent).toContain('Student');
+    expect(hrefs(dialog)).toContain('/messages/new?context_id=course_1&user_id=5');
+    expect(dialog.textContent).not.toContain('Loading');
   }, 15_000);
 });
 

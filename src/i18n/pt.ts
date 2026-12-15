@@ -918,6 +918,8 @@ export const pt: Record<string, string> = {
   'Filter courses': 'Filtrar cursos',
   'Favorites': 'Favoritos',
   // courses-groups (finish): People tab groups view, profile card, My files
+  'Profile': 'Perfil',
+  'Open the profile of {name}': 'Abrir o perfil de {name}',
   '{n} group': '{n} grupo',
   '{n} groups': '{n} grupos',
   'Canvas does not list this course’s groups to students.': 'O Canvas não mostra os grupos deste curso aos estudantes.',
