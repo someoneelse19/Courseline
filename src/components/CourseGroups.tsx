@@ -1,0 +1,59 @@
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import type { Group } from '../api/types';
+import { useAuth } from '../context/AuthContext';
+import { useCourseGroups, useMyGroups } from '../hooks/useCanvasData';
+import { t, tn } from '../i18n';
+import { navIcons } from './icons';
+import { Card, chipClass, EmptyState, ErrorMessage, ExternalLabel, Spinner } from './ui';
+
+// courses-groups: the People tab's "Groups" view (token mode). The course's groups with their member counts, the
+// student's own first and marked; each opens on Courseline's group page. Where Canvas does not list a course's groups
+// to students (401/403/404), a short note links to Canvas's own groups page instead.
+
+/** The student's own groups first, then by name. */
+export function orderCourseGroups(groups: Group[], mine: ReadonlySet<number>): Group[] {
+  return [...groups].sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name));
+}
+
+export function CourseGroups({ courseId }: { courseId: number }) {
+  const { baseUrl } = useAuth();
+  const groups = useCourseGroups(courseId);
+  const myGroups = useMyGroups();
+  const mine = useMemo(() => new Set((myGroups.data ?? []).map((g) => g.id)), [myGroups.data]);
+  const ordered = useMemo(() => orderCourseGroups(groups.data ?? [], mine), [groups.data, mine]);
+  const canvasLink = baseUrl && (
+    <a href={`${baseUrl}/courses/${courseId}/groups`} target="_blank" rel="noreferrer" className="text-accent-700 underline dark:text-accent-300">
+      <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+    </a>
+  );
+
+  return (
+    <Card title={t('Groups')} action={groups.data ? <span className="text-xs text-muted">{tn(groups.data.length, '{n} group', '{n} groups')}</span> : undefined}>
+      {groups.error ? (
+        <ErrorMessage error={groups.error} onRetry={groups.refetch} />
+      ) : groups.data === undefined ? (
+        <Spinner />
+      ) : groups.data === null ? (
+        <p className="text-sm text-muted">
+          {t('Canvas does not list this course’s groups to students.')} {canvasLink}
+        </p>
+      ) : ordered.length === 0 ? (
+        <EmptyState>{t('This course has no groups.')}</EmptyState>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {ordered.map((g) => (
+            <li key={g.id}>
+              <Link to={`/groups/${g.id}`} className="flex items-center gap-3 py-2.5 text-sm hover:underline">
+                <span className="text-muted">{navIcons.groups}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{g.name}</span>
+                {mine.has(g.id) && <span className={chipClass}>{t('Your group')}</span>}
+                {g.members_count != null && <span className="shrink-0 text-xs tabular-nums text-muted">{tn(g.members_count, '{n} member', '{n} members')}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

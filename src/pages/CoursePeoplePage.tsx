@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +7,7 @@ import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
 import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
 import { t } from '../i18n';
+import { CourseGroups } from '../components/CourseGroups';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -72,7 +73,31 @@ function useSettled<T>(value: T, ms: number): T {
 
 const matches = (p: CoursePerson, q: string) => `${p.name} ${p.email ?? ''} ${p.student_id ?? ''}`.toLowerCase().includes(q);
 
+/**
+ * courses-groups: with a token the tab has two views, the people (the default) and the course's groups (`?view=groups`).
+ */
 export function CoursePeoplePage() {
+  const courseId = Number(useParams().courseId);
+  const { source } = useAuth();
+  const [params, setParams] = useSearchParams();
+  if (source !== 'token') return <PeopleList />;
+  const groups = params.get('view') === 'groups';
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('View')}>
+        <button onClick={() => setParams({}, { replace: true })} aria-pressed={!groups} className={pillClass(!groups)}>
+          {t('People')}
+        </button>
+        <button onClick={() => setParams({ view: 'groups' }, { replace: true })} aria-pressed={groups} className={pillClass(groups)}>
+          {t('Groups')}
+        </button>
+      </div>
+      {groups ? <CourseGroups courseId={courseId} /> : <PeopleList />}
+    </>
+  );
+}
+
+function PeopleList() {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
   const [query, setQuery] = useState('');

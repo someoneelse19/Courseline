@@ -917,6 +917,12 @@ export const es: Record<string, string> = {
   'Add {name} to favorites': 'Añadir {name} a favoritos',
   'Filter courses': 'Filtrar cursos',
   'Favorites': 'Favoritos',
+  // courses-groups (finish): People tab groups view, profile card, My files
+  '{n} group': '{n} grupo',
+  '{n} groups': '{n} grupos',
+  'Canvas does not list this course’s groups to students.': 'Canvas no muestra los grupos de este curso a los estudiantes.',
+  'This course has no groups.': 'Este curso no tiene grupos.',
+  'Your group': 'Tu grupo',
   // --- Grades area ---
   'Grading period': 'Periodo de calificación',
   'All grading periods': 'Todos los periodos de calificación',

@@ -517,6 +517,30 @@ export function useCourseGroups(courseId: number, enabled = true) {
   return useQuery(enabled ? `courseGroups:${courseId}` : 'courseGroups:none', async () => (enabled ? api.getCourseGroups(courseId) : null));
 }
 
+/** Someone's Canvas profile, read once their card opens (`userId` null: nothing). Null when the school refuses it. */
+export function usePersonProfile(userId: number | null) {
+  const api = useApi();
+  return useQuery(userId == null ? 'personProfile:none' : `personProfile:${userId}`, async () => (userId == null ? null : api.getPersonProfile(userId)));
+}
+
+/**
+ * One folder of the student's own files ("My files"), with its subfolders and files: the root folder when `folderId`
+ * is null. Folders Canvas hides from the student are left out. `enabled: false` (no token) reads nothing.
+ */
+export function useMyFolder(folderId: number | null, enabled = true) {
+  const api = useApi();
+  return useQuery(!enabled ? 'myFolder:none' : `myFolder:${folderId ?? 'root'}`, async () => {
+    if (!enabled) return null;
+    const folder = folderId == null ? await api.getRootFolder('users/self') : await api.getFolder(folderId);
+    const [folders, files] = await Promise.all([api.getSubfolders(folder.id), api.getFolderFiles(folder.id)]);
+    return {
+      folder,
+      folders: folders.filter((f) => !f.hidden_for_user).sort((a, b) => a.name.localeCompare(b.name)),
+      files: [...files].sort((a, b) => a.display_name.localeCompare(b.display_name)),
+    };
+  });
+}
+
 /** Past (`completed`) or future (`invited_or_pending`) courses, read only once the student asks for them. */
 export function useOtherCourses(state: CourseState, enabled: boolean) {
   const api = useApi();

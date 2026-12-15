@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { groupHas, splitGroups } from './GroupsPage';
+import { orderCourseGroups } from '../components/CourseGroups';
 import { courseMatches, groupCourses } from './CoursesPage';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
@@ -41,6 +42,8 @@ const routes: Record<string, unknown> = {
   '/api/v1/groups/7/discussion_topics': [{ id: 70, title: 'Meet Tuesday', posted_at: '2026-10-01T10:00:00Z', author: { display_name: 'Ana' } }],
   '/api/v1/groups/7/files': [{ id: 77, display_name: 'Plan.pdf', filename: 'plan.pdf', url: '', size: 1024 }],
   '/api/v1/groups/7/users': [{ id: 5, name: 'Ana Pérez', pronouns: 'she/her' }],
+  '/api/v1/courses/1': { id: 1, name: 'Biology', enrollments: [] },
+  '/api/v1/courses/1/groups': [{ id: 8, name: 'Alpha team', members_count: 4 }, { id: 7, name: 'Lab team', members_count: 3 }],
 };
 const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 
@@ -107,6 +110,33 @@ describe('groups screens', () => {
     expect(host.querySelector('a[href="/groups/7/announcements/70"]')).not.toBeNull();
     expect(calls.some((c) => path(c) === '/api/v1/groups/7/pages')).toBe(false); // not in the menu
     expect(host.textContent).not.toContain('Discussions');
+  }, 15_000);
+});
+
+describe('orderCourseGroups', () => {
+  it('puts the student’s own groups first, then the rest by name', () => {
+    const g = (id: number, name: string) => ({ id, name });
+    expect(orderCourseGroups([g(1, 'Zeta'), g(2, 'Beta'), g(3, 'Alpha')], new Set([1])).map((x) => x.id)).toEqual([1, 3, 2]);
+  });
+});
+
+describe('People tab: groups view', () => {
+  it('lists the course’s groups, marks the student’s own and links to each', async () => {
+    await show('/courses/1/people?view=groups');
+    await until('Alpha team', 'Lab team', 'Your group', '4 members');
+    expect(host.querySelector('a[href="/groups/8"]')).not.toBeNull();
+    expect(host.textContent!.indexOf('Lab team')).toBeLessThan(host.textContent!.indexOf('Alpha team'));
+  }, 15_000);
+
+  it('says so, with a Canvas link, when Canvas does not list the groups', async () => {
+    delete routes['/api/v1/courses/1/groups'];
+    try {
+      await show('/courses/1/people?view=groups');
+      await until('Canvas does not list this course’s groups to students.');
+      expect(host.querySelector('a[href="https://school.test/courses/1/groups"]')).not.toBeNull();
+    } finally {
+      routes['/api/v1/courses/1/groups'] = [{ id: 8, name: 'Alpha team', members_count: 4 }, { id: 7, name: 'Lab team', members_count: 3 }];
+    }
   }, 15_000);
 });
 
