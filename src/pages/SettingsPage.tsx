@@ -23,14 +23,16 @@ import { COURSE_COLORS } from '../lib/courseColor';
 import { t, LANGUAGES, type Language } from '../i18n';
 import { useLanguage } from '../context/LanguageContext';
 import { UiIcon } from '../components/icons';
+import { AccountTab } from './SettingsAccount';
 
 // Sections are grouped into tabs so the page stays short. The open tab lives in the URL
 // (/settings?tab=courses) so it can be linked to and survives a reload. Add a section: put its
 // card in the right tab below, or add a tab to TABS.
-type Tab = 'connection' | 'appearance' | 'courses';
+type Tab = 'connection' | 'appearance' | 'courses' | 'account';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'courses', label: 'Courses' },
+  { id: 'account', label: 'Canvas account' },
   { id: 'connection', label: 'Connection' },
 ];
 
@@ -60,6 +62,8 @@ export function SettingsPage() {
       <div className="space-y-6">
         {tab === 'connection' ? (
           <ConnectionTab />
+        ) : tab === 'account' ? (
+          <AccountTab />
         ) : tab === 'appearance' ? (
           <>
             <LanguagePicker />

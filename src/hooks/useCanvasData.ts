@@ -427,3 +427,29 @@ export function useAccountNotifications() {
   return useQuery('accountNotifications', async () => (token ? api.getAccountNotifications() : []));
 }
 
+
+// --- account-search: Canvas profile, notification preferences, ePortfolios, course search (token mode) ---
+
+/** The student's Canvas profile and what the school lets them change (Settings → Canvas account). */
+export function useCanvasAccount() {
+  const api = useApi();
+  return useQuery('canvasAccount', () => api.getCanvasAccount());
+}
+
+/** The pictures Canvas offers as the student's avatar; loaded only once the picker is opened. */
+export function useAvatarOptions(enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? 'avatars' : 'avatars:none', async () => (enabled ? api.getAvatarOptions() : []));
+}
+
+/** The student's email addresses in Canvas, for Settings → Notifications. */
+export function useEmailChannels() {
+  const api = useApi();
+  return useQuery('emailChannels', () => api.getEmailChannels());
+}
+
+/** Every notification preference of one email address (null: none chosen yet). */
+export function useNotificationPreferences(channelId: number | null) {
+  const api = useApi();
+  return useQuery(`notificationPrefs:${channelId ?? 'none'}`, async () => (channelId === null ? [] : api.getNotificationPreferences(channelId)));
+}
