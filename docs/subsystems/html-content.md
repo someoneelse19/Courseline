@@ -12,7 +12,9 @@ the content. A post-sanitize hook then:
 
 - removes `position: fixed` from inline styles (the rest of the style stays), so content cannot cover the app's own
   screens;
-- makes relative URLs absolute (Canvas uses root-relative links that would otherwise resolve against *our* origin);
+- makes relative URLs absolute (Canvas uses root-relative links that would otherwise resolve against *our* origin):
+  links, and the `src` of images, `<video>`, `<audio>`, `<source>` and `<track>` (and a video's `poster`), which the
+  CSP's `media-src 'self' blob: https:` lets play;
 - removes `download` attributes;
 - turns links to Canvas files into `href="#"` + `data-canvas-file` (so they cannot navigate or download);
 - points links to this Canvas's assignments, quizzes and pages (`canvasLink` in `lib/html.ts`) at the app's own route

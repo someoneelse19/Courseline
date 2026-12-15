@@ -91,6 +91,13 @@ describe('sanitize: links', () => {
     expect(root.querySelector('img')?.getAttribute('src')).toBe('https://school.test/files/9/preview');
   });
 
+  it('points video and audio placed in a page at Canvas, so they can play', () => {
+    const root = dom(sanitize('<video controls poster="/files/9/preview"><source src="/courses/1/files/2/download" type="video/mp4"></video><audio controls src="/courses/1/files/3/download"></audio>', BASE));
+    expect(root.querySelector('video')?.getAttribute('poster')).toBe(`${BASE}/files/9/preview`);
+    expect(root.querySelector('source')?.getAttribute('src')).toBe(`${BASE}/courses/1/files/2/download`);
+    expect(root.querySelector('audio')?.getAttribute('src')).toBe(`${BASE}/courses/1/files/3/download`);
+  });
+
   it('opens normal links in a new tab without leaking the opener', () => {
     const a = dom(sanitize('<a href="https://example.com">x</a>', BASE)).querySelector('a')!;
     expect(a.getAttribute('target')).toBe('_blank');

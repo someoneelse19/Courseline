@@ -73,6 +73,9 @@ export function isCanvasFileLink(href: string, baseUrl: string | null): boolean 
   }
 }
 
+// Elements whose src (and a video's poster) is fetched; Canvas writes them root-relative.
+const MEDIA = new Set(['IMG', 'VIDEO', 'AUDIO', 'SOURCE', 'TRACK']);
+
 export function sanitize(html: string, baseUrl: string | null): string {
   const absolute = (value: string) => {
     if (!baseUrl) return value;
@@ -127,9 +130,11 @@ export function sanitize(html: string, baseUrl: string | null): string {
       if (href) node.setAttribute('href', absolute(href));
       node.setAttribute('target', '_blank');
       node.setAttribute('rel', 'noopener noreferrer');
-    } else if (node.tagName === 'IMG') {
-      const src = node.getAttribute('src');
-      if (src) node.setAttribute('src', absolute(src));
+    } else if (MEDIA.has(node.tagName)) {
+      for (const attr of ['src', 'poster']) {
+        const value = node.getAttribute(attr);
+        if (value) node.setAttribute(attr, absolute(value));
+      }
     } else if (node.tagName === 'IFRAME') {
       // Only allowed embeds get here (see dropFrames). Their own permissions, nothing more; an embedded page may submit
       // its own forms (a guide's search box), a player may go fullscreen.

@@ -37,6 +37,8 @@ export function contentSecurityPolicy(dev: boolean): string {
     "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net",
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
     "img-src 'self' data: blob: https:",
+    // Video and audio placed directly in a page (<video>, <audio>) come from Canvas or any https host, like images.
+    "media-src 'self' blob: https:",
     // blob:: the fonts a Word document embeds, which the viewer (docx-preview) loads from blob: addresses.
     "font-src 'self' data: blob: https://cdn.jsdelivr.net",
     `connect-src ${connect.join(' ')}`,

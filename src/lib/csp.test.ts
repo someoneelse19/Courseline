@@ -21,6 +21,10 @@ describe('contentSecurityPolicy', () => {
     );
   });
 
+  it('lets video and audio in a page play from Canvas or any https host', () => {
+    expect(prod).toContain("media-src 'self' blob: https:");
+  });
+
   it('only the dev policy talks to the dev server over a websocket', () => {
     expect(dev).toContain('ws://localhost:*');
     expect(prod).not.toContain('ws://');
