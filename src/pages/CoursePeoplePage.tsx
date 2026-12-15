@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -7,6 +7,8 @@ import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
 import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
 import { t } from '../i18n';
+import { CourseGroups } from '../components/CourseGroups';
+import { PersonCard } from '../components/PersonCard';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -39,7 +41,7 @@ function RoleChip({ label, n, active, onClick }: { label: string; n: number | st
 }
 
 /** A photo, or initials when Canvas has only its placeholder. Also used for group members. */
-export function Avatar({ person }: { person: Pick<CoursePerson, 'name' | 'avatar_url'> }) {
+export function Avatar({ person, large }: { person: Pick<CoursePerson, 'name' | 'avatar_url'>; large?: boolean }) {
   const initials = person.name
     .split(/\s+/)
     .filter(Boolean)
@@ -49,9 +51,9 @@ export function Avatar({ person }: { person: Pick<CoursePerson, 'name' | 'avatar
   // Canvas's placeholder picture says nothing: initials instead.
   const real = person.avatar_url && !/avatar-50\.png|\/images\/messages\//.test(person.avatar_url);
   return real ? (
-    <img src={person.avatar_url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" loading="lazy" />
+    <img src={person.avatar_url} alt="" className={`${large ? 'h-16 w-16' : 'h-8 w-8'} shrink-0 rounded-full object-cover`} loading="lazy" />
   ) : (
-    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fill-strong text-xs font-semibold text-muted">
+    <span aria-hidden className={`flex ${large ? 'h-16 w-16 text-lg' : 'h-8 w-8 text-xs'} shrink-0 items-center justify-center rounded-full bg-fill-strong font-semibold text-muted`}>
       {initials}
     </span>
   );
@@ -72,12 +74,37 @@ function useSettled<T>(value: T, ms: number): T {
 
 const matches = (p: CoursePerson, q: string) => `${p.name} ${p.email ?? ''} ${p.student_id ?? ''}`.toLowerCase().includes(q);
 
+/**
+ * courses-groups: with a token the tab has two views, the people (the default) and the course's groups (`?view=groups`).
+ */
 export function CoursePeoplePage() {
+  const courseId = Number(useParams().courseId);
+  const { source } = useAuth();
+  const [params, setParams] = useSearchParams();
+  if (source !== 'token') return <PeopleList />;
+  const groups = params.get('view') === 'groups';
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('View')}>
+        <button onClick={() => setParams({}, { replace: true })} aria-pressed={!groups} className={pillClass(!groups)}>
+          {t('People')}
+        </button>
+        <button onClick={() => setParams({ view: 'groups' }, { replace: true })} aria-pressed={groups} className={pillClass(groups)}>
+          {t('Groups')}
+        </button>
+      </div>
+      {groups ? <CourseGroups courseId={courseId} /> : <PeopleList />}
+    </>
+  );
+}
+
+function PeopleList() {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<Role | null>(null);
   const [limit, setLimit] = useState(ROWS_PAGE);
+  const [card, setCard] = useState<(CoursePerson & { self: boolean }) | null>(null); // courses-groups: the open profile card
 
   // A big course comes back cut short (the first STUDENTS_FIRST students with a token; with the extension, whoever
   // Canvas's own People page loaded). "Load everyone" reads the rest: with a token, the same list without the cut;
@@ -211,10 +238,15 @@ export function CoursePeoplePage() {
                     <span className="flex items-center gap-2.5">
                       <Avatar person={p} />
                       <span className="min-w-0">
-                        <span className="block truncate font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setCard(p)}
+                          aria-label={t('Open the profile of {name}', { name: p.name })}
+                          className="block max-w-full truncate text-left font-medium hover:underline"
+                        >
                           {p.name}
                           {p.self && <span className="ml-1.5 text-xs font-normal text-muted">({t('you')})</span>}
-                        </span>
+                        </button>
                       </span>
                     </span>
                   </td>
@@ -253,6 +285,7 @@ export function CoursePeoplePage() {
           )}
         </div>
       )}
+      {card && <PersonCard person={card} role={roleLabel(card.role)} courseId={courseId} self={card.self} onClose={() => setCard(null)} />}
       {othersHidden && (
         <p className="mt-3 text-xs text-muted">
           {hasId || hasEmail
