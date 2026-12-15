@@ -1,0 +1,153 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+import { AuthProvider } from '../context/AuthContext';
+import { LanguageProvider } from '../context/LanguageContext';
+import { PullProvider } from '../context/PullContext';
+import { ThemeProvider } from '../context/ThemeContext';
+import { installFetch, json, type Call } from '../test/fakeFetch';
+import { groupHas, splitGroups } from './GroupsPage';
+import { courseMatches, groupCourses } from './CoursesPage';
+
+// Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
+// courses, invitations, favorites and filter.
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe('groupHas', () => {
+  it('follows the group’s menu, and shows everything when Canvas sent none', () => {
+    expect(groupHas({ tabs: [{ id: 'files' }, { id: 'pages', hidden: true }] }, 'files')).toBe(true);
+    expect(groupHas({ tabs: [{ id: 'files' }, { id: 'pages', hidden: true }] }, 'pages')).toBe(false);
+    expect(groupHas({}, 'people')).toBe(true);
+  });
+});
+
+describe('splitGroups', () => {
+  it('puts groups of ended courses last, sorted by name', () => {
+    const g = (id: number, name: string, extra = {}) => ({ id, name, context_type: 'Course', course_id: 1, ...extra });
+    const { current, past } = splitGroups([g(1, 'Zeta'), g(2, 'Alpha'), g(3, 'Old', { course_id: 9 }), g(4, 'Done', { concluded: true })], new Set([1]));
+    expect(current.map((x) => x.name)).toEqual(['Alpha', 'Zeta']);
+    expect(past.map((x) => x.name)).toEqual(['Done', 'Old']);
+  });
+});
+
+const routes: Record<string, unknown> = {
+  '/api/v1/users/self/profile': { id: 42, name: 'Sam Student', short_name: 'Sam' },
+  '/api/v1/courses': [{ id: 1, name: 'Biology', enrollments: [] }],
+  '/api/v1/users/self/groups': [{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 3 }],
+  '/api/v1/groups/7': { id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 3, tabs: [{ id: 'home' }, { id: 'announcements' }, { id: 'files' }, { id: 'people' }] },
+  '/api/v1/groups/7/discussion_topics': [{ id: 70, title: 'Meet Tuesday', posted_at: '2026-10-01T10:00:00Z', author: { display_name: 'Ana' } }],
+  '/api/v1/groups/7/files': [{ id: 77, display_name: 'Plan.pdf', filename: 'plan.pdf', url: '', size: 1024 }],
+  '/api/v1/groups/7/users': [{ id: 5, name: 'Ana Pérez', pronouns: 'she/her' }],
+};
+const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
+
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+let calls: Call[];
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
+  localStorage.setItem('theme', 'light');
+  ({ calls } = installFetch((c) => {
+    if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'invited_or_pending') return json([{ id: 3, name: 'Chemistry', term: { name: 'Spring' } }]);
+    if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'completed') return json([{ id: 2, name: 'Old Physics' }]);
+    if (path(c) === '/api/v1/users/self/enrollments') return json([{ id: 900, course_id: 3, enrollment_state: 'invited' }]);
+    if (c.init?.method === 'POST' && path(c).startsWith('/api/v1/courses/3/enrollments/900/')) return json({ success: true });
+    return path(c) in routes ? json(routes[path(c)]) : undefined;
+  }));
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+const show = (at: string) =>
+  act(async () =>
+    root.render(
+      <ThemeProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[at]}>
+            <LanguageProvider>
+              <PullProvider>
+                <App />
+              </PullProvider>
+            </LanguageProvider>
+          </MemoryRouter>
+        </AuthProvider>
+      </ThemeProvider>,
+    ),
+  );
+
+async function until(...texts: string[]) {
+  for (let i = 0; i < 400; i++) {
+    if (texts.every((x) => host.textContent?.includes(x))) return;
+    await act(() => new Promise((r) => setTimeout(r, 10)));
+  }
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+}
+
+describe('groups screens', () => {
+  it('lists the student’s groups with their course, and links to them from the sidebar', async () => {
+    await show('/groups');
+    await until('Lab team', 'Biology · 3 members');
+    expect([...host.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/groups')).toBe(true);
+  }, 15_000);
+
+  it('shows a group’s announcements, files and people, and asks only for what its menu has', async () => {
+    await show('/groups/7');
+    await until('Lab team', 'Meet Tuesday', 'Plan.pdf', 'Ana Pérez', '(she/her)');
+    expect(host.querySelector('a[href="/groups/7/announcements/70"]')).not.toBeNull();
+    expect(calls.some((c) => path(c) === '/api/v1/groups/7/pages')).toBe(false); // not in the menu
+    expect(host.textContent).not.toContain('Discussions');
+  }, 15_000);
+});
+
+const click = (text: string) => act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === text)!.click());
+
+describe('courses page', () => {
+  it('shows past courses only when asked', async () => {
+    await show('/courses');
+    await until('Biology', 'Show past courses');
+    expect(calls.some((c) => c.url.searchParams.get('enrollment_state') === 'completed')).toBe(false);
+    await click('Show past courses');
+    await until('Old Physics');
+  }, 15_000);
+
+  it('accepts an invitation, and asks before declining one', async () => {
+    await show('/courses');
+    await until('Show future courses');
+    await click('Show future courses');
+    await until('Chemistry', 'Spring', 'Accept');
+    await click('Decline');
+    await until('Decline the invitation to Chemistry?');
+    expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
+    await click('Cancel');
+    await click('Accept');
+    await until('Biology');
+    expect(calls.filter((c) => c.init?.method === 'POST').map(path)).toEqual(['/api/v1/courses/3/enrollments/900/accept']);
+  }, 15_000);
+});
+
+describe('groupCourses', () => {
+  const c = (id: number, term?: string) => ({ id, name: `C${id}`, term: term ? { id: 1, name: term } : undefined });
+  it('puts starred courses first, then one group per term in order, keeping the student’s order', () => {
+    const groups = groupCourses([c(1, 'Fall'), c(2, 'Spring'), c(3, 'Fall'), c(4)], new Set([3]), 'Other');
+    expect(groups.map((g) => [g.key, g.courses.map((x) => x.id)])).toEqual([['starred', [3]], ['term:Fall', [1]], ['term:Spring', [2]], ['term:Other', [4]]]);
+  });
+  it('drops the heading when there is only one term and nothing starred', () => {
+    expect(groupCourses([c(1, 'Fall'), c(2, 'Fall')], new Set(), 'Other')[0].title).toBeNull();
+  });
+  it('filters on name, code and term', () => {
+    expect(courseMatches({ id: 1, name: 'Biology', course_code: 'BIO101' }, 'bio1')).toBe(true);
+    expect(courseMatches({ id: 1, name: 'Biology', term: { id: 1, name: 'Fall' } } as never, 'fall')).toBe(true);
+    expect(courseMatches({ id: 1, name: 'Biology' }, 'chem')).toBe(false);
+  });
+});

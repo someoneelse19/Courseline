@@ -896,6 +896,12 @@ write that works (through the extension).
 | `getCanvasAccount` | `GET /users/self/profile` (name, display name, bio) with `GET /users/self` (`permissions.can_update_name` / `can_update_avatar`; `pronouns` is sent only when the school turned pronouns on); `needsToken` in extension mode (account-search) | Settings → Canvas account |
 | `updateCanvasProfile` / `getAvatarOptions` / `setAvatar` / `uploadAvatar` | `PUT /users/self` (`user: { name, short_name, bio, pronouns }`, or `user: { avatar: { token } }`), `GET /users/self/avatars`; a new picture goes up with the three-step upload to `POST /users/self/files` (`parent_folder_path: profile pictures`) and is chosen by the token the avatars list gives it. Canvas answers 401/403 where the school does not allow a change, and the field turns read-only | Settings → Canvas account |
 | `getEmailChannels` / `getNotificationPreferences` / `setNotificationCategory` | `GET /users/self/communication_channels` (type `email` kept), `GET /users/self/communication_channels/:id/notification_preferences`, `PUT /users/self/communication_channels/:id/notification_preference_categories/:category` (`notification_preferences: { frequency }`, category parameterized by `categoryKey` in `lib/notifications.ts`); `needsToken` in extension mode | Settings → Canvas account → Email notifications |
+| *Courses and groups:* `getMyGroups` / `getGroup` | `GET /users/self/groups?include[]=tabs`, `GET /groups/:id?include[]=tabs` (the group's Canvas menu decides which sections show); `needsToken` in extension mode, as are all below | Groups list and page, sidebar |
+| `getGroupAnnouncements` / `getGroupDiscussions` / `getGroupPages` / `getGroupFiles` / `getGroupMembers` | `GET /groups/:id/discussion_topics` (`only_announcements=true`, sorted by `posted_at`; or all), `…/pages?include[]=body`, `…/files`, `…/users?include[]=avatar_url`; each `null` on 401/403/404 (`orHidden`) | group page |
+| `getOtherCourses(state)` | `GET /courses?enrollment_state=completed\|invited_or_pending&include[]=term` (stubs dropped); for future courses also `GET /users/self/enrollments?state[]=invited&state[]=creation_pending`, so an invitation carries its enrollment id | Courses page, "Show past/future courses" (on demand) |
+| `answerInvitation` | `POST /courses/:id/enrollments/:eid/accept` or `…/reject` | Courses page invitations (Decline asks first); accepting reloads `courses` |
+| `getFavoriteCourseIds` / `setFavoriteCourse` | `GET /courses?enrollment_state=active&include[]=favorites` (`is_favorite === true`; not `/users/self/favorites/courses`, which answers with current courses when none are starred), `POST`/`DELETE /users/self/favorites/courses/:id` | Courses page stars ("Favorites" group first, then one group per term) |
+| `getPersonProfile`, `getCourseGroups`, `getRootFolder` / `getFolder` / `getSubfolders` / `getFolderFiles` | `GET /users/:id/profile`, `GET /courses/:id/groups` (both `null` when refused), `GET /users/self/folders/root` (or `/groups/:id/…`), `/folders/:id`, `…/folders`, `…/files` | not used yet (People profile card, course groups, My files: still to build) |
 
 ### 6.4 Cache and hooks
 
@@ -930,6 +936,9 @@ write that works (through the extension).
   `plannerNotes:<start>:<end>`, `activity`, `activity:summary`, `accountNotifications`, `appointmentGroups`.
   `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`, `canvasAccount`, `avatars`, `emailChannels`, `notificationPrefs:<channelId>`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>` (`people-search:none` under two characters), `recipients:<id>`
   (`recipients:none` before a course is chosen).
+  Courses and groups: `groups`, `group:<id>`, `groupAnnouncements:<id>`, `groupDiscussions:<id>`, `groupPages:<id>`,
+  `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out), `courses:completed`, `courses:invited_or_pending` (`courses:none`
+  until asked), `favorites`.
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.
 
@@ -965,6 +974,10 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
 | `/conversations` | redirect → `/messages` (`/messages/new` when the query has `user_id`; the query is kept) | Canvas's own Inbox and "message the teacher" links (`ComposeRedirect`). |
 | `/settings` | `SettingsPage` | `?tab=courses`, `?tab=account` (Canvas account), `?tab=connection` open those tabs. |
+| `/settings` | `SettingsPage` | |
+| `/groups` | `GroupsPage` | The student's groups (token mode); groups of ended courses under "Past groups". Sidebar link only with a token. |
+| `/groups/:groupId` | `GroupPage` | One group on one page: announcements, discussions, pages, files, people, each only when the group's menu has it. |
+| `/groups/:groupId/announcements/:topicId`, `…/discussions/:topicId` | `AnnouncementPage`, `DiscussionPage` | A group's post (the group context is wired in `TopicPage`). |
 | `*` | "Page not found" | |
 
 ### 6.6 Settings, theme, accent, and what is stored
@@ -2038,6 +2051,9 @@ The app is in real use, so treat every change as something a student will hit to
   history); conferences show no recordings (a finished one opens Canvas's conferences page). Canvas menu entries with no
   Courseline screen (rubrics, badges, course analytics, anything new) are only "Open in Canvas" cards under "More from
   Canvas" on the Tools tab.
+- Courses and groups (token mode only): groups are read-only here (no joining, leaving or creating groups, no
+  group conferences or collaborations); a group's posts are answered on the post's page.
+  Not built yet (API functions exist): the People tab's course-groups view and profile card, and a "My files" page.
 
 ### Pending
 

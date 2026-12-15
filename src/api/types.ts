@@ -430,6 +430,7 @@ export interface CoursePerson extends Recipient {
   avatar_url?: string;
   email?: string;
   student_id?: string; // SIS id, else login id
+  pronouns?: string; // when the school has pronouns turned on
 }
 
 /** A course's class list, and how sure it is to be everyone. */
@@ -723,4 +724,69 @@ export interface SmartSearchResult {
   body?: string;
   html_url: string;
   distance?: number;
+}
+
+// --- Courses and groups (past and future courses, favorites, student groups, personal files) -----------------------
+
+/** Which of the student's courses a course list asks Canvas for (GET /courses?enrollment_state=…). */
+export type CourseState = 'completed' | 'invited_or_pending';
+
+/** A course from a past or future list. `invitation`: the student's pending invitation to it, which they can accept. */
+export interface OtherCourse extends Course {
+  invitation?: { enrollmentId: CanvasId };
+}
+
+/** One of Canvas's menu entries for a group (include[]=tabs): "home", "announcements", "pages", "people", "discussions", "files"… */
+export interface GroupTab {
+  id: string;
+  label?: string;
+  hidden?: boolean;
+}
+
+/** A student group (GET /users/self/groups, /courses/:id/groups). */
+export interface Group {
+  id: CanvasId;
+  name: string;
+  description?: string | null;
+  members_count?: number;
+  context_type?: 'Course' | 'Account' | string;
+  course_id?: CanvasId;
+  context_name?: string; // not always sent
+  group_category_id?: CanvasId | null;
+  concluded?: boolean; // some Canvas versions say when the group's course has ended
+  tabs?: GroupTab[]; // include[]=tabs
+}
+
+/** Someone in a group (GET /groups/:id/users). */
+export interface GroupMember {
+  id: CanvasId;
+  name: string;
+  sortable_name?: string;
+  avatar_url?: string;
+  pronouns?: string | null;
+}
+
+/** What GET /users/:id/profile tells the student about someone (often refused for anyone but themselves). */
+export interface PersonProfile {
+  id: CanvasId;
+  name: string;
+  short_name?: string;
+  title?: string | null;
+  bio?: string | null; // plain text
+  pronouns?: string | null;
+  primary_email?: string;
+  avatar_url?: string;
+}
+
+/** A folder of the student's own files or of a group's (GET /folders/:id). */
+export interface Folder {
+  id: CanvasId;
+  name: string;
+  full_name?: string; // "my files/Notes"
+  parent_folder_id?: CanvasId | null;
+  files_count?: number;
+  folders_count?: number;
+  locked_for_user?: boolean;
+  hidden_for_user?: boolean;
+  updated_at?: string;
 }
