@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
+import { proxyTargetMismatch } from '../lib/devProxy';
 import { UiIcon } from './icons';
 import { buttonClass, fieldClass } from './ui';
 
@@ -12,6 +13,7 @@ export function TokenForm() {
   const { login, status } = useAuth();
   const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_CANVAS_BASE_URL ?? '');
   const [token, setToken] = useState('');
+  const proxyHost = proxyTargetMismatch(baseUrl, import.meta.env.VITE_CANVAS_BASE_URL, import.meta.env.VITE_USE_DEV_PROXY === 'true');
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -24,6 +26,12 @@ export function TokenForm() {
         {t('Canvas URL')}
         <input className={input} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://yourschool.instructure.com" required />
       </label>
+      {proxyHost && (
+        <p role="alert" className="flex gap-1.5 text-xs font-medium text-red-700 dark:text-red-400">
+          <UiIcon name="warning" className="mt-px h-3.5 w-3.5 shrink-0" />
+          {t('The dev proxy is on, so your token will be sent to {host}, not to the address above. Set VITE_CANVAS_BASE_URL in .env to this Canvas and restart npm run dev, or turn VITE_USE_DEV_PROXY off.', { host: proxyHost })}
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         {t('Access token')}

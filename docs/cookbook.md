@@ -233,7 +233,7 @@ With a token, the address comes from the sign-in form, and a saved sign-in (`cou
 log out and sign in again with the new address and a token from that Canvas. `VITE_CANVAS_BASE_URL` in `.env` only
 pre-fills the form (with `VITE_CANVAS_API_TOKEN`, skips it) and is the dev proxy's target; restart `npm run dev` after
 changing it. **With `VITE_USE_DEV_PROXY=true`, every Canvas request goes to `VITE_CANVAS_BASE_URL`, token included,
-whatever address was typed at sign-in**: turn the proxy off, or point it at the same Canvas, before signing in to a
+whatever address was typed at sign-in** (the sign-in form warns when they differ): turn the proxy off, or point it at the same Canvas, before signing in to a
 test or mock Canvas. The proxy target is read in `vite.config.ts`; the proxy prefix `/canvas-proxy` is set in
 `AuthContext.tsx`. In extension mode the address is saved in Settings → Connection or the extension's popup (both go
 through `applyCanvasAddress` in `extension/lib/canvasAddress.js`); changing it clears the old address's captured data.

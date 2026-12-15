@@ -23,7 +23,8 @@ What the code does to reduce the risk:
 - **The token only goes to the Canvas address, over https**: `http://` addresses are upgraded, pagination links are
   re-rooted on Canvas, and upload storage and confirm addresses on other hosts get no token (see [The API client](subsystems/api-client.md)).
   With the dev proxy on (`VITE_USE_DEV_PROXY=true`), the token goes to the dev server instead, which forwards every
-  request to `VITE_CANVAS_BASE_URL` from `.env`, whatever address was typed at sign-in.
+  request to `VITE_CANVAS_BASE_URL` from `.env`, whatever address was typed at sign-in. The sign-in form says so in red
+  (`proxyTargetMismatch` in `lib/devProxy.ts`) when the typed address is another Canvas.
 - **The extension takes the app's commands only from the app**: `background.js` ignores `setCanvasHost`, `openPage`,
   `cancelPull`, `setPinned`, `sendMessage` and `refreshMail` (`APP_ONLY`) unless they come from a `localhost`/`127.0.0.1`
   tab (where `bridge.js` runs).

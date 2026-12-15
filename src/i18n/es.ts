@@ -1030,4 +1030,6 @@ export const es: Record<string, string> = {
   'Similarity check failed': 'La comprobación de similitud falló',
   'Your text': 'Tu texto',
   'Similarity report': 'Informe de similitud',
+  'The dev proxy is on, so your token will be sent to {host}, not to the address above. Set VITE_CANVAS_BASE_URL in .env to this Canvas and restart npm run dev, or turn VITE_USE_DEV_PROXY off.': 'El proxy de desarrollo está activado, así que tu token se enviará a {host}, no a la dirección de arriba. Pon esta dirección de Canvas en VITE_CANVAS_BASE_URL en .env y reinicia npm run dev, o desactiva VITE_USE_DEV_PROXY.',
+  'This sheet is empty.': 'Esta hoja está vacía.',
 };
