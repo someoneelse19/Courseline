@@ -1,5 +1,4 @@
 // Pure helpers for discussions: where one lives (a course or a group), its checkpoints, likes and group copies.
-import { htmlText } from './html';
 import type { DiscussionCheckpoint, DiscussionTopic, TopicContext, TopicReply } from '../api/types';
 
 /** A short key for a context, for cache and read-state keys: `12` for course 12 (as before groups), `g34` for group 34. */
@@ -50,7 +49,3 @@ export function checkpointProgress(checkpoints: readonly DiscussionCheckpoint[],
     return [];
   });
 }
-
-/** A reply's HTML as text to edit: paragraphs and line breaks kept, the rest of the formatting dropped. */
-export const editableText = (html: string): string =>
-  htmlText(html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')).trim();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscussionTopic, TopicReply } from '../api/types';
-import { canRate, checkpointProgress, contextKey, discussionRoute, editableText, groupCopyOf } from './discussions';
+import { canRate, checkpointProgress, contextKey, discussionRoute, groupCopyOf } from './discussions';
 
 const topic = (extra: Partial<DiscussionTopic>) => ({ id: 1, title: 'T', ...extra }) as DiscussionTopic;
 const reply = (id: number, author_id: number, parent_id?: number): TopicReply => ({ id, author_id, created_at: '2026-10-01T10:00:00Z', message: '', attachments: [], parent_id });
@@ -46,11 +46,5 @@ describe('checkpointProgress', () => {
   it('is empty without checkpoints and counts nothing without replies', () => {
     expect(checkpointProgress([], 2, [], 7)).toEqual([]);
     expect(checkpointProgress(checkpoints, undefined, undefined, 7).map((c) => [c.done, c.required])).toEqual([[0, 1], [0, 1]]);
-  });
-});
-
-describe('editableText', () => {
-  it('keeps paragraphs and line breaks', () => {
-    expect(editableText('<p>One<br>two</p><p>Three <b>bold</b></p>')).toBe('One\ntwo\n\nThree bold');
   });
 });

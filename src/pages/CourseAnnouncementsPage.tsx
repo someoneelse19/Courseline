@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { RichTextOverlay } from '../components/RichTextOverlay';
 import { Composer, useAttachments } from '../components/Composer';
 import { TopicReplies } from '../components/TopicReplies';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
@@ -132,6 +133,7 @@ function NewDiscussion({ courseId }: { courseId: number }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file, as for replies
   if (!open)
     return (
@@ -141,14 +143,17 @@ function NewDiscussion({ courseId }: { courseId: number }) {
         </button>
       </div>
     );
+  const create = async (html: string) => {
+    const topic = await api.createDiscussion(courseId, title.trim(), html, attach.files[0]);
+    store.load(`discussions:${courseId}`, () => api.getDiscussions(courseId), true);
+    navigate(`/courses/${courseId}/discussions/${topic.id}`, { state: { topic } });
+  };
   const send = async () => {
     if (!title.trim() || !text.trim() || sending) return;
     setSending(true);
     setError(null);
     try {
-      const topic = await api.createDiscussion(courseId, title.trim(), textToHtml(text), attach.files[0]);
-      store.load(`discussions:${courseId}`, () => api.getDiscussions(courseId), true);
-      navigate(`/courses/${courseId}/discussions/${topic.id}`, { state: { topic } });
+      await create(textToHtml(text));
     } catch (e) {
       setError((e as Error).message);
       setSending(false);
@@ -172,7 +177,18 @@ function NewDiscussion({ courseId }: { courseId: number }) {
           onChange={(e) => setTitle(e.target.value)}
           className="w-full rounded-lg border border-control bg-surface px-3.5 py-2 text-sm"
         />
-        <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={!!title.trim()} onSend={() => void send()} label={t('What do you want to discuss? (the class sees it)')} />
+        <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={!!title.trim()} onSend={() => void send()} label={t('What do you want to discuss? (the class sees it)')} onFormat={() => setFormatting(true)} />
+        {formatting && (
+          <RichTextOverlay
+            title={title.trim() || t('New discussion')}
+            initial={text.trim() ? textToHtml(text) : ''}
+            ariaLabel={t('What do you want to discuss? (the class sees it)')}
+            saveLabel={t('Start the discussion')}
+            canSave={!!title.trim()}
+            onSave={create}
+            onClose={() => setFormatting(false)}
+          />
+        )}
         <div className="flex justify-end">
           <button type="button" onClick={() => setOpen(false)} disabled={sending} className={buttonClass('ghost', 'xs')}>
             {t('Cancel')}

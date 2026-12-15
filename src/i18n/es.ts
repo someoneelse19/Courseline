@@ -1044,4 +1044,7 @@ export const es: Record<string, string> = {
   'Practice quiz': 'Cuestionario de práctica',
   'Survey': 'Encuesta',
   'Graded survey': 'Encuesta calificada',
+  'Write with formatting': 'Escribir con formato',
+  'Your reply': 'Tu respuesta',
+  'Start the discussion': 'Iniciar la discusión',
 };

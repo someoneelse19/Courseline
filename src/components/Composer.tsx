@@ -119,6 +119,7 @@ export function Composer({
   onSend,
   label,
   focusOn,
+  onFormat,
 }: {
   text: string;
   onText: (v: string) => void;
@@ -130,6 +131,8 @@ export function Composer({
   onSend: () => void;
   label: string;
   focusOn?: unknown;
+  /** Offers to write it with formatting instead, in the text editor (RichTextOverlay). */
+  onFormat?: () => void;
 }) {
   const problem = error ?? attach?.problem;
   return (
@@ -146,6 +149,18 @@ export function Composer({
       {attach && <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />}
       <div className="flex items-end gap-2">
         {attach && <AttachButton onPick={attach.add} disabled={sending} multiple={attach.max > 1} />}
+        {onFormat && (
+          <button
+            type="button"
+            disabled={sending}
+            onClick={onFormat}
+            aria-label={t('Write with formatting')}
+            title={t('Write with formatting')}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-label disabled:opacity-50"
+          >
+            <UiIcon name="pencil" className="h-5 w-5" />
+          </button>
+        )}
         <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} />
         <button
           type="submit"

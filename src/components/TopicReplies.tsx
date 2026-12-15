@@ -7,13 +7,14 @@ import { useQueryStore } from '../context/DataContext';
 import { useTopicReplies } from '../hooks/useCanvasData';
 import { useFreshReplies } from '../hooks/useReadState';
 import { htmlText } from '../lib/html';
-import { canRate, contextKey, editableText, groupCopyOf } from '../lib/discussions';
+import { canRate, contextKey, groupCopyOf } from '../lib/discussions';
 import { textToHtml, threadDays, type QuotedMessage } from '../lib/messages';
 import { t, tn } from '../i18n';
 import { Attachments } from './Attachments';
 import { ChatBubbles, Quote, ReplyAction } from './ChatBubbles';
 import { Composer, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
+import { RichTextOverlay } from './RichTextOverlay';
 import { UiIcon } from './icons';
 import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from './ui';
 
@@ -64,17 +65,22 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file per reply
 
+  const post = async (html: string) => {
+    const sent = await api.postReply(context, topic.id, html, { parentId: to?.id, file: attach.files[0] });
+    setText('');
+    attach.clear();
+    setFormatting(false);
+    onSent(sent);
+  };
   const send = async () => {
     if (!text.trim() || sending) return;
     setSending(true);
     setError(null);
     try {
-      const sent = await api.postReply(context, topic.id, textToHtml(text), { parentId: to?.id, file: attach.files[0] });
-      setText('');
-      attach.clear();
-      onSent(sent);
+      await post(textToHtml(text));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -99,56 +105,25 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
         label={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
         answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: onCancelTo }}
         focusOn={to}
+        onFormat={() => setFormatting(true)}
       />
+      {formatting && (
+        <RichTextOverlay
+          title={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
+          initial={text.trim() ? textToHtml(text) : ''}
+          ariaLabel={t('Your reply')}
+          saveLabel={t('Send')}
+          onSave={post}
+          onClose={() => setFormatting(false)}
+        />
+      )}
     </form>
   );
 }
 
-/** Changing the text of one of the student's own replies, in its bubble. */
+/** Changing one of the student's own replies, formatting and all, in the text editor. */
 function EditReply({ reply, onSave, onCancel }: { reply: TopicReply; onSave: (html: string) => Promise<void>; onCancel: () => void }) {
-  const [text, setText] = useState(() => editableText(reply.message));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    if (!text.trim() || saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await onSave(textToHtml(text));
-    } catch (e) {
-      setError((e as Error).message);
-      setSaving(false);
-    }
-  };
-  return (
-    <form
-      className="min-w-[14rem]"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-    >
-      {error && <p role="alert" className="mb-1 text-xs">{error}</p>}
-      <textarea
-        value={text}
-        autoFocus
-        rows={3}
-        disabled={saving}
-        aria-label={t('Edit your reply')}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && onCancel()}
-        className="w-full resize-y rounded-lg border border-control bg-surface px-2.5 py-1.5 text-sm text-label"
-      />
-      <div className="mt-1 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={saving} className={buttonClass('ghost', 'xs')}>
-          {t('Cancel')}
-        </button>
-        <button type="submit" disabled={saving || !text.trim()} className={buttonClass('secondary', 'xs')}>
-          {saving ? t('Saving…') : t('Save')}
-        </button>
-      </div>
-    </form>
-  );
+  return <RichTextOverlay title={t('Edit your reply')} initial={reply.message} ariaLabel={t('Edit your reply')} saveLabel={t('Save')} onSave={onSave} onClose={onCancel} />;
 }
 
 /** The ⋯ beside a reply: Edit and Delete on the student's own, Mark as unread on someone else's. */
@@ -370,7 +345,8 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
           {(r, mine) => (
             <>
               {r.parent_id != null && <Quote quoted={byId.has(r.parent_id) ? quoteOf(byId.get(r.parent_id)!) : null} mine={mine} />}
-              {editing === r.id ? <EditReply reply={r} onSave={(html) => edit(r, html)} onCancel={() => setEditing(null)} /> : r.message && <HtmlContent html={r.message} />}
+              {r.message && <HtmlContent html={r.message} />}
+              {editing === r.id && <EditReply reply={r} onSave={(html) => edit(r, html)} onCancel={() => setEditing(null)} />}
               {r.attachments.length > 0 && (
                 <div className={r.message ? 'mt-2' : ''}>
                   <Attachments list={r.attachments} tone={mine ? 'mine' : onPanel ? 'plain' : 'bubble'} thumbnails={false} />

@@ -1,0 +1,79 @@
+import { lazy, Suspense, useState } from 'react';
+import { useApi, useAuth } from '../context/AuthContext';
+import { t } from '../i18n';
+import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
+import { Overlay, OverlayPanel, overlayButton } from './Overlay';
+import { buttonClass, ErrorMessage, Spinner } from './ui';
+
+// The editor (and Tiptap with it) loads the first time it is opened.
+const RichTextEditor = lazy(() => import('./RichTextEditor').then((m) => ({ default: m.RichTextEditor })));
+
+/**
+ * The text-entry editor in the app's overlay, for writing or editing formatted text that is not a submission: a
+ * discussion reply, a reply being edited, a new discussion. `onSave` gets the cleaned HTML; when it throws, the error
+ * shows and the text stays.
+ */
+export function RichTextOverlay({
+  title,
+  initial = '',
+  ariaLabel,
+  placeholder,
+  saveLabel,
+  canSave = true,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  initial?: string;
+  ariaLabel: string;
+  placeholder?: string;
+  saveLabel: string;
+  /** Something else must be filled in too (a title). */
+  canSave?: boolean;
+  onSave: (html: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const api = useApi();
+  const { baseUrl, user } = useAuth();
+  const [html, setHtml] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const save = async () => {
+    if (saving || !canSave || isEditorEmpty(html)) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(cleanEditorHtml(html));
+    } catch (e) {
+      setError(e as Error);
+      setSaving(false);
+    }
+  };
+  return (
+    <Overlay onClose={onClose} label={title}>
+      <OverlayPanel
+        tall
+        title={title}
+        onClose={onClose}
+        bodyClassName=""
+        footer={
+          <div className="space-y-2">
+            {error && <ErrorMessage error={error} />}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button type="button" onClick={onClose} disabled={saving} className={overlayButton}>
+                {t('Cancel')}
+              </button>
+              <button type="button" onClick={() => void save()} disabled={saving || !canSave || isEditorEmpty(html)} className={buttonClass('primary')}>
+                {saving ? t('Saving…') : saveLabel}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
+          <RichTextEditor value={html} onChange={setHtml} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+        </Suspense>
+      </OverlayPanel>
+    </Overlay>
+  );
+}
