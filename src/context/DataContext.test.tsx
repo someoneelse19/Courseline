@@ -207,6 +207,33 @@ describe('QueryStore.refreshAll', () => {
   });
 });
 
+describe('QueryStore: a forced refresh while the same data is loading', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('is not dropped: the data loads again after the running request, which may hold old data', async () => {
+    const store = new QueryStore();
+    let resolveFirst!: (v: string) => void;
+    const fetcher = vi.fn().mockImplementationOnce(() => new Promise<string>((r) => (resolveFirst = r))).mockResolvedValue('after the change');
+    store.load('k', fetcher);
+    store.load('k', fetcher, true); // e.g. refetch() right after submitting, while the first load is still out
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    resolveFirst('before the change');
+    await tick();
+    await tick();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(store.get('k')?.data).toBe('after the change');
+  });
+
+  it('an ordinary load while one is running still shares it', async () => {
+    const store = new QueryStore();
+    const fetcher = vi.fn(async () => 'x');
+    store.load('k', fetcher);
+    store.load('k', fetcher);
+    await tick();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
 // messages area
 describe('QueryStore.update / refreshStartingWith', () => {
   const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -242,6 +269,20 @@ describe('QueryStore.update / refreshStartingWith', () => {
     await store.ensure('conversations:archived|', hidden);
     expect(hidden).toHaveBeenCalledTimes(2); // stale: fetched when shown again
     expect(store.keysStartingWith('conversations:')).toEqual(['conversations:inbox', 'conversations:archived|']);
+    unsubscribe();
+  });
+
+  it('refreshStartingWith() takes several prefixes, and a list built from other keys gets them fresh', async () => {
+    const store = new QueryStore();
+    let n = 0;
+    const part = vi.fn(async () => `part${++n}`);
+    const whole = () => store.ensure('assignments:1', part).then((p) => `all(${p})`);
+    await store.ensure('assignments:all:1', whole); // stored before its part, so it is met first
+    const unsubscribe = store.subscribe('assignments:all:1', () => {});
+    store.refreshStartingWith('assignments:all:', 'assignments:1');
+    await tick();
+    await tick();
+    expect(store.get('assignments:all:1')?.data).toBe('all(part2)');
     unsubscribe();
   });
 });

@@ -6,7 +6,8 @@
   refetched in the background (`loading` is true during that, `data` stays — check `data` to tell first load from
   refresh).
 - A request already in flight for a key is not duplicated.
-- `refetch()` forces a reload. `store.load(key, fetcher, true)` does the same from outside the hook: after sending or
+- `refetch()` forces a reload. A forced reload while that key's request is still running is not dropped: the key loads
+  again once the running request ends, since it may have started before the change being refreshed for. `store.load(key, fetcher, true)` does the same from outside the hook: after sending or
   marking read, `useMailRefresh` in `MessagesPage` reloads `conversations:inbox`, `conversations:sent`,
   `conversations:unread` and the thread that way. `Sidebar` refetches `conversations:unread` every 60 s while the tab is visible, and when it becomes visible again.
 - **When the cache starts over.** `DataProvider` sits inside the auth gate in `App.tsx`, so logging out empties it, and
@@ -15,7 +16,11 @@
   `store.refreshAll()`, which marks every key stale and then reloads the ones on screen in place (old data stays
   visible, forms keep their state). Everything is marked first so that a reload reading another key through `ensure`
   gets that key fresh, not its old copy. A key told to refresh while its request is running is loaded again once that
-  request ends.
+  request ends. `refreshStartingWith(...prefixes)` and `refreshMatching(test)` do the same for some keys only.
+- **After submitting**, `useAfterSubmit` (`hooks/useAfterSubmit.ts`) refreshes every key the new submission changes
+  (`changedBySubmit`: the submission and its history, the assignment, the course's and the cross-course assignment
+  lists, the grades groups, the To Do's planner items, missing work and the modules), so no list says "To do" for the
+  next five minutes.
 - Inside a fetcher, `store.ensure(key, fetcher)` reuses another query's fresh or in-flight data (it returns a promise that
   rejects on failure), and `store.prime(key, data)` fills a slot from a response that already carries it. `usePages`
   uses both: discovery shares the `modules:<id>` request, and each page lands in `page:<id>:<slug>`, so the module rows

@@ -67,7 +67,10 @@ export class QueryStore {
    * screens keep their state and their old data stays visible until the new data arrives.
    */
   refreshAll(): void {
-    const keys = [...this.entries.keys()];
+    this.refreshKeys([...this.entries.keys()]);
+  }
+
+  private refreshKeys(keys: string[]): void {
     // Everything is stale before anything reloads, so a reload that reads other keys (through ensure) never gets
     // their old copies back.
     for (const key of keys) this.entries.set(key, { ...this.entries.get(key)!, fetchedAt: 0 });
@@ -91,21 +94,24 @@ export class QueryStore {
     return [...this.entries.keys()].filter((k) => k.startsWith(prefix));
   }
 
-  /** Like refreshAll, for the keys starting with `prefix` only: reload those on screen, make the rest stale. */
-  refreshStartingWith(prefix: string): void {
-    for (const key of this.keysStartingWith(prefix)) {
-      this.entries.set(key, { ...this.entries.get(key)!, fetchedAt: 0 });
-      const fetcher = this.fetchers.get(key);
-      if (!this.listeners.has(key) || !fetcher) continue;
-      if (this.inflight.has(key)) this.dirty.add(key);
-      else this.load(key, fetcher, true);
-    }
+  /** Like refreshAll, for the keys starting with any of `prefixes` only: reload those on screen, make the rest stale. */
+  refreshStartingWith(...prefixes: string[]): void {
+    this.refreshMatching((k) => prefixes.some((p) => k.startsWith(p)));
+  }
+
+  /** Like refreshAll, for the keys `matches` picks only. */
+  refreshMatching(matches: (key: string) => boolean): void {
+    this.refreshKeys([...this.entries.keys()].filter(matches));
   }
 
   private request(key: string, fetcher: () => Promise<unknown>, force: boolean): Promise<unknown> {
     this.fetchers.set(key, fetcher);
     const running = this.inflight.get(key); // de-dupe concurrent requests for one key
-    if (running) return running;
+    if (running) {
+      // A forced refresh asks for data newer than a change just made; the running request may have started before it.
+      if (force) this.dirty.add(key);
+      return running;
+    }
     if (!force && this.isFresh(key)) return Promise.resolve(this.entries.get(key)!.data);
 
     // Keep stale `data` visible while refetching; only `loading` flips.
