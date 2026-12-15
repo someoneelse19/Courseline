@@ -31,6 +31,18 @@ const render = (s: Submission) => act(async () => root.render(<MemoryRouter><Sub
 const dialog = () => document.querySelector('[role=dialog]');
 
 describe('SubmissionView', () => {
+  it('says an automatic zero was not submitted, instead of "Submitted No due date"', async () => {
+    await render(sub({ workflow_state: 'graded', score: 0, grade: '0', missing: true, submitted_at: null, attempt: null }));
+    expect(host.textContent).toContain('Not submitted (marked missing)');
+    expect(host.textContent).not.toContain('No due date');
+    expect(host.textContent).not.toContain('Submitted');
+  });
+
+  it('says work graded with nothing handed in (on paper) was graded without a submission', async () => {
+    await render(sub({ workflow_state: 'graded', score: 8, grade: '8', submitted_at: null, attempt: null }));
+    expect(host.textContent).toContain('Graded without a submission');
+  });
+
   it('rounds a New Quiz score and offers its answers in a new tab instead of the raw address', async () => {
     await render(sub({ score: 7.1999999999999975, grade: '7.1999999999999975', workflow_state: 'graded', submission_type: 'basic_lti_launch', url: 'https://school.test/courses/1/external_tools/retrieve?assignment_id=5' }));
     expect(host.textContent).toContain('7.2');

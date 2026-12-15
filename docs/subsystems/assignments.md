@@ -46,6 +46,9 @@
   works in every language) and block the submit. On Submit it uploads the files one at a time,
   and **only if every upload succeeded** posts one submission with all their ids. If one fails nothing is submitted;
   files that already uploaded keep their id, so a retry only re-uploads the failed ones.
+- **When it was handed in** (`handedInText` in `AssignmentFeedback.tsx`): "Submitted <date> (late) · attempt n"; a
+  graded submission with no `submitted_at` reads "Not submitted (marked missing)" (an automatic zero) or "Graded
+  without a submission" (work on paper), never "Submitted No due date".
 - **Locked** (`locked_for_user`: not open yet, closed, or behind a module requirement): the banner over the instructions
   gives Canvas's `lock_explanation`, and the submit card says it cannot be submitted now instead of showing the form.
   After a submission the form calls `useAfterSubmit`, which refreshes the lists, the To Do, grades and modules.

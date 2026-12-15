@@ -212,6 +212,15 @@ function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assign
   );
 }
 
+/** When it was handed in. Graded without anything handed in (an automatic zero, work on paper) there is no date to give. */
+export function handedInText(sub: Pick<Submission, 'submitted_at' | 'late' | 'attempt' | 'missing'>): string {
+  if (!sub.submitted_at) return sub.missing ? t('Not submitted (marked missing)') : t('Graded without a submission');
+  return [
+    t('Submitted {date}', { date: formatDue(sub.submitted_at) }) + (sub.late ? ` ${t('(late)')}` : ''),
+    ...(sub.attempt ? [t('attempt {n}', { n: sub.attempt })] : []),
+  ].join(' · ');
+}
+
 export function SubmissionView({
   sub,
   points,
@@ -240,9 +249,7 @@ export function SubmissionView({
       {graded && <AssignmentScoreRing score={sub.score!} points={points} grade={sub.grade} />}
       {graded && stats && <ClassStats stats={stats} score={sub.score!} points={points} />}
       <p className="text-muted">
-        {t('Submitted {date}', { date: formatDue(sub.submitted_at) })}
-        {sub.late ? ` ${t('(late)')}` : ''}
-        {sub.attempt ? ` · ${t('attempt {n}', { n: sub.attempt })}` : ''}
+        {handedInText(sub)}
       </p>
       {sub.points_deducted ? <p className="text-amber-800 dark:text-amber-300">{t('Late penalty: −{n} pts', { n: pts(sub.points_deducted) })}</p> : null}
       {/* Outside SubmittedWork, so a long submission cut short in the card still shows its scores. */}
@@ -262,9 +269,7 @@ export function SubmissionView({
           <OverlayPanel title={t('Your submission')} onClose={() => setFull(false)} bodyClassName="px-4 py-4 sm:px-6">
             <div className="mx-auto max-w-3xl space-y-4 text-sm">
               <p className="text-muted">
-                {t('Submitted {date}', { date: formatDue(sub.submitted_at) })}
-                {sub.late ? ` ${t('(late)')}` : ''}
-                {sub.attempt ? ` · ${t('attempt {n}', { n: sub.attempt })}` : ''}
+                {handedInText(sub)}
               </p>
               <SubmittedWork sub={sub} />
             </div>

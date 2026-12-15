@@ -1033,4 +1033,6 @@ export const pt: Record<string, string> = {
   'The dev proxy is on, so your token will be sent to {host}, not to the address above. Set VITE_CANVAS_BASE_URL in .env to this Canvas and restart npm run dev, or turn VITE_USE_DEV_PROXY off.': 'O proxy de desenvolvimento está ativado, então seu token será enviado para {host}, não para o endereço acima. Coloque este Canvas em VITE_CANVAS_BASE_URL no .env e reinicie o npm run dev, ou desative VITE_USE_DEV_PROXY.',
   'This sheet is empty.': 'Esta planilha está vazia.',
   'This assignment is locked, so it cannot be submitted now.': 'Esta tarefa está bloqueada, então não pode ser entregue agora.',
+  'Not submitted (marked missing)': 'Não entregue (marcada como faltando)',
+  'Graded without a submission': 'Avaliada sem entrega',
 };
