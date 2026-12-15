@@ -206,3 +206,42 @@ describe('QueryStore.refreshAll', () => {
     unsubscribe();
   });
 });
+
+// messages area
+describe('QueryStore.update / refreshStartingWith', () => {
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+
+  it('update() changes loaded data at once and tells readers; an empty key stays empty', async () => {
+    const store = new QueryStore();
+    await store.ensure('list', async () => [1, 2, 3]);
+    const heard = vi.fn();
+    const unsubscribe = store.subscribe('list', heard);
+    store.update<number[]>('list', (l) => l.filter((n) => n !== 2));
+    expect(store.get('list')?.data).toEqual([1, 3]);
+    expect(heard).toHaveBeenCalledTimes(1);
+    store.update<number[]>('missing', () => [9]);
+    expect(store.get('missing')).toBeUndefined();
+    unsubscribe();
+  });
+
+  it('refreshStartingWith() reloads shown keys with the prefix, makes hidden ones stale, leaves others alone', async () => {
+    const store = new QueryStore();
+    const shown = vi.fn(async () => 'a');
+    const hidden = vi.fn(async () => 'b');
+    const other = vi.fn(async () => 'c');
+    await store.ensure('conversations:inbox', shown);
+    await store.ensure('conversations:archived|', hidden);
+    await store.ensure('courses', other);
+    const unsubscribe = store.subscribe('conversations:inbox', () => {});
+    store.subscribe('courses', () => {});
+    store.refreshStartingWith('conversations:');
+    await tick();
+    expect(shown).toHaveBeenCalledTimes(2);
+    expect(hidden).toHaveBeenCalledTimes(1);
+    expect(other).toHaveBeenCalledTimes(1);
+    await store.ensure('conversations:archived|', hidden);
+    expect(hidden).toHaveBeenCalledTimes(2); // stale: fetched when shown again
+    expect(store.keysStartingWith('conversations:')).toEqual(['conversations:inbox', 'conversations:archived|']);
+    unsubscribe();
+  });
+});

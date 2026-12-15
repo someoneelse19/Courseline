@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Conversation, ConversationMessage, MessageAttachment, Recipient } from '../api/types';
+import type { Conversation, ConversationMessage, MailScope, MessageAttachment, Recipient } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { ChatBubbles } from '../components/ChatBubbles';
 import { Composer, useAttachments } from '../components/Composer';
@@ -11,6 +11,7 @@ import { useQueryStore } from '../context/DataContext';
 import { refreshMail } from '../extension/bridge';
 import { useClassmates, useConversation, useConversations, useCourseColors, useCourseRecipients, useCourseStaff, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { chatName, composeTarget, contactedIds, foldName, mergeFolders, pickRecipients, linkify, listTime, otherPeople, peopleLabel, threadDays } from '../lib/messages';
+import { actionChange, applyAction, correspondents, listAfterAction, MAIL_VIEWS, mailFilter, searchConversations, unreadDelta, type ConversationAction, type MailView } from '../lib/messages';
 import { t } from '../i18n';
 
 // Messages, made to feel like texting: every conversation (received or sent) in one list on the left, the open one as a thread of bubbles on the right
@@ -26,8 +27,46 @@ function useMailRefresh() {
     store.load('conversations:inbox', () => api.getConversations('inbox'), true);
     store.load('conversations:sent', () => api.getConversations('sent'), true);
     store.load('conversations:unread', api.getUnreadCount, true);
+    // Every other folder or filtered list: reloaded if shown, else stale until it is.
+    store.refreshStartingWith('conversations:');
     if (conversationId) store.load(`conversation:${conversationId}`, () => api.getConversation(conversationId), true);
   };
+}
+
+/**
+ * A thread action (star, archive, mark unread, delete): every loaded list, the unread badge and the thread change at
+ * once, then Canvas is told and the lists reload. Marking unread never reloads the thread, since reading a thread
+ * marks it read again.
+ */
+function useConversationAction() {
+  const store = useQueryStore();
+  const api = useApi();
+  const refresh = useMailRefresh();
+  return async (c: Conversation, action: ConversationAction) => {
+    const id = Number(c.id);
+    for (const key of store.keysStartingWith('conversations:')) {
+      if (key === 'conversations:unread') store.update<number>(key, (n) => Math.max(0, n + unreadDelta(c, action)));
+      else store.update<Conversation[]>(key, (list) => listAfterAction(list, key.slice('conversations:'.length).split('|')[0] as MailScope, id, action));
+    }
+    store.update<Conversation>(`conversation:${id}`, (conv) => applyAction(conv, action) ?? conv);
+    const change = actionChange(action);
+    try {
+      await (change ? api.updateConversation(id, change) : api.deleteConversation(id));
+    } finally {
+      refresh(action === 'unread' || action === 'delete' ? undefined : id);
+    }
+  };
+}
+
+/** The folders offered: Canvas's starred and archived ones only with a token (the extension reads neither). */
+const viewLabel = (v: MailView) => ({ all: t('All'), unread: t('Unread'), starred: t('Starred'), archived: t('Archived'), sent: t('Sent') })[v];
+
+/** What the list shows: a folder, a course and a person to narrow it to, and a search over what is loaded. */
+interface ListChoice {
+  view: MailView;
+  courseId: number | null;
+  personId: number | null;
+  query: string;
 }
 
 // Extension mode: opening Messages has the extension read the inbox, the sent folder and every thread from Canvas (in a
@@ -82,6 +121,8 @@ export function MessagesPage() {
   const openId = !composing && params.conversationId ? Number(params.conversationId) : null;
   const [mail, reloadMail] = useExtensionMail();
   const paneOpen = composing || openId !== null;
+  // Kept here, so it stays while conversations are opened (the routes share this screen).
+  const [choice, setChoice] = useState<ListChoice>({ view: 'all', courseId: null, personId: null, query: '' });
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -94,7 +135,8 @@ export function MessagesPage() {
           </Link>
         </div>
         <MailStatus status={mail} retry={reloadMail} />
-        <ConversationList openId={openId} />
+        <ListControls choice={choice} onChoice={setChoice} />
+        <ConversationList openId={openId} choice={choice} />
       </section>
 
       <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface`}>
@@ -112,19 +154,80 @@ function EmptyPane() {
   );
 }
 
-/** Every conversation, received or sent, in one list (Canvas keeps two folders; texting does not). */
-function ConversationList({ openId }: { openId: number | null }) {
+/** Folder pills, a search box, and a course and a person to narrow the list to. */
+function ListControls({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
+  const { source, user } = useAuth();
+  const meId = user ? Number(user.id) : null;
+  const { data: courses } = useVisibleCourses();
+  // The person filter offers whoever the student has conversations with (from the unfiltered lists, already loaded).
   const inbox = useConversations('inbox');
   const sent = useConversations('sent');
+  const people = useMemo(() => correspondents([...(inbox.data ?? []), ...(sent.data ?? [])], meId), [inbox.data, sent.data, meId]);
+  const views = MAIL_VIEWS.filter((v) => source === 'token' || (v !== 'starred' && v !== 'archived'));
+  const set = (part: Partial<ListChoice>) => onChoice({ ...choice, ...part });
+  const select = `min-w-0 flex-1 px-2 py-1 text-xs ${fieldClass}`;
+  return (
+    <div className="space-y-2 border-b border-separator px-4 py-2">
+      <div role="group" aria-label={t('Folders')} className="flex flex-wrap gap-1">
+        {views.map((v) => (
+          <button key={v} type="button" aria-pressed={choice.view === v} onClick={() => set({ view: v })} className={pillClass(choice.view === v)}>
+            {viewLabel(v)}
+          </button>
+        ))}
+      </div>
+      <input
+        type="search"
+        value={choice.query}
+        onChange={(e) => set({ query: e.target.value })}
+        placeholder={t('Search messages')}
+        aria-label={t('Search messages')}
+        className={`w-full px-3 py-1.5 ${fieldClass}`}
+      />
+      <div className="flex gap-2">
+        <select aria-label={t('Course')} value={choice.courseId ?? ''} onChange={(e) => set({ courseId: e.target.value ? Number(e.target.value) : null })} className={select}>
+          <option value="">{t('All courses')}</option>
+          {(courses ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select aria-label={t('Person')} value={choice.personId ?? ''} onChange={(e) => set({ personId: e.target.value ? Number(e.target.value) : null })} className={select}>
+          <option value="">{t('Everyone')}</option>
+          {people.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The chosen folder. "All" is every conversation, received or sent, in one list (Canvas keeps two folders; texting
+ * does not); the others are Canvas's own. A course or person narrows it on Canvas's side (`filter[]`); the search box
+ * only looks through what is loaded.
+ */
+function ConversationList({ openId, choice }: { openId: number | null; choice: ListChoice }) {
+  const filter = useMemo(() => mailFilter(choice.courseId, choice.personId), [choice.courseId, choice.personId]);
+  const all = choice.view === 'all';
+  const main = useConversations(choice.view === 'all' ? 'inbox' : choice.view, filter);
+  const sent = useConversations('sent', filter, all);
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
-  const data = useMemo(() => (inbox.data && sent.data ? mergeFolders(inbox.data, sent.data) : inbox.data && sent.error ? inbox.data : undefined), [inbox.data, sent.data, sent.error]);
-  if (inbox.error) return <div className="p-4"><ErrorMessage error={inbox.error} onRetry={inbox.refetch} /></div>;
-  if (!data) return <Spinner />;
-  if (data.length === 0) return <p className="p-4 text-sm text-muted">{t('No messages.')}</p>;
+  const data = useMemo(
+    () => (!all ? main.data : main.data && sent.data ? mergeFolders(main.data, sent.data) : main.data && sent.error ? main.data : undefined),
+    [all, main.data, sent.data, sent.error],
+  );
+  const shown = useMemo(() => (data ? searchConversations(data, choice.query) : undefined), [data, choice.query]);
+  if (main.error) return <div className="p-4"><ErrorMessage error={main.error} onRetry={main.refetch} /></div>;
+  if (!shown) return <Spinner />;
+  if (shown.length === 0) return <p className="p-4 text-sm text-muted">{choice.query.trim() || filter.length ? t('No conversations match.') : t('No messages.')}</p>;
   return (
     <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
-      {data.map((c) => {
+      {shown.map((c) => {
         const unread = c.workflow_state === 'unread';
         const active = c.id === openId;
         const people = otherPeople(c, meId, user?.name);
@@ -145,7 +248,8 @@ function ConversationList({ openId }: { openId: number | null }) {
                 <span className={`block truncate text-xs ${unread ? 'font-semibold text-label' : 'text-muted'}`}>{peopleLabel(people)}</span>
                 <span className="flex items-center gap-2">
                   <span className="truncate text-xs text-muted">{c.last_message ?? ''}</span>
-                  {unread && <span aria-label={t('Unread')} className="ml-auto h-2 w-2 shrink-0 rounded-full bg-accent-600" />}
+                  {c.starred && <span title={t('Starred')} className="ml-auto shrink-0 text-amber-500"><UiIcon name="star" className="h-3 w-3 fill-current" /></span>}
+                  {unread && <span aria-label={t('Unread')} className={`${c.starred ? '' : 'ml-auto '}h-2 w-2 shrink-0 rounded-full bg-accent-600`} />}
                 </span>
               </span>
             </Link>
@@ -257,13 +361,14 @@ function Thread({ id }: { id: number }) {
         </Link>
         <Avatar name={chatName(data, people)} contextCode={data.context_code} />
         {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg font-semibold leading-tight">{chatName(data, people)}</h2>
           <p className="truncate text-xs text-muted">
             {peopleLabel(people)}
             {data.context_name ? ` · ${data.context_name}` : ''}
           </p>
         </div>
+        {source === 'token' && <ThreadActions conversation={data} />}
       </header>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -285,6 +390,69 @@ function Thread({ id }: { id: number }) {
 
       <ReplyBox conversation={data} onSent={(m) => setPending((p) => [...p, m])} />
     </>
+  );
+}
+
+/** Star, mark unread, archive and delete (with a token; the extension leaves Canvas's state alone). */
+function ThreadActions({ conversation: c }: { conversation: Conversation }) {
+  const act = useConversationAction();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const archived = c.workflow_state === 'archived';
+  const run = async (action: ConversationAction) => {
+    setBusy(true);
+    setError(null);
+    setConfirming(false);
+    // Marking unread leaves the thread first (while it is open it would be marked read again); archiving and deleting
+    // leave it once Canvas has agreed.
+    if (action === 'unread') navigate('/messages');
+    try {
+      await act(c, action);
+      if (action === 'archive' || action === 'unarchive' || action === 'delete') navigate('/messages');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const button = (action: ConversationAction, icon: 'star' | 'mailUnread' | 'archive' | 'trash', label: string, extra = '') => (
+    <button type="button" disabled={busy} onClick={() => (action === 'delete' ? setConfirming(true) : void run(action))} aria-label={label} title={label} className={`${iconButtonClass('sm')} ${extra}`}>
+      <UiIcon name={icon} className={`h-4 w-4 ${action === 'unstar' ? 'fill-current text-amber-500' : ''}`} />
+    </button>
+  );
+  return (
+    <div className="relative flex shrink-0 items-center gap-0.5">
+      {c.starred ? button('unstar', 'star', t('Unstar')) : button('star', 'star', t('Star'))}
+      {button('unread', 'mailUnread', t('Mark as unread'))}
+      {archived ? button('unarchive', 'archive', t('Move to inbox')) : button('archive', 'archive', t('Archive'))}
+      {button('delete', 'trash', t('Delete'))}
+      {(confirming || error) && (
+        <div role="alert" className="absolute right-0 top-full z-10 mt-2 w-64 rounded-lg border border-edge bg-surface p-3 shadow-lg">
+          {error ? (
+            <>
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <button type="button" onClick={() => setError(null)} className={`mt-3 ${buttonClass('secondary', 'sm')}`}>
+                {t('Close')}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm">{t('Delete this conversation? It goes from your messages only; the others keep it.')}</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => void run('delete')} className={buttonClass('primary', 'sm')}>
+                  {t('Delete')}
+                </button>
+                <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
+                  {t('Cancel')}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

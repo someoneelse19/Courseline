@@ -220,6 +220,15 @@ const uiShapes = {
   // Discussions: a reply's like and its menu.
   heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.7-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8z" />,
   more: <path strokeWidth={3} d="M5 12h.01M12 12h.01M19 12h.01" />,
+  // messages area: thread actions.
+  star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z" />,
+  mailUnread: (
+    <>
+      <path d="M14 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6" />
+      <path d="m2 8 10 6 4-2.4" />
+      <circle cx="19" cy="5" r="3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type UiIconName = keyof typeof uiShapes;

@@ -264,9 +264,19 @@ export function useAssignmentGroups(courseId: number) {
 
 // --- Inbox -------------------------------------------------------------------------------------------------------
 
-export function useConversations(scope: MailScope) {
+/**
+ * A folder's cache key. The inbox and the sent folder unfiltered keep their old keys; every other list (messages area:
+ * unread, starred, archived, and any filtered list) is `conversations:<scope>|<filter>`, apart from the badge's
+ * `conversations:unread`. All start with `conversations:`, which is what Messages reloads after a change.
+ */
+export const conversationsKey = (scope: MailScope, filter: readonly string[] = []) =>
+  (scope === 'inbox' || scope === 'sent') && !filter.length ? `conversations:${scope}` : `conversations:${scope}|${filter.join(',')}`;
+
+export function useConversations(scope: MailScope, filter: readonly string[] = [], enabled = true) {
   const api = useApi();
-  return useQuery(`conversations:${scope}`, () => api.getConversations(scope));
+  const key = conversationsKey(scope, filter);
+  // Disabled (a folder that is not shown): one shared empty key, no request.
+  return useQuery(enabled ? key : 'conversations-off', async () => (enabled ? api.getConversations(scope, filter) : []));
 }
 
 export function useConversation(id: number) {

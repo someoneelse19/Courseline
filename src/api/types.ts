@@ -388,9 +388,21 @@ export interface Conversation {
   context_code?: string; // "course_123"
   /** Newest first, as the API answers; only on a single conversation (GET /conversations/:id). */
   messages?: ConversationMessage[];
+  // messages area: the student's star (token mode; the extension's captured mail may not say).
+  starred?: boolean;
 }
 
-export type MailScope = 'inbox' | 'sent';
+/**
+ * A Canvas Inbox folder (GET /conversations?scope=). `inbox` is Canvas's default: everything not archived.
+ * messages area: `unread`, `starred` and `archived` are read with a token only.
+ */
+export type MailScope = 'inbox' | 'sent' | 'unread' | 'starred' | 'archived';
+
+/** messages area: what the student can change on a conversation (PUT /conversations/:id). */
+export interface ConversationChange {
+  workflow_state?: 'read' | 'unread' | 'archived';
+  starred?: boolean;
+}
 
 /** Someone the student can write to in a course: a teacher, a TA or a classmate. */
 export interface Recipient {

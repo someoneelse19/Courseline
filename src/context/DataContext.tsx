@@ -79,6 +79,29 @@ export class QueryStore {
     }
   }
 
+  // messages area: a change the app made itself (Messages' thread actions).
+  /** Replace `key`'s data at once (an optimistic change), keeping it fresh; nothing happens when it has none. */
+  update<T>(key: string, change: (data: T) => T): void {
+    const entry = this.entries.get(key);
+    if (entry?.data !== undefined) this.set(key, { ...entry, data: change(entry.data as T) });
+  }
+
+  /** Every key loaded so far that starts with `prefix`. */
+  keysStartingWith(prefix: string): string[] {
+    return [...this.entries.keys()].filter((k) => k.startsWith(prefix));
+  }
+
+  /** Like refreshAll, for the keys starting with `prefix` only: reload those on screen, make the rest stale. */
+  refreshStartingWith(prefix: string): void {
+    for (const key of this.keysStartingWith(prefix)) {
+      this.entries.set(key, { ...this.entries.get(key)!, fetchedAt: 0 });
+      const fetcher = this.fetchers.get(key);
+      if (!this.listeners.has(key) || !fetcher) continue;
+      if (this.inflight.has(key)) this.dirty.add(key);
+      else this.load(key, fetcher, true);
+    }
+  }
+
   private request(key: string, fetcher: () => Promise<unknown>, force: boolean): Promise<unknown> {
     this.fetchers.set(key, fetcher);
     const running = this.inflight.get(key); // de-dupe concurrent requests for one key

@@ -793,4 +793,16 @@ export const pt: Record<string, string> = {
   'View': 'Ver',
   '{done} of {total} done': '{done} de {total} feitos',
   'Requirement met': 'Requisito cumprido',
+  // messages area: folders, filters, search and thread actions.
+  'Starred': 'Com estrela',
+  'Archived': 'Arquivadas',
+  'Folders': 'Pastas',
+  'Search messages': 'Pesquisar mensagens',
+  'Person': 'Pessoa',
+  'No conversations match.': 'Nenhuma conversa corresponde.',
+  'Unstar': 'Remover estrela',
+  'Star': 'Marcar com estrela',
+  'Move to inbox': 'Mover para a caixa de entrada',
+  'Archive': 'Arquivar',
+  'Delete this conversation? It goes from your messages only; the others keep it.': 'Excluir esta conversa? Ela sai só das suas mensagens; os outros a mantêm.',
 };

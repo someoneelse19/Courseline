@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange } from './types';
 
 /** Students read before the People tab offers "Load everyone". */
 export const STUDENTS_FIRST = 500;
@@ -386,11 +386,18 @@ export function createCanvasApi(config: ClientConfig) {
      */
     // --- Inbox ---------------------------------------------------------------------------------------------------
 
-    /** The inbox or the sent folder, newest activity first. */
-    getConversations: async (scope: MailScope) => {
+    /**
+     * A folder (inbox, sent, unread, starred, archived), newest activity first. `filter` narrows it to a course and/or a
+     * person ("course_12", "user_5"; Canvas's documented `filter[]`); with both, a conversation must match both.
+     */
+    getConversations: async (scope: MailScope, filter: readonly string[] = []) => {
       // QUIRK: in the sent folder Canvas describes your own newest message as last_authored_message(_at) and may leave
       // last_message(_at) empty; the list wants one pair either way.
-      const list = await client.getAll<Conversation & { last_authored_message?: string | null; last_authored_message_at?: string | null }>('/conversations', { scope, per_page: 50 });
+      const list = await client.getAll<Conversation & { last_authored_message?: string | null; last_authored_message_at?: string | null }>('/conversations', {
+        scope,
+        per_page: 50,
+        ...(filter.length ? { filter: [...filter], filter_mode: 'and' } : {}),
+      });
       return list.map(({ last_authored_message, last_authored_message_at, ...c }) =>
         scope === 'sent' ? { ...c, last_message: last_authored_message ?? c.last_message, last_message_at: last_authored_message_at ?? c.last_message_at } : c,
       );
@@ -401,6 +408,13 @@ export function createCanvasApi(config: ClientConfig) {
 
     /** Mark a conversation read (opening it with GET already does; this makes sure, and says so at once). */
     markConversationRead: (id: number) => client.send<Conversation>('PUT', `/conversations/${id}`, { conversation: { workflow_state: 'read' } }),
+
+    // messages area: thread actions.
+    /** Star / unstar, archive / unarchive (back to read) or mark unread (PUT /conversations/:id). */
+    updateConversation: (id: number, change: ConversationChange) => client.send<Conversation>('PUT', `/conversations/${id}`, { conversation: change }),
+
+    /** Delete a conversation for the student only (Canvas keeps it for everyone else). */
+    deleteConversation: (id: number) => client.send<Conversation>('DELETE', `/conversations/${id}`),
 
     /** Unread conversations in the inbox (Canvas sends the number as a string). */
     getUnreadCount: async () => Number((await client.get<{ unread_count: string | number }>('/conversations/unread_count')).unread_count) || 0,

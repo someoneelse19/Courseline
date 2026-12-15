@@ -793,4 +793,16 @@ export const es: Record<string, string> = {
   'View': 'Ver',
   '{done} of {total} done': '{done} de {total} hechos',
   'Requirement met': 'Requisito cumplido',
+  // messages area: folders, filters, search and thread actions.
+  'Starred': 'Destacados',
+  'Archived': 'Archivados',
+  'Folders': 'Carpetas',
+  'Search messages': 'Buscar mensajes',
+  'Person': 'Persona',
+  'No conversations match.': 'Ninguna conversación coincide.',
+  'Unstar': 'Quitar destacado',
+  'Star': 'Destacar',
+  'Move to inbox': 'Mover a la bandeja de entrada',
+  'Archive': 'Archivar',
+  'Delete this conversation? It goes from your messages only; the others keep it.': '¿Eliminar esta conversación? Solo se elimina de tus mensajes; los demás la conservan.',
 };
