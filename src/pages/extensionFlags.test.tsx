@@ -18,6 +18,9 @@ const query = <T,>(d: T | undefined) => ({ data: d, error: null, refetch: vi.fn(
 vi.mock('../hooks/useCanvasData', () => ({
   useCourse: () => query(data.course),
   useAssignmentGroups: () => query(data.groups),
+  // Grades area: no grading periods in extension mode.
+  useGradingPeriods: () => query([]),
+  usePeriodGrades: () => query(null),
   useAssignment: () => query(data.assignment),
   useMySubmission: () => query(undefined),
   // modules-links: Previous / Next under the assignment (in no module here).

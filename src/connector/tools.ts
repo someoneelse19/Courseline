@@ -93,7 +93,7 @@ const toMarkdown = (html: string | null | undefined) =>
 
 function gradeOf(c: Course): string {
   const e = c.enrollments?.find((x) => x.type === 'student') ?? c.enrollments?.[0];
-  if (!e) return '';
+  if (!e || c.hide_final_grades) return '';
   const pct = e.computed_current_score != null ? `${Math.round(e.computed_current_score * 100) / 100}%` : '';
   return [pct, e.computed_current_grade ? `(${e.computed_current_grade})` : ''].filter(Boolean).join(' ');
 }

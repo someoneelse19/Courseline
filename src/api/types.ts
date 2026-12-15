@@ -27,6 +27,15 @@ export interface Enrollment {
   computed_current_grade?: string | null; // letter grade, if the course uses a scheme
   computed_final_grade?: string | null;
   estimated?: boolean; // extension mode only: worked out by Courseline, not Canvas's own total
+  // Grades area: with include[]=current_grading_period_scores (and total_scores), on courses that have grading periods.
+  has_grading_periods?: boolean;
+  totals_for_all_grading_periods_option?: boolean; // whether students may see the "All grading periods" total
+  current_grading_period_id?: CanvasId | null;
+  current_grading_period_title?: string | null;
+  current_period_computed_current_score?: number | null;
+  current_period_computed_current_grade?: string | null;
+  // GET /courses/:id/enrollments (grading_period_id=… gives that period's figures).
+  grades?: { current_score?: number | null; final_score?: number | null; current_grade?: string | null; final_grade?: string | null };
 }
 
 export interface Term {
@@ -53,6 +62,9 @@ export interface Course {
   enrollments?: Enrollment[]; // present on /users/self/courses
   syllabus_body?: string | null; // HTML; only with include[]=syllabus_body
   default_view?: 'wiki' | 'modules' | 'syllabus' | 'assignments' | 'feed' | string; // the course's Canvas home page
+  // Grades area.
+  hide_final_grades?: boolean; // the teacher hides the course total from students (Canvas then sends no total)
+  restrict_quantitative_data?: boolean; // include[]=restrict_quantitative_data: students see letters, not points or percents
 }
 
 export interface SubmissionComment {
@@ -789,4 +801,17 @@ export interface Folder {
   locked_for_user?: boolean;
   hidden_for_user?: boolean;
   updated_at?: string;
+}
+
+// --- Grades area: grading periods ---
+
+/** GET /courses/:id/grading_periods (`{ grading_periods: [...] }`). Canvas does not say whether the set is weighted. */
+export interface GradingPeriod {
+  id: CanvasId;
+  title: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  close_date?: string | null;
+  weight?: number | null; // percent of the course total, when the periods are weighted
+  is_closed?: boolean;
 }

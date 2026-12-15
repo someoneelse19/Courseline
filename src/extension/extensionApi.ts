@@ -1380,6 +1380,9 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     uploadSubmissionFile: needsToken,
     uploadEditorFile: needsToken,
     submitAssignment: needsToken,
+    // Grades area: grading periods are not in what the extension captures (the Grades page then shows every assignment).
+    getGradingPeriods: needsToken,
+    getPeriodGrades: needsToken,
 
     // calendar-dashboard: token only (the app checks source === 'token' before calling these).
     getCalendarEvents: needsToken,

@@ -6,7 +6,7 @@
 //   plain course:    Σ points earned / Σ points possible
 // Drop rules (lowest / highest N, never-drop list) apply inside each group, per Canvas.
 
-import type { AssignmentGroup } from '../api/types';
+import type { AssignmentGroup, GradingPeriod } from '../api/types';
 
 export interface GradeItem {
   id: number;
@@ -50,6 +50,8 @@ export interface GradeOptions {
   overrides?: Record<number, number | null>;
   /** If set, only these items count as graded (used to replay the grade after each assignment). */
   onlyGraded?: Set<number>;
+  /** Weighted grading periods (the "All grading periods" total): each period's grade weighted as Canvas does. */
+  periods?: PeriodWeighting;
 }
 
 interface Entry {
@@ -127,6 +129,7 @@ export function computeGrade(groups: GradeGroup[], items: GradeItem[], opts: Gra
 
   const weightedOk = opts.weighted && groups.some((g) => g.weight > 0);
   const total = (which: 'current' | 'final'): number | null => {
+    if (opts.periods) return periodTotal(groups, items, opts, opts.periods, which);
     if (weightedOk) {
       let w = 0;
       let sum = 0;
@@ -155,14 +158,14 @@ export interface TrendPoint {
 }
 
 /** The current grade replayed assignment by assignment, in the order they were graded. */
-export function gradeTrend(groups: GradeGroup[], items: GradeItem[], weighted: boolean): TrendPoint[] {
+export function gradeTrend(groups: GradeGroup[], items: GradeItem[], weighted: boolean, periods?: PeriodWeighting): TrendPoint[] {
   const when = (i: GradeItem) => i.gradedAt ?? i.dueAt ?? '';
   const graded = items.filter((i) => i.score != null && !i.excused && !i.omitted).sort((a, b) => when(a).localeCompare(when(b)) || a.id - b.id);
   const seen = new Set<number>();
   const points: TrendPoint[] = [];
   for (const item of graded) {
     seen.add(item.id);
-    const { current } = computeGrade(groups, items, { weighted, onlyGraded: new Set(seen) });
+    const { current } = computeGrade(groups, items, { weighted, onlyGraded: new Set(seen), periods });
     if (current != null) points.push({ item, running: current });
   }
   return points;
@@ -347,4 +350,86 @@ export function classGradeEstimate(groups: GradeGroup[], items: GradeItem[], wei
     covered,
     graded,
   };
+}
+
+// --- Grading periods ---
+
+
+/** Weighted grading periods: which period each item falls in, and each period's weight (percent). */
+export interface PeriodWeighting {
+  periodOf: Map<number, number>;
+  weights: Map<number, number>;
+}
+
+/**
+ * The all-periods total when the periods are weighted, as Canvas works it out: each period's grade (its own items, the
+ * same group weights and drop rules) times the period's weight, over the weights of the periods that have counted work,
+ * divided by at most 100 (weights above 100 in all are not scaled down: Canvas's CourseGradeCalculator).
+ */
+function periodTotal(groups: GradeGroup[], items: GradeItem[], opts: GradeOptions, p: PeriodWeighting, which: 'current' | 'final'): number | null {
+  let sum = 0;
+  let weight = 0;
+  let any = false;
+  for (const [id, w] of p.weights) {
+    const mine = items.filter((i) => p.periodOf.get(i.id) === id);
+    const grade = computeGrade(groups, mine, { ...opts, periods: undefined })[which];
+    if (grade == null) continue;
+    any = true;
+    sum += grade * Math.max(0, w);
+    weight += Math.max(0, w);
+  }
+  if (!any) return null;
+  return weight > 0 ? sum / Math.min(weight, 100) : 0;
+}
+
+/**
+ * The grading period an assignment counts in, by its due date (Canvas: after the start, up to and including the end);
+ * no due date: the last period. Null when the date falls outside every period.
+ */
+export function periodForDueDate(dueAt: string | null, periods: GradingPeriod[]): number | null {
+  if (!periods.length) return null;
+  if (!dueAt) return periods[periods.length - 1].id;
+  const due = new Date(dueAt).getTime();
+  const found = periods.find((p) => {
+    const start = p.start_date ? new Date(p.start_date).getTime() : -Infinity;
+    const end = p.end_date ? new Date(p.end_date).getTime() : Infinity;
+    return start < due && due <= end;
+  });
+  return found?.id ?? null;
+}
+
+/** PeriodWeighting for these items, or undefined when the periods carry no weights (then the total is plain). */
+export function periodWeighting(items: GradeItem[], periods: GradingPeriod[]): PeriodWeighting | undefined {
+  if (!periods.some((p) => (p.weight ?? 0) > 0)) return undefined;
+  const periodOf = new Map<number, number>();
+  for (const i of items) {
+    const id = periodForDueDate(i.dueAt, periods);
+    if (id != null) periodOf.set(i.id, id);
+  }
+  return { periodOf, weights: new Map(periods.map((p) => [p.id, p.weight ?? 0])) };
+}
+
+/**
+ * Whether the periods' weights are in use. Canvas's API does not say (a set keeps its weights when weighting is turned
+ * off), so: when Canvas gave its own all-periods total, the reading (weighted or not) closer to it; otherwise weighted
+ * whenever there are weights.
+ */
+export function periodsAreWeighted(groups: GradeGroup[], items: GradeItem[], weighted: boolean, periods: GradingPeriod[], canvasTotal: number | null | undefined): boolean {
+  const p = periodWeighting(items, periods);
+  if (!p) return false;
+  if (canvasTotal == null) return true;
+  const withWeights = computeGrade(groups, items, { weighted, periods: p }).current;
+  const plain = computeGrade(groups, items, { weighted }).current;
+  if (withWeights == null || plain == null) return true;
+  return Math.abs(withWeights - canvasTotal) <= Math.abs(plain - canvasTotal);
+}
+
+/** The period the Grades screen opens on: Canvas's current one, else the one today falls in, else the last that started. */
+export function defaultPeriod(periods: GradingPeriod[], currentId: number | null | undefined, now = Date.now()): number | null {
+  if (currentId != null && periods.some((p) => p.id === currentId)) return currentId;
+  const iso = new Date(now).toISOString();
+  const today = periodForDueDate(iso, periods);
+  if (today != null) return today;
+  const started = periods.filter((p) => !p.start_date || new Date(p.start_date).getTime() <= now);
+  return (started.at(-1) ?? periods[0])?.id ?? null;
 }

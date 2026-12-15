@@ -917,4 +917,12 @@ export const pt: Record<string, string> = {
   'Add {name} to favorites': 'Adicionar {name} aos favoritos',
   'Filter courses': 'Filtrar cursos',
   'Favorites': 'Favoritos',
+  // --- Grades area ---
+  'Grading period': 'Período de avaliação',
+  'All grading periods': 'Todos os períodos de avaliação',
+  '{title} (closed)': '{title} (encerrado)',
+  'No graded assignments in this grading period yet.': 'Ainda não há tarefas avaliadas neste período de avaliação.',
+  'Course total hidden by your teacher': 'Total do curso oculto pelo professor',
+  'Your teacher hides the course total. Your scores on each assignment are below.': 'Seu professor oculta o total do curso. Suas notas em cada tarefa estão abaixo.',
+  'Your teacher hides the course total, so there is no grade over time to show.': 'Seu professor oculta o total do curso, então não há evolução da nota para mostrar.',
 };
