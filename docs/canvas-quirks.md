@@ -10,6 +10,7 @@ Collected from the code comments and field experience. These explain code that o
 | **Rate limit returns 403, not 429**, with "Rate Limit Exceeded" in the body. | `toApiError` |
 | **401 means two things:** bad token ("Invalid access token") **or** "not authorized" (e.g. Files tab disabled). Only the first logs you out. | `toApiError` |
 | Restricted/past-term courses come back **without a `name`** and `access_restricted_by_date: true`. | `getCourses` filters them |
+| An **anonymous discussion**'s replies are not served by `/discussion_topics/:id/view`; GraphQL's `discussionEntriesConnection` has them, with `anonymousAuthor.shortName` ("current_user" for the student's own) instead of the author. | `getTopicReplies` |
 | **Missing work with an automatic zero** (the late policy's missing deduction) is `workflow_state: "graded"` with `missing: true`, `submitted_at: null` and `attempt: null`. | `isDone`, `assignmentStatus`, `attemptsInfo` |
 | Extra attempts a teacher grants are on the **submission** (`extra_attempts`), not the assignment. | `attemptsInfo` |
 | `computed_current_score` etc. are `null` when grades are hidden or nothing is graded: show "—", not 0. | `getGrade`, `formatGrade` |
