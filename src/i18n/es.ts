@@ -1051,4 +1051,7 @@ export const es: Record<string, string> = {
   'Load older conversations': 'Cargar conversaciones anteriores',
   'This list is longer than Courseline can load, so some of it is not shown.': 'Esta lista es más larga de lo que Courseline puede cargar, así que parte de ella no se muestra.',
   'See all of it in Canvas': 'Verla completa en Canvas',
+  'Sidebar': 'Barra lateral',
+  'Your own files in Canvas.': 'Tus propios archivos en Canvas.',
+  'Shown once you are in a group. A course’s groups are always in its People tab.': 'Se muestra cuando estás en un grupo. Los grupos de un curso están siempre en su pestaña Personas.',
 };

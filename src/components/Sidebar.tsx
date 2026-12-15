@@ -1,7 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useCommunities, useCommunityNews, useCourseColors, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
+import { useCommunities, useCommunityNews, useCourseColors, useCourses, useMyGroups, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
+import { splitGroups } from '../lib/groups';
+import { useSidebarChoices } from '../lib/sidebarEntries';
 import type { Course } from '../api/types';
 import { newCount, useHiddenCommunities } from '../lib/communities';
 import { useIsNewPost } from '../hooks/useReadState';
@@ -73,6 +75,13 @@ function CourseRow({ course: c, active }: { course: Course; active: boolean }) {
   );
 }
 
+/** Is the student in a current group? Asked only when Groups may show (token mode, switched on). */
+function useInAGroup(ask: boolean): boolean {
+  const { data: groups } = useMyGroups(ask);
+  const { data: courses } = useCourses();
+  return useMemo(() => ask && splitGroups(groups ?? [], new Set((courses ?? []).map((c) => c.id))).current.length > 0, [ask, groups, courses]);
+}
+
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data: courses, error } = useVisibleCourses();
   const { data: unread, refetch: refetchUnread } = useUnreadCount();
@@ -91,6 +100,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const { pathname } = useLocation();
   const currentCourseId = pathname.match(/^\/courses\/(\d+)/)?.[1];
   const { source } = useAuth(); // courses-groups: groups and personal files need a token
+  const choices = useSidebarChoices();
+  const groupsShown = useInAGroup(source === 'token' && choices.groups);
 
   return (
     <>
@@ -126,13 +137,13 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             {!!communityNew && <CountBadge n={communityNew} label={tn(communityNew, '{n} new post', '{n} new posts')} />}
           </NavLink>
           {/* courses-groups */}
-          {source === 'token' && (
+          {source === 'token' && groupsShown && (
             <NavLink to="/groups" className={({ isActive }) => item(isActive)}>
               {navIcons.groups}
               <span className="truncate">{t('Groups')}</span>
             </NavLink>
           )}
-          {source === 'token' && (
+          {source === 'token' && choices.myFiles && (
             <NavLink to="/files" className={({ isActive }) => item(isActive)}>
               {navIcons.myFiles}
               <span className="truncate">{t('My files')}</span>

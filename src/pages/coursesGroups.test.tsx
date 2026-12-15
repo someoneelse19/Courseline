@@ -8,7 +8,8 @@ import { LanguageProvider } from '../context/LanguageContext';
 import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
-import { groupHas, splitGroups } from './GroupsPage';
+import { groupHas } from './GroupsPage';
+import { splitGroups } from '../lib/groups';
 import { orderCourseGroups } from '../components/CourseGroups';
 import { folderTrail } from './MyFilesPage';
 import { courseMatches, groupCourses } from './CoursesPage';
@@ -116,6 +117,29 @@ describe('groups screens', () => {
     expect([...host.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/groups')).toBe(true);
   }, 15_000);
 
+  it('leaves Groups out of the sidebar until the student is in a current group', async () => {
+    const mine = routes['/api/v1/users/self/groups'];
+    routes['/api/v1/users/self/groups'] = [{ id: 9, name: 'Old team', course_id: 2, context_type: 'Course', concluded: true }];
+    try {
+      await show('/settings');
+      await until('Biology');
+      await act(() => new Promise((r) => setTimeout(r, 50))); // the groups are in
+      expect(calls.some((c) => path(c) === '/api/v1/users/self/groups')).toBe(true);
+      expect(host.querySelector('a[href="/groups"]')).toBeNull();
+    } finally {
+      routes['/api/v1/users/self/groups'] = mine;
+    }
+  }, 15_000);
+
+  it('leaves Groups out of the sidebar when switched off, without asking for the groups', async () => {
+    localStorage.setItem('courseline.sidebar', JSON.stringify({ groups: false }));
+    await show('/settings');
+    await until('Biology');
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(host.querySelector('a[href="/groups"]')).toBeNull();
+    expect(calls.some((c) => path(c) === '/api/v1/users/self/groups')).toBe(false);
+  }, 15_000);
+
   it('shows a group’s announcements, files and people, and asks only for what its menu has', async () => {
     await show('/groups/7');
     await until('Lab team', 'Meet Tuesday', 'Plan.pdf', 'Ana Pérez', '(she/her)');
@@ -195,10 +219,21 @@ describe('folderTrail', () => {
 });
 
 describe('My files', () => {
-  it('browses the student’s folders from the sidebar link, leaving hidden folders out', async () => {
+  it('is in the sidebar once switched on in Settings → Appearance', async () => {
+    await show('/settings');
+    await until('Sidebar', 'My files');
+    expect(host.querySelector('a[href="/files"]')).toBeNull();
+    const box = [...host.querySelectorAll('label')].find((l) => l.textContent?.startsWith('My files'))!.querySelector('input')!;
+    expect(box.checked).toBe(false);
+    await act(async () => box.click());
+    expect(host.querySelector('a[href="/files"]')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem('courseline.sidebar')!)).toMatchObject({ myFiles: true });
+  }, 15_000);
+
+  it('browses the student’s folders, leaving hidden folders out; the sidebar has no link until it is switched on', async () => {
     await show('/files');
     await until('My files', 'Notes', 'CV.pdf', '1 file');
-    expect(host.querySelector('a[href="/files"]')).not.toBeNull();
+    expect(host.querySelector('a[href="/files"]')).toBeNull();
     expect(host.textContent).not.toContain('Secret');
     await act(async () => (host.querySelector('a[href="/files?folder=101"]') as HTMLAnchorElement).click());
     await until('Lecture 1.docx');

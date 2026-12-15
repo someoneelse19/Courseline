@@ -18,6 +18,7 @@ const KEYS = [
   'courseline.editor-light-page',
   'courseline.communities.hidden',
   'courseline.communities.kind',
+  'courseline.sidebar',
 ];
 /** Per-course settings: the order and collapsed sections of a course's Pages list. */
 const PATTERNS = [/^courseline\.pages\.\d+$/];

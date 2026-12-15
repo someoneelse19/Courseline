@@ -9,6 +9,7 @@ import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, Exter
 import { useAuth } from '../context/AuthContext';
 import { useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
+import { splitGroups } from '../lib/groups';
 import { Avatar } from './CoursePeoplePage';
 import { t, tn } from '../i18n';
 
@@ -20,13 +21,6 @@ import { t, tn } from '../i18n';
 /** Whether the group's Canvas menu shows a section (every section, when Canvas did not send the menu). */
 export function groupHas(group: Pick<Group, 'tabs'>, tab: string): boolean {
   return !group.tabs || group.tabs.some((x) => x.id === tab && !x.hidden);
-}
-
-/** Groups of courses that have ended go last, under "Past groups". */
-export function splitGroups(groups: Group[], activeCourseIds: ReadonlySet<number>): { current: Group[]; past: Group[] } {
-  const isPast = (g: Group) => g.concluded === true || (g.context_type === 'Course' && g.course_id != null && activeCourseIds.size > 0 && !activeCourseIds.has(g.course_id));
-  const byName = (a: Group, b: Group) => a.name.localeCompare(b.name);
-  return { current: groups.filter((g) => !isPast(g)).sort(byName), past: groups.filter(isPast).sort(byName) };
 }
 
 function NeedsToken() {

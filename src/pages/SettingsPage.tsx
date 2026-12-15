@@ -15,6 +15,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useLeave } from '../context/LeaveContext';
 import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../lib/accent';
 import { exportSettings, importSettings, parseSettingsFile, settingsFileName } from '../lib/settingsTransfer';
+import { setSidebarChoice, useSidebarChoices } from '../lib/sidebarEntries';
 import { CourseIconShape } from '../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../context/CourseStyleContext';
 import { useCourseColors, useCourseIcons, useCourses, useVisibleCourses } from '../hooks/useCanvasData';
@@ -70,6 +71,7 @@ export function SettingsPage() {
             <LanguagePicker />
             <ThemePicker />
             <AccentPicker />
+            <SidebarEntries />
             <TrustedSites />
             <SettingsTransfer />
           </>
@@ -332,6 +334,28 @@ function ThemePicker() {
         <UiIcon name={theme === 'dark' ? 'sun' : 'moon'} />
         {theme === 'dark' ? t('Light mode') : t('Dark mode')}
       </button>
+    </Card>
+  );
+}
+
+/** Which of the token-only sidebar entries show (lib/sidebarEntries.ts). */
+function SidebarEntries() {
+  const { source } = useAuth();
+  const choices = useSidebarChoices();
+  if (source !== 'token') return null;
+  const row = (entry: 'myFiles' | 'groups', label: string, note: string) => (
+    <label className="flex items-start gap-3 py-2">
+      <input type="checkbox" checked={choices[entry]} onChange={(e) => setSidebarChoice(entry, e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent-600" />
+      <span>
+        <span className="block text-sm font-medium">{label}</span>
+        <span className="block text-xs text-muted">{note}</span>
+      </span>
+    </label>
+  );
+  return (
+    <Card title={t('Sidebar')}>
+      {row('myFiles', t('My files'), t('Your own files in Canvas.'))}
+      {row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
     </Card>
   );
 }

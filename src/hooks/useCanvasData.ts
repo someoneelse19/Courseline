@@ -585,9 +585,10 @@ export function useCourseSearch(courseId: number, query: string) {
 // --- Courses and groups (past and future courses, favorites, student groups, personal files) -------------------------
 
 /** The student's groups, each with Canvas's menu for it (token mode). */
-export function useMyGroups() {
+/** The student's groups. `enabled: false` (the sidebar with Groups switched off) asks nothing. */
+export function useMyGroups(enabled = true) {
   const api = useApi();
-  return useQuery('groups', api.getMyGroups);
+  return useQuery(enabled ? 'groups' : 'groups:off', async () => (enabled ? api.getMyGroups() : []));
 }
 
 export function useGroup(groupId: number) {
