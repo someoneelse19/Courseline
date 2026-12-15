@@ -18,7 +18,8 @@ import { t, tn } from '../i18n';
 // One announcement or discussion on its own page: the whole post with its files, and the replies under it as a
 // conversation. Routes: /courses/:courseId/announcements/:topicId and /discussions/:topicId (under the course's header
 // and tabs), and the same two under /communities/:courseId, which go back to the community. The post comes from the
-// course's list, so opening it from there asks Canvas only for the replies. A group's discussion
+// course's list, so opening it from there asks Canvas only for the replies; opened before the list is in, the post is
+// asked for on its own as well, alongside the list. A group's discussion
 // (GroupDiscussionPage, for /groups/:groupId/discussions/:topicId) is asked for on its own.
 // With a token, a discussion also has Subscribe, and a graded one with checkpoints shows them with the student's progress.
 
@@ -94,7 +95,11 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
   const name = useCourse(Number(course)).data?.name;
   // A discussion just started here (NewDiscussion) comes along until the course's list has it.
   const started = (location.state as { topic?: DiscussionTopic } | null)?.topic;
-  const topic = query.data?.find((x) => x.id === Number(topicId)) ?? (started?.id === Number(topicId) ? started : undefined);
+  // Opened before the course's list is in (a link from the dashboard, a reload): the post is asked for on its own too, so
+  // it and its replies need not wait for the whole list. Decided once, on arrival: from the list, the list has it.
+  const [askPost] = useState(() => source === 'token' && courseId !== undefined && !query.data);
+  const own = useDiscussionTopic(context, Number(topicId), askPost).data;
+  const topic = query.data?.find((x) => x.id === Number(topicId)) ?? (started?.id === Number(topicId) ? started : undefined) ?? own ?? undefined;
   const replies = topic?.discussion_subentry_count ?? 0;
   const groupRoot = !!topic?.group_category_id && !topic.root_topic_id && courseId !== undefined;
   const assignmentId = topic?.assignment_id ?? topic?.assignment?.id;

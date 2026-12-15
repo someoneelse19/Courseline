@@ -24,10 +24,21 @@ function withNickname(c: Course, nickname: string | undefined): Course {
   return nickname ? { ...c, name: nickname, original_name: c.original_name ?? c.name } : c;
 }
 
-/** Every course, under the user's nicknames. Use useVisibleCourses() in views. */
+/**
+ * Every course, under the user's nicknames. Use useVisibleCourses() in views.
+ * With a token, each course in the list is the same record as getCourse's (same `include[]`), so it also fills that
+ * course's entry: a course page opens with its header at once, and its own requests go out without waiting for it.
+ */
 export function useCourses() {
   const api = useApi();
-  const result = useQuery('courses', api.getCourses);
+  const store = useQueryStore();
+  const { source } = useAuth();
+  const result = useQuery('courses', async () => {
+    const courses = await api.getCourses();
+    // Extension mode builds the list from other captures than a course's own page, so it is not the same record there.
+    if (source === 'token') for (const c of courses) store.prime(`course:${c.id}`, c);
+    return courses;
+  });
   const { styles } = useCourseStyles();
   const data = useMemo(() => result.data?.map((c) => withNickname(c, styles[c.id]?.nickname)), [result.data, styles]);
   return { ...result, data };
@@ -210,10 +221,15 @@ export function useTopicReplies(context: TopicContext, topic: Pick<DiscussionTop
 
 // --- discussions: one topic on its own, starting one, checkpoints ---
 
-/** One topic on its own (a group's discussion page: there is no course list to find it in). Key `discussionTopic:<context>:<id>`. */
-export function useDiscussionTopic(context: TopicContext, topicId: number) {
+/**
+ * One topic on its own (a group's discussion page: there is no course list to find it in; a course's topic opened
+ * before its course's list is in). Key `discussionTopic:<context>:<id>`. `enabled: false` asks for nothing (data null).
+ */
+export function useDiscussionTopic(context: TopicContext, topicId: number, enabled = true) {
   const api = useApi();
-  return useQuery(`discussionTopic:${contextKey(context)}:${topicId}`, () => api.getDiscussionTopic(context, topicId));
+  return useQuery(enabled ? `discussionTopic:${contextKey(context)}:${topicId}` : 'discussionTopic:none', async () =>
+    enabled ? api.getDiscussionTopic(context, topicId) : null,
+  );
 }
 
 /** Whether the student may start a discussion here (token mode; an error, as in extension mode, means no). */

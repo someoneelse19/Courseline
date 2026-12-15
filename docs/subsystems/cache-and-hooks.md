@@ -20,12 +20,16 @@
   rejects on failure), and `store.prime(key, data)` fills a slot from a response that already carries it. `usePages`
   uses both: discovery shares the `modules:<id>` request, and each page lands in `page:<id>:<slug>`, so the module rows
   on the Pages tab never fetch a page again. `useAllAssignments` loads each course through `assignments:<id>` the same way,
-  so All assignments, the Calendar and a course's Assignments tab share one copy per course. Use the same key **and**
+  so All assignments, the Calendar and a course's Assignments tab share one copy per course. With a token, `useCourses`
+  primes `course:<id>` for every course in the list (the same record as `getCourse`: same `include[]`), so a course page's
+  header is there at once and the tab's own requests go out without waiting for it (`CourseLayout` renders its tab only
+  once the course is in). Not in extension mode, where the list is built from other captures. Use the same key **and**
   fetcher as the hook that owns the key.
 - **Cache keys in use:** `courses`, `course:<id>`, `assignments:<id>`, `assignments:all:<id,id,…>`,
   `assignment:<cid>:<aid>`, `submission:<cid>:<aid>`, `modules:<id>`, `moduleItems:<cid>:<mid>`, `page:<id>:<slug>`,
   `pages:<id>`, `files:<id>`, `assignmentGroups:<id>`, `assignmentGroups:<id>:period:<pid>`, `gradingPeriods:<id>` (`gradingPeriods:none` when the course says it has none), `periodGrades:<id>:<pid>` (`periodGrades:none`), `upcoming`, `announcements:<id>`, `discussions:<id>`,
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
+  `discussionTopic:<context>:<topicId>` (a group's topic; a course's topic opened before its list is in; `discussionTopic:none` when off),
   `submissionHistory:<cid>:<aid>`, `peerReviews:<aid>`, `rubricSelf:<aid>`, `quizResult:<cid>:<quizId>:<attempt>`
   (each `…:none` when off), `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`,
   `conversations:<scope>|<filter>` (other folders and filtered lists, `conversationsKey`), `canvasAccount`, `avatars`,
