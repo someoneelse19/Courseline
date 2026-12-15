@@ -2,7 +2,7 @@
 
 import { CanvasApiError, type CanvasClient } from '../client';
 import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard } from '../types';
-import { orNull } from './shared';
+import { orHidden, orNull } from './shared';
 
 /** One submission's read state in Canvas (see getSubmissionReadStates). */
 export interface SubmissionReadState {
@@ -90,6 +90,12 @@ export function assignmentsApi(client: CanvasClient) {
     // --- Quizzes (classic only; New Quizzes are an external tool with no student API) ---------------------------
 
     getQuizzes: (courseId: number) => client.getAll<Quiz>(`/courses/${courseId}/quizzes`),
+
+    /**
+     * The course's classic quizzes for the Tools tab, practice quizzes and ungraded surveys included (they are not
+     * assignments, so the assignment list never has them). Null when Canvas refuses: a hidden Quizzes tab.
+     */
+    getCourseQuizzes: (courseId: number): Promise<Quiz[] | null> => orHidden(() => client.getAll<Quiz>(`/courses/${courseId}/quizzes`)),
 
     /** The student's own submission to a quiz (Canvas answers with just theirs). */
     getMyQuizSubmissions: async (courseId: number, quizId: number): Promise<QuizSubmission[]> =>

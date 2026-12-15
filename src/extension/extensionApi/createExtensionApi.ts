@@ -154,6 +154,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
 
     // Quiz results are never on a page the extension reads; they need the API.
     getQuizzes: needsToken,
+    getCourseQuizzes: needsToken,
     getMyQuizSubmissions: needsToken,
     getQuizQuestionsForAttempt: needsToken,
     getQuizSubmissionQuestions: needsToken,

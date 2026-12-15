@@ -376,6 +376,14 @@ export function useOutcomeResults(courseId: number, userId: number | undefined, 
   return useQuery(on ? `outcomes:${courseId}:${userId}` : 'outcomes:none', async () => (on ? api.getOutcomeResults(courseId, userId) : null));
 }
 
+/** The course's classic quizzes, practice quizzes and surveys included; null when Canvas refuses them or without a token. */
+export function useCourseQuizzes(courseId: number) {
+  const api = useApi();
+  const { source } = useAuth();
+  const token = source === 'token';
+  return useQuery(token ? `courseQuizzes:${courseId}` : 'courseQuizzes:none', async () => (token ? api.getCourseQuizzes(courseId) : null));
+}
+
 /** The course's web conferences; null when Canvas refuses them (token mode). */
 export function useConferences(courseId: number, enabled = true) {
   const api = useApi();

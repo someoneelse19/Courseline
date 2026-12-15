@@ -476,6 +476,17 @@ describe('getOutcomeResults', () => {
   });
 });
 
+describe('getCourseQuizzes', () => {
+  it('lists the classic quizzes, practice ones included', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/9/quizzes' ? json([{ id: 1, title: 'Warm-up', quiz_type: 'practice_quiz' }]) : undefined));
+    expect(await api().getCourseQuizzes(9)).toEqual([{ id: 1, title: 'Warm-up', quiz_type: 'practice_quiz' }]);
+  });
+  it('is null when the Quizzes tab is hidden', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/9/quizzes' ? err(404, 'disabled') : undefined));
+    expect(await api().getCourseQuizzes(9)).toBeNull();
+  });
+});
+
 describe('getConferences and getCollaborations', () => {
   it('unwraps the conferences list', async () => {
     installFetch(({ url }) => (url.pathname === '/api/v1/courses/9/conferences' ? json({ conferences: [{ id: 5, title: 'Office hours' }] }) : undefined));

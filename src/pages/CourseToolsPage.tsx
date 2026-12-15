@@ -1,24 +1,33 @@
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult } from '../api/types';
+import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult, Quiz } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
 import { ToolCard } from '../components/ToolCard';
 import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useAssignments, useCollaborations, useConferences, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
+import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
 import { TONE_CLASSES } from '../lib/assignmentState';
 import { conferenceState, externalTools, isAttendanceTool, isQuiz, unmappedTabs } from '../lib/canvasTab';
 import { formatDue, formatPoints } from '../lib/format';
 import { t } from '../i18n';
 
-// The "Tools" tab: the course's quizzes, its outcomes, conferences and collaborations (when its Canvas menu has them),
+// The "Tools" tab: the course's quizzes (graded ones from the assignments, practice quizzes and surveys from the quiz
+// list, which Canvas refuses when the Quizzes tab is hidden), its outcomes, conferences and collaborations (when its Canvas menu has them),
 // the external tools in its Canvas menu (attendance and the like), and under "More from Canvas" every other entry of the
 // menu Courseline has no screen for (lib/canvasTab.ts COURSELINE_TAB). Canvas will not let tools and its own pages be
 // shown inside Courseline, so each opens in a new tab, without Canvas's menus.
 
-function Quizzes({ list }: { list: Assignment[] }) {
+const PRACTICE_LABEL: Record<string, string> = { practice_quiz: 'Practice quiz', survey: 'Survey', graded_survey: 'Graded survey' };
+
+function Quizzes({ courseId, list, practice }: { courseId: number; list: Assignment[]; practice: Quiz[] }) {
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
+      {/* Not assignments (no grade): practice quizzes and ungraded surveys, from the quiz list. */}
+      {practice.map((q) => (
+        <li key={`quiz:${q.id}`}>
+          <ToolCard url={q.html_url ?? `/courses/${courseId}/quizzes/${q.id}`} name={q.title} icon="quiz" detail={t(PRACTICE_LABEL[q.quiz_type ?? ''] ?? 'Practice quiz')} />
+        </li>
+      ))}
       {list.map((a) => {
         const st = assignmentStatus(a);
         return (
@@ -130,6 +139,8 @@ export function CourseToolsPage() {
   const tabs = useCourseTabs(courseId);
   const assignments = useAssignments(courseId);
   const quizzes = (assignments.data ?? []).filter(isQuiz);
+  const quizList = useCourseQuizzes(courseId);
+  const practice = (quizList.data ?? []).filter((q) => q.assignment_id == null);
   const menu = tabs.data ?? [];
   const tools = externalTools(menu);
   const tab = (id: string) => menu.find((m) => m.id === id);
@@ -151,8 +162,8 @@ export function CourseToolsPage() {
 
   return (
     <div className="space-y-6">
-      {(quizzes.length > 0 || !assignments.data) && !assignments.error && (
-        <Card title={t('Quizzes')}>{assignments.data ? <Quizzes list={quizzes} /> : <Spinner />}</Card>
+      {(quizzes.length > 0 || practice.length > 0 || !assignments.data) && !assignments.error && (
+        <Card title={t('Quizzes')}>{assignments.data ? <Quizzes courseId={courseId} list={quizzes} practice={practice} /> : <Spinner />}</Card>
       )}
       {outcomesTab && outcomes.data !== null && (
         <Section title={outcomesTab.label || t('Outcomes')} query={outcomes}>

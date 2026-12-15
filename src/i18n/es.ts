@@ -1041,4 +1041,7 @@ export const es: Record<string, string> = {
   'Keep them and log out': 'Guardarlos y cerrar sesión',
   'Delete them and log out': 'Borrarlos y cerrar sesión',
   'No items in this unit yet.': 'Esta unidad aún no tiene elementos.',
+  'Practice quiz': 'Cuestionario de práctica',
+  'Survey': 'Encuesta',
+  'Graded survey': 'Encuesta calificada',
 };
