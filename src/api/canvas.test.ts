@@ -596,6 +596,25 @@ describe('getCanvasAccount', () => {
   });
 });
 
+describe('getEPortfolios', () => {
+  it('lists the student\'s ePortfolios that are not deleted', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/eportfolios'
+        ? json([
+            { id: 1, user_id: 5, name: 'Lab work', workflow_state: 'active' },
+            { id: 2, user_id: 5, name: 'Old', workflow_state: 'deleted' },
+          ])
+        : undefined,
+    );
+    expect((await api().getEPortfolios()).map((e) => e.name)).toEqual(['Lab work']);
+  });
+
+  it('reads a refusal (ePortfolios off at the school) as none', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/users/self/eportfolios' ? err(401, 'user not authorized to perform that action') : undefined));
+    expect(await api().getEPortfolios()).toEqual([]);
+  });
+});
+
 describe('smartSearch', () => {
   it('sends q and reads Canvas\'s { results } wrapper, closest first', async () => {
     const { calls } = installFetch(({ url }) =>

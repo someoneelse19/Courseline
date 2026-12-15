@@ -475,6 +475,11 @@ export function useNotificationPreferences(channelId: number | null) {
   return useQuery(`notificationPrefs:${channelId ?? 'none'}`, async () => (channelId === null ? [] : api.getNotificationPreferences(channelId)));
 }
 
+/** The student's ePortfolios ([] when the school has them off); Settings links to Canvas's list only when there are some. */
+export function useEPortfolios() {
+  const api = useApi();
+  return useQuery('eportfolios', () => api.getEPortfolios());
+}
 
 /** What the course search panel found, and how: Canvas Smart Search, or Courseline's own word search. */
 export interface CourseSearchOutcome {

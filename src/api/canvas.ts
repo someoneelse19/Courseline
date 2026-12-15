@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange, AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, SmartSearchResult, NotificationFrequency, NotificationPreference, CourseState, Folder, Group, GroupMember, OtherCourse, PersonProfile, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange, AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, SmartSearchResult, NotificationFrequency, NotificationPreference, CourseState, Folder, Group, GroupMember, OtherCourse, PersonProfile, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment } from './types';
 // account-search
 
 /**
@@ -856,6 +856,9 @@ export function createCanvasApi(config: ClientConfig) {
         notification_preferences: { frequency },
       }),
 
+    /** The student's own ePortfolios that are not deleted ([] when Canvas refuses: ePortfolios off at the school). */
+    getEPortfolios: async (): Promise<EPortfolio[]> =>
+      ((await orHidden(() => client.getAll<EPortfolio>('/users/self/eportfolios'))) ?? []).filter((e) => e.workflow_state !== 'deleted'),
 
     /**
      * Canvas Smart Search (beta, semantic): the course's pages, assignments, announcements and discussions closest to
