@@ -3,14 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import type { Assignment, CalendarEvent, Course, PlannerNote, SeriesScope } from '../api/types';
 import { NewNote } from '../components/TodoCard';
 import { AssignmentList } from '../components/AssignmentList';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, pillClass, RemoveButton, Spinner } from '../components/ui';
+import { buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, pillClass, RemoveButton, Spinner } from '../components/ui';
 import { HtmlContent } from '../components/HtmlContent';
 import { useApi, useAuth } from '../context/AuthContext';
-import { UiIcon } from '../components/icons';
-import { useAllAssignments, useAppointmentGroups, useCalendarEvents, useCourseColors, usePlannerNotes, useVisibleCourses } from '../hooks/useCanvasData';
+import { Disclosure, UiIcon } from '../components/icons';
+import { useAllAssignments, useAppointmentGroups, useCalendarEvents, useCourseColors, useCourses, useMyGroups, usePlannerNotes, useUndatedEvents, useVisibleCourses } from '../hooks/useCanvasData';
+import { splitGroups } from '../lib/groups';
 import { getLanguage, getLocale, t } from '../i18n';
 import { TONE_CLASSES, type Tone } from '../lib/assignmentState';
-import { addDays, AGENDA_DAYS, byDayOf, CALENDAR_VIEWS, calendarContexts, dateKey, daysFrom, eventDays, eventTime, gridRange, inSeries, isOwnPersonalEvent, monthGrid, ownBookings, rangeOf, weekOf, withBookings, type CalendarView } from '../lib/calendar';
+import { addDays, AGENDA_DAYS, byDayOf, CALENDAR_VIEWS, calendarContexts, dateKey, daysFrom, eventDays, groupIdFromContext, eventTime, gridRange, inSeries, isOwnPersonalEvent, monthGrid, ownBookings, rangeOf, weekOf, withBookings, type CalendarView } from '../lib/calendar';
 import { AgendaView, AssignmentChip, EventChip, NoteChip, WeekView, type DayItems } from '../components/CalendarViews';
 import { CalendarFeedButton, PersonalEventForm, SignupSlotsCard } from '../components/CalendarTools';
 import { NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
@@ -58,7 +59,13 @@ function Month({ courses }: { courses: Course[] }) {
   const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
   const shownDays = view === 'week' ? weekOf(anchor, weekStart) : view === 'agenda' ? daysFrom(anchor, AGENDA_DAYS) : null;
   const range = shownDays ? rangeOf(shownDays) : gridRange(cursor.year, cursor.month, weekStart);
-  const contexts = useMemo(() => calendarContexts(courses.map((c) => c.id), user?.id), [courses, user?.id]);
+  // The student's current groups have calendars of their own (token mode).
+  const { source: dataSource } = useAuth();
+  const myGroups = useMyGroups(dataSource === 'token');
+  const allCourses = useCourses();
+  const groups = useMemo(() => splitGroups(myGroups.data ?? [], new Set((allCourses.data ?? []).map((c) => c.id))).current, [myGroups.data, allCourses.data]);
+  const contexts = useMemo(() => calendarContexts(courses.map((c) => c.id), user?.id, groups.map((g) => g.id)), [courses, user?.id, groups]);
+  const undated = useUndatedEvents(contexts);
   const events = useCalendarEvents(contexts, range.start, range.end);
   const slots = useAppointmentGroups();
   const bookings = useMemo(() => ownBookings(slots.data ?? []), [slots.data]);
@@ -87,10 +94,13 @@ function Month({ courses }: { courses: Course[] }) {
   const notes = usePlannerNotes(range.start, range.end);
   const notesByDay = useMemo(() => byDayOf(notes.data ?? [], (n) => [dateKey(new Date(n.todo_date))]), [notes.data]);
   const { source } = useAuth();
+  const groupOf = (e: CalendarEvent) => groups.find((g) => g.id === groupIdFromContext(e.effective_context_code ?? e.context_code));
+  // A group's event takes its course's color; the student's own and other groups' events are gray.
   const eventColor = (e: CalendarEvent) => {
-    const id = courseIdFromContext(e.effective_context_code ?? e.context_code);
+    const id = courseIdFromContext(e.effective_context_code ?? e.context_code) ?? groupOf(e)?.course_id ?? null;
     return id != null ? colorOf(id) : NEUTRAL_COURSE_COLOR;
   };
+  const eventPlace = (e: CalendarEvent) => names.get(courseIdFromContext(e.effective_context_code ?? e.context_code) ?? -1) ?? groupOf(e)?.name;
 
   const names = useMemo(() => new Map(courses.map((c) => [c.id, c.name ?? c.course_code ?? `Course ${c.id}`])), [courses]);
   const byDay = useMemo(() => {
@@ -264,7 +274,7 @@ function Month({ courses }: { courses: Course[] }) {
                       key={e.id}
                       event={e}
                       color={eventColor(e)}
-                      course={names.get(courseIdFromContext(e.effective_context_code ?? e.context_code) ?? -1)}
+                      course={eventPlace(e)}
                       booked={merged.cancels.has(e.id)}
                       onCancelBooking={merged.cancels.has(e.id) ? () => removeEvent(e, true) : undefined}
                       onEdit={!merged.cancels.has(e.id) && isOwnPersonalEvent(e, user?.id) ? () => setEditing(e.id) : undefined}
@@ -297,8 +307,51 @@ function Month({ courses }: { courses: Course[] }) {
         )}
       </Card>
 
+      <UndatedCard assignments={(data ?? []).filter((a) => !a.due_at)} events={undated.data ?? []} names={names} eventColor={eventColor} eventPlace={eventPlace} />
+
       {slots.data && slots.data.length > 0 && <SignupSlotsCard groups={slots.data} bookings={bookings} onChange={refreshEvents} />}
     </div>
+  );
+}
+
+/**
+ * Canvas's "Undated": events and assignments with no date, which no day shows. Closed until opened; nothing when there
+ * are none.
+ */
+function UndatedCard({
+  assignments,
+  events,
+  names,
+  eventColor,
+  eventPlace,
+}: {
+  assignments: Assignment[];
+  events: CalendarEvent[];
+  names: ReadonlyMap<number, string>;
+  eventColor: (e: CalendarEvent) => string;
+  eventPlace: (e: CalendarEvent) => string | undefined;
+}) {
+  const n = assignments.length + events.length;
+  if (!n) return null;
+  return (
+    <details className={`group ${cardClass}`}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+        <Disclosure />
+        <span>
+          {t('Undated')} <span className="font-normal text-muted">· {n}</span>
+        </span>
+      </summary>
+      <div className="px-4 pb-4">
+        {events.length > 0 && (
+          <ul className="mb-4 space-y-3" aria-label={t('Undated events')}>
+            {events.map((e) => (
+              <EventRow key={e.id} event={e} color={eventColor(e)} course={eventPlace(e)} />
+            ))}
+          </ul>
+        )}
+        {assignments.length > 0 && <AssignmentList assignments={assignments} courseNames={names} />}
+      </div>
+    </details>
   );
 }
 
@@ -331,7 +384,7 @@ function EventRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <p className="font-medium">{e.title}</p>
-          <p className="text-xs text-muted">{eventTime(e)}</p>
+          <p className="text-xs text-muted">{e.start_at || e.all_day ? eventTime(e) : t('No date')}</p>
         </div>
         <p className="text-xs text-muted">
           {[booked ? t('Your booking') : null, course ?? (e.context_code.startsWith('user_') ? t('Personal') : ''), series ? t('Repeats') : null, place].filter(Boolean).join(' · ')}

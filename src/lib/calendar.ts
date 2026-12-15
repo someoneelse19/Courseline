@@ -90,9 +90,15 @@ export function localInputValue(d: Date): string {
   return `${dateKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** Context codes for the calendar: each course, then the student's own calendar. */
-export function calendarContexts(courseIds: readonly number[], userId: number | null | undefined): string[] {
-  return [...courseIds.map((id) => `course_${id}`), ...(userId != null ? [`user_${userId}`] : [])];
+/** Context codes for the calendar: each course, the student's own calendar, then each of their (current) groups. */
+export function calendarContexts(courseIds: readonly number[], userId: number | null | undefined, groupIds: readonly number[] = []): string[] {
+  return [...courseIds.map((id) => `course_${id}`), ...(userId != null ? [`user_${userId}`] : []), ...groupIds.map((id) => `group_${id}`)];
+}
+
+/** The group an event belongs to ("group_3" → 3), or null. */
+export function groupIdFromContext(code: string | null | undefined): number | null {
+  const m = /^group_(\d+)$/.exec(code ?? '');
+  return m ? Number(m[1]) : null;
 }
 
 /** "All day", or "10:00 – 11:30" (with the day when it ends on another one). */

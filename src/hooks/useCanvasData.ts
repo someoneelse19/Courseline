@@ -482,6 +482,13 @@ export function useCalendarEvents(contextCodes: string[], startDate: string, end
   );
 }
 
+/** Events with no date, for the calendar's Undated list. Token mode only: [] otherwise. */
+export function useUndatedEvents(contextCodes: string[]) {
+  const api = useApi();
+  const token = useAuth().source === 'token';
+  return useQuery(`undatedEvents:${contextCodes.join(',')}`, async () => (token && contextCodes.length ? api.getUndatedEvents(contextCodes) : []));
+}
+
 /** Scheduler sign-up sheets the student can book (null: the school does not offer them to this student). */
 export function useAppointmentGroups() {
   const api = useApi();

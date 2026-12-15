@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
+import { groupIdFromContext, addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -191,5 +191,13 @@ describe('week and agenda days', () => {
     const days = daysFrom('2026-12-25', 14);
     expect(days).toHaveLength(14);
     expect(rangeOf(days)).toEqual({ start: '2026-12-25', end: '2027-01-08' });
+  });
+});
+
+describe('group calendars', () => {
+  it('asks for each current group’s calendar after the courses and the student’s own', () => {
+    expect(calendarContexts([1, 2], 42, [7])).toEqual(['course_1', 'course_2', 'user_42', 'group_7']);
+    expect(groupIdFromContext('group_7')).toBe(7);
+    expect(groupIdFromContext('course_7')).toBeNull();
   });
 });

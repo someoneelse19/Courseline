@@ -1096,4 +1096,7 @@ export const es: Record<string, string> = {
   'Later': 'Después',
   'Nothing in these two weeks.': 'Nada en estas dos semanas.',
   'Due {time}': 'Vence {time}',
+  'Undated': 'Sin fecha',
+  'Undated events': 'Eventos sin fecha',
+  'No date': 'Sin fecha',
 };

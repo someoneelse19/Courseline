@@ -274,6 +274,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
 
     // calendar-dashboard: token only (the app checks source === 'token' before calling these).
     getCalendarEvents: needsToken,
+    getUndatedEvents: needsToken,
     createPersonalEvent: needsToken,
     updatePersonalEvent: needsToken,
     deleteCalendarEvent: needsToken,

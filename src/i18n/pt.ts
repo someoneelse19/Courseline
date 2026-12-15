@@ -1096,4 +1096,7 @@ export const pt: Record<string, string> = {
   'Later': 'Depois',
   'Nothing in these two weeks.': 'Nada nestas duas semanas.',
   'Due {time}': 'Vence {time}',
+  'Undated': 'Sem data',
+  'Undated events': 'Eventos sem data',
+  'No date': 'Sem data',
 };

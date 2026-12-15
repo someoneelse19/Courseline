@@ -9,6 +9,15 @@ import { orNull, orEmpty } from './shared';
 /** Canvas's limit on context_codes[] per /calendar_events request. */
 export const CONTEXT_CODES_MAX = 10;
 
+/** /calendar_events for these contexts, in groups of CONTEXT_CODES_MAX; a group Canvas refuses is left out. */
+async function eventsOf(client: CanvasClient, contextCodes: string[], params: Record<string, string | boolean>): Promise<CalendarEvent[]> {
+  const groups: string[][] = [];
+  for (let i = 0; i < contextCodes.length; i += CONTEXT_CODES_MAX) groups.push(contextCodes.slice(i, i + CONTEXT_CODES_MAX));
+  const lists = await Promise.all(groups.map((codes) => orEmpty(client.getAll<CalendarEvent>('/calendar_events', { type: 'event', ...params, context_codes: codes }))));
+  const seen = new Set<number>();
+  return lists.flat().filter((e) => e.workflow_state !== 'deleted' && !seen.has(e.id) && !!seen.add(e.id));
+}
+
 export function calendarApi(client: CanvasClient) {
   return {
     // --- Calendar and dashboard (calendar-dashboard): calendar events, planner, activity, account announcements ------
@@ -18,17 +27,11 @@ export function calendarApi(client: CanvasClient) {
      * QUIRK: Canvas takes at most 10 context_codes per request, so the codes are asked in groups of 10.
      * A group Canvas refuses (a course that hides its calendar) is left out rather than failing the rest.
      */
-    getCalendarEvents: async (contextCodes: string[], startDate: string, endDate: string): Promise<CalendarEvent[]> => {
-      const groups: string[][] = [];
-      for (let i = 0; i < contextCodes.length; i += CONTEXT_CODES_MAX) groups.push(contextCodes.slice(i, i + CONTEXT_CODES_MAX));
-      const lists = await Promise.all(
-        groups.map((codes) =>
-          orEmpty(client.getAll<CalendarEvent>('/calendar_events', { type: 'event', start_date: startDate, end_date: endDate, context_codes: codes })),
-        ),
-      );
-      const seen = new Set<number>();
-      return lists.flat().filter((e) => e.workflow_state !== 'deleted' && !seen.has(e.id) && !!seen.add(e.id));
-    },
+    getCalendarEvents: (contextCodes: string[], startDate: string, endDate: string): Promise<CalendarEvent[]> =>
+      eventsOf(client, contextCodes, { start_date: startDate, end_date: endDate }),
+
+    /** Events with no date (Canvas's "Undated" list) for these contexts, asked the same way. */
+    getUndatedEvents: (contextCodes: string[]): Promise<CalendarEvent[]> => eventsOf(client, contextCodes, { undated: true }),
 
     /** Personal events, in the student's own calendar (`user_<id>`). */
     createPersonalEvent: (userId: number, event: PersonalEventInput) =>

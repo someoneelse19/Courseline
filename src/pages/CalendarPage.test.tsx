@@ -56,7 +56,14 @@ beforeEach(() => {
     if (p === '/api/v1/courses') return json([{ id: 1, name: 'Biology', enrollments: [] }]);
     if (p === '/api/v1/courses/1/assignments') return json([]);
     if (p === '/api/v1/appointment_groups') return json([sheet()]);
-    if (p === '/api/v1/calendar_events' && method(c) === 'GET') return json(c.url.searchParams.getAll('context_codes[]').includes('user_42') ? [personal] : []);
+    if (p === '/api/v1/users/self/groups') return json([{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course' }]);
+    if (p === '/api/v1/calendar_events' && method(c) === 'GET' && c.url.searchParams.get('undated') === 'true')
+      return json(c.url.searchParams.getAll('context_codes[]').includes('group_7') ? [{ id: 400, title: 'Pick a project topic', start_at: null, end_at: null, context_code: 'group_7' }] : []);
+    if (p === '/api/v1/calendar_events' && method(c) === 'GET')
+      return json([
+        ...(c.url.searchParams.getAll('context_codes[]').includes('user_42') ? [personal] : []),
+        ...(c.url.searchParams.getAll('context_codes[]').includes('group_7') ? [{ id: 401, title: 'Team meeting', start_at: at(0, 15), end_at: at(0, 16), context_code: 'group_7' }] : []),
+      ]);
     if (p === '/api/v1/calendar_events' && method(c) === 'POST') return json({ id: 301, ...body(c).calendar_event });
     if (p.startsWith('/api/v1/calendar_events/')) return json({ id: 1 });
     if (p === '/api/v1/planner_notes') return json([]);
@@ -216,6 +223,18 @@ describe('calendar views', () => {
     await until('Study group');
     await click('Month');
     expect(host.querySelector('button[aria-pressed="true"]')!.textContent).toBe('Month');
+  }, 15_000);
+});
+
+describe('calendar groups and undated', () => {
+  it('shows the student’s group events, named by the group, and the undated ones under Undated', async () => {
+    await show();
+    await until('Team meeting', 'Lab team', 'Undated');
+    expect(calls.some((c) => path(c) === '/api/v1/calendar_events' && c.url.searchParams.getAll('context_codes[]').includes('group_7'))).toBe(true);
+    const undated = [...host.querySelectorAll('details')].find((d) => d.textContent?.startsWith('Undated'))!;
+    expect(undated.querySelector('summary')!.textContent).toContain('1');
+    expect(undated.textContent).toContain('Pick a project topic');
+    expect(undated.textContent).toContain('No date');
   }, 15_000);
 });
 
