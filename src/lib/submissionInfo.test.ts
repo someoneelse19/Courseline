@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { attemptsInfo, attemptSubmission, canvasHref, gradedDiscussionPath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts } from './submissionInfo';
+import { attemptsInfo, attemptSubmission, canvasHref, gradedDiscussionPath, parseRevieweeKey, peerReviewPagePath, peerReviewPath, peerReviewStatus, revieweeKey, revieweeOf, similarityReports, similarityStatus, submittedAttempts, taskFor } from './submissionInfo';
 
 describe('gradedDiscussionPath', () => {
   it('links a graded discussion to its topic in Courseline', () => {
@@ -21,6 +21,28 @@ describe('canvasHref', () => {
 });
 
 describe('peer reviews', () => {
+  it('names the reviewee by user id, else anonymous id, as one URL segment and back', () => {
+    expect(revieweeOf({ userId: 7, anonymousId: 'x' })).toEqual({ userId: 7 });
+    expect(revieweeOf({ anonymousId: 'aB3x' })).toEqual({ anonymousId: 'aB3x' });
+    expect(revieweeOf({})).toBeNull();
+    expect(revieweeKey({ userId: 7 })).toBe('user-7');
+    expect(revieweeKey({ anonymousId: 'aB3x' })).toBe('anonymous-aB3x');
+    expect(parseRevieweeKey('user-7')).toEqual({ userId: 7 });
+    expect(parseRevieweeKey('anonymous-aB3x')).toEqual({ anonymousId: 'aB3x' });
+    expect(parseRevieweeKey('user-x')).toBeNull();
+    expect(parseRevieweeKey(undefined)).toBeNull();
+  });
+
+  it("opens a review on Courseline's own page, and finds its task again", () => {
+    expect(peerReviewPagePath(1, 2, { userId: 7 })).toBe('/courses/1/assignments/2/peer-reviews/user-7');
+    expect(peerReviewPagePath(1, 2, { anonymousId: 'a/b' })).toBe('/courses/1/assignments/2/peer-reviews/anonymous-a%2Fb');
+    expect(peerReviewPagePath(1, 2, {})).toBeUndefined();
+    const tasks = [{ id: '1', userId: 7 }, { id: '2', anonymousId: 'xY' }];
+    expect(taskFor(tasks, { userId: 7 })?.id).toBe('1');
+    expect(taskFor(tasks, { anonymousId: 'xY' })?.id).toBe('2');
+    expect(taskFor(tasks, { userId: 8 })).toBeUndefined();
+  });
+
   it('links a named review to the classmate and an anonymous one to the anonymous id', () => {
     expect(peerReviewPath(1, 2, { userId: 7 })).toBe('/courses/1/assignments/2/submissions/7');
     expect(peerReviewPath(1, 2, { anonymousId: 'aB3x' })).toBe('/courses/1/assignments/2/anonymous_submissions/aB3x');

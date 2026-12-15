@@ -875,9 +875,40 @@ export interface Assignment {
   peer_reviews?: boolean; // students review each other's work
   anonymous_peer_reviews?: boolean;
   allowed_attempts?: number | null; // -1 or null: unlimited
+  /** How the rubric is shown: hide_points leaves the points out (ratings only); free_form: comments instead of ratings. */
+  rubric_settings?: { id?: CanvasId; title?: string; points_possible?: number; free_form_criterion_comments?: boolean; hide_score_total?: boolean; hide_points?: boolean } | null;
+}
+
+export interface RubricCriterion {
+  /** Each rating covers a range, from the next rating's points up to its own: any points in it may be given. */
+  criterion_use_range?: boolean;
+  ignore_for_scoring?: boolean;
+}
+
+/** Whose submission a rubric or comment is for: a student by id, or by the submission's anonymous id (anonymous peer reviews). */
+export type Reviewee = { userId: number } | { anonymousId: string };
+
+/** One criterion of a filled-in rubric (REST's rubric_assessment and GraphQL's ratings share this shape). */
+export interface RubricScore {
+  points?: number | null;
+  rating_id?: string | null;
+  comments?: string | null;
+  /** The chosen rating's name (GraphQL gives this rather than its id). */
+  description?: string | null;
+}
+/** A filled-in rubric, criterion id → score. */
+export type RubricScores = Record<string, RubricScore>;
+
+/** A rubric someone filled in for a submission: the teacher's (grading), the student's own (self_assessment) or a classmate's (peer_review). */
+export interface RubricAssessmentRecord {
+  id: number;
+  type: 'grading' | 'peer_review' | 'self_assessment' | string;
+  assessorId: number | null;
+  scores: RubricScores;
 }
 
 export interface Submission {
+  id?: CanvasId; // the submission's own id (GraphQL's legacyNode finds it by this)
   /** The teacher asked for it again ("Mark for redo" in SpeedGrader). */
   redo_request?: boolean | null;
   /** A status of the school's own, in place of late / missing (its name is GraphQL's customGradeStatusesConnection). */
@@ -934,7 +965,6 @@ export interface PeerReviewTask {
   available?: boolean;
 }
 
-/** Whether the student may assess themselves with the rubric (GraphQL only; there is no student REST for it). */
 /** A status the school made up for submissions (Canvas's custom grade statuses), e.g. "Incomplete". */
 export interface CustomGradeStatus {
   id: number;
@@ -942,9 +972,12 @@ export interface CustomGradeStatus {
   color?: string | null;
 }
 
+/** Whether the student may assess themselves with the rubric (GraphQL), and the rubric's association (where assessments are sent). */
 export interface RubricSelfAssessment {
   enabled: boolean;
   canUpdate: boolean;
+  /** The assignment's rubric association id; null when it has no rubric or Canvas did not say. */
+  associationId: number | null;
 }
 
 /** A page the student opened in Canvas, from Canvas's own record (GET /users/self/history, the last three weeks). */

@@ -1,7 +1,7 @@
 // Assignments, submissions, quizzes, grading periods and schemes, read state and peer reviews.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile, CanvasId, CustomGradeStatus } from '../types';
+import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile, CanvasId, CustomGradeStatus, Reviewee, RubricScores, RubricAssessmentRecord } from '../types';
 import { orHidden, orNull } from './shared';
 
 /** One submission's read state in Canvas (see getSubmissionReadStates). */
@@ -33,8 +33,37 @@ const PEER_REVIEW_TASKS = `query CourselinePeerReviews($id: ID!) {
   }
 }`;
 const RUBRIC_SELF_ASSESSMENT = `query CourselineRubricSelfAssessment($id: ID!) {
-  assignment(id: $id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }
+  assignment(id: $id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment rubricAssociation { _id } }
 }`;
+// The rubrics filled in for one submission that the student may see: the teacher's, their own, classmates'.
+const RUBRIC_ASSESSMENTS = `query CourselineRubricAssessments($id: ID!) {
+  legacyNode(_id: $id, type: Submission) {
+    ... on Submission {
+      rubricAssessmentsConnection {
+        nodes { _id assessmentType assessor { _id } assessmentRatings { points comments description criterion { _id } } }
+      }
+    }
+  }
+}`;
+
+/** Where one student's submission is: by user id, or by its anonymous id when peer reviews are anonymous. */
+function submissionPath(courseId: number, assignmentId: number, who: Reviewee): string {
+  const base = `/courses/${courseId}/assignments/${assignmentId}`;
+  return 'userId' in who ? `${base}/submissions/${who.userId}` : `${base}/anonymous_submissions/${encodeURIComponent(who.anonymousId)}`;
+}
+
+/** A filled-in rubric as Canvas takes it: `criterion_<id>: { points, rating_id, comments }`, empty fields left out. */
+function rubricParams(scores: RubricScores): Record<string, Record<string, string | number>> {
+  const out: Record<string, Record<string, string | number>> = {};
+  for (const [id, s] of Object.entries(scores)) {
+    const row: Record<string, string | number> = {};
+    if (s.points != null && Number.isFinite(s.points)) row.points = s.points;
+    if (s.rating_id) row.rating_id = s.rating_id;
+    if (s.comments?.trim()) row.comments = s.comments.trim();
+    if (Object.keys(row).length) out[`criterion_${id}`] = row;
+  }
+  return out;
+}
 
 export function assignmentsApi(client: CanvasClient) {
   return {
@@ -310,14 +339,70 @@ export function assignmentsApi(client: CanvasClient) {
       }
     },
 
-    /** Whether the rubric can be filled in by the student (GraphQL only; the assessing itself happens in Canvas). */
+    /**
+     * Whether the student may fill in the rubric for themselves (once: canUpdate turns false after), and the rubric's
+     * association, which assessWithRubric needs. GraphQL only.
+     */
     getRubricSelfAssessment: async (assignmentId: number): Promise<RubricSelfAssessment> => {
-      const data = await client.graphql<{ assignment: { rubricSelfAssessmentEnabled?: boolean | null; canUpdateRubricSelfAssessment?: boolean | null } | null }>(
-        RUBRIC_SELF_ASSESSMENT,
-        { id: String(assignmentId) },
-      );
-      return { enabled: !!data.assignment?.rubricSelfAssessmentEnabled, canUpdate: !!data.assignment?.canUpdateRubricSelfAssessment };
+      type Answer = { assignment: { rubricSelfAssessmentEnabled?: boolean | null; canUpdateRubricSelfAssessment?: boolean | null; rubricAssociation?: { _id: string } | null } | null };
+      const data = await client.graphql<Answer>(RUBRIC_SELF_ASSESSMENT, { id: String(assignmentId) });
+      const association = Number(data.assignment?.rubricAssociation?._id);
+      return {
+        enabled: !!data.assignment?.rubricSelfAssessmentEnabled,
+        canUpdate: !!data.assignment?.canUpdateRubricSelfAssessment,
+        associationId: Number.isFinite(association) && association > 0 ? association : null,
+      };
     },
+
+    /**
+     * The rubrics filled in for a submission that the student may see (GraphQL, by the submission's id): the teacher's
+     * once posted, the student's self-assessment, classmates' peer reviews, or, on a classmate's work, the student's own
+     * review. [] when Canvas refuses: what is shown then is only REST's rubric_assessment (the teacher's).
+     */
+    getRubricAssessments: async (submissionId: number): Promise<RubricAssessmentRecord[]> => {
+      type Rating = { points?: number | null; comments?: string | null; description?: string | null; criterion?: { _id: string } | null };
+      type Node = { _id: string; assessmentType: string; assessor?: { _id: string } | null; assessmentRatings?: Rating[] | null };
+      try {
+        const data = await client.graphql<{ legacyNode: { rubricAssessmentsConnection?: { nodes: Node[] } | null } | null }>(RUBRIC_ASSESSMENTS, { id: String(submissionId) });
+        return (data.legacyNode?.rubricAssessmentsConnection?.nodes ?? []).map((n) => {
+          const scores: RubricScores = {};
+          for (const r of n.assessmentRatings ?? []) {
+            if (r.criterion?._id) scores[r.criterion._id] = { points: r.points ?? null, comments: r.comments ?? null, description: r.description ?? null };
+          }
+          return { id: Number(n._id), type: n.assessmentType, assessorId: n.assessor ? Number(n.assessor._id) : null, scores };
+        });
+      } catch {
+        return [];
+      }
+    },
+
+    /**
+     * Fill in the rubric for a submission: a classmate's (peer_review: completes the review) or the student's own
+     * (self_assessment, accepted once). `assessmentId` updates one the student made before.
+     */
+    assessWithRubric: (courseId: number, associationId: number, who: Reviewee, type: 'peer_review' | 'self_assessment', scores: RubricScores, assessmentId?: number) =>
+      client.send<{ id: CanvasId }>(
+        assessmentId != null ? 'PUT' : 'POST',
+        `/courses/${courseId}/rubric_associations/${associationId}/rubric_assessments${assessmentId != null ? `/${assessmentId}` : ''}`,
+        {
+          rubric_assessment: {
+            ...('userId' in who ? { user_id: who.userId } : { anonymous_id: who.anonymousId }),
+            assessment_type: type,
+            ...rubricParams(scores),
+          },
+        },
+      ),
+
+    /**
+     * A classmate's work the student reviews, with the comments the student may see on it (Canvas shows a reviewer
+     * their own and, unless the reviews are anonymous, others'). Canvas leaves out the grade.
+     */
+    getClassmateSubmission: (courseId: number, assignmentId: number, who: Reviewee) =>
+      client.get<Submission>(submissionPath(courseId, assignmentId, who), { include: ['submission_comments'] }),
+
+    /** A comment on a classmate's work under review. Without a rubric, the first comment completes the review. */
+    postPeerReviewComment: (courseId: number, assignmentId: number, who: Reviewee, text: string) =>
+      client.send<Submission>('PUT', submissionPath(courseId, assignmentId, who), { comment: { text_comment: text } }),
 
     /**
      * Upload one file to attach to a comment on the student's submission (all three steps); pass the ids to

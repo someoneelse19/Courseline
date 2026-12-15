@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { SubmissionMarks } from './SubmissionMarks';
 import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -13,7 +14,7 @@ import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, fieldClass, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
-import { attemptSubmission, canvasHref, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
+import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
 import { t } from '../i18n';
 
 // What was handed in and the feedback on it: the "Your submission" and "Feedback" cards of the assignment page, also
@@ -389,7 +390,10 @@ function ClassStats({ stats, score, points }: { stats: ScoreStatistics; score: n
   return <StatsTrack low={stats.min} mean={stats.mean} median={stats.median} high={stats.max} you={score} top={points ?? 0} format={pts} />;
 }
 
-/** "Peer reviews": classmates' work the student was asked to review, each opening in Canvas (where reviewing happens). */
+/**
+ * "Peer reviews": classmates' work the student was asked to review. Each opens its review here (pages/PeerReviewPage.tsx)
+ * once there is something to review; Canvas keeps a link for kinds of work Courseline cannot show.
+ */
 export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number; assignment: Assignment }) {
   const { baseUrl } = useAuth();
   const tasks = usePeerReviewTasks(a.id, true);
@@ -417,9 +421,17 @@ export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number;
           {tasks.data.map((task) => {
             const status = peerReviewStatus(task);
             const path = peerReviewPath(courseId, a.id, task);
+            const here = status !== 'waiting' ? peerReviewPagePath(courseId, a.id, task) : undefined;
+            const name = task.userName ?? t('Anonymous classmate');
             return (
               <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="min-w-0 truncate font-medium">{task.userName ?? t('Anonymous classmate')}</span>
+                {here ? (
+                  <Link to={here} className={`min-w-0 truncate font-medium ${linkClass}`}>
+                    {status === 'todo' ? t('Review {name}', { name }) : name}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 truncate font-medium">{name}</span>
+                )}
                 <span className="flex items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>
                   <a href={canvasHref(baseUrl, path) ?? a.html_url} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>

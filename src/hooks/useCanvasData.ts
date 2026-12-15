@@ -8,7 +8,7 @@ import { useQueryStore, type QueryStore } from '../context/DataContext';
 import { useCourseStyles } from '../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
-import type { Course, DiscussionTopic, MailScope, TopicContext, CourseState, Submission } from '../api/types';
+import type { Course, DiscussionTopic, MailScope, TopicContext, CourseState, Reviewee, Submission } from '../api/types';
 import { contextKey } from '../lib/discussions';
 import { readQuizResult } from '../lib/quizResults';
 import { isNew, markSeen, useSeen, useSeenAll } from '../lib/seen';
@@ -717,7 +717,6 @@ export function usePeerReviewTasks(assignmentId: number, enabled: boolean) {
   return useQuery(enabled ? `peerReviews:${assignmentId}` : 'peerReviews:none', async () => (enabled ? api.getPeerReviewTasks(assignmentId) : []));
 }
 
-/** Whether the rubric takes a self-assessment (token mode, assignments with a rubric). */
 /** The school's own submission statuses for a course (only asked when a submission has one). Token mode only. */
 export function useCustomGradeStatuses(courseId: number, enabled: boolean) {
   const api = useApi();
@@ -726,9 +725,25 @@ export function useCustomGradeStatuses(courseId: number, enabled: boolean) {
   return useQuery(ask ? `customStatuses:${courseId}` : 'customStatuses:none', async () => (ask ? api.getCustomGradeStatuses(courseId) : []));
 }
 
+/** Whether the rubric takes a self-assessment, and where assessments go (token mode, assignments with a rubric). */
 export function useRubricSelfAssessment(assignmentId: number, enabled: boolean) {
   const api = useApi();
   return useQuery(enabled ? `rubricSelf:${assignmentId}` : 'rubricSelf:none', async () => (enabled ? api.getRubricSelfAssessment(assignmentId) : null));
+}
+
+/** The rubrics filled in for one submission that the student may see (token mode; [] when Canvas will not say). */
+export function useRubricAssessments(submissionId: number | null | undefined) {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = submissionId != null && source === 'token';
+  return useQuery(ask ? `rubricAssessments:${submissionId}` : 'rubricAssessments:none', async () => (ask ? api.getRubricAssessments(submissionId) : []));
+}
+
+/** A classmate's work under peer review, with the comments the student may see (token mode). */
+export function useClassmateSubmission(courseId: number, assignmentId: number, who: Reviewee | null) {
+  const api = useApi();
+  const key = who ? `classmateSubmission:${courseId}:${assignmentId}:${'userId' in who ? `user-${who.userId}` : `anonymous-${who.anonymousId}`}` : 'classmateSubmission:none';
+  return useQuery(key, async () => (who ? api.getClassmateSubmission(courseId, assignmentId, who) : null));
 }
 
 /**

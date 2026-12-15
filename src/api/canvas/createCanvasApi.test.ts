@@ -836,8 +836,10 @@ describe('assignment page extras', () => {
   });
 
   it('reads whether the rubric takes a self-assessment', async () => {
-    installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ data: { assignment: { rubricSelfAssessmentEnabled: true, canUpdateRubricSelfAssessment: false } } }) : undefined));
-    expect(await api().getRubricSelfAssessment(5)).toEqual({ enabled: true, canUpdate: false });
+    installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ data: { assignment: { rubricSelfAssessmentEnabled: true, canUpdateRubricSelfAssessment: false, rubricAssociation: { _id: '31' } } } }) : undefined));
+    expect(await api().getRubricSelfAssessment(5)).toEqual({ enabled: true, canUpdate: false, associationId: 31 });
+    installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ data: { assignment: { rubricSelfAssessmentEnabled: false, canUpdateRubricSelfAssessment: false, rubricAssociation: null } } }) : undefined));
+    expect((await api().getRubricSelfAssessment(5)).associationId).toBeNull();
   });
 
   it('posts a comment with attached files, uploaded to the comment slot first', async () => {

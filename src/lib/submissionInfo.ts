@@ -1,5 +1,5 @@
 // Pure helpers for the assignment page (gaps/assignments): what a submission's fields mean for the student.
-import type { Assignment, PeerReviewTask, SimilarityReport, Submission, SubmissionAttempt } from '../api/types';
+import type { Assignment, PeerReviewTask, Reviewee, SimilarityReport, Submission, SubmissionAttempt } from '../api/types';
 
 /** A graded discussion's page in Courseline (replying there is the submission); undefined for any other assignment. */
 export function gradedDiscussionPath(courseId: number, a: Pick<Assignment, 'submission_types' | 'discussion_topic'>): string | undefined {
@@ -23,6 +23,34 @@ export function peerReviewPath(courseId: number, assignmentId: number, task: Pic
   if (task.userId != null && Number.isFinite(task.userId)) return `${base}/submissions/${task.userId}`;
   if (task.anonymousId) return `${base}/anonymous_submissions/${encodeURIComponent(task.anonymousId)}`;
   return undefined;
+}
+
+/** Whose work a peer review is of, as Canvas addresses it: by user id, else by the submission's anonymous id. */
+export function revieweeOf(task: Pick<PeerReviewTask, 'userId' | 'anonymousId'>): Reviewee | null {
+  if (task.userId != null && Number.isFinite(task.userId)) return { userId: Number(task.userId) };
+  return task.anonymousId ? { anonymousId: task.anonymousId } : null;
+}
+
+/** A reviewee as one URL segment ("user-7", "anonymous-aB3x"), and back (null for anything else). */
+export function revieweeKey(who: Reviewee): string {
+  return 'userId' in who ? `user-${who.userId}` : `anonymous-${who.anonymousId}`;
+}
+export function parseRevieweeKey(key: string | undefined): Reviewee | null {
+  const user = /^user-(\d+)$/.exec(key ?? '');
+  if (user) return { userId: Number(user[1]) };
+  const anonymous = /^anonymous-(.+)$/.exec(key ?? '');
+  return anonymous ? { anonymousId: anonymous[1] } : null;
+}
+
+/** The Courseline page where the student reviews one classmate's work; undefined when Canvas named nobody. */
+export function peerReviewPagePath(courseId: number, assignmentId: number, task: Pick<PeerReviewTask, 'userId' | 'anonymousId'>): string | undefined {
+  const who = revieweeOf(task);
+  return who ? `/courses/${courseId}/assignments/${assignmentId}/peer-reviews/${encodeURIComponent(revieweeKey(who))}` : undefined;
+}
+
+/** The task for one reviewee among the student's peer reviews. */
+export function taskFor<T extends Pick<PeerReviewTask, 'userId' | 'anonymousId'>>(tasks: T[], who: Reviewee): T | undefined {
+  return tasks.find((task) => ('userId' in who ? task.userId != null && Number(task.userId) === who.userId : task.anonymousId === who.anonymousId));
 }
 
 export type PeerReviewStatus = 'done' | 'todo' | 'waiting';

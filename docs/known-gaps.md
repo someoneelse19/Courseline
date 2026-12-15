@@ -86,7 +86,7 @@
   lists groups by name, not under their group sets (categories are not read).
 
 - Assignment page *(gaps/assignments)*: graded discussions link to their topic in Courseline; peer reviews assigned to
-  the student are listed (reviewing itself happens in Canvas); classic quiz results show question by question (New
+  the student are listed and done on Courseline's review page (unverified on the school's Canvas); classic quiz results show question by question (New
   Quizzes have no student API); late penalty and attempts used of allowed show, and the form is replaced when none are
   left; a website URL can be submitted; files Canvas can preview link to their feedback annotations (DocViewer, in
   Canvas); an attempt switcher shows each earlier attempt (`useSubmissionHistory`, `submittedAttempts`). The Feedback reply takes one optional file

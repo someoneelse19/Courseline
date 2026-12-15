@@ -2,14 +2,19 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Assignment, Submission, SubmissionComment } from '../api/types';
-import { FeedbackCard, SubmissionCard, SubmissionView } from './AssignmentFeedback';
+import type { Assignment, PeerReviewTask, Submission, SubmissionComment } from '../api/types';
+import { FeedbackCard, PeerReviewsCard, SubmissionCard, SubmissionView } from './AssignmentFeedback';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const openFile = vi.fn();
 vi.mock('../context/FileViewerContext', () => ({ useFileViewer: () => ({ openFile }) }));
 const api = { uploadSubmissionCommentFile: vi.fn(), postSubmissionComment: vi.fn() };
+const peerTasks: { list?: PeerReviewTask[] } = {};
+vi.mock('../hooks/useCanvasData', () => ({
+  usePeerReviewTasks: () => ({ data: peerTasks.list, error: undefined, loading: false, refetch: vi.fn() }),
+  useCustomGradeStatuses: () => ({ data: [], error: undefined, loading: false, refetch: vi.fn() }),
+}));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test', user: { id: 9 } }), useApi: () => api }));
 
 let host: HTMLElement;
@@ -228,5 +233,24 @@ describe('SubmissionView similarity', () => {
   it('shows nothing without plagiarism data', async () => {
     await render(sub({ body: '<p>hi</p>' }));
     expect(host.querySelector('ul[aria-label=Similarity]')).toBeNull();
+  });
+});
+
+describe('PeerReviewsCard', () => {
+  it("opens each review with something to review on Courseline's review page, and keeps a Canvas link", async () => {
+    peerTasks.list = [
+      { id: '11', workflowState: 'assigned', available: true, userId: 7, userName: 'Ana' },
+      { id: '12', workflowState: 'completed', available: true, anonymousId: 'xY' },
+      { id: '13', workflowState: 'assigned', available: false, userId: 8, userName: 'Ben' },
+    ];
+    const a = { id: 5, course_id: 1, name: 'Essay', html_url: 'https://school.test/courses/1/assignments/5', peer_reviews: true } as Assignment;
+    await act(async () => root.render(<MemoryRouter><PeerReviewsCard courseId={1} assignment={a} /></MemoryRouter>));
+    const here = [...host.querySelectorAll('a')].filter((x) => x.getAttribute('href')?.startsWith('/courses/'));
+    expect(here.map((x) => [x.textContent, x.getAttribute('href')])).toEqual([
+      ['Review Ana', '/courses/1/assignments/5/peer-reviews/user-7'],
+      ['Anonymous classmate', '/courses/1/assignments/5/peer-reviews/anonymous-xY'],
+    ]);
+    expect(host.textContent).toContain('Ben'); // waiting for their work: nothing to open yet
+    expect(host.querySelectorAll('a[href^="https://school.test/"]')).toHaveLength(3);
   });
 });

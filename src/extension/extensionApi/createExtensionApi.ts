@@ -326,6 +326,10 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     // gaps/assignments
     getPeerReviewTasks: needsToken,
     getRubricSelfAssessment: needsToken,
+    getRubricAssessments: needsToken,
+    assessWithRubric: needsToken,
+    getClassmateSubmission: needsToken,
+    postPeerReviewComment: needsToken,
     uploadSubmissionCommentFile: needsToken,
 
     // The same window as the API's /users/self/upcoming_events: due from now to a week from now.

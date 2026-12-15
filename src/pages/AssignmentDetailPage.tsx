@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Assignment, RubricCriterion, Submission } from '../api/types';
+import type { Assignment } from '../api/types';
 import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
 import { QuizResultsSummary } from '../components/QuizResultsView';
+import { RubricView } from '../components/Rubric';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
@@ -212,7 +213,7 @@ export function AssignmentDetailPage() {
 
           {a.rubric && a.rubric.length > 0 && (
             <Card title={t('Rubric')}>
-              <Rubric criteria={a.rubric} sub={sub} />
+              <RubricView criteria={a.rubric} scores={sub?.rubric_assessment} hidePoints={!!a.rubric_settings?.hide_points} />
             </Card>
           )}
         </div>
@@ -252,45 +253,6 @@ function Facts({ a, formShown, attempts }: { a: Assignment; formShown: boolean; 
           <span className="font-medium text-label">{f.value}</span>
         </li>
       ))}
-    </ul>
-  );
-}
-
-function Rubric({ criteria, sub }: { criteria: RubricCriterion[]; sub: Submission | undefined }) {
-  return (
-    <ul className="space-y-4">
-      {criteria.map((c) => {
-        const result = sub?.rubric_assessment?.[c.id];
-        return (
-          <li key={c.id} className="text-sm">
-            <div className="flex justify-between gap-3">
-              <p className="font-medium">{c.description}</p>
-              <p className="shrink-0 font-medium">
-                {result?.points != null ? `${result.points} / ` : ''}
-                {t('{n} pts', { n: c.points })}
-              </p>
-            </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {c.ratings.map((r) => {
-                const chosen = result?.rating_id === r.id;
-                return (
-                  <span
-                    key={r.id}
-                    className={`rounded-md px-2 py-1 text-xs ${
-                      chosen
-                        ? 'bg-accent-50 font-medium text-accent-800 ring-1 ring-accent-500 dark:bg-accent-950 dark:text-accent-200'
-                        : 'bg-fill text-muted'
-                    }`}
-                  >
-                    {r.description} · {r.points}
-                  </span>
-                );
-              })}
-            </div>
-            {result?.comments && <p className="mt-1.5 text-xs text-muted">“{result.comments}”</p>}
-          </li>
-        );
-      })}
     </ul>
   );
 }

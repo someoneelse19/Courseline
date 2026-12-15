@@ -22,6 +22,7 @@ function lazyPage<K extends string, M extends Record<K, ComponentType>>(load: ()
   return lazy(() => load().then((m) => ({ default: m[name] })));
 }
 const AssignmentDetailPage = lazyPage(() => import('./pages/AssignmentDetailPage'), 'AssignmentDetailPage');
+const PeerReviewPage = lazyPage(() => import('./pages/PeerReviewPage'), 'PeerReviewPage');
 const QuizRedirect = lazyPage(() => import('./pages/QuizRedirect'), 'QuizRedirect');
 const ModuleItemRedirect = lazyPage(() => import('./pages/ModuleItemRedirect'), 'ModuleItemRedirect');
 const AssignmentsPage = lazyPage(() => import('./pages/AssignmentsPage'), 'AssignmentsPage');
@@ -115,6 +116,8 @@ export default function App() {
             <Route path="tools" element={<CourseToolsPage />} />
             <Route path="syllabus" element={<CourseSyllabusPage />} />
             <Route path="assignments/:assignmentId" element={<AssignmentDetailPage />} />
+            {/* One classmate's work to review (pages/PeerReviewPage.tsx; :reviewee is user-<id> or anonymous-<id>). */}
+            <Route path="assignments/:assignmentId/peer-reviews/:reviewee" element={<PeerReviewPage />} />
             {/* A quiz linked from a page opens the assignment it is graded as (pages/QuizRedirect.tsx). */}
             <Route path="quizzes/:quizId" element={<QuizRedirect />} />
             {/* A link to one unit item opens that item (pages/ModuleItemRedirect.tsx). */}

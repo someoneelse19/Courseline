@@ -37,6 +37,22 @@
   else in the student's group and a Message link each, and says whether the grade is for the group or per student
   (`grade_group_students_individually`). The Reply box gets **Send to the whole group** (Canvas's `comment[group_comment]`),
   ticked unless the group is graded per student.
+- **Peer review** (`pages/PeerReviewPage.tsx`, `/courses/:id/assignments/:aid/peer-reviews/:reviewee`, token mode):
+  the assignment's **Peer reviews** card links each classmate with work to review ("Review Ana"; anonymous reviews as
+  "Anonymous classmate") to this page. `:reviewee` is `user-<id>`, or `anonymous-<id>` (the submission's anonymous id)
+  when reviews are anonymous (`revieweeOf`, `revieweeKey`, `parseRevieweeKey` in `lib/submissionInfo.ts`). The page
+  shows **Their work** (`getClassmateSubmission`: text, link and files; other kinds link to Canvas), the **Rubric** to
+  fill in (`RubricForm`, every criterion that counts needs a rating or points; `assessWithRubric` with
+  `assessment_type: peer_review` to the rubric association from `getRubricSelfAssessment`), and **Comments**
+  (`postPeerReviewComment`). The student's earlier review comes back from `getRubricAssessments` (GraphQL, by the
+  submission id) and **Change your review** sends it again to the same assessment; when Canvas does not show it (it
+  may hide reviews until the classmate's grade is posted) a done review offers **Fill it in again**. After sending,
+  the review list (`peerReviews:<aid>`), this work and its rubrics refresh. Whether a comment alone completes a review
+  without a rubric is Canvas's to say: the status pill shows what it answers. None of this is verified on the school's Canvas yet.
+- **Rubrics** (`components/Rubric.tsx`): `RubricView` marks each criterion's chosen rating (by id, else by name and
+  points, `ratingFor` in `lib/rubric.ts`) and hides points when the teacher does (`rubric_settings.hide_points`);
+  `RubricForm` picks ratings (again to clear), takes points for free-form rubrics and range criteria, and a comment per
+  criterion.
 - **`SubmissionForm`** shows a File-upload tab and/or a Text-entry tab depending on the assignment's
   `submission_types`. Text entry is written in an overlay (`RichTextEditor` in an `OverlayPanel`, with **Done** and
   **Submit** in its footer); the card shows the draft cut short with its word count and **Continue editing**, and its own
