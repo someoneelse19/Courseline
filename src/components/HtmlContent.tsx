@@ -1,10 +1,11 @@
-import { useMemo, type MouseEvent } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { useAuth } from '../context/AuthContext';
 import { useFileViewer } from '../context/FileViewerContext';
 import { EMBEDS, type Embed } from '../lib/csp';
 import { canvasLink, canvasLinkRoute, fileLinkName, PAGES_TAB_STATE } from '../lib/html';
+import { hasTypedMath, loadKatex, renderTypedMath, type Katex } from '../lib/math';
 import { t } from '../i18n';
 
 // Canvas gives us HTML written by instructors (assignment descriptions, submission
@@ -149,7 +150,8 @@ export function sanitize(html: string, baseUrl: string | null): string {
   DOMPurify.addHook('uponSanitizeElement', dropFrames);
   try {
     return DOMPurify.sanitize(rewriteFrames(html, absolute), {
-      USE_PROFILES: { html: true },
+      // MathML (equations pasted into Canvas's HTML editor) is kept and drawn by the browser.
+      USE_PROFILES: { html: true, mathMl: true },
       ADD_TAGS: ['iframe'],
       ADD_ATTR: ['allowfullscreen', 'frameborder'],
       // A <style> tag would restyle the whole app, not just this content (and its rules are dropped with it).
@@ -161,6 +163,28 @@ export function sanitize(html: string, baseUrl: string | null): string {
   }
 }
 
+let katexLoaded: Katex | null = null;
+
+/** KaTeX once `needed` (typed math on screen), loaded on first use; null until then. */
+function useKatex(needed: boolean): Katex | null {
+  const [katex, setKatex] = useState<Katex | null>(katexLoaded);
+  useEffect(() => {
+    if (!needed || katex) return;
+    let live = true;
+    loadKatex().then(
+      (k) => {
+        katexLoaded = k;
+        if (live) setKatex(k);
+      },
+      () => {}, // offline: the formula stays as typed
+    );
+    return () => {
+      live = false;
+    };
+  }, [needed, katex]);
+  return needed ? katex : null;
+}
+
 /**
  * `onPageLink`: called for a plain click on a link to a Canvas page, before Courseline goes to the Pages tab for it.
  * Returns true when it showed the page itself (the Pages tab, already open, expands and scrolls to it).
@@ -169,7 +193,12 @@ export function HtmlContent({ html, onPageLink }: { html: string; onPageLink?: (
   const { baseUrl } = useAuth();
   const { openFile } = useFileViewer();
   const navigate = useNavigate();
-  const clean = useMemo(() => sanitize(html, baseUrl), [html, baseUrl]);
+  const katex = useKatex(useMemo(() => hasTypedMath(html), [html]));
+  // Math is drawn after sanitizing: KaTeX reads only the cleaned text and writes its own (safe) markup.
+  const clean = useMemo(() => {
+    const out = sanitize(html, baseUrl);
+    return katex ? renderTypedMath(out, katex) : out;
+  }, [html, baseUrl, katex]);
 
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;

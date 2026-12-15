@@ -34,6 +34,7 @@
     "docx-preview": "^0.4.1",
     "dompurify": "^3.5.0",
     "jszip": "^3.10.2",
+    "katex": "^0.19.1",
     "pdfjs-dist": "^6.4.299",
     "pptx-preview": "^1.0.7",
     "react": "^18.3.1",

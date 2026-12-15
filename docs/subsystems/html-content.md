@@ -7,7 +7,7 @@ address on one of `VIDEO_EMBEDS` in `lib/csp.ts`: Vimeo's `player.vimeo.com/vide
 introduction video", a Vimeo embed) shows it. Any other iframe is removed whole (`uponSanitizeElement`); a kept one gets
 `sandbox` (scripts, same-origin, presentation, popups), a fixed `allow` (autoplay, fullscreen, picture-in-picture,
 encrypted-media), `referrerpolicy` and `loading="lazy"`, and keeps its `style` (Canvas's 16:9 wrapper). The CSP's
-`frame-src` allows only those hosts. `<style>` tags are removed with their rules (`FORBID_TAGS`), since a rule there would restyle the whole app, not just
+`frame-src` allows only those hosts. MathML is kept (DOMPurify's `mathMl` profile) and drawn by the browser. `<style>` tags are removed with their rules (`FORBID_TAGS`), since a rule there would restyle the whole app, not just
 the content. A post-sanitize hook then:
 
 - removes `position: fixed` from inline styles (the rest of the style stays), so content cannot cover the app's own
@@ -24,3 +24,12 @@ the content. A post-sanitize hook then:
 
 `HtmlContent`'s click handler then sends file links to the viewer. **If you render Canvas HTML anywhere, use this
 component.**
+
+## Typed math
+
+Canvas shows LaTeX typed between `\(…\)` (inline), `\[…\]` or `$$…$$` (display) with MathJax. `HtmlContent` draws it
+with KaTeX **after** sanitizing (`renderTypedMath` in `lib/math.ts`): only text outside `pre`, `code` and existing math is
+read, and KaTeX runs in its safe mode (`trust: false`, so no `\href`, `\url`, `\includegraphics` or `\html…`
+commands; limits on size and macro expansion). A formula KaTeX cannot read is shown as its source, in red. KaTeX and
+its stylesheet load the first time something on screen has a delimiter (`hasTypedMath`), so other screens do not pay
+for it. Equations made with Canvas's equation editor are images (`img.equation_image`) and need none of this.
