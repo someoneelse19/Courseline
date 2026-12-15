@@ -906,7 +906,7 @@ write that works (through the extension).
 | `getPeriodGrades` (grades) | `GET /courses/:id/enrollments?user_id=self&type[]=StudentEnrollment&grading_period_id=…` → the enrollment's `grades`; `needsToken` in extension mode | Grades headline for a period other than the current one |
 | `getPeerReviewTasks` *(gaps/assignments)* | GraphQL `assignment(id) { assessmentRequestsForCurrentUser { _id workflowState available anonymousId anonymizedUser { _id name } } }` (the REST `peer_reviews` list gives a student only reviews of their own work); `needsToken` in extension mode | assignment page, Peer reviews card |
 | `getRubricSelfAssessment` *(gaps/assignments)* | GraphQL `assignment(id) { rubricSelfAssessmentEnabled canUpdateRubricSelfAssessment }`; `needsToken` in extension mode | not used by a screen yet (for an "Assess yourself in Canvas" link) |
-| `uploadSubmissionCommentFile` *(gaps/assignments)* | `POST /courses/:id/assignments/:aid/submissions/:userId/comments/files`, then the upload steps; the ids go to `postSubmissionComment(…, fileIds)` as `comment[file_ids]`; `needsToken` in extension mode | not used by a screen yet |
+| `uploadSubmissionCommentFile` *(gaps/assignments)* | `POST /courses/:id/assignments/:aid/submissions/:userId/comments/files`, then the upload steps; the ids go to `postSubmissionComment(…, fileIds)` as `comment[file_ids]`; `needsToken` in extension mode | assignment page and Grades panel, Feedback reply box (one optional file; a file alone can be sent) |
 | `readQuizResult` (in `lib/quizResults.ts`) *(gaps/assignments)* | `getMyQuizSubmissions`, then `getQuizQuestionsForAttempt` or `getQuizSubmissionQuestions`, with `getMySubmission({ history: true })` | assignment page (Question results), AI export, Claude connector |
 
 ### 6.4 Cache and hooks
@@ -2091,8 +2091,10 @@ The app is in real use, so treat every change as something a student will hit to
   the student are listed (reviewing itself happens in Canvas); classic quiz results show question by question (New
   Quizzes have no student API); late penalty and attempts used of allowed show, and the form is replaced when none are
   left; a website URL can be submitted; files Canvas can preview link to their feedback annotations (DocViewer, in
-  Canvas); an attempt switcher shows each earlier attempt (`useSubmissionHistory`, `submittedAttempts`). Not built yet: attaching files to comments and
-  playing media comments (the upload endpoint is there), similarity scores, and a rubric self-assessment link
+  Canvas); an attempt switcher shows each earlier attempt (`useSubmissionHistory`, `submittedAttempts`). The Feedback reply takes one optional file
+  (`uploadSubmissionCommentFile`); received comment files show as cards, and a media comment (`media_comment`) is a
+  link, "Open the recording in Canvas": Canvas's media download needs a Canvas session, so it is not played here. Not
+  built yet: similarity scores, and a rubric self-assessment link
   (`getRubricSelfAssessment` is there; there is no student REST endpoint to submit one).
 
 ### Pending

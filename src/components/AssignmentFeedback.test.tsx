@@ -2,14 +2,15 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Assignment, Submission } from '../api/types';
-import { SubmissionCard, SubmissionView } from './AssignmentFeedback';
+import type { Assignment, Submission, SubmissionComment } from '../api/types';
+import { FeedbackCard, SubmissionCard, SubmissionView } from './AssignmentFeedback';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const openFile = vi.fn();
 vi.mock('../context/FileViewerContext', () => ({ useFileViewer: () => ({ openFile }) }));
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test' }) }));
+const api = { uploadSubmissionCommentFile: vi.fn(), postSubmissionComment: vi.fn() };
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test', user: { id: 9 } }), useApi: () => api }));
 
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
@@ -105,5 +106,64 @@ describe('SubmissionCard attempt switcher', () => {
   it('has no switcher with a single attempt', async () => {
     await renderCard(history.slice(1));
     expect(host.querySelector('select')).toBeNull();
+  });
+});
+
+describe('FeedbackCard', () => {
+  const renderFeedback = (comments: SubmissionComment[], onSent = vi.fn()) =>
+    act(async () =>
+      root.render(
+        <MemoryRouter>
+          <FeedbackCard courseId={1} assignmentId={5} comments={comments} newCommentIds={new Set()} readOnly={false} onSent={onSent} />
+        </MemoryRouter>,
+      ),
+    );
+
+  it('links a media comment to Canvas (its own address, else the submission there) and shows comment files', async () => {
+    await renderFeedback([
+      { id: 1, author_name: 'Ms. R', comment: 'This is a media comment.', created_at: '2026-11-02T10:00:00Z', media_comment: { media_id: 'm1', media_type: 'video', url: '/users/2/media_download?entryId=m1&redirect=1' } },
+      { id: 2, author_name: 'Ms. R', comment: 'Listen', created_at: '2026-11-02T10:00:00Z', media_comment: { media_id: 'm2', media_type: 'audio' }, attachments: [{ id: 4, display_name: 'notes.pdf', url: 'https://files.test/n.pdf' }] },
+    ]);
+    const links = [...host.querySelectorAll('a')].filter((a) => a.textContent?.includes('Open the recording in Canvas'));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      'https://school.test/users/2/media_download?entryId=m1&redirect=1',
+      'https://school.test/courses/1/assignments/5/submissions/9',
+    ]);
+    expect(host.textContent).toContain('notes.pdf');
+  });
+
+  it('uploads the one attached file, then posts the reply with its id', async () => {
+    api.uploadSubmissionCommentFile.mockReset().mockResolvedValue({ id: 77 });
+    api.postSubmissionComment.mockReset().mockResolvedValue({});
+    const onSent = vi.fn();
+    await renderFeedback([], onSent);
+    const input = host.querySelector('input[type=file]') as HTMLInputElement;
+    const file = new File(['x'], 'draft.pdf', { type: 'application/pdf' });
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(host.textContent).toContain('draft.pdf');
+    const reply = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Reply')!;
+    expect(reply.disabled).toBe(false); // a file alone can be sent
+    await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(api.uploadSubmissionCommentFile).toHaveBeenCalledWith(1, 5, 9, file);
+    expect(api.postSubmissionComment).toHaveBeenCalledWith(1, 5, 9, '', [77]);
+    expect(onSent).toHaveBeenCalled();
+    expect(host.textContent).not.toContain('draft.pdf');
+  });
+
+  it('keeps the reply and the file when the upload fails', async () => {
+    api.uploadSubmissionCommentFile.mockReset().mockRejectedValue(new Error('Upload refused'));
+    api.postSubmissionComment.mockReset();
+    await renderFeedback([]);
+    const input = host.querySelector('input[type=file]') as HTMLInputElement;
+    await act(async () => {
+      Object.defineProperty(input, 'files', { value: [new File(['x'], 'draft.pdf')], configurable: true });
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(api.postSubmissionComment).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('draft.pdf');
   });
 });

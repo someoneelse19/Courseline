@@ -963,4 +963,6 @@ export const es: Record<string, string> = {
   'Attempt {n}': 'Intento {n}',
   'Attempt {n} (latest)': 'Intento {n} (el último)',
   'An earlier attempt, as you handed it in.': 'Un intento anterior, tal como lo entregaste.',
+  // finish/assignments: comment files and recordings
+  'Open the recording in Canvas': 'Abrir la grabación en Canvas',
 };

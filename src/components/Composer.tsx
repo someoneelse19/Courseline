@@ -25,7 +25,7 @@ export function useAttachments(max = MAX_FILES) {
   return { files, add, remove, clear: () => setFiles([]), problem, max };
 }
 
-function AttachButton({ onPick, disabled, multiple }: { onPick: (files: FileList | null) => void; disabled: boolean; multiple: boolean }) {
+export function AttachButton({ onPick, disabled, multiple }: { onPick: (files: FileList | null) => void; disabled: boolean; multiple: boolean }) {
   const label = multiple ? t('Attach files') : t('Attach a file');
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -54,7 +54,7 @@ function AttachButton({ onPick, disabled, multiple }: { onPick: (files: FileList
   );
 }
 
-function AttachedFiles({ files, onRemove, disabled }: { files: File[]; onRemove: (i: number) => void; disabled: boolean }) {
+export function AttachedFiles({ files, onRemove, disabled }: { files: File[]; onRemove: (i: number) => void; disabled: boolean }) {
   if (!files.length) return null;
   return (
     <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={t('Attached files')}>

@@ -7,6 +7,7 @@ import { ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
 import { htmlText } from '../lib/html';
 import { Attachments } from './Attachments';
+import { AttachButton, AttachedFiles, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, fieldClass, linkClass } from './ui';
@@ -105,7 +106,9 @@ export function FeedbackCard({
   readOnly: boolean;
   onSent: () => void;
 }) {
-  const { user } = useAuth();
+  const { user, baseUrl } = useAuth();
+  // Where Canvas shows this submission and its comments (a recording plays there).
+  const submissionInCanvas = user ? canvasHref(baseUrl, `/courses/${courseId}/assignments/${assignmentId}/submissions/${user.id}`) : undefined;
   return (
     <Card title={newCommentIds.size > 0 ? `${t('Feedback')} · ${t('{n} new', { n: newCommentIds.size })}` : t('Feedback')}>
       {comments.length === 0 ? (
@@ -122,6 +125,7 @@ export function FeedbackCard({
               </p>
               {/* Comments are plain text: whitespace-pre-wrap keeps line breaks, React escapes the rest. */}
               <p className="whitespace-pre-wrap">{c.comment}</p>
+              {c.media_comment && <MediaCommentLink media={c.media_comment} fallback={submissionInCanvas} />}
               {c.attachments?.length ? (
                 <div className="mt-1.5">
                   <Attachments list={c.attachments} />
@@ -136,22 +140,45 @@ export function FeedbackCard({
   );
 }
 
-/** Posts a comment on your own submission (visible to your instructor). */
+/**
+ * A recorded audio or video comment. Its address (Canvas's media download) only works signed in to Canvas, so it is not
+ * played here: it opens in Canvas, or the submission's page there when Canvas gives no address.
+ */
+function MediaCommentLink({ media, fallback }: { media: NonNullable<SubmissionComment['media_comment']>; fallback: string | undefined }) {
+  const { baseUrl } = useAuth();
+  const href = canvasHref(baseUrl, media.url) ?? fallback;
+  if (!href) return null;
+  return (
+    <p className="mt-1.5">
+      <a href={href} target="_blank" rel="noreferrer" className={linkClass}>
+        <ExternalLabel>{t('Open the recording in Canvas')}</ExternalLabel>
+      </a>
+    </p>
+  );
+}
+
+/** Posts a comment on your own submission (visible to your instructor), with one optional file. */
 function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assignmentId: number; onSent: () => void }) {
   const api = useApi();
   const { user } = useAuth();
   const [text, setText] = useState('');
+  const attach = useAttachments(1);
+  const file = attach.files[0];
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const canSend = !!text.trim() || !!file;
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim() || !user) return;
+    if (!canSend || !user) return;
     setSending(true);
     setError(null);
     try {
-      await api.postSubmissionComment(courseId, assignmentId, user.id, text.trim());
+      // The file goes up first (to the comment's own upload slot); the comment then carries its id.
+      const fileIds = file ? [(await api.uploadSubmissionCommentFile(courseId, assignmentId, user.id, file)).id] : [];
+      await api.postSubmissionComment(courseId, assignmentId, user.id, text.trim(), fileIds);
       setText('');
+      attach.clear();
       onSent(); // refetch so the new message appears
     } catch (err) {
       setError(err as Error);
@@ -169,13 +196,18 @@ function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assign
         placeholder={t('Write a reply…')}
         className={`w-full px-3 py-2 ${fieldClass}`}
       />
+      <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
+      {attach.problem && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{attach.problem}</p>}
       {error && <ErrorMessage error={error} />}
-      <button
-        disabled={sending || !text.trim()}
-        className={buttonClass('primary')}
-      >
-        {sending ? t('Sending…') : t('Reply')}
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          disabled={sending || !canSend}
+          className={buttonClass('primary')}
+        >
+          {sending ? t('Sending…') : t('Reply')}
+        </button>
+        <AttachButton onPick={attach.add} disabled={sending} multiple={false} />
+      </div>
     </form>
   );
 }
