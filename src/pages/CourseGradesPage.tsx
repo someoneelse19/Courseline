@@ -155,7 +155,7 @@ export function CourseGradesPage() {
 
   const kind = (id: number): Exclude<Filter, 'all'> => {
     const item = model.items.find((i) => i.id === id)!;
-    if (item.score != null) return 'graded';
+    if (item.score != null && !item.pending) return 'graded';
     return byId.get(id)?.submission?.missing ? 'missing' : 'pending';
   };
   const counts = { graded: 0, missing: 0, pending: 0 };
@@ -335,7 +335,7 @@ export function CourseGradesPage() {
                   )}
                   {rows.map((i, n) => {
                     const a = byId.get(i.id);
-                    const st = rowStatus(a, i.score != null);
+                    const st = rowStatus(a, i.score != null && !i.pending);
                     const isDropped = dropped.includes(i.id);
                     const stats = a?.score_statistics;
                     const isOpen = openId === i.id && !!a;

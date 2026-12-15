@@ -31,6 +31,22 @@ describe('computeGrade: weights', () => {
     expect(r.final).toBeCloseTo(27); // 0.3*90 + 0.7*0
   });
 
+  it('does not scale weights over 100% down (bug 6): two full groups weighted 60 + 50 give 110%', () => {
+    const r = computeGrade([group(1, 60), group(2, 50)], [item(1, 10, 10), item(2, 10, 10)], { weighted: true });
+    expect(r.current).toBeCloseTo(110);
+    // Under 100% in all they are scaled up, as before.
+    expect(computeGrade([group(1, 30), group(2, 20)], [item(1, 10, 10), item(2, 10, 5)], { weighted: true }).current).toBeCloseTo(80);
+  });
+
+  it('leaves a quiz waiting for manual grading out of the current grade, and counts its score so far in the final (bug 8)', () => {
+    const r = computeGrade([group(1, 0)], [item(1, 10, 10), item(1, 10, 3, { pending: true })], { weighted: false });
+    expect(r.current).toBeCloseTo(100);
+    expect(r.final).toBeCloseTo(65);
+    // A what-if score on it counts.
+    const pending = item(1, 10, 3, { pending: true });
+    expect(computeGrade([group(1, 0)], [item(1, 10, 10), pending], { weighted: false, overrides: { [pending.id]: 10 } }).current).toBeCloseTo(100);
+  });
+
   it('falls back to the plain points total when every weight is 0', () => {
     expect(computeGrade([group(1, 0), group(2, 0)], [item(1, 10, 5), item(2, 10, 10)], { weighted: true }).current).toBeCloseTo(75);
   });
@@ -59,11 +75,25 @@ describe('computeGrade: drop rules', () => {
     expect(r.groups[1].current.dropped).toEqual([b.id]);
   });
 
-  it('never drops items on the never-drop list', () => {
+  it('never drops items on the never-drop list, and keeps at least one droppable item (as Canvas does)', () => {
     const low = item(1, 10, 2);
+    const mid = item(1, 10, 5);
     const high = item(1, 10, 9);
-    const r = computeGrade([group(1, 100, { dropLowest: 1, neverDrop: [low.id] })], [low, high], { weighted: true });
-    expect(r.groups[1].current.dropped).toEqual([high.id]);
+    const r = computeGrade([group(1, 100, { dropLowest: 1, neverDrop: [low.id] })], [low, mid, high], { weighted: true });
+    expect(r.groups[1].current.dropped).toEqual([mid.id]);
+    // Only one droppable item: it always counts, so nothing is dropped.
+    const alone = computeGrade([group(1, 100, { dropLowest: 1, neverDrop: [low.id] })], [low, high], { weighted: true });
+    expect(alone.groups[1].current.dropped).toEqual([]);
+  });
+
+  it('drops the assignment that gives the best total, not the lowest percentage (bug 7)', () => {
+    // Dropping the 0/1 (the lowest percentage) leaves (50 + 85) / 200 = 67.5%; dropping the 50/100 leaves 85/101.
+    const tiny = item(1, 1, 0);
+    const half = item(1, 100, 50);
+    const most = item(1, 100, 85);
+    const r = computeGrade([group(1, 100, { dropLowest: 1 })], [tiny, half, most], { weighted: true });
+    expect(r.groups[1].current.dropped).toEqual([half.id]);
+    expect(r.current).toBeCloseTo((85 / 101) * 100);
   });
 
   it('supports dropping the highest', () => {
@@ -190,8 +220,9 @@ describe('toModel: never-drop ids sent as strings', () => {
     ] }] as unknown as AssignmentGroup[];
     const model = toModel(groups);
     expect(model.groups[0].neverDrop).toEqual([700]);
-    // Drop lowest 1, but 700 (the lowest) is protected, so 701 is dropped: 1/10. Before, 700 was dropped (9/10).
-    expect(computeGrade(model.groups, model.items, { weighted: false }).current).toBeCloseTo(10);
+    // Drop lowest 1, but 700 (the lowest) is protected and 701 is the only droppable one, which always counts:
+    // (1 + 9) / 20. Before, the string id did not match and 700 was dropped (9/10).
+    expect(computeGrade(model.groups, model.items, { weighted: false }).current).toBeCloseTo(50);
   });
 });
 

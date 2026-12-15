@@ -2,12 +2,18 @@
 
 **Engine — `lib/grades.ts`** (pure, no React). It mirrors how Canvas computes a course total:
 
-- *Current grade* counts **graded work only**; *final grade* counts **ungraded work as 0**.
-- Weighted course: `Σ(weight × group %) / Σ(weights of groups that have counted work)`.
+- *Current grade* counts **graded work only**; *final grade* counts **ungraded work as 0**. A quiz waiting for manual
+  grading (`pending_review`, `GradeItem.pending`) is not graded yet: it is left out of the current grade, its score so
+  far counts in the final one, and the Grades page shows it as awaiting a grade (`isGradedItem`).
+- Weighted course: `Σ(weight × group %) / min(Σ weights of groups that have counted work, 100)`: under 100% in all the
+  total is scaled up, over 100% it is not scaled down (Canvas's `CourseGradeCalculator`).
   Plain course: `Σ points earned / Σ points possible`. A "weighted" course whose weights are all 0 falls back to the
   plain total.
-- Per group: **drop rules** (lowest N, highest N, never-drop list) apply by *percentage*; the last remaining item is
-  never dropped. Excused and "omit from final grade" items are ignored. Extra credit (0-point assignment with a score)
+- Per group: **drop rules** (lowest N, highest N, never-drop list) follow Canvas's method (`lib/gradeDrops.ts`, from
+  its `AssignmentGroupGradeCalculator`): not the lowest percentages, but the set of assignments that gives the **best
+  group score** (drop lowest), then of those the worst (drop highest), found by a binary search on the score ratio. At
+  least one droppable item always counts (never-drop items do not count towards that), and drop highest gives way to
+  drop lowest when both would remove everything. Excused and "omit from final grade" items are ignored. Extra credit (0-point assignment with a score)
   adds to earned only.
 - Functions: `toModel` (Canvas JSON → model), `computeGrade` (current, final, per-group stats, supports what-if
   `overrides` and `onlyGraded`), `gradeTrend` (replays the grade assignment by assignment in grading order),

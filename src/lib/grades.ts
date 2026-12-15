@@ -2,11 +2,13 @@
 // no React: the page feeds in Canvas data (plus optional what-if scores) and gets numbers back.
 //
 //   current = graded work only (ungraded is ignored)      final = ungraded counts as 0
-//   weighted course: Σ(weight × group %) / Σ(weights of groups that have counted work)
+//   weighted course: Σ(weight × group %) / min(Σ weights of groups that have counted work, 100)
 //   plain course:    Σ points earned / Σ points possible
-// Drop rules (lowest / highest N, never-drop list) apply inside each group, per Canvas.
+// Drop rules (lowest / highest N, never-drop list) apply inside each group, per Canvas (lib/gradeDrops.ts).
+// A quiz waiting for manual grading (pending_review) is not graded yet: it counts in the final grade only.
 
 import type { AssignmentGroup, GradingPeriod } from '../api/types';
+import { applyDrops } from './gradeDrops';
 
 export interface GradeItem {
   id: number;
@@ -18,6 +20,8 @@ export interface GradeItem {
   excused: boolean;
   omitted: boolean; // "omit from final grade"
   gradedAt: string | null;
+  /** A quiz with questions still to grade by hand (pending_review): its score so far is not a grade yet. */
+  pending?: boolean;
 }
 
 export interface GradeGroup {
@@ -86,24 +90,15 @@ export function toModel(groups: AssignmentGroup[]): { groups: GradeGroup[]; item
         excused: !!sub?.excused,
         omitted: !!a.omit_from_final_grade,
         gradedAt: sub?.graded_at ?? null,
+        pending: sub?.workflow_state === 'pending_review',
       });
     }
   }
   return { groups: outGroups, items };
 }
 
-const pctOf = (e: Entry) => (e.item.points > 0 ? e.score / e.item.points : Infinity); // extra credit is never "lowest"
-
-function applyDrops(entries: Entry[], g: GradeGroup): { kept: Entry[]; dropped: Entry[] } {
-  if (entries.length <= 1 || (g.dropLowest <= 0 && g.dropHighest <= 0)) return { kept: entries, dropped: [] };
-  const droppable = entries.filter((e) => !g.neverDrop.includes(e.item.id)).sort((a, b) => pctOf(a) - pctOf(b) || b.item.points - a.item.points);
-  const low = droppable.slice(0, Math.min(g.dropLowest, entries.length - 1));
-  const rest = droppable.filter((e) => !low.includes(e));
-  const highCount = Math.max(0, Math.min(g.dropHighest, entries.length - low.length - 1, rest.length));
-  const high = highCount ? rest.slice(rest.length - highCount) : [];
-  const dropped = [...low, ...high];
-  return { kept: entries.filter((e) => !dropped.includes(e)), dropped };
-}
+/** Graded for the current grade: scored, not waiting for manual grading, and counting at all. */
+export const isGradedItem = (i: GradeItem): boolean => i.score != null && !i.pending && !i.excused && !i.omitted;
 
 function stat(entries: Entry[], g: GradeGroup): GroupStat {
   const { kept, dropped } = applyDrops(entries, g);
@@ -120,8 +115,10 @@ export function computeGrade(groups: GradeGroup[], items: GradeItem[], opts: Gra
     const everything: Entry[] = [];
     for (const item of mine) {
       const real = opts.onlyGraded && !opts.onlyGraded.has(item.id) ? null : item.score;
-      const score = opts.overrides && item.id in opts.overrides ? opts.overrides[item.id] : real;
-      if (score != null) graded.push({ item, score });
+      const whatIf = !!opts.overrides && item.id in opts.overrides;
+      const score = whatIf ? opts.overrides![item.id] : real;
+      // A quiz still being graded by hand counts as zero-so-far in the final grade, and not at all in the current one.
+      if (score != null && (whatIf || !item.pending)) graded.push({ item, score });
       if (item.points > 0 || score != null) everything.push({ item, score: score ?? 0 });
     }
     out[g.id] = { current: stat(graded, g), final: stat(everything, g) };
@@ -139,7 +136,8 @@ export function computeGrade(groups: GradeGroup[], items: GradeItem[], opts: Gra
         w += g.weight;
         sum += g.weight * s.pct;
       }
-      return w > 0 ? sum / w : null;
+      // Weights over 100% in all are not scaled down (Canvas's CourseGradeCalculator), so extra-credit groups add.
+      return w > 0 ? sum / Math.min(w, 100) : null;
     }
     let earned = 0;
     let possible = 0;
@@ -160,7 +158,7 @@ export interface TrendPoint {
 /** The current grade replayed assignment by assignment, in the order they were graded. */
 export function gradeTrend(groups: GradeGroup[], items: GradeItem[], weighted: boolean, periods?: PeriodWeighting): TrendPoint[] {
   const when = (i: GradeItem) => i.gradedAt ?? i.dueAt ?? '';
-  const graded = items.filter((i) => i.score != null && !i.excused && !i.omitted).sort((a, b) => when(a).localeCompare(when(b)) || a.id - b.id);
+  const graded = items.filter(isGradedItem).sort((a, b) => when(a).localeCompare(when(b)) || a.id - b.id);
   const seen = new Set<number>();
   const points: TrendPoint[] = [];
   for (const item of graded) {
@@ -215,7 +213,7 @@ export interface MedianComparison {
  * statistics, so the comparison is like for like.
  */
 export function medianComparison(groups: GradeGroup[], items: GradeItem[], weighted: boolean, medians: Map<number, number>): MedianComparison {
-  const gradedItems = items.filter((i) => i.score != null && !i.excused && !i.omitted);
+  const gradedItems = items.filter(isGradedItem);
   const covered = gradedItems.filter((i) => medians.has(i.id));
   const only = new Set(covered.map((i) => i.id));
   const overrides: Record<number, number | null> = {};
@@ -251,7 +249,7 @@ export interface ClassPercentile {
  * then placed between those grades. The quartiles are used only when every assignment has them.
  */
 export function classPercentile(groups: GradeGroup[], items: GradeItem[], weighted: boolean, stats: Map<number, QuantileStats>): ClassPercentile {
-  const gradedItems = items.filter((i) => i.score != null && !i.excused && !i.omitted);
+  const gradedItems = items.filter(isGradedItem);
   const covered = gradedItems.filter((i) => stats.has(i.id));
   const out = { covered: covered.length, graded: gradedItems.length };
   if (!covered.length) return { percentile: null, ...out };
@@ -334,7 +332,7 @@ export function classGradeEstimate(groups: GradeGroup[], items: GradeItem[], wei
   const { percentile, covered, graded } = classPercentile(groups, items, weighted, stats);
   const none = { you: null, low: null, mean: null, median: null, high: null, percentile, covered, graded };
   if (!covered) return none;
-  const only = new Set(items.filter((i) => i.score != null && !i.excused && !i.omitted && stats.has(i.id)).map((i) => i.id));
+  const only = new Set(items.filter((i) => isGradedItem(i) && stats.has(i.id)).map((i) => i.id));
   const at = (key: 'min' | 'mean' | 'median' | 'max') => {
     const overrides: Record<number, number | null> = {};
     for (const i of items) overrides[i.id] = only.has(i.id) ? stats.get(i.id)![key] : null;
