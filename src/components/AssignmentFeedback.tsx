@@ -96,6 +96,7 @@ export function FeedbackCard({
   comments,
   newCommentIds,
   readOnly,
+  groupAssignment,
   onSent,
 }: {
   courseId: number;
@@ -104,6 +105,8 @@ export function FeedbackCard({
   newCommentIds: ReadonlySet<number>;
   /** No reply box (the extension cannot write to Canvas). */
   readOnly: boolean;
+  /** A group assignment: a reply can go to the whole group (on by default when it is graded as a group). */
+  groupAssignment?: { individually: boolean };
   onSent: () => void;
 }) {
   const { user, baseUrl } = useAuth();
@@ -135,7 +138,7 @@ export function FeedbackCard({
           ))}
         </ul>
       )}
-      {!readOnly && <ReplyBox courseId={courseId} assignmentId={assignmentId} onSent={onSent} />}
+      {!readOnly && <ReplyBox courseId={courseId} assignmentId={assignmentId} group={groupAssignment} onSent={onSent} />}
     </Card>
   );
 }
@@ -157,11 +160,15 @@ function MediaCommentLink({ media, fallback }: { media: NonNullable<SubmissionCo
   );
 }
 
-/** Posts a comment on your own submission (visible to your instructor), with one optional file. */
-function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assignmentId: number; onSent: () => void }) {
+/**
+ * Posts a comment on your own submission (visible to your instructor), with one optional file. On a group assignment it
+ * can go to the whole group (Canvas's group_comment), as it does by default when the group gets one grade.
+ */
+function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number; assignmentId: number; group?: { individually: boolean }; onSent: () => void }) {
   const api = useApi();
   const { user } = useAuth();
   const [text, setText] = useState('');
+  const [toGroup, setToGroup] = useState(!!group && !group.individually);
   const attach = useAttachments(1);
   const file = attach.files[0];
   const [sending, setSending] = useState(false);
@@ -176,7 +183,7 @@ function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assign
     try {
       // The file goes up first (to the comment's own upload slot); the comment then carries its id.
       const fileIds = file ? [(await api.uploadSubmissionCommentFile(courseId, assignmentId, user.id, file)).id] : [];
-      await api.postSubmissionComment(courseId, assignmentId, user.id, text.trim(), fileIds);
+      await api.postSubmissionComment(courseId, assignmentId, user.id, text.trim(), fileIds, { group: !!group && toGroup });
       setText('');
       attach.clear();
       onSent(); // refetch so the new message appears
@@ -207,6 +214,12 @@ function ReplyBox({ courseId, assignmentId, onSent }: { courseId: number; assign
           {sending ? t('Sending…') : t('Reply')}
         </button>
         <AttachButton onPick={attach.add} disabled={sending} multiple={false} />
+        {group && (
+          <label className="ml-auto flex items-center gap-2 text-xs text-muted">
+            <input type="checkbox" checked={toGroup} onChange={(e) => setToGroup(e.target.checked)} className="h-4 w-4 accent-accent-600" />
+            {t('Send to the whole group')}
+          </label>
+        )}
       </div>
     </form>
   );

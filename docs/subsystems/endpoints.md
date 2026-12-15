@@ -37,7 +37,8 @@ write that works (through the extension).
 | `markModuleItemRead` | `POST /courses/:id/modules/:mid/items/:iid/mark_read` | opening a file from a module row |
 | `setModuleItemDone` (modules-links) | `PUT` / `DELETE /courses/:id/modules/:mid/items/:iid/done` (204); `needsToken` in extension mode | "Mark as done" on a module row (`components/ModuleProgress.tsx`), then `modules:<id>` reloads |
 | `getModuleItemSequence` (modules-links) | `GET /courses/:id/module_item_sequence?asset_type=Assignment\|Discussion\|Page\|Quiz\|ModuleItem&asset_id=…` (a 404 is read as "in no module"); `needsToken` in extension mode; cache key `moduleSequence:<cid>:<type>:<id>` | Previous / Next under an assignment or a discussion (`ModuleItemNav`) |
-| `postSubmissionComment` | `PUT /courses/:id/assignments/:aid/submissions/:userId` | Reply box |
+| `postSubmissionComment` | `PUT /courses/:id/assignments/:aid/submissions/:userId` (`{ group: true }` adds `comment[group_comment]`: on a group assignment, to every member) | Reply box |
+| `getAssignmentTeammates` | `GET /courses/:id/assignments/:aid/users/:userId/group_members`; `needsToken` in extension mode | Assignment page, **Your group** |
 | `uploadSubmissionFile` | `POST /courses/:id/assignments/:aid/submissions/self/files`, then the returned upload URL, then the confirmation URL | submission form |
 | `submitAssignment` | `POST /courses/:id/assignments/:aid/submissions` (JSON `{ submission: { submission_type, body \| file_ids \| url } }`) | submission form |
 | `uploadEditorFile` | `POST /users/self/files` (`parent_folder_path: Uploaded Media`, as Canvas's editor does), then the three upload steps | images and documents in the text-entry editor; embedded at `/users/:uid/files/:id/preview?verifier=<uuid>`, linked at `/users/:uid/files/:id?verifier=<uuid>&wrap=1` |

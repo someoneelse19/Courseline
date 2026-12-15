@@ -146,6 +146,14 @@ export function useAssignments(courseId: number) {
   return useQuery(`assignments:${courseId}`, () => api.getAssignments(courseId));
 }
 
+/** The student's group for a group assignment (them included). Token mode only; `enabled: false` asks nothing. */
+export function useAssignmentTeammates(courseId: number, assignmentId: number, enabled: boolean) {
+  const api = useApi();
+  const { source, user } = useAuth();
+  const ask = enabled && source === 'token' && !!user;
+  return useQuery(ask ? `teammates:${courseId}:${assignmentId}` : 'teammates:none', async () => (ask ? api.getAssignmentTeammates(courseId, assignmentId, Number(user!.id)) : []));
+}
+
 /** The files the student handed in to a course's assignments (its Files tab). Token mode only: none otherwise. */
 export function useSubmittedFiles(courseId: number) {
   const api = useApi();

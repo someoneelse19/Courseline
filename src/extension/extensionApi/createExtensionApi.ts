@@ -158,6 +158,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getSubmittedFiles: needsToken,
     getHistory: needsToken,
     getMissingSubmissions: needsToken,
+    getAssignmentTeammates: needsToken,
     updatePlannerNote: needsToken,
     getMyQuizSubmissions: needsToken,
     getQuizQuestionsForAttempt: needsToken,

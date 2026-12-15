@@ -160,9 +160,37 @@ describe('FeedbackCard', () => {
     expect(reply.disabled).toBe(false); // a file alone can be sent
     await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect(api.uploadSubmissionCommentFile).toHaveBeenCalledWith(1, 5, 9, file);
-    expect(api.postSubmissionComment).toHaveBeenCalledWith(1, 5, 9, '', [77]);
+    expect(api.postSubmissionComment).toHaveBeenCalledWith(1, 5, 9, '', [77], { group: false });
     expect(onSent).toHaveBeenCalled();
     expect(host.textContent).not.toContain('draft.pdf');
+  });
+
+  it('sends a reply on a group assignment to the whole group unless it is graded per student or unticked', async () => {
+    api.postSubmissionComment.mockReset().mockResolvedValue({});
+    const send = async (individually: boolean, untick = false) => {
+      await act(async () =>
+        root.render(
+          <MemoryRouter>
+            <FeedbackCard key={String(individually) + untick} courseId={1} assignmentId={5} comments={[]} newCommentIds={new Set()} readOnly={false} groupAssignment={{ individually }} onSent={vi.fn()} />
+          </MemoryRouter>,
+        ),
+      );
+      const box = [...host.querySelectorAll('label')].find((l) => l.textContent === 'Send to the whole group')!.querySelector('input')!;
+      expect(box.checked).toBe(!individually);
+      if (untick) await act(async () => box.click());
+      const area = host.querySelector('textarea')!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, 'Done my part');
+        area.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    };
+    await send(false);
+    expect(api.postSubmissionComment).toHaveBeenLastCalledWith(1, 5, 9, 'Done my part', [], { group: true });
+    await send(false, true);
+    expect(api.postSubmissionComment).toHaveBeenLastCalledWith(1, 5, 9, 'Done my part', [], { group: false });
+    await send(true);
+    expect(api.postSubmissionComment).toHaveBeenLastCalledWith(1, 5, 9, 'Done my part', [], { group: false });
   });
 
   it('keeps the reply and the file when the upload fails', async () => {

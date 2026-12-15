@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
+import { TeammatesCard } from '../components/Teammates';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
@@ -120,16 +121,26 @@ export function AssignmentDetailPage() {
     </SubmissionCard>
   );
   const feedbackCard = (
-    <FeedbackCard courseId={courseId} assignmentId={assignmentId} comments={sub?.submission_comments ?? []} newCommentIds={newCommentIds} readOnly={readOnly} onSent={submission.refetch} />
+    <FeedbackCard
+      courseId={courseId}
+      assignmentId={assignmentId}
+      comments={sub?.submission_comments ?? []}
+      newCommentIds={newCommentIds}
+      readOnly={readOnly}
+      groupAssignment={a.group_category_id != null ? { individually: !!a.grade_group_students_individually } : undefined}
+      onSent={submission.refetch}
+    />
   );
   // Right column: once something is handed in, what you handed in and the feedback on it come first and the form moves
   // to the bottom as "Resubmit"; before that, the form leads.
   // Keyed by card, so a card keeps its state (a half-written reply) when the order flips.
   // Peer reviews need GraphQL with a token; the extension has no such data.
   const peerCard = a.peer_reviews && !readOnly ? <PeerReviewsCard courseId={courseId} assignment={a} /> : null;
+  // A group assignment: who hands it in with the student (token mode).
+  const groupCard = a.group_category_id != null && !readOnly ? <TeammatesCard courseId={courseId} assignmentId={assignmentId} individually={!!a.grade_group_students_individually} /> : null;
   const sideCards = submitted
-    ? { submission: submissionCard, feedback: feedbackCard, peer: peerCard, submit: submitCard }
-    : { submit: submitCard, feedback: feedbackCard, submission: submissionCard, peer: peerCard };
+    ? { group: groupCard, submission: submissionCard, feedback: feedbackCard, peer: peerCard, submit: submitCard }
+    : { group: groupCard, submit: submitCard, feedback: feedbackCard, submission: submissionCard, peer: peerCard };
 
   return (
     <>

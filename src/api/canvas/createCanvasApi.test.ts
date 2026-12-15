@@ -954,3 +954,16 @@ describe('repeating events', () => {
     expect(calls[2].url.search).toBe('');
   });
 });
+
+describe('group assignments', () => {
+  it('reads the student’s group for an assignment, and sends a comment to the whole group', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/1/assignments/5/users/9/group_members' ? json([{ id: 9, name: 'Sam' }, { id: 5, name: 'Ana' }]) : url.pathname === '/api/v1/courses/1/assignments/5/submissions/9' ? json({}) : undefined,
+    );
+    expect((await api().getAssignmentTeammates(1, 5, 9)).map((m) => m.name)).toEqual(['Sam', 'Ana']);
+    await api().postSubmissionComment(1, 5, 9, 'Hi team', [], { group: true });
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ comment: { text_comment: 'Hi team', group_comment: true } });
+    await api().postSubmissionComment(1, 5, 9, 'Just me');
+    expect(JSON.parse(String(calls[2].init?.body))).toEqual({ comment: { text_comment: 'Just me' } });
+  });
+});

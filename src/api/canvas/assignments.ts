@@ -1,7 +1,7 @@
 // Assignments, submissions, quizzes, grading periods and schemes, read state and peer reviews.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile } from '../types';
+import type { Assignment, AssignmentGroup, Quiz, QuizQuestion, QuizSubmission, Submission, UpcomingEvent, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment, GradingStandard, SubmittedFile, CanvasId } from '../types';
 import { orHidden, orNull } from './shared';
 
 /** One submission's read state in Canvas (see getSubmissionReadStates). */
@@ -171,10 +171,15 @@ export function assignmentsApi(client: CanvasClient) {
      * QUIRK: the user id must be the real id; `self` isn't accepted on this PUT.
      */
 
-    postSubmissionComment: (courseId: number, assignmentId: number, userId: number, text: string, fileIds: number[] = []) =>
+    postSubmissionComment: (courseId: number, assignmentId: number, userId: number, text: string, fileIds: number[] = [], opts: { group?: boolean } = {}) =>
       client.send<Submission>('PUT', `/courses/${courseId}/assignments/${assignmentId}/submissions/${userId}`, {
-        comment: { text_comment: text, ...(fileIds.length ? { file_ids: fileIds } : {}) },
+        // group_comment: on a group assignment, the comment goes to every member's submission.
+        comment: { text_comment: text, ...(fileIds.length ? { file_ids: fileIds } : {}), ...(opts.group ? { group_comment: true } : {}) },
       }),
+
+    /** The student's group for a group assignment: everyone in it, the student too. */
+    getAssignmentTeammates: (courseId: number, assignmentId: number, userId: number) =>
+      client.getAll<{ id: CanvasId; name: string; avatar_url?: string | null; pronouns?: string | null }>(`/courses/${courseId}/assignments/${assignmentId}/users/${userId}/group_members`),
 
     /** Upload one file for a submission (all three steps); returns the new file's id. Pass the ids to submitAssignment. */
     uploadSubmissionFile: (courseId: number, assignmentId: number, file: File) =>

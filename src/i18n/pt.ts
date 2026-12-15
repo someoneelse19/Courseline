@@ -1107,4 +1107,7 @@ export const pt: Record<string, string> = {
   'No dates in this course yet.': 'Este curso ainda não tem datas.',
   'Details': 'Detalhes',
   'Time': 'Hora',
+  'A group assignment: you hand it in together, and each of you gets a grade of your own.': 'Uma tarefa em grupo: vocês entregam juntos e cada um recebe a própria nota.',
+  'A group assignment: you hand it in together, and the grade is for the whole group.': 'Uma tarefa em grupo: vocês entregam juntos e a nota é para o grupo todo.',
+  'Send to the whole group': 'Enviar para o grupo todo',
 };

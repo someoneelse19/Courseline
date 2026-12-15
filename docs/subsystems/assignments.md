@@ -27,6 +27,11 @@
   (the grade time always, comments rarely), so a comment-only reply shows on the assignment itself but not in the list. In extension mode (`readOnly`) the
   submission form and the Reply box are replaced by a note that submitting and replying need an access token, and the
   header's "Submit in Canvas" button does it in Canvas.
+- **Group assignments** (`group_category_id` set): a **Your group** card leads the right column (`components/Teammates.tsx`,
+  `getAssignmentTeammates`: `GET /courses/:id/assignments/:aid/users/:userId/group_members`, token mode) with everyone
+  else in the student's group and a Message link each, and says whether the grade is for the group or per student
+  (`grade_group_students_individually`). The Reply box gets **Send to the whole group** (Canvas's `comment[group_comment]`),
+  ticked unless the group is graded per student.
 - **`SubmissionForm`** shows a File-upload tab and/or a Text-entry tab depending on the assignment's
   `submission_types`. Text entry is written in an overlay (`RichTextEditor` in an `OverlayPanel`, with **Done** and
   **Submit** in its footer); the card shows the draft cut short with its word count and **Continue editing**, and its own

@@ -867,6 +867,10 @@ export interface GradingStandard {
 // Extra fields declared by interface merging, so this area's additions stay in one block.
 
 export interface Assignment {
+  /** A group assignment: one submission for the student's group in this group set. */
+  group_category_id?: CanvasId | null;
+  /** A group assignment graded per student, not one grade for the group. */
+  grade_group_students_individually?: boolean;
   discussion_topic?: { id: CanvasId; html_url?: string } | null; // a graded discussion: replying there is the submission
   peer_reviews?: boolean; // students review each other's work
   anonymous_peer_reviews?: boolean;
