@@ -167,3 +167,26 @@ describe('FeedbackCard', () => {
     expect(host.textContent).toContain('draft.pdf');
   });
 });
+
+describe('SubmissionView similarity', () => {
+  it('shows each file\'s similarity score, status and report link', async () => {
+    await render(
+      sub({
+        attachments: [{ id: 3, display_name: 'essay.pdf', url: 'https://files.test/e.pdf' }, { id: 4, display_name: 'refs.docx', url: 'https://files.test/r.docx' }],
+        turnitin_data: { attachment_3: { similarity_score: 18, state: 'acceptable', status: 'scored', report_url: '/courses/1/assignments/5/submissions/9/turnitin/attachment_3' }, attachment_4: { status: 'pending' } },
+      }),
+    );
+    const list = host.querySelector('ul[aria-label=Similarity]')!;
+    expect(list.textContent).toContain('Similarity 18%');
+    expect(list.textContent).toContain('essay.pdf');
+    expect(list.textContent).toContain('Similarity check pending');
+    const link = [...list.querySelectorAll('a')].find((a) => a.textContent?.includes('Similarity report'))!;
+    expect(link.getAttribute('href')).toBe('https://school.test/courses/1/assignments/5/submissions/9/turnitin/attachment_3');
+    expect(list.querySelectorAll('a')).toHaveLength(1);
+  });
+
+  it('shows nothing without plagiarism data', async () => {
+    await render(sub({ body: '<p>hi</p>' }));
+    expect(host.querySelector('ul[aria-label=Similarity]')).toBeNull();
+  });
+});

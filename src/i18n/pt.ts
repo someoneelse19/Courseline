@@ -965,4 +965,11 @@ export const pt: Record<string, string> = {
   'An earlier attempt, as you handed it in.': 'Uma tentativa anterior, como você a entregou.',
   // finish/assignments: comment files and recordings
   'Open the recording in Canvas': 'Abrir a gravação no Canvas',
+  // finish/assignments: similarity scores
+  'Similarity': 'Similaridade',
+  'Similarity {n}%': 'Similaridade {n}%',
+  'Similarity check pending': 'Verificação de similaridade pendente',
+  'Similarity check failed': 'A verificação de similaridade falhou',
+  'Your text': 'Seu texto',
+  'Similarity report': 'Relatório de similaridade',
 };

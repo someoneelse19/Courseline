@@ -2093,8 +2093,10 @@ The app is in real use, so treat every change as something a student will hit to
   left; a website URL can be submitted; files Canvas can preview link to their feedback annotations (DocViewer, in
   Canvas); an attempt switcher shows each earlier attempt (`useSubmissionHistory`, `submittedAttempts`). The Feedback reply takes one optional file
   (`uploadSubmissionCommentFile`); received comment files show as cards, and a media comment (`media_comment`) is a
-  link, "Open the recording in Canvas": Canvas's media download needs a Canvas session, so it is not played here. Not
-  built yet: similarity scores, and a rubric self-assessment link
+  link, "Open the recording in Canvas": Canvas's media download needs a Canvas session, so it is not played here. Each
+  handed-in file (and a text entry) shows its similarity score from `turnitin_data` / `vericite_data`
+  (`similarityReports`: score %, colored by Canvas's band, or pending / failed, and the report link when Canvas gives
+  one; nothing when the course has no plagiarism tool). Not built yet: a rubric self-assessment link
   (`getRubricSelfAssessment` is there; there is no student REST endpoint to submit one).
 
 ### Pending

@@ -245,6 +245,8 @@ export function SubmissionView({
         {sub.attempt ? ` · ${t('attempt {n}', { n: sub.attempt })}` : ''}
       </p>
       {sub.points_deducted ? <p className="text-amber-800 dark:text-amber-300">{t('Late penalty: −{n} pts', { n: pts(sub.points_deducted) })}</p> : null}
+      {/* Outside SubmittedWork, so a long submission cut short in the card still shows its scores. */}
+      <SimilarityList sub={sub} />
       {!isTruncated && <SubmittedWork sub={sub} />}
       {isTruncated && (
         <>
@@ -288,6 +290,46 @@ function SubmittedWork({ sub }: { sub: Submission }) {
       <AnnotationLinks sub={sub} />
       {sub.body && <HtmlContent html={sub.body} />}
     </>
+  );
+}
+
+// Canvas's bands for a similarity score (Turnitin's colors: low is fine, high needs a look).
+const SIMILARITY_CLASS: Record<string, string> = {
+  none: 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300',
+  acceptable: 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300',
+  warning: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+  problem: 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300',
+  failure: 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-300',
+};
+
+/** The plagiarism tool's result for each handed-in file (and the text entry): the score, its status, the report. */
+function SimilarityList({ sub }: { sub: Submission }) {
+  const { baseUrl } = useAuth();
+  const list = useMemo(() => similarityReports(sub), [sub]);
+  if (!list.length) return null;
+  const label = (s: Similarity) => {
+    const status = similarityStatus(s);
+    if (status === 'scored') return t('Similarity {n}%', { n: s.score! });
+    return status === 'pending' ? t('Similarity check pending') : t('Similarity check failed');
+  };
+  return (
+    <ul className="space-y-1" aria-label={t('Similarity')}>
+      {list.map((s) => {
+        const status = similarityStatus(s);
+        const report = canvasHref(baseUrl, s.reportUrl);
+        return (
+          <li key={`${s.tool}-${s.attachmentId ?? 'text'}`} className="flex flex-wrap items-center gap-2 text-xs">
+            <span className={`rounded-full px-2 py-0.5 font-medium ${status === 'scored' ? (SIMILARITY_CLASS[s.state ?? ''] ?? 'bg-fill text-label') : 'bg-fill text-muted'}`}>{label(s)}</span>
+            <span className="min-w-0 truncate text-muted">{s.name ?? t('Your text')}</span>
+            {report && (
+              <a href={report} target="_blank" rel="noreferrer" className={linkClass}>
+                <ExternalLabel>{t('Similarity report')}</ExternalLabel>
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
