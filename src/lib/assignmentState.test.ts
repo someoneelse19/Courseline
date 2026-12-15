@@ -43,6 +43,14 @@ describe('isFaded', () => {
 
 describe('isDone', () => {
   it('is false without a submission', () => expect(isDone(make(undefined, 1))).toBe(false));
+  it('is false for missing work Canvas gave an automatic zero, which stays in the Missing list', () => {
+    const autoZero = make({ workflow_state: 'graded', score: 0, missing: true, submitted_at: null }, -2);
+    expect(isDone(autoZero)).toBe(false);
+    expect(isMissing(autoZero)).toBe(true);
+    expect(assignmentStatus(autoZero).label).toBe('Missing');
+  });
+  it('is true for work graded without being handed in when Canvas does not mark it missing', () =>
+    expect(isDone(make({ workflow_state: 'graded', score: 7 }, -2))).toBe(true));
 });
 
 describe('assignmentStatus badges use the same colors as the calendar', () => {

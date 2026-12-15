@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment } from '../api/types';
+import { setLanguage, type Language } from '../i18n';
 import { SubmissionForm } from './SubmissionForm';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -47,6 +48,7 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(() => {
+  setLanguage('en');
   act(() => root.unmount());
   host.remove();
 });
@@ -95,6 +97,15 @@ describe('SubmissionForm: file upload', () => {
     await submit();
     expect(api.uploadSubmissionFile).not.toHaveBeenCalled();
     expect(text()).toContain('Remove the files with the wrong type');
+  });
+
+  it.each<Language>(['en', 'es', 'pt'])('blocks a wrong file type in every language (%s)', async (language) => {
+    setLanguage(language);
+    await render(assignment({ allowed_extensions: ['pdf'] }));
+    await pick('notes.txt');
+    await submit();
+    expect(api.uploadSubmissionFile).not.toHaveBeenCalled();
+    expect(api.submitAssignment).not.toHaveBeenCalled();
   });
 
   it('keeps Submit disabled until a file is chosen', async () => {

@@ -94,6 +94,8 @@ export interface Submission {
   submitted_at?: string | null;
   graded_at?: string | null;
   attempt?: number | null;
+  /** Attempts a teacher granted on top of the assignment's allowed_attempts. */
+  extra_attempts?: number | null;
   late?: boolean;
   missing?: boolean;
   excused?: boolean | null;

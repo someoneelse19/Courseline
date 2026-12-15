@@ -44,6 +44,13 @@ describe('attemptsInfo', () => {
     expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'submitted', attempt: 1 })).toEqual({ allowed: 2, used: 1, left: 1 });
     expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'graded', attempt: 3 })).toEqual({ allowed: 2, used: 3, left: 0 });
   });
+  it('counts no attempt for an automatic zero (graded, but nothing handed in)', () => {
+    expect(attemptsInfo({ allowed_attempts: 1 }, { workflow_state: 'graded', attempt: null })).toEqual({ allowed: 1, used: 0, left: 1 });
+  });
+  it('adds the extra attempts a teacher granted', () => {
+    expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'submitted', attempt: 2, extra_attempts: 1 })).toEqual({ allowed: 3, used: 2, left: 1 });
+    expect(attemptsInfo({ allowed_attempts: 2 }, { workflow_state: 'submitted', attempt: 2, extra_attempts: null })).toEqual({ allowed: 2, used: 2, left: 0 });
+  });
 });
 
 // --- finish/assignments: attempt switcher and similarity scores ---

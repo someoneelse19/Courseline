@@ -42,9 +42,14 @@
   student picked visible (dark mode otherwise mutes them); remembered as `courseline.editor-light-page`. Pasting
   keeps formatting the editor knows. Not there (Canvas-only): recording media, apps (LTI tools), links to course
   content, the accessibility checker. For files: pick several, see each with its size, remove any; files whose extension is not in the
-  assignment's `allowed_extensions` are flagged and block the submit. On Submit it uploads the files one at a time,
+  assignment's `allowed_extensions` are flagged (a `blocked` flag on the file, not the translated message, so it
+  works in every language) and block the submit. On Submit it uploads the files one at a time,
   and **only if every upload succeeded** posts one submission with all their ids. If one fails nothing is submitted;
   files that already uploaded keep their id, so a retry only re-uploads the failed ones.
+- **Attempts (`attemptsInfo` in `lib/submissionInfo.ts`).** With limited `allowed_attempts`, the facts line shows
+  "Attempts n of m used" and the form gives way to "You have used all … attempts" once none are left. The allowance
+  adds the submission's `extra_attempts` (granted by the teacher), and a submission without an `attempt` number (an
+  automatic zero for missing work) has used none.
 - **The upload itself (`client.uploadFile`)** follows Canvas's three steps: (1) ask for an upload slot, (2) POST the
   slot's fields plus the file (as the **last** form field) to the storage URL, with no token, (3) confirm. Because a
   browser cannot read a redirect's `Location` from another host, step 3 relies on the browser following the redirect

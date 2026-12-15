@@ -33,11 +33,18 @@ export function peerReviewStatus(task: Pick<PeerReviewTask, 'workflowState' | 'a
   return task.available === false ? 'waiting' : 'todo';
 }
 
-/** Attempts allowed, used and left; null when unlimited (Canvas sends -1 or null). */
-export function attemptsInfo(a: Pick<Assignment, 'allowed_attempts'>, sub: Pick<Submission, 'attempt' | 'workflow_state'> | undefined): { allowed: number; used: number; left: number } | null {
-  const allowed = a.allowed_attempts;
-  if (allowed == null || allowed <= 0) return null;
-  const used = sub && sub.workflow_state !== 'unsubmitted' ? Math.max(sub.attempt ?? 1, 1) : 0;
+/**
+ * Attempts allowed, used and left; null when unlimited (Canvas sends -1 or null). Extra attempts a teacher granted
+ * (`extra_attempts`) add to the allowance. A submission with no attempt number (an automatic zero for missing work,
+ * or a grade given before anything was handed in) has used none.
+ */
+export function attemptsInfo(
+  a: Pick<Assignment, 'allowed_attempts'>,
+  sub: Pick<Submission, 'attempt' | 'workflow_state' | 'extra_attempts'> | undefined,
+): { allowed: number; used: number; left: number } | null {
+  if (a.allowed_attempts == null || a.allowed_attempts <= 0) return null;
+  const allowed = a.allowed_attempts + Math.max(sub?.extra_attempts ?? 0, 0);
+  const used = sub && sub.workflow_state !== 'unsubmitted' ? Math.max(sub.attempt ?? 0, 0) : 0;
   return { allowed, used, left: Math.max(allowed - used, 0) };
 }
 

@@ -29,6 +29,8 @@ interface PickedFile {
   uploadedId?: number;
   status: 'ready' | 'uploading' | 'uploaded' | 'error';
   error?: string;
+  /** Not one of the assignment's allowed file types: never uploaded, and blocks the submit until removed. */
+  blocked?: boolean;
 }
 
 const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
@@ -76,6 +78,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
         key: nextKey.current++,
         file,
         status: blocked ? 'error' : 'ready',
+        blocked,
         error: blocked ? t('Not an allowed file type (allowed: {allowed})', { allowed: allowed.join(', ') }) : undefined,
       };
     });
@@ -90,7 +93,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
     setError(null);
     try {
       if (activeTab === 'upload') {
-        if (files.some((f) => f.status === 'error' && !f.uploadedId && f.error?.startsWith('Not an allowed'))) {
+        if (files.some((f) => f.blocked)) {
           throw new Error(t('Remove the files with the wrong type, then submit again.'));
         }
         // Upload one at a time (gentle on Canvas's rate limit); skip anything already uploaded.

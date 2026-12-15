@@ -1,11 +1,16 @@
 import type { Assignment } from '../api/types';
 import { isPast } from './format';
 
-/** Done = turned in, graded or excused. Everything else (including missing/past due) is still pending. */
+/**
+ * Done = turned in, graded or excused. Everything else (including missing/past due) is still pending. Missing work
+ * Canvas gave an automatic zero is "graded" but still missing, so `missing` is checked before `graded`.
+ */
 export function isDone(a: Assignment): boolean {
   const s = a.submission;
   if (!s) return false;
-  return s.excused === true || s.workflow_state === 'graded' || s.workflow_state === 'submitted' || s.workflow_state === 'pending_review';
+  if (s.excused === true || s.workflow_state === 'submitted' || s.workflow_state === 'pending_review') return true;
+  if (s.missing) return false;
+  return s.workflow_state === 'graded';
 }
 
 export type Tone = 'missing' | 'todo' | 'done';

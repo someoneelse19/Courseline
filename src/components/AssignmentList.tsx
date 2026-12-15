@@ -13,10 +13,11 @@ import { t } from '../i18n';
 /** The badge for an assignment. Its color is the same scheme as the calendar (lib/assignmentState.ts). */
 export function assignmentStatus(a: Assignment): { label: string; className: string } {
   const s = a.submission;
-  const className = TONE_CLASSES[assignmentTone(a)];
+  const tone = assignmentTone(a);
+  const className = TONE_CLASSES[tone];
   if (s?.excused) return { label: t('Excused'), className };
+  if (tone === 'missing') return { label: t('Missing'), className }; // before the score: an automatic zero is still missing
   if (s?.workflow_state === 'graded' && s.score != null) return { label: `${formatPoints(s.score)}/${a.points_possible != null ? formatPoints(a.points_possible) : '?'}`, className };
-  if (s?.missing) return { label: t('Missing'), className };
   if (s?.workflow_state === 'submitted' || s?.workflow_state === 'pending_review')
     return { label: s.late ? t('Submitted (late)') : t('Submitted'), className };
   if (isPast(a.due_at)) return { label: t('Past due'), className };
