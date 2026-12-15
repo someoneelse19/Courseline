@@ -3,16 +3,18 @@
 Shows **modules and wiki pages as one list** of collapsible, reorderable cards, so a teacher's choice of structure is
 invisible.
 
-- Sections = every module with items (rendered with `UnitItems`, shared with the Files tab) + every wiki page
-  (rendered with `HtmlContent`).
+- Sections = every module (rendered with `UnitItems`, shared with the Files tab; one with no items, often a locked
+  one, shows its lock note and "No items in this unit yet.") + every wiki page (rendered with `HtmlContent`).
 - Default order: modules first, then pages; the user's saved order (`courseline.pages.<courseId>`) wins.
 - **Page discovery fallback chain** (`getPages` in `api/canvas/modules.ts`): the index is asked for bodies (`include[]=body`), so
   normally the whole tab is one request; pages that come back without a body (block-editor pages) are fetched one by
-  one. Many schools hide the Pages tab, which makes the `/pages` index fail (404 "disabled for this course") even
+  one, and one that Canvas refuses on its own (not found, forbidden) is left out rather than failing the list. Many schools hide the Pages tab, which makes the `/pages` index fail (404 "disabled for this course") even
   though individual pages load. So: try the index; if it is refused, **discover slugs** from module items of type
   `Page` (`item.page_url`) plus links found in the course front page (both loaded in parallel; the front page itself is
   reused, not refetched), fetch each, and **de-duplicate** (different slugs can resolve to the same page).
-- Either source may legitimately be unavailable; the tab only errors if both fail.
+- Either source may legitimately be unavailable; the tab only errors whole if both fail. When only one fails it shows
+  that error above the list (with **Try again**), except a hidden Modules tab (not found / forbidden / unauthorized),
+  which is expected.
 - **Links between pages.** A link in a page to another page of the same course expands that page's card (and it stays
   expanded, saved like a click), scrolls to it and rings it for a moment. A link may use a page's old slug (the teacher
   renamed it; Canvas follows the old address, seen Nov 29, 2026 in Calculus: `group-project` →

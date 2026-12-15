@@ -1040,4 +1040,5 @@ export const pt: Record<string, string> = {
   'Delete them if other people use this computer. Drafts you keep come back when you sign in again with this account.': 'Apague-os se outras pessoas usam este computador. Os rascunhos que você mantiver voltam quando você entrar de novo com esta conta.',
   'Keep them and log out': 'Mantê-los e sair',
   'Delete them and log out': 'Apagá-los e sair',
+  'No items in this unit yet.': 'Esta unidade ainda não tem itens.',
 };

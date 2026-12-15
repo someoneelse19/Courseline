@@ -1040,4 +1040,5 @@ export const es: Record<string, string> = {
   'Delete them if other people use this computer. Drafts you keep come back when you sign in again with this account.': 'Bórralos si otras personas usan este ordenador. Los borradores que guardes vuelven cuando inicies sesión de nuevo con esta cuenta.',
   'Keep them and log out': 'Guardarlos y cerrar sesión',
   'Delete them and log out': 'Borrarlos y cerrar sesión',
+  'No items in this unit yet.': 'Esta unidad aún no tiene elementos.',
 };

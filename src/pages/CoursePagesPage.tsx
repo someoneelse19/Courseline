@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import type { Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
 import { LinkedAssignments } from '../components/LinkedAssignments';
+import { CanvasApiError } from '../api/client';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -50,9 +51,8 @@ export function CoursePagesPage() {
 
   // Units first (course structure), then pages; the user's saved order wins over both.
   const sections = useMemo<Section[]>(() => {
-    const units: Section[] = (modules.data ?? [])
-      .filter((m) => (m.items ?? []).length > 0)
-      .map((m) => ({ key: `module:${m.id}`, title: m.name, kind: 'module', module: m }));
+    // Every unit, empty ones too: a locked unit can come with no items, and its lock note says when it opens.
+    const units: Section[] = (modules.data ?? []).map((m) => ({ key: `module:${m.id}`, title: m.name, kind: 'module', module: m }));
     const pgs: Section[] = (pages.data ?? []).map((p) => ({
       key: p.url ?? String(p.page_id),
       title: p.title ?? p.url ?? t('Untitled page'),
@@ -150,7 +150,12 @@ export function CoursePagesPage() {
   // Either source can legitimately be unavailable (hidden Pages tab, no modules); only fail if both are.
   if (pages.error && modules.error) return <ErrorMessage error={pages.error} onRetry={() => (pages.refetch(), modules.refetch())} />;
   if ((!pages.data && !pages.error) || (!modules.data && !modules.error)) return <Spinner />;
-  if (sections.length === 0) return <EmptyState>{t('No pages or units found for this course.')}</EmptyState>;
+  // One of the two failing is shown, so a course with units does not just look as if it had no pages.
+  // (A course that hides its Modules tab answers not found / forbidden: that is no error to show.)
+  const modulesHidden = modules.error instanceof CanvasApiError && ['not_found', 'forbidden', 'unauthorized'].includes(modules.error.kind);
+  const partError = pages.error ?? (modulesHidden ? undefined : modules.error);
+  const partRetry = pages.error ? pages.refetch : modules.refetch;
+  if (sections.length === 0) return partError ? <ErrorMessage error={partError} onRetry={partRetry} /> : <EmptyState>{t('No pages or units found for this course.')}</EmptyState>;
 
   const keys = sections.map((s) => s.key);
   const move = (index: number, delta: -1 | 1) => {
@@ -172,6 +177,11 @@ export function CoursePagesPage() {
           <button onClick={() => setMissing(null)} className={linkClass}>
             {t('Dismiss')}
           </button>
+        </div>
+      )}
+      {partError && (
+        <div className="mb-4">
+          <ErrorMessage error={partError} onRetry={partRetry} />
         </div>
       )}
       <div className="space-y-4">
@@ -201,7 +211,11 @@ export function CoursePagesPage() {
             ) : (
               <>
                 <ModuleNote module={s.module} modules={modules.data ?? []} />
-                <UnitItems items={s.module.items ?? []} courseId={courseId} fileById={fileById} />
+                {(s.module.items ?? []).length > 0 ? (
+                  <UnitItems items={s.module.items ?? []} courseId={courseId} fileById={fileById} />
+                ) : (
+                  <EmptyState>{t('No items in this unit yet.')}</EmptyState>
+                )}
               </>
             )}
           </SectionCard>

@@ -53,13 +53,6 @@ export function modulesApi(client: CanvasClient) {
      * `loadModules` lets the caller share a modules list it loads anyway.
      */
     getPages: async (courseId: number, loadModules: () => Promise<Module[]> = () => api.getModules(courseId)): Promise<Page[]> => {
-      try {
-        const list = await client.getAll<Page>(`/courses/${courseId}/pages`, { sort: 'title', include: ['body'] });
-        return Promise.all(list.map((p) => (p.body !== undefined ? p : client.get<Page>(`/courses/${courseId}/pages/${p.url}`))));
-      } catch (err) {
-        if (!(err instanceof CanvasApiError) || !['not_found', 'forbidden'].includes(err.kind)) throw err;
-      }
-
       const orNull = async <T,>(p: Promise<T>): Promise<T | null> => {
         try {
           return await p;
@@ -68,6 +61,18 @@ export function modulesApi(client: CanvasClient) {
           throw e;
         }
       };
+
+      let list: Page[] | null = null;
+      try {
+        list = await client.getAll<Page>(`/courses/${courseId}/pages`, { sort: 'title', include: ['body'] });
+      } catch (err) {
+        if (!(err instanceof CanvasApiError) || !['not_found', 'forbidden'].includes(err.kind)) throw err;
+      }
+      if (list) {
+        // One page Canvas refuses on its own (locked, or deleted since the list was made) is left out, not the list.
+        const pages = await Promise.all(list.map((p) => (p.body !== undefined ? p : orNull(client.get<Page>(`/courses/${courseId}/pages/${p.url}`)))));
+        return pages.filter((p): p is Page => p !== null);
+      }
 
       const [modules, front] = await Promise.all([orNull(loadModules()), orNull(client.get<Page>(`/courses/${courseId}/front_page`))]);
       const slugs = new Set<string>();

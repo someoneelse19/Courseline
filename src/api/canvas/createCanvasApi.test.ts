@@ -168,6 +168,15 @@ describe('getPages', () => {
     expect((await api().getPages(1)).map((p) => p.url)).toEqual(['a', 'b']);
   });
 
+  it('leaves out one page Canvas refuses, instead of failing the whole list (bug 9)', async () => {
+    installFetch(
+      ({ url }) => (url.pathname === '/api/v1/courses/1/pages' ? json([{ title: 'a', url: 'a', page_id: 1 }, { title: 'b', url: 'b', page_id: 2 }]) : undefined),
+      ({ url }) => (url.pathname === '/api/v1/courses/1/pages/a' ? err(403, 'locked') : undefined),
+      ({ url }) => (url.pathname === '/api/v1/courses/1/pages/b' ? json(page('b', 2)) : undefined),
+    );
+    expect((await api().getPages(1)).map((p) => p.url)).toEqual(['b']);
+  });
+
   it('takes bodies from the index (include[]=body) and fetches only the pages that come without one', async () => {
     const { calls } = installFetch(
       ({ url }) => (url.pathname === '/api/v1/courses/1/pages' ? json([page('a', 1), { title: 'b', url: 'b', page_id: 2 }]) : undefined),
