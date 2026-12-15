@@ -2,7 +2,7 @@
 // account announcements.
 
 import { type CanvasClient } from '../client';
-import type { AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerNoteChange, PlannerItem, PlannerNote, ProfileWithFeed } from '../types';
+import type { AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerNoteChange, PlannerItem, PlannerNote, ProfileWithFeed, SeriesScope } from '../types';
 import { orNull, orEmpty } from './shared';
 
 // --- calendar-dashboard helpers ---
@@ -11,7 +11,6 @@ export const CONTEXT_CODES_MAX = 10;
 
 export function calendarApi(client: CanvasClient) {
   return {
-    // TODO(calendar): GET /calendar_events?start_date=&end_date=&context_codes[]=
     // --- Calendar and dashboard (calendar-dashboard): calendar events, planner, activity, account announcements ------
 
     /**
@@ -34,9 +33,14 @@ export function calendarApi(client: CanvasClient) {
     /** Personal events, in the student's own calendar (`user_<id>`). */
     createPersonalEvent: (userId: number, event: PersonalEventInput) =>
       client.send<CalendarEvent>('POST', '/calendar_events', { calendar_event: { context_code: `user_${userId}`, ...event } }),
-    updatePersonalEvent: (eventId: number, event: PersonalEventInput) => client.send<CalendarEvent>('PUT', `/calendar_events/${eventId}`, { calendar_event: event }),
-    /** Deletes a personal event, or cancels the student's own scheduler booking (the booking is an event of its own). */
-    deleteCalendarEvent: (eventId: number) => client.send<CalendarEvent>('DELETE', `/calendar_events/${eventId}`),
+    /** Change a personal event; for one of a series, `which` says which of the series change (Canvas's `which`). */
+    updatePersonalEvent: (eventId: number, event: PersonalEventInput, which?: SeriesScope) =>
+      client.send<CalendarEvent>('PUT', `/calendar_events/${eventId}`, { calendar_event: event, ...(which ? { which } : {}) }),
+    /**
+     * Deletes a personal event (for one of a series, `which`: this one, all, or this and the following), or cancels the
+     * student's own scheduler booking (the booking is an event of its own).
+     */
+    deleteCalendarEvent: (eventId: number, which?: SeriesScope) => client.send<CalendarEvent>('DELETE', `/calendar_events/${eventId}${which ? `?which=${which}` : ''}`),
 
     /** The profile with the calendar feed address (`calendar.ics`), which works without a login: show it only on request. */
     getCalendarFeed: async (): Promise<string | null> => (await client.get<ProfileWithFeed>('/users/self/profile')).calendar?.ics ?? null,

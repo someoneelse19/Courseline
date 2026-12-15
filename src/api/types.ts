@@ -561,7 +561,13 @@ export interface CalendarEvent {
   child_events?: { id: CanvasId; own_reservation?: boolean; user?: { id: CanvasId } }[];
   /** The appointment group a slot or booking belongs to. */
   appointment_group_id?: CanvasId | null;
+  /** A repeating event: every occurrence is an event of its own, sharing the series (and its RRULE). */
+  series_uuid?: string | null;
+  rrule?: string | null;
 }
+
+/** Which events of a series a change or delete applies to. */
+export type SeriesScope = 'one' | 'all' | 'following';
 
 /** Fields for a personal event (POST/PUT /calendar_events). */
 export interface PersonalEventInput {
@@ -571,6 +577,8 @@ export interface PersonalEventInput {
   all_day?: boolean;
   description?: string;
   location_name?: string;
+  /** Repeats (new events only): an iCalendar RRULE with a COUNT, e.g. "FREQ=WEEKLY;INTERVAL=1;COUNT=8". */
+  rrule?: string;
 }
 
 /** A scheduler sign-up sheet (GET /appointment_groups?scope=reservable). */

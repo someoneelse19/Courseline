@@ -29,7 +29,14 @@ const sheet = () => ({
     { id: 2, title: '', start_at: at(0, 8), end_at: at(0, 8, 30), context_code: 'course_1', reserved: true, child_events: [{ id: 20, own_reservation: true }] },
   ],
 });
-const personal = { id: 300, title: 'Study group', start_at: at(0, 12), end_at: at(0, 13), context_code: 'user_42', location_name: 'Library' };
+const personal: { id: number; title: string; start_at: string; end_at: string; context_code: string; location_name: string; series_uuid?: string } = {
+  id: 300,
+  title: 'Study group',
+  start_at: at(0, 12),
+  end_at: at(0, 13),
+  context_code: 'user_42',
+  location_name: 'Library',
+};
 
 const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 const method = (c: Call) => c.init?.method ?? 'GET';
@@ -146,6 +153,45 @@ describe('calendar personal events', () => {
     await click('Delete');
     await until('Study group');
     expect(sent('DELETE', '/api/v1/calendar_events/300')).toHaveLength(1);
+  }, 15_000);
+});
+
+describe('calendar repeating and all-day events', () => {
+  it('adds a weekly series and an all-day event, and asks which of a series to delete', async () => {
+    personal.series_uuid = 'series-1';
+    try {
+      await show();
+      await until('Study group', 'Repeats', 'Add an event');
+
+      await click('Add an event');
+      await type('Event title', 'Reading group');
+      await act(async () => {
+        const select = host.querySelector<HTMLSelectElement>('select[aria-label="Repeats"]')!;
+        select.value = 'weekly';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await click('Add event');
+      await until('Add an event');
+      expect(body(sent('POST', '/api/v1/calendar_events')[0]).calendar_event).toMatchObject({ title: 'Reading group', rrule: 'FREQ=WEEKLY;INTERVAL=1;COUNT=8' });
+
+      await click('Add an event');
+      await type('Event title', 'Field trip');
+      await act(async () => [...host.querySelectorAll('label')].find((l) => l.textContent === 'All day')!.querySelector('input')!.click());
+      expect(host.querySelector('input[aria-label="Starts"]')).toBeNull();
+      await click('Add event');
+      await until('Add an event');
+      expect(body(sent('POST', '/api/v1/calendar_events')[1]).calendar_event).toMatchObject({ title: 'Field trip', all_day: true });
+
+      await click('Delete');
+      await until('This and the following');
+      expect(window.confirm).not.toHaveBeenCalled();
+      await click('All in the series');
+      await until('Study group');
+      const [deleted] = sent('DELETE', '/api/v1/calendar_events/300');
+      expect(deleted.url.searchParams.get('which')).toBe('all');
+    } finally {
+      delete personal.series_uuid;
+    }
   }, 15_000);
 });
 

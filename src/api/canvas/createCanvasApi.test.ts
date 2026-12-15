@@ -941,3 +941,16 @@ describe('planner notes and missing work', () => {
     expect(calls[1].url.searchParams.getAll('filter[]')).toEqual(['submittable']);
   });
 });
+
+describe('repeating events', () => {
+  it('changes or deletes one of a series with Canvas’s which', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/calendar_events/9' ? json({ id: 9 }) : undefined));
+    await api().updatePersonalEvent(9, { title: 'Study', start_at: 'a', end_at: 'b' }, 'one');
+    expect(JSON.parse(String(calls[0].init?.body))).toMatchObject({ which: 'one', calendar_event: { title: 'Study' } });
+    await api().deleteCalendarEvent(9, 'following');
+    expect(calls[1].init?.method).toBe('DELETE');
+    expect(calls[1].url.searchParams.get('which')).toBe('following');
+    await api().deleteCalendarEvent(9);
+    expect(calls[2].url.search).toBe('');
+  });
+});

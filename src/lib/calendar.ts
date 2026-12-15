@@ -144,28 +144,61 @@ export function withBookings(events: readonly CalendarEvent[], bookings: readonl
   return { events: [...events, ...added], cancels };
 }
 
-/** What the personal event form holds: a day, start and end times ("HH:MM", local) and an optional place. */
+/** How a new personal event repeats ("none": once). */
+export type Repeat = 'none' | 'daily' | 'weekly' | 'biweekly' | 'monthly';
+export const REPEATS: readonly Repeat[] = ['none', 'daily', 'weekly', 'biweekly', 'monthly'];
+/** Canvas makes a series of at most this many events (it has no endless ones). */
+export const REPEAT_MAX = 50;
+
+/**
+ * What the personal event form holds: a day, start and end times ("HH:MM", local) or all day, an optional place, and
+ * for a new event how it repeats and how many times in all.
+ */
 export interface PersonalEventFields {
   title: string;
   date: string;
   start: string;
   end: string;
   location: string;
+  allDay?: boolean;
+  repeat?: Repeat;
+  count?: number;
 }
+
+/** The iCalendar RRULE Canvas makes a series from, or undefined for a single event. */
+export function repeatRule(repeat: Repeat | undefined, count: number | undefined): string | undefined {
+  if (!repeat || repeat === 'none' || !count || count < 2) return undefined;
+  const [freq, interval] = ({ daily: ['DAILY', 1], weekly: ['WEEKLY', 1], biweekly: ['WEEKLY', 2], monthly: ['MONTHLY', 1] } as const)[repeat];
+  return `FREQ=${freq};INTERVAL=${interval};COUNT=${Math.min(Math.round(count), REPEAT_MAX)}`;
+}
+
+/** An event that is one of a repeating series. */
+export const inSeries = (e: Pick<CalendarEvent, 'series_uuid' | 'rrule'>): boolean => !!(e.series_uuid || e.rrule);
 
 /** The form's fields for an existing event (an all-day one gets 09:00 – 10:00 to start from). */
 export function personalEventFields(e: Pick<CalendarEvent, 'title' | 'start_at' | 'end_at' | 'all_day' | 'all_day_date' | 'location_name'>): PersonalEventFields {
   const time = (iso: string | null | undefined, fallback: string) => (iso && !e.all_day ? localInputValue(new Date(iso)).slice(11) : fallback);
   const date = e.all_day && e.all_day_date ? e.all_day_date : e.start_at ? dateKey(new Date(e.start_at)) : dateKey(new Date());
-  return { title: e.title, date, start: time(e.start_at, '09:00'), end: time(e.end_at ?? e.start_at, '10:00'), location: e.location_name ?? '' };
+  return { title: e.title, date, start: time(e.start_at, '09:00'), end: time(e.end_at ?? e.start_at, '10:00'), location: e.location_name ?? '', allDay: !!e.all_day };
 }
 
-/** The request body for the form's fields (local times to ISO), or null when the title is empty or it ends before it starts. */
+/**
+ * The request body for the form's fields (local times to ISO), or null when the title is empty or it ends before it
+ * starts. An all-day event starts and ends at the day's local midnight, which is how Canvas tells one; a repeating
+ * one carries its RRULE.
+ */
 export function personalEventInput(f: PersonalEventFields): PersonalEventInput | null {
+  const rrule = repeatRule(f.repeat, f.count);
+  const extra = rrule ? { rrule } : {};
+  if (f.allDay) {
+    const day = new Date(`${f.date}T00:00`);
+    if (!f.title.trim() || Number.isNaN(day.getTime())) return null;
+    return { title: f.title.trim(), start_at: day.toISOString(), end_at: day.toISOString(), all_day: true, location_name: f.location.trim(), ...extra };
+  }
   const start = new Date(`${f.date}T${f.start}`);
   const end = new Date(`${f.date}T${f.end}`);
   if (!f.title.trim() || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) return null;
-  return { title: f.title.trim(), start_at: start.toISOString(), end_at: end.toISOString(), all_day: false, location_name: f.location.trim() };
+  return { title: f.title.trim(), start_at: start.toISOString(), end_at: end.toISOString(), all_day: false, location_name: f.location.trim(), ...extra };
 }
 
 /** A personal event the student made (not a booking): one they can edit and delete. */

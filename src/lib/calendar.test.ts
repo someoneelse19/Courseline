@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, sheetFull, withBookings } from './calendar';
+import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -138,6 +138,24 @@ describe('personal events', () => {
     expect(personalEventInput({ title: 'X', date: '2026-12-16', start: '11:00', end: '11:00', location: '' })).toBeNull();
   });
 
+  it('makes an all-day event start and end at the day’s local midnight', () => {
+    const input = personalEventInput({ title: 'Field trip', date: '2026-12-16', start: '', end: '', location: '', allDay: true });
+    const midnight = new Date(2026, 11, 16).toISOString();
+    expect(input).toMatchObject({ start_at: midnight, end_at: midnight, all_day: true });
+    expect(input).not.toHaveProperty('rrule');
+  });
+
+  it('gives a repeating event its RRULE, with a count Canvas accepts', () => {
+    const base = { title: 'Study group', date: '2026-12-16', start: '17:00', end: '18:00', location: '' };
+    expect(personalEventInput({ ...base, repeat: 'weekly', count: 8 })?.rrule).toBe('FREQ=WEEKLY;INTERVAL=1;COUNT=8');
+    expect(personalEventInput({ ...base, repeat: 'biweekly', count: 4 })?.rrule).toBe('FREQ=WEEKLY;INTERVAL=2;COUNT=4');
+    expect(personalEventInput({ ...base, repeat: 'monthly', count: 500 })?.rrule).toBe('FREQ=MONTHLY;INTERVAL=1;COUNT=50');
+    expect(personalEventInput({ ...base, repeat: 'daily', count: 1 })).not.toHaveProperty('rrule'); // once is not a series
+    expect(repeatRule('none', 5)).toBeUndefined();
+    expect(inSeries({ series_uuid: 'abc' })).toBe(true);
+    expect(inSeries({ series_uuid: null, rrule: null })).toBe(false);
+  });
+
   it('fills the form back from an event', () => {
     const start = new Date(2026, 11, 16, 9, 30).toISOString();
     const end = new Date(2026, 11, 16, 11, 0).toISOString();
@@ -147,6 +165,7 @@ describe('personal events', () => {
       start: '09:30',
       end: '11:00',
       location: 'Library',
+      allDay: false,
     });
     expect(personalEventFields({ title: 'Trip', start_at: start, end_at: end, all_day: true, all_day_date: '2026-12-20' })).toMatchObject({ date: '2026-12-20', start: '09:00', end: '10:00' });
   });

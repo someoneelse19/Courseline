@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Assignment, CalendarEvent, Course, PlannerNote } from '../api/types';
+import type { Assignment, CalendarEvent, Course, PlannerNote, SeriesScope } from '../api/types';
 import { NewNote } from '../components/TodoCard';
 import { AssignmentList } from '../components/AssignmentList';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, RemoveButton, Spinner } from '../components/ui';
@@ -9,7 +9,7 @@ import { UiIcon } from '../components/icons';
 import { useAllAssignments, useAppointmentGroups, useCalendarEvents, useCourseColors, usePlannerNotes, useVisibleCourses } from '../hooks/useCanvasData';
 import { getLanguage, getLocale, t } from '../i18n';
 import { assignmentTone, isFaded, TONE_CLASSES, type Tone } from '../lib/assignmentState';
-import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, monthGrid, ownBookings, withBookings } from '../lib/calendar';
+import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, inSeries, isOwnPersonalEvent, monthGrid, ownBookings, withBookings } from '../lib/calendar';
 import { CalendarFeedButton, PersonalEventForm, SignupSlotsCard } from '../components/CalendarTools';
 import { NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
 import { courseIdFromContext } from '../lib/format';
@@ -60,12 +60,13 @@ function Month({ courses }: { courses: Course[] }) {
     events.refetch();
     slots.refetch();
   };
-  const removeEvent = async (e: CalendarEvent, booking: boolean) => {
+  const removeEvent = async (e: CalendarEvent, booking: boolean, which?: SeriesScope) => {
+    // One of a series: the row has asked which ones already.
     const question = booking ? t('Cancel your booking “{name}”?', { name: e.title }) : t('Delete the event “{name}”? This cannot be undone.', { name: e.title });
-    if (!window.confirm(question)) return;
+    if (!which && !window.confirm(question)) return;
     setEventFailed(null);
     try {
-      await api.deleteCalendarEvent(merged.cancels.get(e.id) ?? e.id);
+      await api.deleteCalendarEvent(merged.cancels.get(e.id) ?? e.id, which);
       refreshEvents();
     } catch (err) {
       setEventFailed(err as Error);
@@ -243,7 +244,7 @@ function Month({ courses }: { courses: Course[] }) {
                       booked={merged.cancels.has(e.id)}
                       onCancelBooking={merged.cancels.has(e.id) ? () => removeEvent(e, true) : undefined}
                       onEdit={!merged.cancels.has(e.id) && isOwnPersonalEvent(e, user?.id) ? () => setEditing(e.id) : undefined}
-                      onDelete={!merged.cancels.has(e.id) && isOwnPersonalEvent(e, user?.id) ? () => removeEvent(e, false) : undefined}
+                      onDelete={!merged.cancels.has(e.id) && isOwnPersonalEvent(e, user?.id) ? (which) => removeEvent(e, false, which) : undefined}
                     />
                   ),
                 )}
@@ -294,9 +295,12 @@ function EventRow({
   booked?: boolean;
   onCancelBooking?: () => void;
   onEdit?: () => void;
-  onDelete?: () => void;
+  /** For one of a series, with the events it applies to (asked in the row). */
+  onDelete?: (which?: SeriesScope) => void;
 }) {
   const place = [e.location_name, e.location_address].filter(Boolean).join(', ');
+  const series = inSeries(e);
+  const [asking, setAsking] = useState(false);
   return (
     <li className="flex gap-3 rounded-lg bg-surface-2 p-3">
       <span aria-hidden className="mt-1 h-3 w-1 shrink-0 self-stretch rounded-full" style={{ backgroundColor: color }} />
@@ -306,7 +310,7 @@ function EventRow({
           <p className="text-xs text-muted">{eventTime(e)}</p>
         </div>
         <p className="text-xs text-muted">
-          {[booked ? t('Your booking') : null, course ?? (e.context_code.startsWith('user_') ? t('Personal') : ''), place].filter(Boolean).join(' · ')}
+          {[booked ? t('Your booking') : null, course ?? (e.context_code.startsWith('user_') ? t('Personal') : ''), series ? t('Repeats') : null, place].filter(Boolean).join(' · ')}
         </p>
         {e.description && (
           <div className="mt-2 text-sm">
@@ -324,10 +328,27 @@ function EventRow({
               {t('Edit')}
             </button>
           )}
-          {onDelete && (
-            <button type="button" onClick={onDelete} className={linkClass}>
+          {onDelete && !asking && (
+            <button type="button" onClick={() => (series ? setAsking(true) : onDelete())} className={linkClass}>
               {t('Delete')}
             </button>
+          )}
+          {onDelete && asking && (
+            <span role="group" aria-label={t('Delete which events?')} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-muted">{t('Delete:')}</span>
+              <button type="button" onClick={() => onDelete('one')} className={linkClass}>
+                {t('This event')}
+              </button>
+              <button type="button" onClick={() => onDelete('following')} className={linkClass}>
+                {t('This and the following')}
+              </button>
+              <button type="button" onClick={() => onDelete('all')} className={linkClass}>
+                {t('All in the series')}
+              </button>
+              <button type="button" onClick={() => setAsking(false)} className={linkClass}>
+                {t('Cancel')}
+              </button>
+            </span>
           )}
           {onCancelBooking && (
             <button type="button" onClick={onCancelBooking} className={linkClass}>
