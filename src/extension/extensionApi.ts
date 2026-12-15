@@ -1383,6 +1383,8 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     // Grades area: grading periods are not in what the extension captures (the Grades page then shows every assignment).
     getGradingPeriods: needsToken,
     getPeriodGrades: needsToken,
+    // Grades area: letter grading schemes are not captured (the app falls back to Canvas's letters and default scheme).
+    getGradingStandard: needsToken,
 
     // calendar-dashboard: token only (the app checks source === 'token' before calling these).
     getCalendarEvents: needsToken,

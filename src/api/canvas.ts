@@ -1,6 +1,6 @@
 // Canvas endpoints. One small function per resource; add new features here.
 import { CanvasApiError, createClient, type ClientConfig } from './client';
-import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange, AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, NotificationFrequency, NotificationPreference, CourseState, Folder, Group, GroupMember, OtherCourse, PersonProfile, Enrollment, GradingPeriod, PeerReviewTask, RubricSelfAssessment } from './types';
+import type { Assignment, AssignmentGroup, CoursePerson, CourseRoster, CourseTab, Conversation, Course, CourseFile, DiscussionCheckpoint, DiscussionTopic, FileAttachment, MailScope, Module, ModuleItem, NewMessage, Page, Quiz, QuizQuestion, QuizSubmission, Recipient, Submission, TopicContext, TopicReply, UpcomingEvent, UserProfile, Collaboration, Conference, OutcomeResult, ModuleItemSequence, ConversationChange, AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerItem, PlannerNote, ProfileWithFeed, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, NotificationFrequency, NotificationPreference, CourseState, Folder, Group, GroupMember, OtherCourse, PersonProfile, Enrollment, GradingPeriod, GradingStandard, PeerReviewTask, RubricSelfAssessment } from './types';
 // account-search
 
 /**
@@ -931,6 +931,22 @@ export function createCanvasApi(config: ClientConfig) {
     getPeriodGrades: async (courseId: number, gradingPeriodId: number): Promise<NonNullable<Enrollment['grades']> | null> => {
       const list = await client.getAll<Enrollment>(`/courses/${courseId}/enrollments`, { user_id: 'self', type: ['StudentEnrollment'], grading_period_id: gradingPeriodId });
       return list.find((e) => e.grades)?.grades ?? null;
+    },
+
+    // --- Grades area: letter grading schemes ---
+
+    /**
+     * The course's letter grading scheme (its `grading_standard_id`), the letters sorted from the highest bound down.
+     * Read from the course's own standard; when Canvas refuses that (some schools let students list standards only),
+     * found in the list of standards visible in the course. null when Canvas refuses both or the scheme is empty.
+     */
+    getGradingStandard: async (courseId: number, standardId: number): Promise<GradingStandard | null> => {
+      const usable = (s: GradingStandard | null | undefined) =>
+        s && Array.isArray(s.grading_scheme) && s.grading_scheme.length ? { ...s, grading_scheme: [...s.grading_scheme].sort((a, b) => b.value - a.value) } : null;
+      const one = await orNull(client.get<GradingStandard>(`/courses/${courseId}/grading_standards/${standardId}`));
+      if (one) return usable(one);
+      const list = await orNull(client.getAll<GradingStandard>(`/courses/${courseId}/grading_standards`));
+      return usable(list?.find((s) => s.id === standardId));
     },
 
     // --- Assignment page and submissions (gaps/assignments) -------------------------------------------------------
