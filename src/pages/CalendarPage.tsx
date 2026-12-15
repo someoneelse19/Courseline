@@ -6,10 +6,11 @@ import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonC
 import { HtmlContent } from '../components/HtmlContent';
 import { useApi, useAuth } from '../context/AuthContext';
 import { UiIcon } from '../components/icons';
-import { useAllAssignments, useCalendarEvents, useCourseColors, usePlannerNotes, useVisibleCourses } from '../hooks/useCanvasData';
+import { useAllAssignments, useAppointmentGroups, useCalendarEvents, useCourseColors, usePlannerNotes, useVisibleCourses } from '../hooks/useCanvasData';
 import { getLanguage, getLocale, t } from '../i18n';
 import { assignmentTone, isFaded, TONE_CLASSES, type Tone } from '../lib/assignmentState';
-import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, monthGrid } from '../lib/calendar';
+import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, monthGrid, ownBookings, withBookings } from '../lib/calendar';
+import { CalendarFeedButton, PersonalEventForm, SignupSlotsCard } from '../components/CalendarTools';
 import { NEUTRAL_COURSE_COLOR } from '../lib/courseColor';
 import { courseIdFromContext } from '../lib/format';
 import { weekStartDay } from '../lib/systemClock';
@@ -38,6 +39,7 @@ function Month({ courses }: { courses: Course[] }) {
   const { data, error, refetch } = useAllAssignments(courses.map((c) => c.id));
   const colorOf = useCourseColors();
   const { user } = useAuth();
+  const api = useApi();
   const today = new Date();
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selected, setSelected] = useState(dateKey(today));
@@ -46,7 +48,29 @@ function Month({ courses }: { courses: Course[] }) {
   const range = gridRange(cursor.year, cursor.month, weekStart);
   const contexts = useMemo(() => calendarContexts(courses.map((c) => c.id), user?.id), [courses, user?.id]);
   const events = useCalendarEvents(contexts, range.start, range.end);
-  const eventsByDay = useMemo(() => byDayOf(events.data ?? [], eventDays), [events.data]);
+  const slots = useAppointmentGroups();
+  const bookings = useMemo(() => ownBookings(slots.data ?? []), [slots.data]);
+  // The student's scheduler bookings show as events; `cancels` says which booking each such event cancels.
+  const merged = useMemo(() => withBookings(events.data ?? [], bookings), [events.data, bookings]);
+  const eventsByDay = useMemo(() => byDayOf(merged.events, eventDays), [merged.events]);
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
+  const [eventFailed, setEventFailed] = useState<Error | null>(null);
+  const refreshEvents = () => {
+    setEditing(null);
+    events.refetch();
+    slots.refetch();
+  };
+  const removeEvent = async (e: CalendarEvent, booking: boolean) => {
+    const question = booking ? t('Cancel your booking “{name}”?', { name: e.title }) : t('Delete the event “{name}”? This cannot be undone.', { name: e.title });
+    if (!window.confirm(question)) return;
+    setEventFailed(null);
+    try {
+      await api.deleteCalendarEvent(merged.cancels.get(e.id) ?? e.id);
+      refreshEvents();
+    } catch (err) {
+      setEventFailed(err as Error);
+    }
+  };
   const notes = usePlannerNotes(range.start, range.end);
   const notesByDay = useMemo(() => byDayOf(notes.data ?? [], (n) => [dateKey(new Date(n.todo_date))]), [notes.data]);
   const { source } = useAuth();
@@ -106,6 +130,7 @@ function Month({ courses }: { courses: Course[] }) {
           <button type="button" onClick={() => go(1)} aria-label={t('Next month')} title={t('Next month')} className={iconButtonClass()}>
             <UiIcon name="chevronRight" />
           </button>
+          {source === 'token' && <CalendarFeedButton />}
         </div>
 
         <div className="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-separator bg-separator text-xs">
@@ -204,28 +229,73 @@ function Month({ courses }: { courses: Course[] }) {
           <>
             {selectedEvents.length > 0 && (
               <ul className="mb-4 space-y-3" aria-label={t('Events')}>
-                {selectedEvents.map((e) => (
-                  <EventRow key={e.id} event={e} color={eventColor(e)} course={names.get(courseIdFromContext(e.effective_context_code ?? e.context_code) ?? -1)} />
-                ))}
+                {selectedEvents.map((e) =>
+                  editing === e.id && user ? (
+                    <li key={e.id}>
+                      <PersonalEventForm userId={user.id} day={selected} event={e} onDone={refreshEvents} onCancel={() => setEditing(null)} />
+                    </li>
+                  ) : (
+                    <EventRow
+                      key={e.id}
+                      event={e}
+                      color={eventColor(e)}
+                      course={names.get(courseIdFromContext(e.effective_context_code ?? e.context_code) ?? -1)}
+                      booked={merged.cancels.has(e.id)}
+                      onCancelBooking={merged.cancels.has(e.id) ? () => removeEvent(e, true) : undefined}
+                      onEdit={!merged.cancels.has(e.id) && isOwnPersonalEvent(e, user?.id) ? () => setEditing(e.id) : undefined}
+                      onDelete={!merged.cancels.has(e.id) && isOwnPersonalEvent(e, user?.id) ? () => removeEvent(e, false) : undefined}
+                    />
+                  ),
+                )}
               </ul>
             )}
             {selectedNotes.length > 0 && <NoteList notes={selectedNotes} names={names} onChange={notes.refetch} />}
             {selectedItems.length > 0 && <AssignmentList assignments={selectedItems} courseNames={names} />}
           </>
         )}
-        {source === 'token' && notes.data !== null && <NewNote courses={courses} onAdded={notes.refetch} day={selected} key={selected} />}
+        {eventFailed && <ErrorMessage error={eventFailed} />}
+        {source === 'token' && user && editing === 'new' && (
+          <PersonalEventForm userId={user.id} day={selected} key={`new${selected}`} onDone={refreshEvents} onCancel={() => setEditing(null)} />
+        )}
+        <div className="flex flex-wrap gap-2">
+          {source === 'token' && user && editing !== 'new' && (
+            <button type="button" onClick={() => setEditing('new')} className={`mt-3 ${buttonClass('ghost', 'sm')}`}>
+              {t('Add an event')}
+            </button>
+          )}
+          {source === 'token' && notes.data !== null && <NewNote courses={courses} onAdded={notes.refetch} day={selected} key={selected} />}
+        </div>
         {events.error && (
           <div className="mt-3">
             <ErrorMessage error={events.error} onRetry={events.refetch} />
           </div>
         )}
       </Card>
+
+      {slots.data && slots.data.length > 0 && <SignupSlotsCard groups={slots.data} bookings={bookings} onChange={refreshEvents} />}
     </div>
   );
 }
 
 /** One Canvas calendar event in the day list: time, title, course, place, description and a link to Canvas. */
-function EventRow({ event: e, color, course }: { event: CalendarEvent; color: string; course?: string }) {
+function EventRow({
+  event: e,
+  color,
+  course,
+  booked,
+  onCancelBooking,
+  onEdit,
+  onDelete,
+}: {
+  event: CalendarEvent;
+  color: string;
+  course?: string;
+  /** The student's own scheduler booking. */
+  booked?: boolean;
+  onCancelBooking?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
   const place = [e.location_name, e.location_address].filter(Boolean).join(', ');
   return (
     <li className="flex gap-3 rounded-lg bg-surface-2 p-3">
@@ -235,17 +305,36 @@ function EventRow({ event: e, color, course }: { event: CalendarEvent; color: st
           <p className="font-medium">{e.title}</p>
           <p className="text-xs text-muted">{eventTime(e)}</p>
         </div>
-        <p className="text-xs text-muted">{[course ?? (e.context_code.startsWith('user_') ? t('Personal') : ''), place].filter(Boolean).join(' · ')}</p>
+        <p className="text-xs text-muted">
+          {[booked ? t('Your booking') : null, course ?? (e.context_code.startsWith('user_') ? t('Personal') : ''), place].filter(Boolean).join(' · ')}
+        </p>
         {e.description && (
           <div className="mt-2 text-sm">
             <HtmlContent html={e.description} />
           </div>
         )}
-        {e.html_url && (
-          <a href={e.html_url} target="_blank" rel="noreferrer" className={`mt-2 inline-block text-xs ${linkClass}`}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
-        )}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {e.html_url && (
+            <a href={e.html_url} target="_blank" rel="noreferrer" className={linkClass}>
+              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+            </a>
+          )}
+          {onEdit && (
+            <button type="button" onClick={onEdit} className={linkClass}>
+              {t('Edit')}
+            </button>
+          )}
+          {onDelete && (
+            <button type="button" onClick={onDelete} className={linkClass}>
+              {t('Delete')}
+            </button>
+          )}
+          {onCancelBooking && (
+            <button type="button" onClick={onCancelBooking} className={linkClass}>
+              {t('Cancel booking')}
+            </button>
+          )}
+        </div>
       </div>
     </li>
   );

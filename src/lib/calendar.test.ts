@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, localInputValue, monthGrid } from './calendar';
+import { byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, sheetFull, withBookings } from './calendar';
+import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
   it('fills whole weeks starting on Sunday', () => {
@@ -64,5 +65,95 @@ describe('calendar events (calendar-dashboard)', () => {
 
   it('localInputValue is local time for datetime-local inputs', () => {
     expect(localInputValue(new Date(2026, 0, 5, 9, 7))).toBe('2026-01-05T09:07');
+  });
+});
+
+describe('sign-up slots', () => {
+  const slot = (id: number, start: string, extra: Partial<CalendarEvent> = {}): CalendarEvent => ({
+    id,
+    title: '',
+    start_at: start,
+    end_at: start.replace(':00:00', ':30:00'),
+    context_code: 'course_1',
+    ...extra,
+  });
+  const group = (extra: Partial<AppointmentGroup> = {}): AppointmentGroup => ({
+    id: 9,
+    title: 'Office hours',
+    location_name: 'Room 4',
+    appointments: [
+      slot(1, '2026-12-20T10:00:00Z'),
+      slot(2, '2026-12-18T10:00:00Z'),
+      slot(3, '2026-12-01T10:00:00Z'), // past
+      slot(4, '2026-12-21T10:00:00Z', { available_slots: 0 }), // full
+      slot(5, '2026-12-22T10:00:00Z', { reserved: true, child_events: [{ id: 50, own_reservation: true }] }),
+    ],
+    ...extra,
+  });
+  const now = new Date('2026-12-15T00:00:00Z');
+
+  it('lists future, open, unbooked slots soonest first', () => {
+    expect(openSlots([group()], now).map((s) => s.slot.id)).toEqual([2, 1]);
+  });
+
+  it('finds own bookings by child event, by reserved time, or by the reserved flag', () => {
+    expect(ownBookings([group()]).map((b) => [b.slot.id, b.bookingId])).toEqual([[5, 50]]);
+    const byTime = group({ appointments: [slot(1, '2026-12-20T10:00:00Z')], reserved_times: [{ id: 77, start_at: '2026-12-20T10:00:00Z', end_at: '2026-12-20T10:30:00Z' }] });
+    expect(ownBookings([byTime]).map((b) => b.bookingId)).toEqual([77]);
+    expect(openSlots([byTime], now)).toEqual([]);
+  });
+
+  it('knows when the student holds as many bookings as a sheet allows', () => {
+    const g = group({ max_appointments_per_participant: 1 });
+    expect(sheetFull(g, ownBookings([g]))).toBe(true);
+    expect(sheetFull(group({ max_appointments_per_participant: 2 }), ownBookings([g]))).toBe(false);
+    expect(sheetFull(group({ max_appointments_per_participant: null }), ownBookings([g]))).toBe(false);
+  });
+
+  it('adds bookings to the events once, titled by their sheet, and maps them to what cancels them', () => {
+    const bookings = ownBookings([group()]);
+    const { events, cancels } = withBookings([slot(100, '2026-12-19T10:00:00Z', { title: 'Lecture' })], bookings);
+    expect(events.map((e) => [e.id, e.title, e.location_name])).toEqual([
+      [100, 'Lecture', undefined],
+      [50, 'Office hours', 'Room 4'],
+    ]);
+    expect(cancels.get(50)).toBe(50);
+    expect(cancels.get(5)).toBe(50);
+    // Canvas already lists the booking: not added again.
+    expect(withBookings([slot(50, '2026-12-22T10:00:00Z', { title: 'Office hours' })], bookings).events).toHaveLength(1);
+  });
+});
+
+describe('personal events', () => {
+  it('turns the form into a request with local times, or null when it cannot be saved', () => {
+    const input = personalEventInput({ title: ' Study ', date: '2026-12-16', start: '09:30', end: '11:00', location: ' Library ' });
+    expect(input).toEqual({
+      title: 'Study',
+      start_at: new Date(2026, 11, 16, 9, 30).toISOString(),
+      end_at: new Date(2026, 11, 16, 11, 0).toISOString(),
+      all_day: false,
+      location_name: 'Library',
+    });
+    expect(personalEventInput({ title: '', date: '2026-12-16', start: '09:30', end: '11:00', location: '' })).toBeNull();
+    expect(personalEventInput({ title: 'X', date: '2026-12-16', start: '11:00', end: '11:00', location: '' })).toBeNull();
+  });
+
+  it('fills the form back from an event', () => {
+    const start = new Date(2026, 11, 16, 9, 30).toISOString();
+    const end = new Date(2026, 11, 16, 11, 0).toISOString();
+    expect(personalEventFields({ title: 'Study', start_at: start, end_at: end, location_name: 'Library' })).toEqual({
+      title: 'Study',
+      date: '2026-12-16',
+      start: '09:30',
+      end: '11:00',
+      location: 'Library',
+    });
+    expect(personalEventFields({ title: 'Trip', start_at: start, end_at: end, all_day: true, all_day_date: '2026-12-20' })).toMatchObject({ date: '2026-12-20', start: '09:00', end: '10:00' });
+  });
+
+  it('only the student’s own non-booking events are theirs to change', () => {
+    expect(isOwnPersonalEvent({ context_code: 'user_42' }, 42)).toBe(true);
+    expect(isOwnPersonalEvent({ context_code: 'user_42', appointment_group_id: 9 }, 42)).toBe(false);
+    expect(isOwnPersonalEvent({ context_code: 'course_1' }, 42)).toBe(false);
   });
 });
