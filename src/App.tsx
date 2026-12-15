@@ -23,6 +23,7 @@ function lazyPage<K extends string, M extends Record<K, ComponentType>>(load: ()
 }
 const AssignmentDetailPage = lazyPage(() => import('./pages/AssignmentDetailPage'), 'AssignmentDetailPage');
 const QuizRedirect = lazyPage(() => import('./pages/QuizRedirect'), 'QuizRedirect');
+const ModuleItemRedirect = lazyPage(() => import('./pages/ModuleItemRedirect'), 'ModuleItemRedirect');
 const AssignmentsPage = lazyPage(() => import('./pages/AssignmentsPage'), 'AssignmentsPage');
 const CalendarPage = lazyPage(() => import('./pages/CalendarPage'), 'CalendarPage');
 const MessagesPage = lazyPage(() => import('./pages/MessagesPage'), 'MessagesPage');
@@ -116,6 +117,8 @@ export default function App() {
             <Route path="assignments/:assignmentId" element={<AssignmentDetailPage />} />
             {/* A quiz linked from a page opens the assignment it is graded as (pages/QuizRedirect.tsx). */}
             <Route path="quizzes/:quizId" element={<QuizRedirect />} />
+            {/* A link to one unit item opens that item (pages/ModuleItemRedirect.tsx). */}
+            <Route path="modules/items/:itemId" element={<ModuleItemRedirect />} />
             {/* The full submission opens in an overlay on the assignment now (Nov 19, 2026); old links land there. */}
             <Route path="assignments/:assignmentId/submission" element={<Navigate to=".." relative="path" replace />} />
           </Route>

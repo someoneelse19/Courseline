@@ -44,6 +44,22 @@ describe('canvasLink', () => {
     expect(canvasLink('/courses/3/wiki/front%20page?x=1#h', BASE)).toEqual({ kind: 'page', courseId: 3, slug: 'front page' });
   });
 
+  it('reads a link to one unit item, which opens that item (bug 19)', () => {
+    expect(canvasLink('/courses/3/modules/items/55', BASE)).toEqual({ kind: 'moduleItem', courseId: 3, itemId: 55 });
+    expect(canvasLinkRoute({ kind: 'moduleItem', courseId: 3, itemId: 55 })).toBe('/courses/3/modules/items/55');
+  });
+
+  it('reads group links, and their discussions and announcements, as Courseline’s group screens (bug 19)', () => {
+    expect(canvasLink('/groups/8', BASE)).toEqual({ kind: 'group', groupId: 8 });
+    expect(canvasLink('https://school.test/groups/8/files', BASE)).toEqual({ kind: 'group', groupId: 8 });
+    expect(canvasLink('/groups/8/discussion_topics/21', BASE)).toEqual({ kind: 'group', groupId: 8, topicId: 21 });
+    expect(canvasLink('/groups/8/announcements/22', BASE)).toEqual({ kind: 'group', groupId: 8, topicId: 22, announcement: true });
+    expect(canvasLinkRoute({ kind: 'group', groupId: 8 })).toBe('/groups/8');
+    expect(canvasLinkRoute({ kind: 'group', groupId: 8, topicId: 21 })).toBe('/groups/8/discussions/21');
+    expect(canvasLinkRoute({ kind: 'group', groupId: 8, topicId: 22, announcement: true })).toBe('/groups/8/announcements/22');
+    expect(canvasLink('https://other.test/groups/8', BASE)).toBeNull();
+  });
+
   it('reads discussion and announcement links', () => {
     expect(canvasLink('/courses/3/discussion_topics/12', BASE)).toEqual({ kind: 'discussion', courseId: 3, topicId: 12 });
     expect(canvasLink('/courses/3/announcements/13/', BASE)).toEqual({ kind: 'announcement', courseId: 3, topicId: 13 });
@@ -56,7 +72,6 @@ describe('canvasLink', () => {
       ['/courses/3', 'home', '/courses/3'],
       ['/courses/3/modules', 'pages', '/courses/3'],
       ['/courses/3/modules/7', 'pages', '/courses/3'],
-      ['/courses/3/modules/items/55', 'pages', '/courses/3'],
       ['/courses/3/pages', 'pages', '/courses/3'],
       ['/courses/3/assignments', 'assignments', '/courses/3/assignments'],
       ['/courses/3/assignments/syllabus', 'syllabus', '/courses/3/syllabus'],

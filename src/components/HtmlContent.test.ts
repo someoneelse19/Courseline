@@ -137,9 +137,8 @@ describe('sanitize: links', () => {
       ),
     );
     const links = [...root.querySelectorAll('a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/courses/1/discussion_topics/4', '/courses/1/announcements/5', '/courses/1/assignments', '/courses/1/syllabus', '/courses/1', '/courses/1/files', '#']);
-    expect(links.map((a) => a.getAttribute('data-canvas-kind'))).toEqual(['discussion', 'announcement', 'section', 'section', 'section', 'section', null]);
-    expect(links[4].getAttribute('data-canvas-section')).toBe('pages');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/courses/1/discussion_topics/4', '/courses/1/announcements/5', '/courses/1/assignments', '/courses/1/syllabus', '/courses/1/modules/items/9', '/courses/1/files', '#']);
+    expect(links.map((a) => a.getAttribute('data-canvas-kind'))).toEqual(['discussion', 'announcement', 'section', 'section', 'moduleItem', 'section', null]);
     expect(links[6].getAttribute('data-canvas-file')).toBe('https://school.test/courses/1/files/12');
     for (const a of links) expect(a.hasAttribute('target')).toBe(false);
   });

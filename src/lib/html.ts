@@ -69,11 +69,15 @@ export type CanvasLink =
   | { kind: 'page'; courseId: number; slug: string }
   | { kind: 'discussion'; courseId: number; topicId: number }
   | { kind: 'announcement'; courseId: number; topicId: number }
-  | { kind: 'section'; courseId: number; section: CourseSection };
+  | { kind: 'section'; courseId: number; section: CourseSection }
+  /** One item of a unit (/courses/1/modules/items/7): what it is is looked up when it opens (ModuleItemRedirect). */
+  | { kind: 'moduleItem'; courseId: number; itemId: number }
+  /** A group (/groups/3), or one of its discussions or announcements. */
+  | { kind: 'group'; groupId: number; topicId?: number; announcement?: boolean };
 
 // Canvas list addresses (after /courses/:id) and the tab that shows them. `files/folder/…` and `users/:id` keep to their tab.
 const SECTIONS: Array<[RegExp, CourseSection]> = [
-  [/^(modules|modules\/\d+|modules\/items\/\d+|pages|wiki)$/, 'pages'],
+  [/^(modules|modules\/\d+|pages|wiki)$/, 'pages'],
   [/^assignments$/, 'assignments'],
   [/^assignments\/syllabus$/, 'syllabus'],
   [/^grades(\/\d+)?$/, 'grades'],
@@ -85,6 +89,7 @@ const SECTIONS: Array<[RegExp, CourseSection]> = [
 
 /**
  * What a link points at, when it is this Canvas's assignment (/courses/1/assignments/2), quiz (/courses/1/quizzes/3),
+ * one unit item (/courses/1/modules/items/7), a group or its discussions (/groups/3/discussion_topics/4),
  * page (/courses/1/pages/some-slug, or the older /wiki/), discussion (/courses/1/discussion_topics/4), announcement
  * (/courses/1/announcements/5) or one of the course's lists (SECTIONS). Root-relative links count; a query or #anchor
  * is ignored.
@@ -98,11 +103,19 @@ export function canvasLink(href: string | null | undefined, baseUrl: string | nu
   } catch {
     return null;
   }
+  const group = /^\/groups\/(\d+)(?:\/(discussion_topics|announcements)\/(\d+))?(?:\/.*)?$/.exec(u.pathname);
+  if (group) {
+    const groupId = Number(group[1]);
+    if (!group[2]) return { kind: 'group', groupId };
+    return { kind: 'group', groupId, topicId: Number(group[3]), ...(group[2] === 'announcements' ? { announcement: true } : {}) };
+  }
   const home = /^\/courses\/(\d+)\/?$/.exec(u.pathname);
   if (home) return { kind: 'section', courseId: Number(home[1]), section: 'home' };
   const course = /^\/courses\/(\d+)\/(.+?)\/?$/.exec(u.pathname);
   if (!course) return null;
   const courseId = Number(course[1]);
+  const item = /^modules\/items\/(\d+)$/.exec(course[2]);
+  if (item) return { kind: 'moduleItem', courseId, itemId: Number(item[1]) };
   const section = SECTIONS.find(([re]) => re.test(course[2]))?.[1];
   if (section) return { kind: 'section', courseId, section };
   const m = /^(assignments|quizzes|pages|wiki|discussion_topics|announcements)\/([^/]+)$/.exec(course[2]);
@@ -131,8 +144,14 @@ export const PAGES_TAB_STATE = { pagesTab: true } as const;
  * a discussion_topics link through TopicRedirect, since Canvas links announcements that way too.
  */
 export function canvasLinkRoute(link: CanvasLink): string {
+  if (link.kind === 'group') {
+    const base = `/groups/${link.groupId}`;
+    return link.topicId == null ? base : `${base}/${link.announcement ? 'announcements' : 'discussions'}/${link.topicId}`;
+  }
   const base = `/courses/${link.courseId}`;
   switch (link.kind) {
+    case 'moduleItem':
+      return `${base}/modules/items/${link.itemId}`;
     case 'assignment':
       return `${base}/assignments/${link.assignmentId}`;
     case 'quiz':

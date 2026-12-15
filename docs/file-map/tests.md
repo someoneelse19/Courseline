@@ -25,6 +25,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/editorHtml.test.ts` | `cleanEditorHtml` keeps Canvas's formatting and drops other styles, unsafe values, classes, scripts; `isEditorEmpty`; equation image addresses; `countWords`; drafts. |
 | `components/AssignmentFeedback.test.tsx` | Submitted files as cards that open in the viewer; a long submission opens whole in the overlay and closes on Esc. |
 | `hooks/useAfterSubmit.test.ts` | A submission reloads the course's lists, the cross-course list, grades groups, planner items, the submission and modules, and not another course's (`assignments:12` is not `assignments:1`). |
+| `pages/ModuleItemRedirect.test.ts` | Where a unit item link opens: its own page, the Pages tab, the viewer, or a card for links and tools. |
 | `pages/CourseToolsPage.test.tsx` | Practice quizzes and ungraded surveys are listed (graded ones come from the assignments); a refused quiz list shows no quiz card. |
 | `pages/CoursePagesPage.test.tsx` | Pages failing alone shows its error over the units; a hidden Modules tab is no error; an empty locked unit shows with its lock note. |
 | `pages/AssignmentDetailPage.test.tsx` | No submit form on a locked assignment (and why); the form refreshes every list after a submit; an automatic zero with an attempt left keeps the form. |

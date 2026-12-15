@@ -21,6 +21,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/courses/:courseId/tools` | `CourseToolsPage` | Quizzes, Outcomes, Conferences, Collaborations, external tools and "More from Canvas": every visible internal menu entry with no Courseline screen (`unmappedTabs`), plus any of the three sections Canvas refused, as "Open in Canvas" cards. |
 | `/courses/:courseId/assignments/:assignmentId` | `AssignmentDetailPage` | Keeps the Assignments tab highlighted. |
 | `/courses/:courseId/quizzes/:quizId` | `QuizRedirect` | A quiz link from Canvas HTML: redirects to the assignment it is graded as, else a card that opens it in Canvas. |
+| `/courses/:courseId/modules/items/:itemId` | `ModuleItemRedirect` | A link to one unit item from Canvas HTML: the item is found in the course's units (else `module_item_sequence` by its id) and opens where Courseline shows it (an assignment, quiz or discussion on its page, a page in the Pages tab, a file in the viewer); a link or tool is a card to click; anything else lands on the Pages tab. |
 | `/courses/:courseId/assignments/:assignmentId/submission` | redirect → the assignment | The full submission opens in an overlay there now; old links kept working. |
 | `/assignments` | `AssignmentsPage` | |
 | `/courses/:courseId/export` | redirect to the course | the removed AI export tab's old address |

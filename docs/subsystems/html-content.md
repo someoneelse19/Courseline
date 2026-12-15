@@ -17,7 +17,8 @@ the content. A post-sanitize hook then:
   CSP's `media-src 'self' blob: https:` lets play;
 - removes `download` attributes;
 - turns links to Canvas files into `href="#"` + `data-canvas-file` (so they cannot navigate or download);
-- points links to this Canvas's assignments, quizzes and pages (`canvasLink` in `lib/html.ts`) at the app's own route
+- points links to this Canvas's assignments, quizzes and pages, one unit item (`/modules/items/:id`, looked up when it
+  opens), and groups with their discussions and announcements (`/groups/:id…`) (`canvasLink` in `lib/html.ts`) at the app's own route
   (`/courses/<id>/assignments/<aid>`, `/courses/<id>/quizzes/<qid>`, `/courses/<id>?page=<slug>`), same tab, with
   `data-canvas-kind` (and `data-canvas-course` / `data-canvas-page` for a page) and the Canvas address in
   `data-canvas-href`. A plain click is routed in place (`useNavigate`); a modified click (new tab) keeps the browser's

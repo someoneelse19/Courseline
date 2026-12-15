@@ -1047,4 +1047,5 @@ export const es: Record<string, string> = {
   'Write with formatting': 'Escribir con formato',
   'Your reply': 'Tu respuesta',
   'Start the discussion': 'Iniciar la discusión',
+  'Opens in a new tab.': 'Se abre en una pestaña nueva.',
 };
