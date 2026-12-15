@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { CourseTab } from '../api/types';
 import { useCourse, useCourseTabs } from '../hooks/useCanvasData';
 import { formatGrade, getGrade } from '../lib/format';
+import { CourseSearch } from './CourseSearch';
 import { CourseTabs } from './CourseTabs';
 import { ErrorMessage, PageTitle, Spinner } from './ui';
 import { t } from '../i18n';
@@ -49,6 +50,7 @@ export function CourseLayout() {
     <>
       <PageTitle>{course.data.name}</PageTitle>
       <p className="-mt-3 mb-4 text-sm text-muted">{t('Current grade: {grade}', { grade: formatGrade(getGrade(course.data)) })}</p>
+      <CourseSearch courseId={courseId} />
       <CourseTabs courseId={courseId} />
       {/* Tabs load on first visit; keep the course header up meanwhile. */}
       <Suspense fallback={<Spinner />}>

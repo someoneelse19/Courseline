@@ -2,10 +2,12 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CanvasApiError } from '../api/client';
-import { ProfileField } from './SettingsAccount';
+import { EPortfoliosLink, ProfileField } from './SettingsAccount';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let portfolios: unknown[] | undefined;
+vi.mock('../hooks/useCanvasData', async (original) => ({ ...(await original<object>()), useEPortfolios: () => ({ data: portfolios }) }));
 vi.mock('../context/AuthContext', () => ({ useApi: () => ({}), useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }) }));
 
 let host: HTMLElement;
@@ -65,5 +67,17 @@ describe('ProfileField', () => {
     await act(async () => root.render(<ProfileField label="Full name" value="Elena Ruiz" editable={false} onSave={vi.fn()} />));
     expect(button('Edit')).toBeUndefined();
     expect(host.textContent).toContain('Elena Ruiz');
+  });
+});
+
+describe('EPortfoliosLink', () => {
+  it('links to Canvas\'s ePortfolios only when the student has some', async () => {
+    portfolios = [];
+    await act(async () => root.render(<EPortfoliosLink />));
+    expect(host.querySelector('a')).toBeNull();
+    portfolios = [{ id: 1, user_id: 5, name: 'Lab work', workflow_state: 'active' }];
+    await act(async () => root.render(<EPortfoliosLink key="again" />));
+    expect(host.querySelector('a')?.getAttribute('href')).toBe('https://school.test/dashboard/eportfolios');
+    expect(host.textContent).toContain('ePortfolios');
   });
 });

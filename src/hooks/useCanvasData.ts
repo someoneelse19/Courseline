@@ -16,6 +16,8 @@ import { useIsNewPost, useUnreadFeedback, useUnreadReplies } from './useReadStat
 import { startFeedbackRecord } from '../lib/feedback';
 import { useCourseKinds, type CommunityNews } from '../lib/communities';
 import { useQuery } from './useQuery';
+import { htmlText } from '../lib/html';
+import { searchCourseContent, smartSearchResult, type CourseSearchResult } from '../lib/courseSearch';
 
 /** A course under the nickname chosen in Settings (if any), with Canvas's name kept as `original_name`. */
 function withNickname(c: Course, nickname: string | undefined): Course {
@@ -471,6 +473,50 @@ export function useEmailChannels() {
 export function useNotificationPreferences(channelId: number | null) {
   const api = useApi();
   return useQuery(`notificationPrefs:${channelId ?? 'none'}`, async () => (channelId === null ? [] : api.getNotificationPreferences(channelId)));
+}
+
+/** The student's ePortfolios ([] when the school has them off); Settings links to Canvas's list only when there are some. */
+export function useEPortfolios() {
+  const api = useApi();
+  return useQuery('eportfolios', () => api.getEPortfolios());
+}
+
+/** What the course search panel found, and how: Canvas Smart Search, or Courseline's own word search. */
+export interface CourseSearchOutcome {
+  via: 'smart' | 'local';
+  results: CourseSearchResult[];
+}
+
+/**
+ * Searches one course for `query` (empty: nothing is fetched). Canvas Smart Search first; when it fails (off at the
+ * school, extension edition) or finds nothing, the word search (lib/courseSearch) over the syllabus, pages, assignments,
+ * announcements, discussions and file names, read through the same cache entries the course tabs use.
+ */
+export function useCourseSearch(courseId: number, query: string) {
+  const api = useApi();
+  const { baseUrl } = useAuth();
+  const store = useQueryStore();
+  const q = query.trim();
+  return useQuery<CourseSearchOutcome | null>(q ? `courseSearch:${courseId}:${q}` : 'courseSearch:none', async () => {
+    if (!q) return null;
+    try {
+      const smart = (await api.smartSearch(courseId, q)).map((r) => smartSearchResult(r, courseId, baseUrl, htmlText)).filter((r): r is CourseSearchResult => r !== null);
+      if (smart.length) return { via: 'smart', results: smart };
+    } catch {
+      // Smart Search is a beta feature most schools leave off: search locally instead.
+    }
+    const quiet = <T,>(p: Promise<T>) => p.catch(() => null);
+    const [syllabus, pages, assignments, announcements, discussions, files] = await Promise.all([
+      quiet(store.ensure(`syllabus:${courseId}`, () => api.getCourseSyllabus(courseId))),
+      quiet(store.ensure(`pages:${courseId}`, () => api.getPages(courseId, () => store.ensure(`modules:${courseId}`, () => api.getModules(courseId))))),
+      quiet(store.ensure(`assignments:${courseId}`, () => api.getAssignments(courseId))),
+      quiet(store.ensure(`announcements:${courseId}`, () => api.getAnnouncements(courseId))),
+      quiet(store.ensure(`discussions:${courseId}`, () => api.getDiscussions(courseId))),
+      quiet(store.ensure(`files:${courseId}`, () => api.getCourseFiles(courseId))),
+    ]);
+    const content = { syllabus: syllabus?.syllabus_body, pages, assignments, announcements, discussions, files };
+    return { via: 'local', results: searchCourseContent(courseId, q, content, htmlText) };
+  });
 }
 
 // --- Courses and groups (past and future courses, favorites, student groups, personal files) -------------------------

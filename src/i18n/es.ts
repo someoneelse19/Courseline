@@ -918,6 +918,12 @@ export const es: Record<string, string> = {
   'Account notification': 'Aviso de la cuenta',
   'Blueprint sync': 'Sincronización de plantilla',
   'Recording ready': 'Grabación lista',
+  'Search this course': 'Buscar en este curso',
+  'Searching…': 'Buscando…',
+  'Nothing in this course matches your search.': 'Nada en este curso coincide con tu búsqueda.',
+  'Found by Canvas Smart Search.': 'Encontrado con la Búsqueda inteligente de Canvas.',
+  'Searched the syllabus, pages, assignments, announcements, discussions and file names.': 'Se buscó en el programa, las páginas, las tareas, los anuncios, los debates y los nombres de archivo.',
+  'ePortfolios': 'ePortfolios',
   // --- courses-groups ---
   'Groups': 'Grupos',
   'Groups need a Canvas access token.': 'Los grupos necesitan un token de acceso de Canvas.',

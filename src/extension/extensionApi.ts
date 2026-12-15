@@ -1411,6 +1411,8 @@ function extensionInternals(fullSnapshot: Snapshot, onIssue: IssueSink) {
     getEmailChannels: needsToken,
     getNotificationPreferences: needsToken,
     setNotificationCategory: needsToken,
+    getEPortfolios: needsToken,
+    smartSearch: needsToken,
 
     // Courses and groups: token only.
     getMyGroups: needsToken,
