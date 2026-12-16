@@ -1,20 +1,21 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { Fragment, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Assignment, GradingPeriod } from '../api/types';
-import { FeedbackCard, SubmissionCard } from '../components/AssignmentFeedback';
-import { CourseGradeCard } from '../components/GradeCard';
-import { GradeTrendChart, type TrendDatum } from '../components/GradeTrendChart';
-import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, NewPill, pillClass, Spinner, fieldClass } from '../components/ui';
-import { Disclosure } from '../components/icons';
-import { useAuth } from '../context/AuthContext';
-import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, useMySubmission, usePeriodGrades } from '../hooks/useCanvasData';
-import { resolveNewGrade, useOpenFeedback, useNewFeedbackKind, type NewFeedbackKind } from '../hooks/useReadState';
-import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
-import { startFeedbackRecord } from '../lib/feedback';
-import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../lib/grades';
-import { formatDay, formatPoints } from '../lib/format';
-import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../lib/letterGrades';
-import { t } from '../i18n';
+import type { Assignment } from '../../api/types';
+import { CourseGradeCard } from '../../components/GradeCard';
+import { GradeTrendChart, type TrendDatum } from '../../components/GradeTrendChart';
+import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, pillClass, Spinner, fieldClass } from '../../components/ui';
+import { Disclosure } from '../../components/icons';
+import { useAuth } from '../../context/AuthContext';
+import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, usePeriodGrades } from '../../hooks/useCanvasData';
+import { useNewFeedbackKind } from '../../hooks/useReadState';
+import { assignmentTone, TONE_CLASSES } from '../../lib/assignmentState';
+import { startFeedbackRecord } from '../../lib/feedback';
+import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../../lib/grades';
+import { formatDay, formatPoints } from '../../lib/format';
+import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../../lib/letterGrades';
+import { t } from '../../i18n';
+import { GradeRowDetails, NewLabels } from './GradeRowDetails';
+import { PeriodPicker } from './PeriodPicker';
 
 // Per-course grades: how the grade has moved, with the grade card (current grade, estimated class percentile and the
 // class's low / mean / median / high) and the work status beside it, then every assignment by category (each with its
@@ -490,127 +491,3 @@ const OPEN_BORDER = {
   b: 'border-b-edge',
   l: 'border-l-edge',
 };
-
-
-/** Grades area: which grading period the screen shows ("All grading periods" when the course allows that total). */
-function PeriodPicker({ periods, value, allowAll, onChange }: { periods: GradingPeriod[]; value: number | 'all'; allowAll: boolean; onChange: (p: number | 'all') => void }) {
-  return (
-    <label className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="font-medium">{t('Grading period')}</span>
-      <select
-        value={String(value)}
-        onChange={(e) => onChange(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-        className={`px-2 py-1 ${fieldClass}`}
-      >
-        {allowAll && <option value="all">{t('All grading periods')}</option>}
-        {periods.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.is_closed ? t('{title} (closed)', { title: p.title }) : p.title}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/** "New grade", "New feedback" (comments) or both, beside an assignment's name. */
-function NewLabels({ courseId, assignment, kind }: { courseId: number; assignment: Assignment; kind: NewFeedbackKind }) {
-  return (
-    <span className="inline-flex gap-1">
-      {kind.grade === undefined && kind.canvas ? (
-        <ResolvedGradeLabel courseId={courseId} assignmentId={assignment.id} canvas={kind.canvas} />
-      ) : (
-        kind.grade && <NewPill small dot={false}>{t('New grade')}</NewPill>
-      )}
-      {kind.comments && <NewPill small dot={false}>{t('New feedback')}</NewPill>}
-    </span>
-  );
-}
-
-/** Graded and with unread comments: whether the grade is new too takes the comments' times (one request, cached for the row's panel). */
-function ResolvedGradeLabel({ courseId, assignmentId, canvas }: { courseId: number; assignmentId: number; canvas: NonNullable<NewFeedbackKind['canvas']> }) {
-  const { user } = useAuth();
-  const full = useMySubmission(courseId, assignmentId);
-  return resolveNewGrade(full.data, user?.id, canvas) ? <NewPill small dot={false}>{t('New grade')}</NewPill> : null;
-}
-
-/** The height of the band at the foot of an opened row (h-16). */
-const BAND_PX = 64;
-const FOCUSABLE = 'a[href], button, input, select, textarea, summary, iframe, audio[controls], video[controls], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
-
-/**
- * Makes every control in `box` that is cut off, or that sits under the band over its bottom `band` px, inert: Tab
- * skips it and nothing can click it, since it cannot be seen. Checked again whenever the box or what is in it changes
- * (the reply box appears once the submission has loaded, comments arrive, the window is resized).
- */
-function useInertBelow(box: RefObject<HTMLElement | null>, band: number) {
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const update = () => {
-      const cutoff = el.getBoundingClientRect().bottom - band;
-      for (const c of el.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-        if (c.hasAttribute('data-band')) continue;
-        c.inert = c.getBoundingClientRect().bottom > cutoff + 1;
-      }
-    };
-    const sizes = new ResizeObserver(update);
-    sizes.observe(el);
-    for (const child of el.children) sizes.observe(child);
-    const changes = new MutationObserver(update);
-    changes.observe(el, { childList: true, subtree: true });
-    update();
-    return () => {
-      sizes.disconnect();
-      changes.disconnect();
-    };
-  }, [box, band]);
-}
-
-/**
- * An assignment opened on its row: your submission and the feedback on it, side by side, in a box of limited height,
- * and the way to the full assignment. The box does not scroll: what does not fit is cut off, and the rest is on the
- * assignment's page. Every panel ends the same way: a band at the bottom that fades the content out and is the link
- * ("View assignment" at its foot). The box keeps the band's height free under its content, so when everything fits
- * the band covers only that empty space (nothing is faded or made unclickable, the reply button included); when it does
- * not, the band lies over the cut-off part. The reply box (with a token) is always there, even where it is cut off,
- * but then inert (useInertBelow): nothing hidden under the band or below it can be clicked or tabbed to.
- * Opening it marks the feedback read.
- */
-function GradeRowDetails({ courseId, assignment: a }: { courseId: number; assignment: Assignment }) {
-  const { source } = useAuth();
-  const submission = useMySubmission(courseId, a.id);
-  const { sub, newGrade, newCommentIds } = useOpenFeedback(courseId, a.id, submission, a.submission);
-  const to = `/courses/${courseId}/assignments/${a.id}`;
-  const box = useRef<HTMLDivElement>(null);
-  useInertBelow(box, BAND_PX);
-  return (
-    // w-0 min-w-full: as wide as the table, without widening its columns (they would shift when a row opens).
-    <div className="w-0 min-w-full">
-      {/* pb-16: room for the band (h-16) under content that fits. overflow-clip, not hidden: a clipped box cannot be
-          scrolled at all (not by focus, a drag that selects text, or a script), so what is cut off never slides up into
-          view under the band. */}
-      <div ref={box} className="relative max-h-[28rem] overflow-clip px-3 pb-16 pt-1">
-        <div className="grid items-start gap-3 md:grid-cols-2">
-          <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} />
-          <FeedbackCard
-            courseId={courseId}
-            assignmentId={a.id}
-            comments={sub?.submission_comments ?? []}
-            newCommentIds={newCommentIds}
-            readOnly={source === 'extension'}
-            onSent={submission.refetch}
-          />
-        </div>
-        {/* Hover darkens the band in both themes. */}
-        <Link
-          to={to}
-          data-band
-          className="absolute inset-x-0 bottom-0 flex h-16 items-end justify-center rounded-b-lg bg-linear-to-t from-surface-2 from-40% to-transparent pb-2.5 text-sm font-medium text-accent-600 hover:brightness-95 dark:text-accent-400 dark:hover:brightness-75"
-        >
-          {t('View assignment')}
-        </Link>
-      </div>
-    </div>
-  );
-}

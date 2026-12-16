@@ -23,7 +23,7 @@
   assignment's min, mean, median and max, for the grade card's track) and `groupShares` (each group's share of the
   total: its weight in a weighted course, its share of the points possible otherwise; empty groups included).
 
-**Page — `CourseGradesPage.tsx`:** on top, grade over time (`GradeTrendChart`, two thirds wide) with the grade card
+**Page — `pages/CourseGradesPage/`:** on top, grade over time (`GradeTrendChart`, two thirds wide) with the grade card
 (`CourseGradeCard` in `components/GradeCard.tsx`: current grade ring, letter, estimated class percentile, and the class's
 estimated low/mean/median/high on a track) and the work status card beside it; below, the assignment table with filters
 and per-row what-if inputs (the what-if bar also shows "if the rest were zero"). Each category heads its rows in a

@@ -3,8 +3,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Assignment, AssignmentGroup, Course } from '../api/types';
-import { DataProvider } from '../context/DataContext';
+import type { Assignment, AssignmentGroup, Course } from '../../api/types';
+import { DataProvider } from '../../context/DataContext';
 import { CourseGradesPage } from './CourseGradesPage';
 
 // Grades area: letter grades on the Grades screen. A letters-only course (restrict_quantitative_data) shows letters
@@ -14,7 +14,7 @@ import { CourseGradesPage } from './CourseGradesPage';
 
 const data: { course: Course | undefined; groups: AssignmentGroup[] | undefined } = { course: undefined, groups: undefined };
 const query = <T,>(d: T | undefined) => ({ data: d, error: null, refetch: vi.fn(), isLoading: false });
-vi.mock('../hooks/useCanvasData', () => ({
+vi.mock('../../hooks/useCanvasData', () => ({
   useCourse: () => query(data.course),
   useAssignmentGroups: () => query(data.groups),
   useGradingPeriods: () => query([]),
@@ -22,8 +22,8 @@ vi.mock('../hooks/useCanvasData', () => ({
   useGradingStandard: () => query(null),
   useMySubmission: () => query(undefined),
 }));
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', user: { id: 42, name: 'Me' } }), useApi: () => ({}) }));
-vi.mock('../hooks/useReadState', () => ({ useNewFeedbackKind: () => () => null, useOpenFeedback: () => ({}), resolveNewGrade: () => false }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', user: { id: 42, name: 'Me' } }), useApi: () => ({}) }));
+vi.mock('../../hooks/useReadState', () => ({ useNewFeedbackKind: () => () => null, useOpenFeedback: () => ({}), resolveNewGrade: () => false }));
 
 let cleanup: (() => void) | null = null;
 afterEach(() => {
