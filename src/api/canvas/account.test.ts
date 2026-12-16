@@ -31,6 +31,32 @@ describe('notifications by course', () => {
   });
 });
 
+describe('help links', () => {
+  it("keeps the school's links meant for students or everyone, else Canvas's own", async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/accounts/self/help_links'
+        ? json({
+            custom_help_links: [
+              { id: 'instructor_question', text: 'Ask Your Instructor a Question', url: '#teacher_feedback', available_to: ['student'] },
+              { id: 'link1', text: 'Campus IT', subtext: '24/7', url: 'https://it.school.test', available_to: ['user'] },
+              { id: 'link2', text: 'Teaching tips', url: 'https://tips.school.test', available_to: ['teacher'] },
+            ],
+            default_help_links: [{ id: 'search_the_canvas_guides', text: 'Search the Canvas Guides', url: 'https://guides.test', available_to: ['user'] }],
+          })
+        : undefined,
+    );
+    expect((await api().getHelpLinks())?.map((l) => l.text)).toEqual(['Ask Your Instructor a Question', 'Campus IT']);
+    vi.unstubAllGlobals();
+    installFetch(({ url }) => (url.pathname === '/api/v1/accounts/self/help_links' ? json({ custom_help_links: [], default_help_links: [{ text: 'Guides', url: 'https://guides.test' }] }) : undefined));
+    expect((await api().getHelpLinks())?.map((l) => l.text)).toEqual(['Guides']);
+  });
+
+  it('is null when Canvas keeps them to its own pages', async () => {
+    installFetch(() => new Response('{"status":"unauthorized"}', { status: 401 }));
+    expect(await api().getHelpLinks()).toBeNull();
+  });
+});
+
 describe("Canvas's nicknames, colors and order", () => {
   it('reads all three by course id, ignoring other contexts', async () => {
     installFetch(({ url }) => {

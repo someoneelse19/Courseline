@@ -69,5 +69,12 @@ course Canvas answers for, with a switch: muted, Canvas sends nothing about that
 `updateNotificationPreferences(contextType: Course, courseId, enabled)`; key `courseNotifications`). Unverified on the
 school's Canvas.
 
+**More in Canvas** (Settings → Canvas account, `pages/SettingsPage/CanvasLinks.tsx`): what stays in Canvas, as links.
+*Help*: the school's Help menu where Canvas lets the student read it (`getHelpLinks`; "Ask your instructor a question"
+opens a new message in Courseline, Canvas-only actions such as Report a problem are left out, `lib/helpLinks.ts`),
+otherwise **Help in Canvas** (its menu has them). *QR code for the Canvas app* (`/profile/qr_mobile_login`, which signs
+the Canvas Student app in where the school allows it). *ePortfolios* (`/dashboard/eportfolios`), also when the student
+has none, since Canvas is where one is made; not where the school has them off.
+
 **Course filter:** `selected === null` means "show everything". Once the user picks courses, courses added to Canvas
 later stay hidden until re-selected (documented in the file).

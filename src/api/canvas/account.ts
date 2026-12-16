@@ -2,7 +2,7 @@
 // Smart Search.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, HistoryEntry, SmartSearchResult, NotificationFrequency, NotificationPreference, CanvasCourseStyles } from '../types';
+import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, HelpLink, HistoryEntry, SmartSearchResult, NotificationFrequency, NotificationPreference, CanvasCourseStyles } from '../types';
 import { orHidden } from './shared';
 
 /** Each of the student's courses with whether it may notify them. */
@@ -110,9 +110,23 @@ export function accountApi(client: CanvasClient) {
      */
     getHistory: async (): Promise<HistoryEntry[]> => (await orHidden(() => client.getUpTo<HistoryEntry>('/users/self/history', { per_page: 50 }, 50, 1)))?.items ?? [],
 
-    /** The student's own ePortfolios that are not deleted ([] when Canvas refuses: ePortfolios off at the school). */
-    getEPortfolios: async (): Promise<EPortfolio[]> =>
-      ((await orHidden(() => client.getAll<EPortfolio>('/users/self/eportfolios'))) ?? []).filter((e) => e.workflow_state !== 'deleted'),
+    /** The student's own ePortfolios that are not deleted (null when Canvas refuses: ePortfolios off at the school). */
+    getEPortfolios: async (): Promise<EPortfolio[] | null> =>
+      (await orHidden(() => client.getAll<EPortfolio>('/users/self/eportfolios')))?.filter((e) => e.workflow_state !== 'deleted') ?? null,
+
+    /**
+     * The school's Help menu as Canvas shows it to students (`GET /accounts/self/help_links`): the links the school
+     * set, else Canvas's own, keeping those meant for students or everyone. null when Canvas does not let the student
+     * read them (it may keep them to its own pages).
+     */
+    getHelpLinks: async (): Promise<HelpLink[] | null> => {
+      const answer = await orHidden(() => client.get<{ custom_help_links?: HelpLink[]; default_help_links?: HelpLink[] } | HelpLink[]>('/accounts/self/help_links'));
+      if (!answer) return null;
+      const links = Array.isArray(answer) ? answer : answer.custom_help_links?.length ? answer.custom_help_links : (answer.default_help_links ?? []);
+      return links.filter(
+        (l) => !!l && typeof l.text === 'string' && typeof l.url === 'string' && (!l.available_to || l.available_to.some((who) => who === 'user' || who === 'student')),
+      );
+    },
 
     /**
      * Canvas Smart Search (beta, semantic): the course's pages, assignments, announcements and discussions closest to

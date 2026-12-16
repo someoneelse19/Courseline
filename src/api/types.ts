@@ -794,6 +794,18 @@ export interface NotificationPreference {
   frequency: NotificationFrequency;
 }
 
+/** One entry of the school's Help menu in Canvas (`GET /accounts/self/help_links`). */
+export interface HelpLink {
+  id?: string;
+  text: string;
+  subtext?: string | null;
+  /** A web address, an address inside Canvas, or a `#…` action of Canvas's own page (`#teacher_feedback`, `#create_ticket`). */
+  url: string;
+  type?: 'default' | 'custom' | string;
+  /** Who sees it: `user` (everyone signed in), `student`, `teacher`, `observer`, `admin`, `unenrolled`. */
+  available_to?: string[];
+}
+
 export interface EPortfolio {
   id: CanvasId;
   user_id: CanvasId;

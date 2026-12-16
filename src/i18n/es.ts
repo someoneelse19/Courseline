@@ -1271,4 +1271,11 @@ export const es: Record<string, string> = {
   'Showing the first {n}. Search by name to find the others.': 'Se muestran los {n} primeros. Busca por nombre para encontrar los demás.',
   'Hide the course catalogue': 'Ocultar el catálogo de cursos',
   'Browse the course catalogue': 'Explorar el catálogo de cursos',
+  'More in Canvas': 'Más en Canvas',
+  'Help': 'Ayuda',
+  'Help in Canvas': 'Ayuda en Canvas',
+  'Your school’s help is in the Help menu of Canvas.': 'La ayuda de tu centro está en el menú Ayuda de Canvas.',
+  'QR code for the Canvas app': 'Código QR para la app de Canvas',
+  'Scan it with the Canvas Student app to sign in there, where your school allows it.': 'Escanéalo con la app Canvas Student para iniciar sesión en ella, si tu centro lo permite.',
+  'You have none yet. Canvas is where you make one.': 'Aún no tienes ninguno. Se crean en Canvas.',
 };

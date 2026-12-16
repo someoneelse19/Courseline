@@ -320,6 +320,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getNotificationPreferences: needsToken,
     setNotificationCategory: needsToken,
     getEPortfolios: needsToken,
+    getHelpLinks: needsToken,
     smartSearch: needsToken,
 
     // Courses and groups: token only.

@@ -1,17 +1,18 @@
-// Settings → Canvas account: the student's Canvas profile (and, below it, their notification preferences and
-// ePortfolios). Everything here is Canvas's own data, read and changed with the token; each field is editable only
+// Settings → Canvas account: the student's Canvas profile (and, below it, their recent history, notification
+// preferences, notifications by course, and More in Canvas: help, the Canvas app's QR code, ePortfolios). Everything here is Canvas's own data, read and changed with the token; each field is editable only
 // where Canvas says the school allows it, and turns read-only when Canvas refuses a change (401/403).
 import { useId, useRef, useState } from 'react';
 import { CanvasApiError } from '../../api/client';
 import type { CanvasProfileChange, NotificationFrequency } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
-import { useAvatarOptions, useCanvasAccount, useEmailChannels, useEPortfolios, useNotificationPreferences } from '../../hooks/useCanvasData';
+import { useAvatarOptions, useCanvasAccount, useEmailChannels, useNotificationPreferences } from '../../hooks/useCanvasData';
 import { categoryLabel, FREQUENCIES, groupNotificationCategories } from '../../lib/notifications';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
 import { CourseNotifications } from './CourseNotifications';
+import { CanvasLinks } from './CanvasLinks';
 
 /** Canvas refused because the school does not allow it (as opposed to a network or server failure). */
 export const refusedByCanvas = (err: unknown) => err instanceof CanvasApiError && (err.kind === 'forbidden' || err.kind === 'unauthorized');
@@ -41,6 +42,7 @@ export function AccountTab() {
       <RecentHistory />
       <NotificationSettings />
       <CourseNotifications />
+      <CanvasLinks />
     </>
   );
 }
@@ -103,22 +105,7 @@ function CanvasProfile() {
         )}
         <ProfileField label={t('Bio')} value={data.bio ?? ''} editable onSave={(v) => save({ bio: v })} multiline />
       </dl>
-      <EPortfoliosLink />
     </Card>
-  );
-}
-
-/** account-search: "ePortfolios ↗" to Canvas's list, only when the student has any (none, or refused: nothing shown). */
-export function EPortfoliosLink() {
-  const { baseUrl } = useAuth();
-  const { data } = useEPortfolios();
-  if (!data?.length) return null;
-  return (
-    <p className="mt-3 border-t border-separator pt-3 text-sm">
-      <a href={`${baseUrl ?? ''}/dashboard/eportfolios`} target="_blank" rel="noreferrer" className={linkClass}>
-        <ExternalLabel>{t('ePortfolios')}</ExternalLabel>
-      </a>
-    </p>
   );
 }
 

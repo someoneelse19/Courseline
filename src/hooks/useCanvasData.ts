@@ -601,10 +601,17 @@ export function useCourseNotifications() {
   return useQuery(ask ? 'courseNotifications' : 'courseNotifications:none', async (): Promise<Record<number, boolean>> => (ask ? api.getCourseNotifications() : {}));
 }
 
-/** The student's ePortfolios ([] when the school has them off); Settings links to Canvas's list only when there are some. */
+/** The student's ePortfolios (null when the school has them off); Settings → More in Canvas links to Canvas's list. */
 export function useEPortfolios() {
   const api = useApi();
   return useQuery('eportfolios', () => api.getEPortfolios());
+}
+
+/** The school's Help menu from Canvas (token mode; null when Canvas keeps it to its own pages, and elsewhere). */
+export function useHelpLinks() {
+  const api = useApi();
+  const ask = useAuth().source === 'token';
+  return useQuery(ask ? 'helpLinks' : 'helpLinks:none', async () => (ask ? api.getHelpLinks() : null));
 }
 
 /** What the student opened in Canvas lately (Settings → Canvas account). Token mode only. */

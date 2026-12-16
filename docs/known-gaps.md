@@ -63,7 +63,7 @@
   attachments open Canvas's Inbox instead of the in-app viewer (their file links are removed before saving).
 - Settings → Canvas account: notification preferences cover the email channel only, by category (immediately / daily / weekly / never). Muting one course's notifications is not offered: Canvas documents no REST endpoint for it (only its internal GraphQL). Pronouns are a free text field; Canvas refuses any not on the school's list, which students cannot read.
 - Course search (account-search): Canvas Smart Search is a beta most schools leave off, so usually the word search answers; it matches the words as typed in titles and text (case and accents ignored; no stemming or typo tolerance), searches files by name only (not their contents), and skips modules, quizzes and group content.
-- ePortfolios (account-search): only a link to Canvas's own list; Courseline does not show or edit their pages (the student API has no way to write entries).
+- ePortfolios (account-search): only a link to Canvas's own list (Settings → Canvas account → More in Canvas, shown even when the student has none); Courseline does not show or edit their pages (the student API has no way to write entries).
 - The API-token edition (`main`) has no extension: no sign-in without a token, no Sync now, no captured data.
 - Cache is in memory only: a page reload refetches everything.
 - Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this

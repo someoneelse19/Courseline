@@ -21,8 +21,10 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `pages/PeerReviewPage.test.tsx` | A classmate's work, rubric and comments; every criterion asked before sending; an earlier review changed in place; anonymous comments; nothing handed in, a link that is not theirs, no token. |
 | `lib/rubric.test.ts` | Ratings found by id, name or points; totals without criteria that do not count; what is still to fill in; picking and clearing a rating; the rubrics of a submission in order. |
 | `api/canvas/discussions.test.ts` | A topic's title and text changed with a PUT, a group's topic deleted. |
+| `pages/SettingsPage/CanvasLinks.test.tsx` | More in Canvas: the school's help (asking a teacher in Courseline, Canvas-only actions left out), Help in Canvas when it cannot be read, the QR code, ePortfolios also when there are none and not when they are off. |
+| `lib/helpLinks.test.ts` | Where a Help menu entry goes; what is not a link. |
 | `pages/SettingsPage/settingsTools.test.tsx` | Notifications by course (muting one, a refusal puts the switch back); Keep in step with Canvas (nothing until on, then a nickname, the settled color and the order; bringing Canvas's in after a confirm); the accessibility switches. |
-| `api/canvas/account.test.ts` | Notifications by course read and muted through GraphQL (a refusal); Canvas's nicknames, colors and dashboard order read, set and removed. |
+| `api/canvas/account.test.ts` | The school's help links (those for students or everyone, else Canvas's own; refused); notifications by course read and muted through GraphQL (a refusal); Canvas's nicknames, colors and dashboard order read, set and removed. |
 | `lib/courseSync.test.ts` | The sync switch, a nickname cut to 59 characters, what bringing Canvas's in changes. |
 | `lib/a11y.test.ts` | The accessibility settings applied to the page as saved, forgotten when both are off. |
 | `components/schoolExtras.test.tsx` | Offline copy (nothing where Canvas offers none; asking for a copy, waiting while it is made, the download; a failed copy and a refusal); the course catalogue (a course the student is in opens here, others in Canvas, at the sign-up page when there is a code; the search once typing settles). |
@@ -48,6 +50,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/tokenVault.test.ts` | Sealing hides the token and opens it again; the key cannot be exported and is reused; a changed address, a lost IndexedDB key or a cleared cookie does not open; a v1 value opens and is outdated; plain, sealed and corrupt saved values. |
 | `lib/tokenExpiry.test.ts` | Days to the token's expiry (local days), the warning from a week before and after it passed, date-field days, only real days saved, not exported. |
 | `lib/visits.test.ts` | Courseline's own history: newest first, once per address, per account, at most 30; a damaged record or an outside address ignored; cleared; not exported. |
+| `pages/SettingsPage/SettingsAccount.test.tsx` | A Canvas profile field: saving, read-only after Canvas refuses, other failures keeping the draft, no Edit where the school does not allow changes. |
 | `pages/SettingsPage/SettingsHistory.test.ts` | Recent history: both records in one list, newest first, Canvas entries once per address, opening in Courseline where it has a screen and in Canvas otherwise. |
 | `lib/sidebarEntries.test.ts` | The sidebar's defaults (My files hidden, Groups shown), saved choices kept and bad ones ignored, and the key exported with the settings. |
 | `lib/settingsTransfer.test.ts` | What goes in the file (preferences and per-course Pages keys, never credentials, drafts or seen records), refusing files that are not settings or come from a newer version, dropping unknown keys, and import replacing the settings, keeping the sign-in and recomputing the accent palette. |

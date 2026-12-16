@@ -658,11 +658,14 @@ describe('getEPortfolios', () => {
           ])
         : undefined,
     );
-    expect((await api().getEPortfolios()).map((e) => e.name)).toEqual(['Lab work']);
+    expect((await api().getEPortfolios())?.map((e) => e.name)).toEqual(['Lab work']);
   });
 
-  it('reads a refusal (ePortfolios off at the school) as none', async () => {
+  it('reads a refusal (ePortfolios off at the school) as null, apart from having none', async () => {
     installFetch(({ url }) => (url.pathname === '/api/v1/users/self/eportfolios' ? err(401, 'user not authorized to perform that action') : undefined));
+    expect(await api().getEPortfolios()).toBeNull();
+    vi.unstubAllGlobals();
+    installFetch(({ url }) => (url.pathname === '/api/v1/users/self/eportfolios' ? json([]) : undefined));
     expect(await api().getEPortfolios()).toEqual([]);
   });
 });

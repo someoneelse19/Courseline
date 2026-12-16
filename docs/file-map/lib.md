@@ -6,6 +6,7 @@
 | `submissionInfo.ts` | What a submission's fields mean on the assignment page: `attemptsInfo`, `submittedAttempts` / `attemptSubmission`, similarity reports, `gradedDiscussionPath`, `canvasHref`, and peer reviews (`peerReviewStatus`, `peerReviewPath` in Canvas, `peerReviewPagePath` here, `revieweeOf` / `revieweeKey` / `parseRevieweeKey`, `taskFor`). |
 | `markdown.ts` | `markdownHtml`: Markdown as HTML (`marked`), typed math kept out of Markdown's way and handed on for KaTeX; code keeps its dollars. |
 | `notebook.ts` | `readNotebook`: a Jupyter notebook (nbformat 4 and 3) as cells and outputs to draw. |
+| `helpLinks.ts` | `helpTarget`: where an entry of the school's Help menu goes (Courseline's new message for "Ask your instructor", the address made whole, or nothing for Canvas-only actions and non-links). |
 | `epub.ts` | An ePub copy of a course: `epubStatus` (none, making, ready, failed, from Canvas's states), `withEpubCopy` (the list with one course's latest copy), `EPUB_POLL_MS`. |
 | `discussions.ts` | Discussions: `contextKey`, `discussionRoute`, `groupCopyOf`, `canRate`, `checkpointProgress`; a list's search and order (`topicSearchText`, `arrangeTopics`) and what a changed topic refreshes (`changedByTopic`). |
 | `myFiles.ts` | My files: `quotaShare`, `moveTargets` (where a file or folder can go), `changedByMyFiles`. |
