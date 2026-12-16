@@ -97,7 +97,8 @@ with a real token in `.env`.
 
 Canvas → Account → Settings → Approved Integrations → **+ New Access Token**. Set an expiry. Copy it immediately.
 Some schools disable personal tokens; then use the browser extension on `extension-edition` (README, "Use it without a token"), or
-OAuth2, which is not implemented. The API-token edition on `main` has no way in without a token.
+OAuth2, which is not implemented. The API-token edition on `main` has no way in without a token (the choices are in
+[Security, open decisions](security.md#open-decisions-the-owners)).
 
 ## Before you change anything
 

@@ -37,6 +37,39 @@ What it does *not* do (do these before anyone else uses this):
 - Move the token out of the browser (a small backend that holds it, or Canvas OAuth2 with a developer key).
 - Tighten the Content-Security-Policy (it exists but allows inline scripts and any https host; see risk 13).
 
+## Open decisions (the owner's)
+
+Two questions only the owner can settle; nothing in the code decides them yet. Each lists the choices, what each
+needs, and a suggested default (written Dec 16, 2026, not yet agreed).
+
+**1. Moving the token out of the browser, before anyone else uses the app.**
+
+| Choice | What it needs | What changes |
+|---|---|---|
+| Keep it in the browser (today) | Nothing | Fine for the owner on their own computer (risk 1, accepted). Not for anyone else. |
+| A small backend that holds each student's token | Hosting (a serverless function or a small server), an httpOnly session cookie between the app and it, and every Canvas request going through it | Scripts on the page can no longer read the token; the backend now holds everyone's tokens, which is a new thing to protect (and a reason a school could object). `api/client.ts` already re-roots every Canvas address on one origin (the dev proxy does the same), so the app side is mostly a different `origin`. |
+| Canvas OAuth2 with a developer key | The school's Canvas administrator creates a developer key for Courseline; a backend for the key's secret and the token exchange | Students sign in with Canvas's own page, no personal tokens; access is per student, revocable, and known to the school. The tokens still live on the backend. |
+
+*Suggested default:* do not share the app until there is a developer key. Ask the school's Canvas administrator for one
+(the [sanctioned access options](known-gaps.md#sanctioned-access-options-to-research-not-decided) list the routes), and build OAuth2 on a minimal backend that keeps the
+tokens and gives the app only a session cookie. A backend holding personal tokens is the fallback if the school says
+no to a developer key but agrees to the app.
+
+**2. What happens if tokens go away** (the school turns off personal access tokens, or shortens their life).
+
+`main` has no other way in: sign-in is a personal token (the Microsoft sign-in being tried in Settings → Connection
+reaches the school's Microsoft services, not Canvas). The choices:
+
+| Choice | What it needs | Notes |
+|---|---|---|
+| The browser extension (`extension-edition`) | Resuming extension work, which is paused (new features have been token-only since Nov 19, 2026) | Works from the student's own Canvas session, without anyone's approval; follows `main` by merge, so it is behind only by the token-only features. Its risks are 2–12 and 15–17 above. |
+| Canvas OAuth2 | The developer key of decision 1 | The same work as decision 1; it then also answers this one. |
+| Nothing (Courseline stops working) | Nothing | Acceptable only if the app stays a personal tool. |
+
+*Suggested default:* keep `extension-edition` following `main` (as now) so it stays ready, and resume it only if the
+school turns tokens off before a developer key exists. The token expiry reminder (Settings → Connection) already warns a
+week ahead, so a token that stops working is not a surprise.
+
 Practical rules:
 
 - Never commit `.env`. Never build and publish with `VITE_CANVAS_API_TOKEN` set.
