@@ -11,6 +11,15 @@ those separately. If the course's Files tab is disabled, the loose-files section
 elsewhere (`fileIcon` in `components/Attachments.tsx`). A unit's sub-headers (`SubHeader` items) are the instructor's own
 text, often a whole sentence, so they keep their case (semibold, muted) rather than being set in capitals.
 
+**Folders.** The menu's third choice, **Folders** (`?view=folders`, the open folder as `&folder=<id>`, so Back goes
+up), shows the course's Files area as the teacher arranged it, one folder at a time (`components/CourseFolders.tsx`,
+`useFolder('courses/<id>', …)`: `GET /courses/:id/folders/root`, then `/folders/:id`, `/folders/:id/folders` and
+`/folders/:id/files`; keys `folder:courses/<id>:<folderId|root>`). It needs neither the units nor the file list, so it
+shows at once. The path is drawn from the folder's `full_name` ("Course files / Week 1 / Slides", `folderTrail`) with a
+link up to the parent; folders and files hidden from students are left out; the search box filters the open folder.
+A course that hides its Files area answers not found / forbidden: the view says so (its files are still listed by
+unit). Token mode only. Folder rows and the path are shared with My files (`components/FolderRows.tsx`).
+
 **Your submitted files.** With a token, the list starts with a closed "Your submitted files" section
 (`components/SubmittedFiles.tsx`): every file the student handed in to the course's assignments, every attempt,
 newest first, each with its assignment (a link to it), attempt and date; the search box narrows it by file or assignment

@@ -679,14 +679,16 @@ export function usePersonProfile(userId: number | null) {
 }
 
 /**
- * One folder of the student's own files ("My files"), with its subfolders and files: the root folder when `folderId`
- * is null. Folders Canvas hides from the student are left out. `enabled: false` (no token) reads nothing.
+ * One folder of `context`'s files (`users/self`: the student's own, "My files"; `courses/<id>`: a course's Files area),
+ * with its subfolders and files: the root folder when `folderId` is null. Folders Canvas hides from the student are
+ * left out. `enabled: false` (no token) reads nothing.
  */
-export function useMyFolder(folderId: number | null, enabled = true) {
+export function useFolder(context: string, folderId: number | null, enabled = true) {
   const api = useApi();
-  return useQuery(!enabled ? 'myFolder:none' : `myFolder:${folderId ?? 'root'}`, async () => {
+  const prefix = context === 'users/self' ? 'myFolder' : `folder:${context}`;
+  return useQuery(!enabled ? `${prefix}:none` : `${prefix}:${folderId ?? 'root'}`, async () => {
     if (!enabled) return null;
-    const folder = folderId == null ? await api.getRootFolder('users/self') : await api.getFolder(folderId);
+    const folder = folderId == null ? await api.getRootFolder(context) : await api.getFolder(folderId);
     const [folders, files] = await Promise.all([api.getSubfolders(folder.id), api.getFolderFiles(folder.id)]);
     return {
       folder,
@@ -694,6 +696,11 @@ export function useMyFolder(folderId: number | null, enabled = true) {
       files: [...files].sort((a, b) => a.display_name.localeCompare(b.display_name)),
     };
   });
+}
+
+/** The student's own files, one folder at a time (My files). */
+export function useMyFolder(folderId: number | null, enabled = true) {
+  return useFolder('users/self', folderId, enabled);
 }
 
 /** Past (`completed`) or future (`invited_or_pending`) courses, read only once the student asks for them. */

@@ -165,13 +165,11 @@ export function modulesApi(client: CanvasClient) {
       }
     },
 
-    /** The root folder of the student's own files (`users/self`) or of a group's (`groups/<id>`). */
+    /** The root folder of the student's own files (`users/self`), a group's (`groups/<id>`) or a course's (`courses/<id>`). */
     getRootFolder: (context: string) => client.get<Folder>(`/${context}/folders/root`),
     getFolder: (folderId: number) => client.get<Folder>(`/folders/${folderId}`),
     getSubfolders: (folderId: number) => client.getAll<Folder>(`/folders/${folderId}/folders`),
     getFolderFiles: (folderId: number) => client.getAll<CourseFile>(`/folders/${folderId}/files`),
-
-    // TODO(folders): GET /courses/:id/folders for a folder-tree view of files
   };
   return api;
 }

@@ -11,7 +11,7 @@ import { installFetch, json, type Call } from '../test/fakeFetch';
 import { groupHas } from './GroupsPage';
 import { splitGroups } from '../lib/groups';
 import { orderCourseGroups } from '../components/CourseGroups';
-import { folderTrail } from './MyFilesPage';
+import { folderTrail } from '../components/FolderRows';
 import { courseMatches, groupCourses } from './CoursesPage';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
@@ -215,6 +215,7 @@ describe('folderTrail', () => {
   it('names Canvas’s root “My files” and keeps the rest of the path', () => {
     expect(folderTrail({ name: 'my files', full_name: 'my files', parent_folder_id: null })).toEqual(['My files']);
     expect(folderTrail({ name: 'Week 1', full_name: 'my files/Notes/Week 1', parent_folder_id: 5 })).toEqual(['My files', 'Notes', 'Week 1']);
+    expect(folderTrail({ name: 'Slides', full_name: 'course files/Week 1/Slides', parent_folder_id: 8 }, 'Course files')).toEqual(['Course files', 'Week 1', 'Slides']);
   });
 });
 

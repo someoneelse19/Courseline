@@ -1161,4 +1161,7 @@ export const pt: Record<string, string> = {
   'Choosing…': 'Escolhendo…',
   'Choose': 'Escolher',
   'Choose this path': 'Escolher esta trilha',
+  'Folders need a Canvas access token.': 'As pastas precisam de um token de acesso do Canvas.',
+  'This course hides its Files area, so its folders cannot be shown. Its files are still listed by unit.': 'Este curso oculta sua área de Arquivos, então as pastas não podem ser mostradas. Os arquivos continuam listados por unidade.',
+  'Course files': 'Arquivos do curso',
 };

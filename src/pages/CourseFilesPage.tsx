@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { CourseFolders } from '../components/CourseFolders';
 import type { CourseFile, MasteryPaths, Module, ModuleItem } from '../api/types';
 import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
@@ -24,7 +25,9 @@ import { ItemRequirement, lockText, ModuleBadge, ModuleNote, useMarkViewed } fro
 // Files are matched to module items via item.content_id === file.id; files that
 // live in the Files area but aren't in any unit go in a final "Not in a unit" group.
 
-type Mode = 'files' | 'all';
+/** By unit, files only (the default) or everything; or the Files area's own folders (`?view=folders`). */
+type Mode = 'files' | 'all' | 'folders';
+const MODES: Mode[] = ['files', 'all', 'folders'];
 
 const icons: Record<string, UiIconName> = {
   File: 'file',
@@ -41,8 +44,50 @@ export function CourseFilesPage() {
   const modules = useModules(courseId);
   const files = useCourseFiles(courseId);
   const { baseUrl } = useAuth();
-  const [mode, setMode] = useState<Mode>('files');
+  // The view and the open folder live in the address, so a folder can be linked to and Back goes up again.
+  const [params, setParams] = useSearchParams();
+  const mode: Mode = MODES.find((m) => m === params.get('view')) ?? 'files';
+  const rawFolder = Number(params.get('folder'));
+  const folderId = mode === 'folders' && Number.isInteger(rawFolder) && rawFolder > 0 ? rawFolder : null;
+  const setMode = (m: Mode) =>
+    setParams(
+      (p) => {
+        if (m === 'files') p.delete('view');
+        else p.set('view', m);
+        p.delete('folder');
+        return p;
+      },
+      { replace: true },
+    );
   const [query, setQuery] = useState('');
+
+  const controls = (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t('Search…')}
+        className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
+      />
+      <select
+        value={mode}
+        onChange={(e) => setMode(e.target.value as Mode)}
+        className={`px-3 py-1.5 ${fieldClass}`}
+      >
+        <option value="files">{t('Files only')}</option>
+        <option value="all">{t('Everything in each unit')}</option>
+        <option value="folders">{t('Folders')}</option>
+      </select>
+    </div>
+  );
+  // The folder view needs neither the units nor the file list.
+  if (mode === 'folders')
+    return (
+      <>
+        {controls}
+        <CourseFolders courseId={courseId} folderId={folderId} query={query} />
+      </>
+    );
 
   // Extension mode: units the extension cannot see, or a Files list not synced yet, still leave the rest to show.
   const unitsHidden = modules.error instanceof CanvasApiError && modules.error.kind === 'hidden';
@@ -71,22 +116,7 @@ export function CourseFilesPage() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Search…')}
-          className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
-        />
-        <select
-          value={mode}
-          onChange={(e) => setMode(e.target.value as Mode)}
-          className={`px-3 py-1.5 ${fieldClass}`}
-        >
-          <option value="files">{t('Files only')}</option>
-          <option value="all">{t('Everything in each unit')}</option>
-        </select>
-      </div>
+      {controls}
 
       {unitsHidden && modules.error && <div className="mb-3"><ErrorMessage error={modules.error} /></div>}
       {!unitsHidden && moduleList.length === 0 && <EmptyState>{t('This course doesn’t use units (modules), so there’s nothing to group by.')}</EmptyState>}
