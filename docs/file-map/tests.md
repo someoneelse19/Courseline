@@ -6,6 +6,9 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 |---|---|
 | `api/client.test.ts` | Auth header, pagination (incl. the 50-page guard, which marks the list cut), proxy re-rooting, every error kind, `downloadTarget`, `getBlob`, and all variants of the three-step upload. |
 | `api/canvas/*.test.ts` (`createCanvasApi`, `calendar`, `coursesGroups`) | Endpoint quirks: restricted-course filtering, `score_statistics` retry (assignment groups and a single assignment), hidden Files tab → `null`, >50-item modules, the Pages discovery chain and de-duplication, announcements from the course's own topic list, newest first, replies as one list (newer, unread and deleted ones, the 503 retry), write payloads, the sent folder's newest message (`last_authored_message`), message attachments uploaded to "conversation attachments" before the reply, and marking a conversation read. |
+| `components/FileViewer/previews.test.tsx` | Which files get which preview; text shown as text; Markdown through HtmlContent; a notebook's run numbers, code and outputs; an unreadable notebook; video and audio, and a format that cannot play. |
+| `lib/markdown.test.ts` | Markdown drawn; math kept from Markdown (no emphasis in `x_1 + y_1`) and handed on; prices and code keep their dollars. |
+| `lib/notebook.test.ts` | nbformat 4 cells and every output kind (streams, HTML, pictures, errors without colors); nbformat 3; not a notebook. |
 | `components/CourseFolders.test.tsx` | A course's root folder with folders opening in place and hidden files left out; the path and the link up inside a folder; the search; a hidden Files area; no token. |
 | `components/MasteryPath.test.tsx` | Choosing a set (after a confirmation) and the refresh; the chosen or given set; waiting for the grade; a refusal; nothing to show. |
 | `lib/masteryPaths.test.ts` | Sets in order in both of Canvas's shapes; the path's state; which units are asked; what a choice refreshes. |

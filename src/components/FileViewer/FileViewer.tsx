@@ -3,7 +3,7 @@ import { buttonClass, Spinner } from '../ui';
 import { OverlayPanel } from '../Overlay';
 import { t } from '../../i18n';
 import { UiIcon } from '../icons';
-import { getFileExtension, getFileTypeCategory, PREVIEWABLE } from './fileTypes';
+import { getFileExtension, getFileTypeCategory, PREVIEWABLE, UNZOOMED } from './fileTypes';
 import { useResolvedFile } from './useResolvedFile';
 import { stepZoom } from './zoom';
 import { PageControls, ZoomControls } from './ViewerToolbar';
@@ -15,6 +15,8 @@ import { DocxViewer } from './DocxViewer';
 import { ExcelViewer } from './ExcelViewer';
 import { PptxViewer } from './PptxViewer';
 import { UnsupportedViewer } from './UnsupportedViewer';
+import { MarkdownViewer, NotebookViewer, TextViewer } from './TextViewers';
+import { MediaViewer } from './MediaViewer';
 
 interface FileViewerProps {
   fileUrl: string;
@@ -101,7 +103,7 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
         previewable && (
           <>
             {pages.paged && pages.total > 0 && <PageControls label={pages.label} current={pages.current} total={pages.total} goTo={pages.goTo} />}
-            <ZoomControls zoom={zoom} setZoom={setZoom} />
+            {!UNZOOMED.includes(category) && <ZoomControls zoom={zoom} setZoom={setZoom} />}
             {/* The only way a file is ever saved: an explicit click. Saves the local copy under its real name. */}
             <a href={url} download={name} className={buttonClass('primary', 'sm')}>
               <UiIcon name="download" />
@@ -113,6 +115,10 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
     >
       <div ref={bodyRef} className="h-full">
         {category === 'code' && <CodeViewer fileUrl={url} fileName={name} zoom={zoom} />}
+        {category === 'text' && <TextViewer fileUrl={url} zoom={zoom} />}
+        {category === 'markdown' && <MarkdownViewer fileUrl={url} zoom={zoom} />}
+        {category === 'notebook' && <NotebookViewer fileUrl={url} zoom={zoom} />}
+        {(category === 'video' || category === 'audio') && <MediaViewer fileUrl={url} fileName={name} kind={category} />}
         {category === 'image' && <ImageViewer fileUrl={url} fileName={name} zoom={zoom} />}
         {category === 'pdf' && <PdfViewer fileUrl={url} zoom={zoom} />}
         {category === 'docx' && <DocxViewer fileUrl={url} zoom={zoom} />}

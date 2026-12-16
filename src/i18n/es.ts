@@ -1164,4 +1164,8 @@ export const es: Record<string, string> = {
   'Folders need a Canvas access token.': 'Las carpetas necesitan un token de acceso de Canvas.',
   'This course hides its Files area, so its folders cannot be shown. Its files are still listed by unit.': 'Este curso oculta su área de Archivos, así que no se pueden mostrar sus carpetas. Sus archivos siguen listados por unidad.',
   'Course files': 'Archivos del curso',
+  'This notebook could not be read. Download it to open it in Jupyter.': 'No se ha podido leer este cuaderno. Descárgalo para abrirlo en Jupyter.',
+  'This notebook is empty.': 'Este cuaderno está vacío.',
+  'Cell output': 'Resultado de la celda',
+  'Your browser cannot play this file. Download it to play it on your computer.': 'Tu navegador no puede reproducir este archivo. Descárgalo para reproducirlo en tu ordenador.',
 };
