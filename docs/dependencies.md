@@ -18,7 +18,9 @@
 | `vite` (6.4), `@vitejs/plugin-react`, `typescript`, `tailwindcss` (4) with `@tailwindcss/vite`, `@types/node` | Build tooling (`@types/node` types `vite.config.ts` and the dev server's `lib/systemClockServer.ts`) | Vite is kept on 6.4.x: versions up to 6.4.2 have path-traversal advisories fixed in 6.4.3+, and Vitest 5 supports 6.4+. |
 
 `npm audit` currently reports **no critical and no high findings** (checked December 15, 2026, after updating
-`dompurify` to 3.5.0, `react-router` to 7.18.7, `vite` to 6.4.6, `ws` to 8.23.2 and `monaco-editor` to 0.58.0). CI runs
+`dompurify` to 3.5.0, `react-router` to 7.18.7, `vite` to 6.4.6, `ws` to 8.23.2 and `monaco-editor` to 0.58.0; and
+again December 16, after `npm audit fix` moved `semver`, which only Babel's build tooling uses, to 6.3.2 for a moderate
+ReDoS advisory). CI runs
 `npm audit --audit-level=high`, so a new high or critical finding fails the build. Three moderate findings remain, and
 none is fixable without breaking something or reachable from this app: `echarts` and `uuid` come in through
 `pptx-preview` (an XSS in a chart type, 'Lines' series with tooltips, that PowerPoint rendering never uses; and a
