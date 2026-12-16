@@ -212,6 +212,9 @@ export function GroupPage() {
               </p>
             </div>
             <span className="flex flex-wrap gap-2">
+              <Link to={`/messages/new?group=${groupId}${group.data.course_id != null ? `&context_id=course_${group.data.course_id}` : ''}`} className={buttonClass()}>
+                {t('Message the group')}
+              </Link>
               {group.data.course_id != null && (
                 <Link to={`/courses/${group.data.course_id}`} className={buttonClass()}>
                   {t('Course')}

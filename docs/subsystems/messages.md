@@ -47,9 +47,21 @@ and [risk 17](../security.md#risk-register)).
   (`QueryStore.refreshStartingWith('conversations:')`). Mark as unread leaves the thread first and never reloads it:
   `GET /conversations/:id` would mark it read again. Archive, Move to inbox and Delete go back to the list once Canvas
   agrees.
-- **Not built.** *Forward:* Canvas documents `add_message`'s `recipients[]` and `included_messages[]` only for people
-  already in the conversation (and `add_recipients` only for group conversations), so there is no documented way to
-  forward to someone new; skipped. *Submission comments mailbox:* the REST API has no such scope (a conversation's
+- **Forward** (token mode; `ForwardForm` in `MessagesPage/ForwardAndAdd.tsx`, in the thread's place). A course (the
+  conversation's own to start with), the people (`RecipientPicker`, as in New message) and a message; the thread's
+  messages go along as Canvas's forwarded messages (`createConversation` with `forwardedMessageIds`, sent as
+  `forwarded_message_ids[]`, which Canvas's API documentation leaves out: Canvas's own inbox forwards this way) in a
+  new conversation, "Fwd: subject" (`forwardSubject`), which then opens. A forwarded message shows inside the bubble it
+  came with (`Forwarded` in `Thread.tsx`: who wrote it and when; Canvas lists its author among the participants).
+  Unverified on the school's Canvas.
+- **Add people** (token mode, group conversations only: Canvas's `private` is false). `AddPeopleForm`: a course and
+  the people not already in the conversation; `addRecipients` (`POST /conversations/:id/add_recipients`), then the
+  thread reloads with Canvas's "added" message. They see the whole conversation.
+- **Mark all as read** (token mode, while the unread badge counts something). `useMarkAllRead`
+  (`MessagesPage/mailActions.ts`) empties the unread folder and clears every loaded list's and thread's unread mark at
+  once (`listAllRead`), sets the badge to 0, then sends `markAllConversationsRead`
+  (`POST /conversations/mark_all_as_read`) and reloads the lists.
+- **Not built.** *Submission comments mailbox:* the REST API has no such scope (a conversation's
   `submissions` field is marked obsolete: "Submissions are no longer linked to conversations"); Canvas's own Inbox reads
   it through internal GraphQL; skipped.
 - **Reply.** Enter sends, Shift+Enter adds a line (ignored while an input method is composing); the box grows to
@@ -62,12 +74,15 @@ and [risk 17](../security.md#risk-register)).
   `ChatBubbles.tsx`, shared with `TopicReplies`) and the list's preview leaves it out; Canvas shows the line as it is.
   It is last so that previews start with the answer. It still goes to everyone in the conversation.
 - **New message** (`/messages/new`). Course (the visible courses) → recipients (`useRecipientChoices` in
-  `MessagesPage/NewMessage.tsx`: teachers and TAs as chips, then at most 30 classmates as chips, one search box for both; the
+  `MessagesPage/RecipientPicker.tsx`: teachers and TAs as chips, then at most 30 classmates as chips, one search box for both; the
   student is left out). With a token the class is never read in full: `useCourseStaff`, and `useClassmates` for
   Canvas's name search while typing, else the classmates written with and the first by name (see the `MessagesPage/`
   row in [File map](../file-map/app.md)); in extension mode `useCourseRecipients`, the captured class list → subject (up to 255 characters, may
   be empty) → message. `createConversation` makes one shared conversation (`group_conversation: true`) with
-  `context_code: course_<id>`, then opens it. Canvas's compose address (`/conversations?context_id=course_1&user_id=5`),
+  `context_code: course_<id>`, then opens it. With a token the picker also offers the student's groups in that course
+  (**Your groups**, from `useMyGroups`): a group goes as one recipient, `group_<id>`, which Canvas sends to every
+  member. A group's page has **Message the group** (`/messages/new?group=<id>&context_id=course_<id>`); a group outside
+  any course is written to with `context_code: group_<id>`. Canvas's compose address (`/conversations?context_id=course_1&user_id=5`),
   opened on the app's own address, lands here filled in (`ComposeRedirect`, `composeTarget`); a person named in it who
   is not in the class list still shows as chosen. Such links inside Canvas HTML shown in the app are not rerouted:
   `HtmlContent` makes them absolute, so they open Canvas's own Inbox in a new tab.

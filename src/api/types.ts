@@ -428,6 +428,8 @@ export interface ConversationMessage {
   /** Extension mode: the author's name as Canvas's GraphQL gave it (the API gives participants instead). */
   author_name?: string;
   attachments?: MessageAttachment[];
+  /** Messages forwarded with this one, from another conversation (their authors are among the participants). */
+  forwarded_messages?: ConversationMessage[];
 }
 
 /** A file attached to a message. The API gives a signed `url` (works without a token) and, for images, a thumbnail. */
@@ -455,6 +457,8 @@ export interface Conversation {
   messages?: ConversationMessage[];
   // messages area: the student's star (token mode; the extension's captured mail may not say).
   starred?: boolean;
+  /** A conversation between two people only: Canvas adds no one to it (people can be added to a group one). */
+  private?: boolean;
 }
 
 /**
@@ -509,6 +513,10 @@ export interface CourseRoster {
 
 export interface NewMessage {
   recipients: number[];
+  /** Groups to write to as a whole ("group_<id>" recipients, token mode). */
+  groups?: number[];
+  /** Messages of another conversation sent along (a forward), token mode. */
+  forwardedMessageIds?: string[];
   subject: string;
   body: string;
   contextCode?: string; // "course_123": which course the message is about

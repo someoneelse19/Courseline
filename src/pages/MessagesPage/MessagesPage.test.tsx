@@ -30,8 +30,10 @@ const conversation = (n: number) => ({
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
+let unread = '0';
 
 beforeEach(() => {
+  unread = '0';
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
@@ -40,7 +42,8 @@ beforeEach(() => {
     const p = path(c);
     if (p === '/api/v1/users/self/profile') return json({ id: 42, name: 'Sam Student' });
     if (p === '/api/v1/courses') return json([]);
-    if (p === '/api/v1/conversations/unread_count') return json({ unread_count: '0' });
+    if (p === '/api/v1/conversations/unread_count') return json({ unread_count: unread });
+    if (p === '/api/v1/conversations/mark_all_as_read') return (unread = '0'), json({});
     if (p === '/api/v1/conversations') {
       if (c.url.searchParams.get('scope') === 'sent') return json([]);
       const page = Number(c.url.searchParams.get('page') ?? 1);
@@ -48,6 +51,13 @@ beforeEach(() => {
       const link = `<https://school.test/api/v1/conversations?scope=inbox&page=${page + 1}&per_page=50>; rel="next"`;
       return json(items, page < 3 ? { headers: { Link: link, 'Content-Type': 'application/json' } } : {});
     }
+    if (p === '/api/v1/conversations/2')
+      return json({
+        ...conversation(2),
+        private: true,
+        participants: [...conversation(2).participants, { id: 9, name: 'Prof Ruiz' }],
+        messages: [{ id: 950, author_id: 5, body: 'Look at this', created_at: '2026-12-12T09:00:00Z', forwarded_messages: [{ id: 940, author_id: 9, body: 'The exam is on Friday', created_at: '2026-12-11T09:00:00Z' }] }],
+      });
     if (p === '/api/v1/conversations/1' && c.init?.method === 'PUT') return json({ ...conversation(1), starred: true });
     if (p === '/api/v1/conversations/1')
       return json({ ...conversation(1), messages: [{ id: 900, author_id: 5, body: 'See you in the lab', created_at: '2026-12-13T09:00:00Z', attachments: [] }] });
@@ -115,5 +125,22 @@ describe('Messages', () => {
     await until(() => calls.some((c) => path(c) === '/api/v1/conversations/1' && c.init?.method === 'PUT'), 'told Canvas');
     await until(() => inboxPages().length > before, 'reloaded the list');
     expect(inboxPages().slice(before)).toEqual([1]); // one page, as shown, not the whole mailbox
+  }, 15_000);
+
+  it('marks every conversation read, and the button goes once none is unread', async () => {
+    unread = '3';
+    await show('/messages');
+    await until(() => !!button('Mark all as read'), 'offered Mark all as read');
+    await act(async () => button('Mark all as read')!.click());
+    await until(() => calls.some((c) => path(c) === '/api/v1/conversations/mark_all_as_read' && c.init?.method === 'POST'), 'told Canvas');
+    await until(() => !button('Mark all as read'), 'dropped the button');
+  }, 15_000);
+
+  it('shows a forwarded message under the one it came with; a private conversation offers no Add people', async () => {
+    await show('/messages/2');
+    await until(says('The exam is on Friday'), 'showed the forwarded message');
+    expect(host.textContent).toContain('Forwarded from Prof Ruiz');
+    expect(button('Forward')).toBeDefined();
+    expect(button('Add people')).toBeUndefined();
   }, 15_000);
 });

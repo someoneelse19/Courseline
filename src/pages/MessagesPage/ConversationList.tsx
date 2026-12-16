@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isCut } from '../../api/cutList';
 import { UiIcon } from '../../components/icons';
 import { ErrorMessage, pillClass, Spinner, fieldClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
+import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useUnreadCount, useVisibleCourses } from '../../hooks/useCanvasData';
 import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
+import { useMarkAllRead } from './mailActions';
 
 // Messages: the list of conversations on the left, with its folders, search and filters.
 
@@ -42,6 +43,7 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
           </button>
         ))}
       </div>
+      {source === 'token' && <MarkAllRead />}
       <input
         type="search"
         value={choice.query}
@@ -68,6 +70,40 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
           ))}
         </select>
       </div>
+    </div>
+  );
+}
+
+/** Mark all as read, while the inbox has unread conversations (token mode). */
+function MarkAllRead() {
+  const unread = useUnreadCount().data ?? 0;
+  const markAll = useMarkAllRead();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (unread === 0 && !error) return null;
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await markAll();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      {unread > 0 && (
+        <button type="button" onClick={() => void run()} disabled={busy} className="font-medium text-accent-700 hover:underline disabled:opacity-60 dark:text-accent-300">
+          {busy ? t('Marking…') : t('Mark all as read')}
+        </button>
+      )}
+      {error && (
+        <span role="alert" className="text-red-700 dark:text-red-300">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

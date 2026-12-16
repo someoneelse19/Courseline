@@ -61,18 +61,29 @@ export function messagesApi(client: CanvasClient) {
       return client.send<Conversation>('POST', `/conversations/${id}/add_message`, { body, ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}) });
     },
 
-    /** Start a conversation. Several recipients get one shared conversation (group_conversation), as in Canvas. */
+    /**
+     * Start a conversation. Several recipients get one shared conversation (group_conversation), as in Canvas; a group
+     * goes as `group_<id>`, which reaches each member. With `forwardedMessageIds` it forwards those messages.
+     */
     createConversation: async (m: NewMessage) => {
       const attachmentIds = await uploadAttachments(m.files ?? []);
       return client.send<Conversation[]>('POST', '/conversations', {
-        recipients: m.recipients.map(String),
+        recipients: [...m.recipients.map(String), ...(m.groups ?? []).map((id) => `group_${id}`)],
         subject: m.subject,
         body: m.body,
         group_conversation: true,
         ...(m.contextCode ? { context_code: m.contextCode } : {}),
         ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}),
+        // QUIRK: not in Canvas's API documentation; Canvas's own inbox forwards this way.
+        ...(m.forwardedMessageIds?.length ? { forwarded_message_ids: m.forwardedMessageIds } : {}),
       });
     },
+
+    /** Adds people to a group conversation (not a private one); Canvas answers with it and its "added" message. */
+    addRecipients: (id: number, recipients: number[]) => client.send<Conversation>('POST', `/conversations/${id}/add_recipients`, { recipients: recipients.map(String) }),
+
+    /** Marks every conversation read. */
+    markAllConversationsRead: () => client.send<void>('POST', '/conversations/mark_all_as_read'),
 
     /** A course's teachers and TAs, for New message: always few, so read in full. */
     getCourseStaff: async (courseId: number): Promise<Recipient[]> => {
@@ -118,7 +129,5 @@ export function messagesApi(client: CanvasClient) {
       };
       return users.map((u) => ({ id: u.id, name: u.name, role: roleOf(u) }));
     },
-
-    // TODO(inbox): GET /conversations
   };
 }

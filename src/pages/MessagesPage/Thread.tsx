@@ -8,12 +8,13 @@ import { UiIcon } from '../../components/icons';
 import { buttonClass, ErrorMessage, iconButtonClass, Spinner } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useConversation, useConversations } from '../../hooks/useCanvasData';
-import { chatName, linkify, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, type QuotedMessage, type ConversationAction } from '../../lib/messages';
+import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, type QuotedMessage, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMailRefresh, useConversationAction } from './mailActions';
 import { Avatar } from './ConversationList';
+import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 
-// Messages: one conversation as a thread of bubbles, its actions and the reply box.
+// Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
 
 function Body({ text }: { text: string }) {
   return (
@@ -27,6 +28,24 @@ function Body({ text }: { text: string }) {
           <span key={i}>{s.text}</span>
         ),
       )}
+    </>
+  );
+}
+
+/** Messages forwarded with one (Canvas's `forwarded_messages`), each with who wrote it and when, as a quote. */
+function Forwarded({ list, nameOf, mine }: { list: ConversationMessage[]; nameOf: (m: ConversationMessage) => string; mine: boolean }) {
+  return (
+    <>
+      {list.map((f) => (
+        <div key={f.id} className={`mt-2 border-l-2 pl-2 ${mine ? 'border-white/60' : 'border-control'}`}>
+          <p className="text-xs opacity-80">{t('Forwarded from {name}, {date}', { name: nameOf(f), date: listTime(f.created_at) })}</p>
+          <div className="whitespace-pre-wrap">
+            <Body text={splitQuote(f.body).text} />
+          </div>
+          {f.attachments?.length ? <MessageAttachments list={f.attachments} mine={mine} /> : null}
+          {f.forwarded_messages?.length ? <Forwarded list={f.forwarded_messages} nameOf={nameOf} mine={mine} /> : null}
+        </div>
+      ))}
     </>
   );
 }
@@ -47,6 +66,7 @@ export function Thread({ id }: { id: number }) {
   const meId = user ? Number(user.id) : null;
   const [to, setTo] = useState<QuotedMessage | null>(null); // the message being answered
   const [pending, setPending] = useState<ConversationMessage[]>([]); // sent, not yet in the loaded thread
+  const [pane, setPane] = useState<'forward' | 'add' | null>(null); // Forward or Add people in the thread's place
   const bottom = useRef<HTMLDivElement>(null);
 
   const messages = useMemo(() => {
@@ -99,42 +119,54 @@ export function Thread({ id }: { id: number }) {
             {data.context_name ? ` · ${data.context_name}` : ''}
           </p>
         </div>
-        {source === 'token' && <ThreadActions conversation={data} />}
+        {source === 'token' && <ThreadActions conversation={data} onForward={() => setPane('forward')} onAddPeople={data.private === false ? () => setPane('add') : undefined} />}
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
-        {data.message_count > messages.length && (
-          <p className="text-center text-xs text-muted">
-            {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
-          </p>
-        )}
-        <ChatBubbles
-          days={days}
-          nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}
-          // A new object each time, so pressing it again puts the cursor back in the box.
-          action={(m) => <ReplyAction name={authorOf(m)} onClick={() => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') })} />}
-        >
-          {(m, mine) => {
-            const { text, quoted } = splitQuote(m.body);
-            return (
-              <>
-                {quoted && <Quote quoted={quoted} mine={mine} />}
-                <div className="whitespace-pre-wrap"><Body text={text} /></div>
-                {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
-              </>
-            );
-          }}
-        </ChatBubbles>
-        <div ref={bottom} />
-      </div>
+      {pane === 'forward' ? (
+        <ForwardForm conversation={data} onClose={() => setPane(null)} />
+      ) : pane === 'add' ? (
+        <AddPeopleForm conversation={data} onClose={() => setPane(null)} />
+      ) : (
+        <>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+            {data.message_count > messages.length && (
+              <p className="text-center text-xs text-muted">
+                {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
+              </p>
+            )}
+            <ChatBubbles
+              days={days}
+              nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}
+              // A new object each time, so pressing it again puts the cursor back in the box.
+              action={(m) => <ReplyAction name={authorOf(m)} onClick={() => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') })} />}
+            >
+              {(m, mine) => {
+                const { text, quoted } = splitQuote(m.body);
+                return (
+                  <>
+                    {quoted && <Quote quoted={quoted} mine={mine} />}
+                    <div className="whitespace-pre-wrap"><Body text={text} /></div>
+                    {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
+                    {m.forwarded_messages?.length ? <Forwarded list={m.forwarded_messages} nameOf={authorOf} mine={mine} /> : null}
+                  </>
+                );
+              }}
+            </ChatBubbles>
+            <div ref={bottom} />
+          </div>
 
-      <ReplyBox conversation={data} to={to} onCancelTo={() => setTo(null)} onSent={(m) => (setPending((p) => [...p, m]), setTo(null))} />
+          <ReplyBox conversation={data} to={to} onCancelTo={() => setTo(null)} onSent={(m) => (setPending((p) => [...p, m]), setTo(null))} />
+        </>
+      )}
     </>
   );
 }
 
-/** Star, mark unread, archive and delete (with a token; the extension leaves Canvas's state alone). */
-function ThreadActions({ conversation: c }: { conversation: Conversation }) {
+/**
+ * Forward, add people (a group conversation only), star, mark unread, archive and delete (with a token; the extension
+ * leaves Canvas's state alone).
+ */
+function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversation: Conversation; onForward: () => void; onAddPeople?: () => void }) {
   const act = useConversationAction();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
@@ -162,8 +194,15 @@ function ThreadActions({ conversation: c }: { conversation: Conversation }) {
       <UiIcon name={icon} className={`h-4 w-4 ${action === 'unstar' ? 'fill-current text-amber-500' : ''}`} />
     </button>
   );
+  const open = (icon: 'forward' | 'userPlus', label: string, onClick: () => void) => (
+    <button type="button" disabled={busy} onClick={onClick} aria-label={label} title={label} className={iconButtonClass('sm')}>
+      <UiIcon name={icon} className="h-4 w-4" />
+    </button>
+  );
   return (
     <div className="relative flex shrink-0 items-center gap-0.5">
+      {open('forward', t('Forward'), onForward)}
+      {onAddPeople && open('userPlus', t('Add people'), onAddPeople)}
       {c.starred ? button('unstar', 'star', t('Unstar')) : button('star', 'star', t('Star'))}
       {button('unread', 'mailUnread', t('Mark as unread'))}
       {archived ? button('unarchive', 'archive', t('Move to inbox')) : button('archive', 'archive', t('Archive'))}

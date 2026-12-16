@@ -196,15 +196,36 @@ export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(getLocal
  * Canvas's own compose link (…/conversations?context_id=course_1&user_id=5&user_name=Ana): which course and person
  * a new message is for. Courseline's /messages/new takes the same parameters.
  */
-export function composeTarget(search: string): { courseId: number | null; userId: number | null; userName: string | null } {
+export function composeTarget(search: string): ComposeTarget {
   const q = new URLSearchParams(search);
   const course = /^course_(\d+)$/.exec(q.get('context_id') ?? '')?.[1] ?? q.get('course');
   const user = q.get('user_id') ?? q.get('to');
+  const group = q.get('group');
   return {
     courseId: course && /^\d+$/.test(course) ? Number(course) : null,
     userId: user && /^\d+$/.test(user) ? Number(user) : null,
     userName: q.get('user_name') ?? q.get('name'),
+    groupId: group && /^\d+$/.test(group) ? Number(group) : null,
   };
+}
+
+/** Who and what a compose address names (composeTarget); `groupId`: a group to write to as a whole (`?group=`). */
+export interface ComposeTarget {
+  courseId: number | null;
+  userId: number | null;
+  userName: string | null;
+  groupId: number | null;
+}
+
+/** A forward's subject: "Fwd: " before the conversation's (once). */
+export const forwardSubject = (subject: string | null | undefined): string => {
+  const s = (subject ?? '').trim();
+  return /^fwd?:/i.test(s) ? s : `Fwd: ${s}`.trim();
+};
+
+/** A loaded folder once every conversation is read: the unread folder empties, the others lose their unread marks. */
+export function listAllRead<C extends Conversation>(list: readonly C[], scope: MailScope): C[] {
+  return scope === 'unread' ? [] : list.map((c) => (c.workflow_state === 'unread' ? { ...c, workflow_state: 'read' } : c));
 }
 
 /** Everyone the student has been in a conversation with, most recent first (by the conversation's last message). */

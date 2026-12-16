@@ -40,6 +40,7 @@ Collected from the code comments and field experience. These explain code that o
 | The inbox has no reply to one message: `add_message` only adds to the conversation. | `withQuote` / `splitQuote` quote it in the text |
 | In the **sent** folder (`/conversations?scope=sent`) your own newest message is in `last_authored_message(_at)`; `last_message(_at)` may be empty. | `getConversations`, `mailFrom` |
 | `/conversations/unread_count` sends the number as a **string**. | `getUnreadCount` |
+| **Forwarding is undocumented:** `POST /conversations` takes `forwarded_message_ids[]` (Canvas's own inbox forwards this way; the API documentation lists no such parameter), and `add_recipients` works only on a group conversation (`private: false`). Not yet tried on the school's Canvas. | `createConversation`, `ForwardForm`, `AddPeopleForm` |
 | `GET /conversations/:id` **marks the conversation read** while answering, so the thread already says "read" and only the inbox list still says unread. `auto_mark_as_read=false` reads it without that. | `Thread` in `MessagesPage.tsx` checks the list too, then calls `markConversationRead`; the extension reads threads with `auto_mark_as_read=false` |
 | A thread's `messages` come **newest first**. | `threadDays` sorts them oldest first |
 | Message attachments are uploaded first, one at a time, into the student's own files (`/users/self/files` with `parent_folder_path: 'conversation attachments'`); the message then carries their `attachment_ids`. | `uploadAttachments` in `api/canvas/messages.ts`, `uploadAttachment` in `inject.js` |

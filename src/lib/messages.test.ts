@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isCut, withMore } from '../api/cutList';
-import { attachmentKind, chatName, composeTarget, contactedIds, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
+import { attachmentKind, chatName, composeTarget, contactedIds, forwardSubject, listAllRead, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
 import type { Conversation } from '../api/types';
 import { actionChange, correspondents, listAfterAction, mailFilter, matchesMailFilter, searchConversations, unreadDelta } from './messages';
 
@@ -40,8 +40,9 @@ describe('linkify', () => {
 
 describe('composeTarget', () => {
   it('reads Canvas\'s own compose link', () => {
-    expect(composeTarget('?context_id=course_174290&user_id=4390&user_name=SILVIA%20LAVADO')).toEqual({ courseId: 174290, userId: 4390, userName: 'SILVIA LAVADO' });
-    expect(composeTarget('?course=5&to=x')).toEqual({ courseId: 5, userId: null, userName: null });
+    expect(composeTarget('?context_id=course_174290&user_id=4390&user_name=SILVIA%20LAVADO')).toEqual({ courseId: 174290, userId: 4390, userName: 'SILVIA LAVADO', groupId: null });
+    expect(composeTarget('?course=5&to=x')).toEqual({ courseId: 5, userId: null, userName: null, groupId: null });
+    expect(composeTarget('?group=34&context_id=course_5')).toEqual({ courseId: 5, userId: null, userName: null, groupId: 34 });
   });
 });
 
@@ -184,5 +185,24 @@ describe('withQuote and splitQuote', () => {
   it('shortens a long one, and leaves other messages alone', () => {
     expect(splitQuote(withQuote('ok', { name: 'A', text: 'x'.repeat(300) })).quoted!.text).toBe(`${'x'.repeat(140)}…`);
     for (const body of ['plain', '> Ana: only a quote', 'a\n> Ana: no blank line', 'a\n\n> no name', 'a\n\n> Ana: quoted\n\nthen more']) expect(splitQuote(body)).toEqual({ text: body });
+  });
+});
+
+describe('forwarding and marking all read', () => {
+  it('puts "Fwd:" before a subject once', () => {
+    expect(forwardSubject('Lab')).toBe('Fwd: Lab');
+    expect(forwardSubject('Fwd: Lab')).toBe('Fwd: Lab');
+    expect(forwardSubject('FW: Lab')).toBe('FW: Lab');
+    expect(forwardSubject(null)).toBe('Fwd:');
+  });
+
+  it('empties the unread folder and clears the unread marks elsewhere', () => {
+    const list = [
+      { id: 1, workflow_state: 'unread' },
+      { id: 2, workflow_state: 'read' },
+      { id: 3, workflow_state: 'archived' },
+    ] as Conversation[];
+    expect(listAllRead(list, 'unread')).toEqual([]);
+    expect(listAllRead(list, 'inbox').map((c) => c.workflow_state)).toEqual(['read', 'read', 'archived']);
   });
 });
