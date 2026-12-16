@@ -1,0 +1,313 @@
+import { useEffect, useId, useState } from 'react';
+import { buttonClass, Card, MoveButtons, EmptyState, ErrorMessage, Spinner, fieldClass } from '../../components/ui';
+import { useCourseFilter } from '../../context/CourseFilterContext';
+import { CourseIconShape } from '../../components/icons';
+import { NICKNAME_MAX, useCourseStyles } from '../../context/CourseStyleContext';
+import { useCourseColors, useCourseIcons, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
+import { COURSE_ICON_KEYS, COURSE_ICON_LABELS } from '../../lib/courseIcons';
+import { COURSE_COLORS } from '../../lib/courseColor';
+import { t } from '../../i18n';
+import { UiIcon } from '../../components/icons';
+
+// Settings → Courses: which courses show, and their order, nicknames, colors and icons.
+
+export function CoursePicker() {
+  const { data, error, refetch } = useCourses(); // full list, unfiltered
+  const { selected, setSelected } = useCourseFilter();
+  const [query, setQuery] = useState('');
+
+  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
+  if (!data) return <Spinner />;
+
+  const checked = (id: number) => selected === null || selected.has(id);
+  const current = new Set(selected ?? data.map((c) => c.id));
+
+  const toggle = (id: number) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelected(next);
+  };
+
+  const q = query.trim().toLowerCase();
+  const shown = data.filter((c) => !q || `${c.name} ${c.original_name ?? ''} ${c.course_code ?? ''} ${c.term?.name ?? ''}`.toLowerCase().includes(q));
+  const count = data.filter((c) => checked(c.id)).length;
+
+  const btn = buttonClass();
+
+  return (
+    <Card title={t('Choose your courses')}>
+      <p className="-mt-1 mb-3 text-sm text-muted">
+        {t('Only ticked courses appear on the dashboard, courses, assignments and grades pages. Saved in this browser.')}
+      </p>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Search courses…')}
+            className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
+          />
+          {/* Select all / none act on the search results, so you can bulk-pick e.g. a term. */}
+          <button className={btn} onClick={() => setSelected([...current, ...shown.map((c) => c.id)])}>
+            {q ? t('Select matching') : t('Select all')}
+          </button>
+          <button className={btn} onClick={() => { const drop = new Set(shown.map((c) => c.id)); setSelected([...current].filter((id) => !drop.has(id))); }}>
+            {q ? t('Clear matching') : t('Clear all')}
+          </button>
+          <button className={btn} onClick={() => setSelected(null)}>
+            {t('Show everything')}
+          </button>
+        </div>
+
+        <p className="mb-2 text-xs text-muted">
+          {t('{count} of {total} selected', { count, total: data.length })}
+        </p>
+
+        {shown.length === 0 ? (
+          <EmptyState>{t('No courses match.')}</EmptyState>
+        ) : (
+          <ul className="divide-y divide-separator">
+            {shown.map((c) => (
+              <li key={c.id}>
+                <label className="flex cursor-pointer items-center gap-3 py-2.5">
+                  <input type="checkbox" checked={checked(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 accent-accent-600" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{c.name}</span>
+                    <span className="block truncate text-xs text-muted">
+                      {[c.course_code, c.term?.name].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+    </Card>
+  );
+}
+
+/**
+ * A course's nickname: shown everywhere in place of Canvas's name, kept in this browser. Saved when the field is left
+ * or Enter is pressed (Escape puts back what was saved); blank goes back to Canvas's name.
+ */
+function NicknameField({ nickname, canvasName, onSave }: { nickname: string; canvasName: string; onSave: (value: string) => void }) {
+  const id = useId();
+  const [value, setValue] = useState(nickname);
+  useEffect(() => setValue(nickname), [nickname]);
+  const save = () => {
+    if (value.trim() !== nickname) onSave(value);
+  };
+  return (
+    <div>
+      <label htmlFor={id} className="block text-xs font-medium text-muted">
+        {t('Nickname')}
+      </label>
+      <div className="mt-1 flex items-center gap-2">
+        <input
+          id={id}
+          type="text"
+          value={value}
+          maxLength={NICKNAME_MAX}
+          placeholder={canvasName}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') save();
+            if (e.key === 'Escape') setValue(nickname);
+          }}
+          className={`w-full max-w-sm px-2.5 py-1.5 placeholder:text-faint ${fieldClass}`}
+        />
+        {nickname && (
+          <button type="button" onClick={() => onSave('')} className="shrink-0 text-xs text-accent-700 hover:underline dark:text-accent-300">
+            {t('Use Canvas’s name')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function CourseStylePicker() {
+  const { data, error, refetch } = useVisibleCourses(); // only the courses chosen above, in the user's order
+  const { styles, setStyle, reset, setNickname } = useCourseStyles();
+  const { order, setOrder } = useCourseFilter();
+  const colorOf = useCourseColors();
+  const iconOf = useCourseIcons();
+  const [open, setOpen] = useState<number | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);
+  // Where the dragged course would land: just before or just after this course (drawn as a line).
+  const [target, setTarget] = useState<{ id: number; after: boolean } | null>(null);
+
+  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
+  if (!data) return <Spinner />;
+
+  // Puts one course at position `to` among the ones listed here; courses not selected keep their saved places after them.
+  const place = (id: number, to: number) => {
+    const ids = data.map((c) => c.id).filter((x) => x !== id);
+    ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
+    setOrder([...ids, ...(order ?? []).filter((x) => !ids.includes(x))]);
+  };
+  const endDrag = () => {
+    setDragging(null);
+    setTarget(null);
+  };
+  const drop = () => {
+    if (dragging !== null && target && target.id !== dragging) {
+      const rest = data.map((c) => c.id).filter((x) => x !== dragging);
+      place(dragging, rest.indexOf(target.id) + (target.after ? 1 : 0));
+    }
+    endDrag();
+  };
+  const swatch = (on: boolean) =>
+    `h-7 w-7 rounded-full ring-offset-2 ring-offset-surface-2 ${on ? 'ring-2 ring-label' : 'hover:ring-2 hover:ring-faint'}`;
+
+  return (
+    <Card
+      title={t('Course order, names, colors and icons')}
+      action={
+        order && (
+          <button type="button" onClick={() => setOrder(null)} className={buttonClass()}>
+            {t('Reset order')}
+          </button>
+        )
+      }
+    >
+      <p className="-mt-1 mb-3 text-sm text-muted">
+        {t('Drag a course, or use its arrows, to set the order your courses appear in everywhere. Click a course to give it a nickname or change its color and icon. Saved in this browser.')}
+      </p>
+      {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
+      <ol className="space-y-1">
+        {data.map((c, i) => {
+          const name = c.name ?? c.course_code ?? `Course ${c.id}`;
+          const color = colorOf(c.id);
+          const isOpen = open === c.id;
+          // The school's names often end with the course code already; then it is not repeated underneath. Nor is
+          // Canvas's placeholder term.
+          const term = c.term?.name && c.term.name !== 'Default Term' ? c.term.name : null;
+          // A nicknamed course shows Canvas's name underneath instead (the code is usually in it).
+          const detail = c.original_name
+            ? [c.original_name, term].filter(Boolean).join(' · ')
+            : [c.course_code && !name.includes(c.course_code) ? c.course_code : null, term].filter(Boolean).join(' · ');
+          return (
+            <li
+              key={c.id}
+              draggable
+              onDragStart={(e) => {
+                setDragging(c.id);
+                setOpen(null);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragOver={(e) => {
+                if (dragging === null) return;
+                e.preventDefault();
+                const box = e.currentTarget.getBoundingClientRect();
+                const after = e.clientY > box.top + box.height / 2;
+                if (target?.id !== c.id || target.after !== after) setTarget({ id: c.id, after });
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                drop();
+              }}
+              onDragEnd={endDrag}
+              className={`relative rounded-lg ${isOpen ? 'bg-surface-2' : ''} ${dragging === c.id ? 'opacity-40' : ''}`}
+            >
+              {target?.id === c.id && dragging !== c.id && (
+                <span aria-hidden className={`pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-accent-500 ${target.after ? '-bottom-0.5' : '-top-0.5'}`} />
+              )}
+              <div className="group flex items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-1 hover:bg-fill">
+                <span aria-hidden title={t('Drag to reorder')} className="cursor-grab p-1 text-faint group-hover:text-muted active:cursor-grabbing">
+                  <UiIcon name="grip" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : c.id)}
+                  aria-expanded={isOpen}
+                  aria-label={t('Change the name, color and icon of {name}', { name })}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left"
+                >
+                  <span style={{ color, backgroundColor: `${color}26` }} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg">
+                    <CourseIconShape iconKey={iconOf(c.id)} className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{name}</span>
+                    {detail && <span className="block truncate text-xs text-muted">{detail}</span>}
+                  </span>
+                  <UiIcon
+                    name="pencil"
+                    className={`h-3.5 w-3.5 text-faint ${isOpen ? '' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'}`}
+                  />
+                </button>
+                <MoveButtons
+                  name={name}
+                  onUp={i === 0 ? undefined : () => place(c.id, i - 1)}
+                  onDown={i === data.length - 1 ? undefined : () => place(c.id, i + 1)}
+                />
+              </div>
+              {isOpen && (
+                <div className="space-y-3 px-3 pt-1 pb-3 sm:pl-14">
+                  <NicknameField
+                    nickname={styles[c.id]?.nickname ?? ''}
+                    canvasName={c.original_name ?? name}
+                    onSave={(v) => setNickname(c.id, v)}
+                  />
+                  <div role="group" aria-label={t('Color for {name}', { name })} className="flex flex-wrap items-center gap-2">
+                    {COURSE_COLORS.map((hex, n) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        title={t('Color {n}', { n: n + 1 })}
+                        aria-label={t('Color {n}', { n: n + 1 })}
+                        aria-pressed={color === hex}
+                        onClick={() => setStyle(c.id, { color: hex })}
+                        style={{ backgroundColor: hex }}
+                        className={swatch(color === hex)}
+                      />
+                    ))}
+                    {/* Any other color: the browser's own picker, under a rainbow swatch. */}
+                    <label
+                      title={t('Custom color')}
+                      style={{ background: COURSE_COLORS.includes(color) ? 'conic-gradient(#ef4444, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444)' : color }}
+                      className={`relative cursor-pointer ${swatch(!COURSE_COLORS.includes(color))}`}
+                    >
+                      <input
+                        type="color"
+                        aria-label={t('Custom color')}
+                        value={color}
+                        onChange={(e) => setStyle(c.id, { color: e.target.value })}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                  </div>
+                  <div role="group" aria-label={t('Icons')} className="flex flex-wrap gap-1.5">
+                    {COURSE_ICON_KEYS.map((key) => {
+                      const on = iconOf(c.id) === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          title={t(COURSE_ICON_LABELS[key])}
+                          aria-label={t(COURSE_ICON_LABELS[key])}
+                          aria-pressed={on}
+                          onClick={() => setStyle(c.id, { icon: key })}
+                          style={on ? { color, backgroundColor: `${color}26` } : { color }}
+                          className={`grid h-9 w-9 place-items-center rounded-lg ${on ? 'ring-2 ring-current' : 'hover:bg-fill-strong'}`}
+                        >
+                          <CourseIconShape iconKey={key} className="h-5 w-5" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(styles[c.id]?.color || styles[c.id]?.icon) && (
+                    <button type="button" onClick={() => reset(c.id)} className="text-xs text-accent-700 hover:underline dark:text-accent-300">
+                      {t('Back to the automatic color and icon')}
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  );
+}

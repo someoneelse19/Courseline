@@ -2,14 +2,14 @@
 // ePortfolios). Everything here is Canvas's own data, read and changed with the token; each field is editable only
 // where Canvas says the school allows it, and turns read-only when Canvas refuses a change (401/403).
 import { useId, useRef, useState } from 'react';
-import { CanvasApiError } from '../api/client';
-import type { CanvasProfileChange, NotificationFrequency } from '../api/types';
-import { useApi, useAuth } from '../context/AuthContext';
-import { useQueryStore } from '../context/DataContext';
-import { useAvatarOptions, useCanvasAccount, useEmailChannels, useEPortfolios, useNotificationPreferences } from '../hooks/useCanvasData';
-import { categoryLabel, FREQUENCIES, groupNotificationCategories } from '../lib/notifications';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../components/ui';
-import { t } from '../i18n';
+import { CanvasApiError } from '../../api/client';
+import type { CanvasProfileChange, NotificationFrequency } from '../../api/types';
+import { useApi, useAuth } from '../../context/AuthContext';
+import { useQueryStore } from '../../context/DataContext';
+import { useAvatarOptions, useCanvasAccount, useEmailChannels, useEPortfolios, useNotificationPreferences } from '../../hooks/useCanvasData';
+import { categoryLabel, FREQUENCIES, groupNotificationCategories } from '../../lib/notifications';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../../components/ui';
+import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
 
 /** Canvas refused because the school does not allow it (as opposed to a network or server failure). */

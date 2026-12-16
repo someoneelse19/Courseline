@@ -3,15 +3,15 @@
 // one short list, newest first.
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { HistoryEntry } from '../api/types';
-import { buttonClass, Card, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
-import { useAuth } from '../context/AuthContext';
-import { useCanvasHistory } from '../hooks/useCanvasData';
-import { draftOwner } from '../lib/editorHtml';
-import { canvasLink, canvasLinkRoute } from '../lib/html';
-import { listTime } from '../lib/messages';
-import { clearVisits, loadVisits, type Visit } from '../lib/visits';
-import { t } from '../i18n';
+import type { HistoryEntry } from '../../api/types';
+import { buttonClass, Card, ErrorMessage, ExternalLabel, Spinner } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { useCanvasHistory } from '../../hooks/useCanvasData';
+import { draftOwner } from '../../lib/editorHtml';
+import { canvasLink, canvasLinkRoute } from '../../lib/html';
+import { listTime } from '../../lib/messages';
+import { clearVisits, loadVisits, type Visit } from '../../lib/visits';
+import { t } from '../../i18n';
 
 export interface HistoryRow {
   key: string;

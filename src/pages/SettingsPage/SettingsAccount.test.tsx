@@ -1,14 +1,14 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CanvasApiError } from '../api/client';
+import { CanvasApiError } from '../../api/client';
 import { EPortfoliosLink, ProfileField } from './SettingsAccount';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let portfolios: unknown[] | undefined;
-vi.mock('../hooks/useCanvasData', async (original) => ({ ...(await original<object>()), useEPortfolios: () => ({ data: portfolios }) }));
-vi.mock('../context/AuthContext', () => ({ useApi: () => ({}), useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }) }));
+vi.mock('../../hooks/useCanvasData', async (original) => ({ ...(await original<object>()), useEPortfolios: () => ({ data: portfolios }) }));
+vi.mock('../../context/AuthContext', () => ({ useApi: () => ({}), useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }) }));
 
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;

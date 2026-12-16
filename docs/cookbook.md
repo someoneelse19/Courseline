@@ -195,8 +195,9 @@ first paint, mirror it in the inline script in `index.html`.
 
 ## Add a settings section
 
-In `pages/SettingsPage.tsx`, write a `function MySection()` returning a `<Card title="...">` and add it to the right tab in
-`SettingsPage` (or add a tab to `TABS` and the `Tab` type; its label is passed through `t()` there, so add it to the
+In the tab's file in `pages/SettingsPage/` (`AppearanceTab.tsx`, `CoursesTab.tsx`, `SettingsAccount.tsx`,
+`ConnectionTab.tsx`), write a `function MySection()` returning a `<Card title="...">` and add it to the right tab in
+`SettingsPage.tsx` (or add a tab to `TABS` and the `Tab` type; its label is passed through `t()` there, so add it to the
 dictionaries). A section about the browser extension goes behind `!API_ONLY` (as the Browser extension card is), so the
 API-token edition does not show it.
 
@@ -273,7 +274,7 @@ entries in the CSP's `connect-src` (`ws://localhost:*`, `ws://127.0.0.1:*`, `htt
 ## Keep a feature out of the API-token edition
 
 Anything that looks for, talks to or describes the browser extension goes behind `API_ONLY` from `src/edition.ts`, as
-in `{!API_ONLY && <ExtensionStatus />}` (`Sidebar.tsx`; also `App.tsx`, `SettingsPage.tsx`, `LoginPage.tsx`,
+in `{!API_ONLY && <ExtensionStatus />}` (`Sidebar.tsx`; also `App.tsx`, `SettingsPage/ConnectionTab.tsx`, `LoginPage.tsx`,
 `PullContext.tsx`). The build replaces the constant, so on `main` the code behind it is left out of the bundle.
 `extensionInstalled()` in `src/extension/bridge.ts` already returns `false` there, so code that only runs once it is true
 needs nothing more. Features that work with a token (Messages, the viewer, grades) need no guard. Test the API-only side
