@@ -89,3 +89,28 @@ describe('account notifications', () => {
     expect(await api().getAccountNotifications()).toEqual([]);
   });
 });
+
+describe('planner notes and missing work', () => {
+  it('changes a note with PUT, and reads missing work that can still be handed in', async () => {
+    const { calls } = installFetch(({ url, init }) =>
+      url.pathname === '/api/v1/planner_notes/55' && init?.method === 'PUT' ? json({ id: 55 }) : url.pathname === '/api/v1/users/self/missing_submissions' ? json([{ id: 7 }]) : undefined,
+    );
+    await api().updatePlannerNote(55, { title: 'New title', course_id: null });
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ title: 'New title', course_id: null });
+    expect(await api().getMissingSubmissions()).toEqual([{ id: 7 }]);
+    expect(calls[1].url.searchParams.getAll('filter[]')).toEqual(['submittable']);
+  });
+});
+
+describe('repeating events', () => {
+  it('changes or deletes one of a series with Canvas’s which', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/calendar_events/9' ? json({ id: 9 }) : undefined));
+    await api().updatePersonalEvent(9, { title: 'Study', start_at: 'a', end_at: 'b' }, 'one');
+    expect(JSON.parse(String(calls[0].init?.body))).toMatchObject({ which: 'one', calendar_event: { title: 'Study' } });
+    await api().deleteCalendarEvent(9, 'following');
+    expect(calls[1].init?.method).toBe('DELETE');
+    expect(calls[1].url.searchParams.get('which')).toBe('following');
+    await api().deleteCalendarEvent(9);
+    expect(calls[2].url.search).toBe('');
+  });
+});

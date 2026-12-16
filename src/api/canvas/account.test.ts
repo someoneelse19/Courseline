@@ -8,6 +8,7 @@ import { createCanvasApi } from './createCanvasApi';
 afterEach(() => vi.unstubAllGlobals());
 
 const api = () => createCanvasApi({ baseUrl: 'https://school.test', token: 'T' });
+const err = (status: number, message: string) => new Response(JSON.stringify({ errors: [{ message }] }), { status });
 const body = (init: RequestInit | undefined) => JSON.parse(String(init?.body));
 
 describe('notifications by course', () => {
@@ -84,3 +85,136 @@ describe("Canvas's nicknames, colors and order", () => {
     expect(body(calls[3].init)).toEqual({ dashboard_positions: { course_8: 0, course_7: 1 } });
   });
 });
+
+describe('getCanvasAccount', () => {
+  it('joins the profile with what /users/self says the student may change', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/profile'
+        ? json({ id: 5, name: 'Elena Ruiz', short_name: 'Elena', bio: 'Hi', avatar_url: 'https://school.test/old.png' })
+        : url.pathname === '/api/v1/users/self'
+          ? json({ id: 5, avatar_url: 'https://school.test/a.png', pronouns: null, permissions: { can_update_name: true, can_update_avatar: false } })
+          : undefined,
+    );
+    expect(await api().getCanvasAccount()).toEqual({
+      id: 5,
+      name: 'Elena Ruiz',
+      short_name: 'Elena',
+      bio: 'Hi',
+      avatar_url: 'https://school.test/a.png',
+      pronouns: null,
+      pronounsEnabled: true,
+      canUpdateName: true,
+      canUpdateAvatar: false,
+    });
+  });
+
+  it('reads pronouns as off and nothing as editable when Canvas says nothing', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/profile' ? json({ id: 5, name: 'Elena Ruiz' }) : url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined,
+    );
+    expect(await api().getCanvasAccount()).toMatchObject({ pronounsEnabled: false, canUpdateName: false, canUpdateAvatar: false, bio: null });
+  });
+});
+
+describe('getEPortfolios', () => {
+  it('lists the student\'s ePortfolios that are not deleted', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/eportfolios'
+        ? json([
+            { id: 1, user_id: 5, name: 'Lab work', workflow_state: 'active' },
+            { id: 2, user_id: 5, name: 'Old', workflow_state: 'deleted' },
+          ])
+        : undefined,
+    );
+    expect((await api().getEPortfolios())?.map((e) => e.name)).toEqual(['Lab work']);
+  });
+
+  it('reads a refusal (ePortfolios off at the school) as null, apart from having none', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/users/self/eportfolios' ? err(401, 'user not authorized to perform that action') : undefined));
+    expect(await api().getEPortfolios()).toBeNull();
+    vi.unstubAllGlobals();
+    installFetch(({ url }) => (url.pathname === '/api/v1/users/self/eportfolios' ? json([]) : undefined));
+    expect(await api().getEPortfolios()).toEqual([]);
+  });
+});
+
+describe('smartSearch', () => {
+  it('sends q and reads Canvas\'s { results } wrapper, closest first', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/3/smartsearch'
+        ? json({ results: [{ content_id: 1, content_type: 'WikiPage', title: 'Far', html_url: 'x', distance: 0.8 }, { content_id: 2, content_type: 'Assignment', title: 'Near', html_url: 'y', distance: 0.2 }] })
+        : undefined,
+    );
+    expect((await api().smartSearch(3, 'cell wall')).map((r) => r.title)).toEqual(['Near', 'Far']);
+    expect(calls[0].url.searchParams.get('q')).toBe('cell wall');
+  });
+
+  it('reads a bare list too, and throws when Smart Search is off', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/3/smartsearch' ? json([{ content_id: 1, content_type: 'WikiPage', title: 'A', html_url: 'x' }]) : undefined));
+    expect(await api().smartSearch(3, 'a')).toHaveLength(1);
+    installFetch(({ url }) => (url.pathname === '/api/v1/courses/4/smartsearch' ? err(404, 'The specified resource does not exist.') : undefined));
+    await expect(api().smartSearch(4, 'a')).rejects.toMatchObject({ kind: 'not_found' });
+  });
+});
+
+describe('profile changes', () => {
+  it('sends the changed fields as user[…] to /users/self', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined));
+    await api().updateCanvasProfile({ short_name: 'Ele', pronouns: 'she/her' });
+    expect(calls[0].init?.method).toBe('PUT');
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ user: { short_name: 'Ele', pronouns: 'she/her' } });
+  });
+
+  it('passes a refusal on as forbidden', async () => {
+    installFetch(({ url }) => (url.pathname === '/api/v1/users/self' ? err(403, 'user not authorized to perform that action') : undefined));
+    await expect(api().updateCanvasProfile({ bio: 'x' })).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+
+  it('uploads a picture to "profile pictures", then chooses it by the token Canvas lists for it', async () => {
+    const { calls } = installFetch(
+      ({ url, init }) => (url.pathname === '/api/v1/users/self/files' && init?.method === 'POST' ? json({ upload_url: 'https://storage.test/up', upload_params: {} }) : undefined),
+      ({ url }) => (url.host === 'storage.test' ? json({ id: 42 }, { status: 201 }) : undefined),
+      ({ url }) =>
+        url.pathname === '/api/v1/users/self/avatars'
+          ? json([
+              { type: 'gravatar', url: 'g', token: 'tg', display_name: 'gravatar' },
+              { type: 'attachment', id: 42, url: 'a', token: 't42', display_name: 'me.png' },
+            ])
+          : undefined,
+      ({ url }) => (url.pathname === '/api/v1/users/self' ? json({ id: 5 }) : undefined),
+    );
+    await api().uploadAvatar(new File(['x'], 'me.png', { type: 'image/png' }));
+    expect(JSON.parse(String(calls[0].init?.body))).toMatchObject({ name: 'me.png', parent_folder_path: 'profile pictures' });
+    expect(JSON.parse(String(calls.at(-1)?.init?.body))).toEqual({ user: { avatar: { token: 't42' } } });
+  });
+});
+
+describe('notification preferences', () => {
+  it('lists only email channels', async () => {
+    installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/communication_channels'
+        ? json([
+            { id: 1, type: 'email', address: 'ana@school.test', workflow_state: 'active' },
+            { id: 2, type: 'push', address: 'For All Devices', workflow_state: 'active' },
+          ])
+        : undefined,
+    );
+    expect((await api().getEmailChannels()).map((c) => c.id)).toEqual([1]);
+  });
+
+  it('reads a channel\'s preferences and sets a whole category', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/communication_channels/1/notification_preferences'
+        ? json({ notification_preferences: [{ notification: 'new_announcement', category: 'announcement', frequency: 'daily' }] })
+        : url.pathname === '/api/v1/users/self/communication_channels/1/notification_preference_categories/due_date'
+          ? json({ notification_preferences: [] })
+          : undefined,
+    );
+    expect(await api().getNotificationPreferences(1)).toEqual([{ notification: 'new_announcement', category: 'announcement', frequency: 'daily' }]);
+    await api().setNotificationCategory(1, 'due_date', 'never');
+    expect(calls[1].init?.method).toBe('PUT');
+    expect(JSON.parse(String(calls[1].init?.body))).toEqual({ notification_preferences: { frequency: 'never' } });
+  });
+});
+
+// --- Grades area: grading periods ---
