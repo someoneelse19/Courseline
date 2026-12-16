@@ -3,7 +3,7 @@
 // catalogue and ePub copies of a course.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, OtherCourse, CatalogueCourse, EpubCourse, EpubExport } from '../types';
+import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, OtherCourse, CatalogueCourse, EpubCourse, EpubExport, OutcomeAttempt } from '../types';
 import { orHidden } from './shared';
 
 /**
@@ -11,6 +11,22 @@ import { orHidden } from './shared';
  * whether students may see the all-periods total; restrict_quantitative_data says whether students see letters only.
  */
 const GRADE_INCLUDES = ['current_grading_period_scores', 'restrict_quantitative_data'];
+
+interface OutcomeResultsAnswer {
+  outcome_results?: { id: number | string; score?: number | null; possible?: number | null; submitted_or_assessed_at?: string | null; links?: { alignment?: string } }[];
+  linked?: { alignments?: { id: string; name?: string; html_url?: string | null }[] };
+}
+
+/** The student's past results on an outcome, newest first (undated last), each with what it was assessed on. */
+export function toOutcomeHistory({ outcome_results = [], linked }: OutcomeResultsAnswer): OutcomeAttempt[] {
+  const alignments = new Map((linked?.alignments ?? []).map((a) => [a.id, a]));
+  return outcome_results
+    .map((r) => {
+      const on = r.links?.alignment ? alignments.get(r.links.alignment) : undefined;
+      return { id: String(r.id), score: r.score ?? null, possible: r.possible ?? undefined, assessedAt: r.submitted_or_assessed_at ?? undefined, on: on?.name, url: on?.html_url ?? undefined };
+    })
+    .sort((a, b) => (b.assessedAt ?? '').localeCompare(a.assessedAt ?? ''));
+}
 
 /** Catalogue courses asked for at once; a search finds the rest. */
 export const CATALOGUE_PAGE = 30;
@@ -111,6 +127,21 @@ export function coursesApi(client: CanvasClient) {
     getOutcomeResults: async (courseId: number, userId: number): Promise<OutcomeResult[] | null> => {
       try {
         return toOutcomeResults(await client.get<OutcomeRollups>(`/courses/${courseId}/outcome_rollups`, { user_ids: [String(userId)], include: ['outcomes'] }));
+      } catch (err) {
+        if (refusedTab(err)) return null;
+        throw err;
+      }
+    },
+
+    /**
+     * The student's past results on one outcome (`GET /courses/:id/outcome_results`, one page of 100), with what each
+     * was assessed on. null when Canvas refuses them, as it may even where the overall results are allowed.
+     */
+    getOutcomeHistory: async (courseId: number, userId: number, outcomeId: number): Promise<OutcomeAttempt[] | null> => {
+      try {
+        return toOutcomeHistory(
+          await client.get<OutcomeResultsAnswer>(`/courses/${courseId}/outcome_results`, { user_ids: [String(userId)], outcome_ids: [String(outcomeId)], include: ['alignments'], per_page: 100 }),
+        );
       } catch (err) {
         if (refusedTab(err)) return null;
         throw err;

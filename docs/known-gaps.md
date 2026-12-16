@@ -82,8 +82,8 @@
   written in.
 - Monaco and PDF.js worker assets: Monaco comes from a CDN, so the code viewer needs internet.
 - Course tabs (course-tabs): the Syllabus tab shows only the teacher's syllabus text, not Canvas's generated course summary
-  of dates (the Assignments tab and calendar have those). Outcomes show the student's rollup only (no per-alignment
-  history); conferences show no recordings (a finished one opens Canvas's conferences page). Canvas menu entries with no
+  of dates (the Assignments tab and calendar have those). Outcomes show the student's rollup, and on demand its past results
+  (`getOutcomeHistory`, unverified on the school's Canvas; where Canvas refuses them the row says so); conferences show no recordings (a finished one opens Canvas's conferences page). Canvas menu entries with no
   Courseline screen (rubrics, badges, course analytics, anything new) are only "Open in Canvas" cards under "More from
   Canvas" on the Tools tab.
 - Courses and groups (token mode only): a self sign-up group can be joined, switched to or left, and a group that
@@ -101,8 +101,10 @@
   Quizzes have no student API); late penalty and attempts used of allowed show, and the form is replaced when none are
   left; a website URL can be submitted; files Canvas can preview link to their feedback annotations (DocViewer, in
   Canvas); an attempt switcher shows each earlier attempt (`useSubmissionHistory`, `submittedAttempts`). The Feedback reply takes one optional file
-  (`uploadSubmissionCommentFile`); received comment files show as cards, and a media comment (`media_comment`) is a
-  link, "Open the recording in Canvas": Canvas's media download needs a Canvas session, so it is not played here. Each
+  (`uploadSubmissionCommentFile`); received comment files show as cards, and a media comment (`media_comment`) can be
+  played here (`components/MediaComment.tsx`, best effort and unverified on the school's Canvas: Canvas's media download
+  is loaded like any video, without the token, so it plays only where the browser is signed in to Canvas and its media
+  service allows it; otherwise it says so) and opened in Canvas, "Open the recording in Canvas". Each
   handed-in file (and a text entry) shows its similarity score from `turnitin_data` / `vericite_data`
   (`similarityReports`: score %, colored by Canvas's band, or pending / failed, and the report link when Canvas gives
   one; nothing when the course has no plagiarism tool). The rubric takes a self-assessment where the teacher

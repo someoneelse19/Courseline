@@ -9,6 +9,7 @@ import { ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
 import { htmlText } from '../lib/html';
 import { Attachments } from './Attachments';
+import { MediaComment } from './MediaComment';
 import { AttachButton, AttachedFiles, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
@@ -131,7 +132,7 @@ export function FeedbackCard({
               </p>
               {/* Comments are plain text: whitespace-pre-wrap keeps line breaks, React escapes the rest. */}
               <p className="whitespace-pre-wrap">{c.comment}</p>
-              {c.media_comment && <MediaCommentLink media={c.media_comment} fallback={submissionInCanvas} />}
+              {c.media_comment && <MediaComment media={c.media_comment} fallback={submissionInCanvas} />}
               {c.attachments?.length ? (
                 <div className="mt-1.5">
                   <Attachments list={c.attachments} />
@@ -143,23 +144,6 @@ export function FeedbackCard({
       )}
       {!readOnly && <ReplyBox courseId={courseId} assignmentId={assignmentId} group={groupAssignment} onSent={onSent} />}
     </Card>
-  );
-}
-
-/**
- * A recorded audio or video comment. Its address (Canvas's media download) only works signed in to Canvas, so it is not
- * played here: it opens in Canvas, or the submission's page there when Canvas gives no address.
- */
-function MediaCommentLink({ media, fallback }: { media: NonNullable<SubmissionComment['media_comment']>; fallback: string | undefined }) {
-  const { baseUrl } = useAuth();
-  const href = canvasHref(baseUrl, media.url) ?? fallback;
-  if (!href) return null;
-  return (
-    <p className="mt-1.5">
-      <a href={href} target="_blank" rel="noreferrer" className={linkClass}>
-        <ExternalLabel>{t('Open the recording in Canvas')}</ExternalLabel>
-      </a>
-    </p>
   );
 }
 

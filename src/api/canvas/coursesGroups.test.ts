@@ -121,3 +121,33 @@ describe('joining, leaving and adding files to a group', () => {
     expect(JSON.parse(String(calls[0].init?.body))).toEqual({ user_id: 'self' });
   });
 });
+
+describe('getOutcomeHistory', () => {
+  it("asks for the student's results on one outcome and names what each was on, newest first", async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/courses/3/outcome_results'
+        ? json({
+            outcome_results: [
+              { id: 1, score: 2, possible: 4, submitted_or_assessed_at: '2026-10-01T10:00:00Z', links: { alignment: 'assignment_7' } },
+              { id: 2, score: 3, possible: 4, submitted_or_assessed_at: '2026-11-01T10:00:00Z', links: { alignment: 'assignment_8' } },
+              { id: 3, score: null },
+            ],
+            linked: { alignments: [{ id: 'assignment_7', name: 'Essay 1', html_url: 'https://school.test/courses/3/assignments/7' }, { id: 'assignment_8', name: 'Essay 2' }] },
+          })
+        : undefined,
+    );
+    expect(await api().getOutcomeHistory(3, 5, 11)).toEqual([
+      { id: '2', score: 3, possible: 4, assessedAt: '2026-11-01T10:00:00Z', on: 'Essay 2', url: undefined },
+      { id: '1', score: 2, possible: 4, assessedAt: '2026-10-01T10:00:00Z', on: 'Essay 1', url: 'https://school.test/courses/3/assignments/7' },
+      { id: '3', score: null, possible: undefined, assessedAt: undefined, on: undefined, url: undefined },
+    ]);
+    expect(calls[0].url.searchParams.getAll('user_ids[]')).toEqual(['5']);
+    expect(calls[0].url.searchParams.getAll('outcome_ids[]')).toEqual(['11']);
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['alignments']);
+  });
+
+  it('is null where the school refuses past results to students', async () => {
+    installFetch(() => refuse(403));
+    expect(await api().getOutcomeHistory(3, 5, 11)).toBeNull();
+  });
+});

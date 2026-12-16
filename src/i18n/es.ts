@@ -1278,4 +1278,12 @@ export const es: Record<string, string> = {
   'QR code for the Canvas app': 'Código QR para la app de Canvas',
   'Scan it with the Canvas Student app to sign in there, where your school allows it.': 'Escanéalo con la app Canvas Student para iniciar sesión en ella, si tu centro lo permite.',
   'You have none yet. Canvas is where you make one.': 'Aún no tienes ninguno. Se crean en Canvas.',
+  'Play the recording': 'Reproducir la grabación',
+  'Play the video': 'Reproducir el vídeo',
+  'It cannot play here; open it in Canvas.': 'No se puede reproducir aquí; ábrelo en Canvas.',
+  'An assessment': 'Una evaluación',
+  'Your school does not let students see past results.': 'Tu centro no permite a los estudiantes ver los resultados anteriores.',
+  'No past results.': 'No hay resultados anteriores.',
+  'Hide past results': 'Ocultar los resultados anteriores',
+  'Past results': 'Resultados anteriores',
 };

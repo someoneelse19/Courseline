@@ -235,6 +235,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getCourseTabs: needsToken,
     // Course tabs (outcomes, conferences, collaborations): token only.
     getOutcomeResults: needsToken,
+    getOutcomeHistory: needsToken,
     getConferences: needsToken,
     getCollaborations: needsToken,
     findClassmates: needsToken,

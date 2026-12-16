@@ -433,6 +433,13 @@ export function useCourseSyllabus(courseId: number, enabled = true) {
   return useQuery(enabled ? `syllabus:${courseId}` : 'syllabus:none', async () => (enabled ? api.getCourseSyllabus(courseId) : null));
 }
 
+/** The student's past results on one outcome, once asked for (`enabled`); null when Canvas refuses them (token mode). */
+export function useOutcomeHistory(courseId: number, userId: number | undefined, outcomeId: number, enabled: boolean) {
+  const api = useApi();
+  const on = enabled && userId !== undefined;
+  return useQuery(on ? `outcomeHistory:${courseId}:${userId}:${outcomeId}` : 'outcomeHistory:none', async () => (on ? api.getOutcomeHistory(courseId, userId, outcomeId) : null));
+}
+
 /** The student's outcome results; null when Canvas refuses them (token mode). */
 export function useOutcomeResults(courseId: number, userId: number | undefined, enabled = true) {
   const api = useApi();

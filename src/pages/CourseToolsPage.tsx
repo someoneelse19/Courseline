@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult, Quiz } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
 import { ToolCard } from '../components/ToolCard';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, linkClass, Spinner } from '../components/ui';
+import { OutcomeHistory } from '../components/OutcomeHistory';
 import { useAuth } from '../context/AuthContext';
 import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
 import { TONE_CLASSES } from '../lib/assignmentState';
@@ -60,24 +61,38 @@ function Tools({ list }: { list: CourseTab[] }) {
 
 const pill = 'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium';
 
-function Outcomes({ list }: { list: OutcomeResult[] }) {
+function Outcomes({ courseId, list }: { courseId: number; list: OutcomeResult[] }) {
+  // The outcome whose past results are open (one at a time).
+  const [open, setOpen] = useState<number | null>(null);
   if (!list.length) return <EmptyState>{t('This course has no outcomes.')}</EmptyState>;
   return (
     <ul className="divide-y divide-separator">
       {list.map((o) => (
-        <li key={o.id} className="flex items-center gap-3 py-2">
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm">{o.title}</span>
-            {o.rating && <span className="block text-xs text-muted">{o.rating}</span>}
-          </span>
-          {o.score !== null && (
-            <span className="text-xs tabular-nums text-muted">
-              {o.points_possible !== undefined ? t('{score} of {points}', { score: formatPoints(o.score), points: formatPoints(o.points_possible) }) : formatPoints(o.score)}
+        <li key={o.id} className="py-2">
+          <div className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm">{o.title}</span>
+              {o.rating && <span className="block text-xs text-muted">{o.rating}</span>}
+              {o.score !== null && (
+                <button type="button" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? null : o.id)} className={`text-xs ${linkClass}`}>
+                  {open === o.id ? t('Hide past results') : t('Past results')}
+                </button>
+              )}
             </span>
+            {o.score !== null && (
+              <span className="text-xs tabular-nums text-muted">
+                {o.points_possible !== undefined ? t('{score} of {points}', { score: formatPoints(o.score), points: formatPoints(o.points_possible) }) : formatPoints(o.score)}
+              </span>
+            )}
+            <span className={`${pill} ${o.mastered ? TONE_CLASSES.done : 'bg-fill text-muted'}`}>
+              {o.score === null ? t('Not assessed yet') : o.mastered ? t('Mastered') : o.mastered === false ? t('Not mastered yet') : t('Assessed')}
+            </span>
+          </div>
+          {open === o.id && (
+            <div className="mt-2 border-l-2 border-separator pl-3">
+              <OutcomeHistory courseId={courseId} outcomeId={o.id} />
+            </div>
           )}
-          <span className={`${pill} ${o.mastered ? TONE_CLASSES.done : 'bg-fill text-muted'}`}>
-            {o.score === null ? t('Not assessed yet') : o.mastered ? t('Mastered') : o.mastered === false ? t('Not mastered yet') : t('Assessed')}
-          </span>
         </li>
       ))}
     </ul>
@@ -167,7 +182,7 @@ export function CourseToolsPage() {
       )}
       {outcomesTab && outcomes.data !== null && (
         <Section title={outcomesTab.label || t('Outcomes')} query={outcomes}>
-          {(list) => <Outcomes list={list} />}
+          {(list) => <Outcomes courseId={courseId} list={list} />}
         </Section>
       )}
       {conferencesTab && conferences.data !== null && (

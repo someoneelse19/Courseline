@@ -539,6 +539,18 @@ export interface OutcomeResult {
   rating?: string;
 }
 
+/** One past assessment of an outcome (Tools tab → Outcomes → Past results). */
+export interface OutcomeAttempt {
+  id: string;
+  score: number | null;
+  possible?: number;
+  /** When it was submitted or assessed. */
+  assessedAt?: string;
+  /** What it was assessed on (an assignment, a quiz…), and that item's Canvas address. */
+  on?: string;
+  url?: string;
+}
+
 /** A web conference (BigBlueButton…) in a course. `join_url` and `url` may be null, depending on the conference type. */
 export interface Conference {
   id: number;

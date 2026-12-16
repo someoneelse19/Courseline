@@ -149,6 +149,21 @@ describe('FeedbackCard', () => {
     expect(host.textContent).toContain('notes.pdf');
   });
 
+  it('plays a recorded comment here when asked, and says when it cannot', async () => {
+    await renderFeedback([
+      { id: 1, author_name: 'Ms. R', comment: '', created_at: '2026-11-02T10:00:00Z', media_comment: { media_id: 'm1', media_type: 'video', url: '/users/2/media_download?entryId=m1&redirect=1' } },
+      { id: 2, author_name: 'Ms. R', comment: '', created_at: '2026-11-02T10:00:00Z', media_comment: { media_id: 'm2', media_type: 'audio' } },
+    ]);
+    // The second has no address of its own: only the link to the submission in Canvas.
+    expect([...host.querySelectorAll('button')].filter((b) => b.textContent?.startsWith('Play')).map((b) => b.textContent)).toEqual(['Play the video']);
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Play the video')!.click());
+    const video = host.querySelector('video')!;
+    expect(video.getAttribute('src')).toBe('https://school.test/users/2/media_download?entryId=m1&redirect=1');
+    await act(async () => video.dispatchEvent(new Event('error')));
+    expect(host.querySelector('video')).toBeNull();
+    expect(host.textContent).toContain('It cannot play here; open it in Canvas.');
+  });
+
   it('uploads the one attached file, then posts the reply with its id', async () => {
     api.uploadSubmissionCommentFile.mockReset().mockResolvedValue({ id: 77 });
     api.postSubmissionComment.mockReset().mockResolvedValue({});
