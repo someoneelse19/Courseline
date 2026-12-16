@@ -1,7 +1,7 @@
 // account-search: "Search this course" in the course header. A button that opens a panel with a search field; the
 // results (useCourseSearch: Canvas Smart Search, else Courseline's word search) open in the app: pages on the Pages
 // tab (?page=), assignments, announcements and discussions on their own screens, files in the file viewer.
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFileViewer } from '../context/FileViewerContext';
 import { useCourseSearch } from '../hooks/useCanvasData';
@@ -9,6 +9,7 @@ import type { CourseSearchKind, CourseSearchResult } from '../lib/courseSearch';
 import { UiIcon } from './icons';
 import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, iconButtonClass, Spinner } from './ui';
 import { t } from '../i18n';
+import { useSettled } from '../hooks/useSettled';
 
 const KIND_LABELS: Record<CourseSearchKind, () => string> = {
   syllabus: () => t('Syllabus'),
@@ -18,16 +19,6 @@ const KIND_LABELS: Record<CourseSearchKind, () => string> = {
   discussion: () => t('Discussion'),
   file: () => t('File'),
 };
-
-/** The typed text, once it has stopped changing for `ms`. */
-function useSettled(value: string, ms = 350): string {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(id);
-  }, [value, ms]);
-  return settled;
-}
 
 export function CourseSearch({ courseId }: { courseId: number }) {
   const [open, setOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
@@ -9,6 +9,7 @@ import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
+import { useSettled } from '../hooks/useSettled';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -61,16 +62,6 @@ export function Avatar({ person, large }: { person: Pick<CoursePerson, 'name' | 
 
 /** Rows drawn at first, and per "Show more": a university-wide list is tens of thousands. Search and counts use all. */
 const ROWS_PAGE = 300;
-
-/** Waits until `value` has stopped changing for `ms`. */
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 const matches = (p: CoursePerson, q: string) => `${p.name} ${p.email ?? ''} ${p.student_id ?? ''}`.toLowerCase().includes(q);
 

@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useClassmates, useConversations, useCourseRecipients, useCourseStaff, useVisibleCourses } from '../../hooks/useCanvasData';
 import { contactedIds, foldName, pickRecipients, type ComposeTarget } from '../../lib/messages';
 import { t } from '../../i18n';
+import { useSettled } from '../../hooks/useSettled';
 
 // Messages: choosing who a message goes to, shared by New message, Forward and Add people.
 
@@ -32,16 +33,6 @@ function PeopleChips({ people, chosen, onToggle }: { people: Recipient[]; chosen
 }
 
 const SHOWN = 30; // classmates offered at once; a search reaches everyone else
-
-/** Waits until `value` has stopped changing for `ms`. */
-function useSettled<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), ms);
-    return () => clearTimeout(timer);
-  }, [value, ms]);
-  return settled;
-}
 
 /**
  * Who New message offers for a course. With a token the class is never read in full (a university-wide course has
