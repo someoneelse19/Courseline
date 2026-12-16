@@ -1,4 +1,4 @@
-# Messages (`MessagesPage.tsx`, `lib/messages.ts`)
+# Messages (`pages/MessagesPage/`, `lib/messages.ts`)
 
 Canvas's Inbox (conversations), laid out like a texting app. It works the same in both editions with a token; with the
 extension, reading and sending go through the extension (see [Messages in extension mode](extension-mode.md#messages)
@@ -62,9 +62,9 @@ and [risk 17](../security.md#risk-register)).
   `ChatBubbles.tsx`, shared with `TopicReplies`) and the list's preview leaves it out; Canvas shows the line as it is.
   It is last so that previews start with the answer. It still goes to everyone in the conversation.
 - **New message** (`/messages/new`). Course (the visible courses) → recipients (`useRecipientChoices` in
-  `MessagesPage.tsx`: teachers and TAs as chips, then at most 30 classmates as chips, one search box for both; the
+  `MessagesPage/NewMessage.tsx`: teachers and TAs as chips, then at most 30 classmates as chips, one search box for both; the
   student is left out). With a token the class is never read in full: `useCourseStaff`, and `useClassmates` for
-  Canvas's name search while typing, else the classmates written with and the first by name (see the `MessagesPage.tsx`
+  Canvas's name search while typing, else the classmates written with and the first by name (see the `MessagesPage/`
   row in [File map](../file-map/app.md)); in extension mode `useCourseRecipients`, the captured class list → subject (up to 255 characters, may
   be empty) → message. `createConversation` makes one shared conversation (`group_conversation: true`) with
   `context_code: course_<id>`, then opens it. Canvas's compose address (`/conversations?context_id=course_1&user_id=5`),

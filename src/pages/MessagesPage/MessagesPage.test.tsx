@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import App from '../App';
-import { AuthProvider } from '../context/AuthContext';
-import { LanguageProvider } from '../context/LanguageContext';
-import { PullProvider } from '../context/PullContext';
-import { ThemeProvider } from '../context/ThemeContext';
-import { installFetch, json, type Call } from '../test/fakeFetch';
+import App from '../../App';
+import { AuthProvider } from '../../context/AuthContext';
+import { LanguageProvider } from '../../context/LanguageContext';
+import { PullProvider } from '../../context/PullContext';
+import { ThemeProvider } from '../../context/ThemeContext';
+import { installFetch, json, type Call } from '../../test/fakeFetch';
 
 // Messages on a mailbox of three pages of 50: the list reads one page, older ones as the student asks, and a reload
 // after a change reads only the pages shown, never the whole mailbox.

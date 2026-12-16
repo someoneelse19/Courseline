@@ -104,7 +104,7 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 ## Add to Messages
 
 Messages follows the usual data path in both modes. Its code is in `api/canvas/messages.ts`, and under an `Inbox` comment in
-`hooks/useCanvasData.ts` and `src/extension/extensionApi/createExtensionApi.ts`; the screen is `pages/MessagesPage.tsx`.
+`hooks/useCanvasData.ts` and `src/extension/extensionApi/createExtensionApi.ts`; the screen is `pages/MessagesPage/`.
 
 1. **Reads:** a function in `api/canvas/messages.ts` and a hook. Keys in use: `conversations:inbox`, `conversations:sent`,
    `conversations:unread` (the sidebar badge, which `Sidebar.tsx` also reloads every 60 s while the tab is visible),
@@ -112,7 +112,7 @@ Messages follows the usual data path in both modes. Its code is in `api/canvas/m
    `recipients:<courseId>`. In extension mode, answer from `mailFrom(snapshot.records)`, which merges Canvas's own Inbox
    (GraphQL) with REST-shaped records. Canvas loads a thread only when it is clicked, so threads reach the extension
    through `refreshMail` (opening Messages), not through Sync now.
-2. **Writes:** after any change, call `useMailRefresh()` (in `MessagesPage.tsx`) so the lists, the unread count and the
+2. **Writes:** after any change, call `useMailRefresh()` (in `MessagesPage/mailActions.ts`) so the lists, the unread count and the
    open thread reload in place (every `conversations:` key, with `refreshStartingWith`; a folder reads only as many pages as it shows); for an
    instant change first, see `useConversationAction`. In extension mode a write either rejects with `needsToken` or is sent by the extension,
    which on purpose accepts only a reply or a new message: anything else means changing `cleanSendRequest` and

@@ -8,7 +8,7 @@
 - A request already in flight for a key is not duplicated.
 - `refetch()` forces a reload. A forced reload while that key's request is still running is not dropped: the key loads
   again once the running request ends, since it may have started before the change being refreshed for. `store.load(key, fetcher, true)` does the same from outside the hook: after sending or
-  marking read, `useMailRefresh` in `MessagesPage` reloads every shown `conversations:` key (`refreshStartingWith`: each
+  marking read, `useMailRefresh` (`MessagesPage/mailActions.ts`) reloads every shown `conversations:` key (`refreshStartingWith`: each
   folder to as many pages as it shows) and the thread that way. `Sidebar` refetches `conversations:unread` every 60 s while the tab is visible, and when it becomes visible again.
 - **When the cache starts over.** `DataProvider` sits inside the auth gate in `App.tsx`, so logging out empties it, and
   it is keyed on `` `${source}:${baseUrl}` ``, so switching between token and extension, or to another Canvas address,

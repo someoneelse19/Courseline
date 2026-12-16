@@ -1,0 +1,249 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import type { Conversation, ConversationMessage, MessageAttachment } from '../../api/types';
+import { Attachments } from '../../components/Attachments';
+import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
+import { Composer, useAttachments } from '../../components/Composer';
+import { UiIcon } from '../../components/icons';
+import { buttonClass, ErrorMessage, iconButtonClass, Spinner } from '../../components/ui';
+import { useApi, useAuth } from '../../context/AuthContext';
+import { useConversation, useConversations } from '../../hooks/useCanvasData';
+import { chatName, linkify, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, type QuotedMessage, type ConversationAction } from '../../lib/messages';
+import { t } from '../../i18n';
+import { useMailRefresh, useConversationAction } from './mailActions';
+import { Avatar } from './ConversationList';
+
+// Messages: one conversation as a thread of bubbles, its actions and the reply box.
+
+function Body({ text }: { text: string }) {
+  return (
+    <>
+      {linkify(text).map((s, i) =>
+        'href' in s ? (
+          <a key={i} href={s.href} target="_blank" rel="noopener noreferrer" className="underline">
+            {s.text}
+          </a>
+        ) : (
+          <span key={i}>{s.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/** A message's attachments, like a texting app. Without a file link a card opens the conversation in Canvas. */
+function MessageAttachments({ list, mine }: { list: MessageAttachment[]; mine: boolean }) {
+  const { baseUrl } = useAuth();
+  return (
+    <div className="mt-2">
+      <Attachments list={list} tone={mine ? 'mine' : 'bubble'} onMissing={() => baseUrl && window.open(`${baseUrl}/conversations`, '_blank', 'noopener,noreferrer')} />
+    </div>
+  );
+}
+
+export function Thread({ id }: { id: number }) {
+  const { data, error, refetch } = useConversation(id);
+  const { user } = useAuth();
+  const meId = user ? Number(user.id) : null;
+  const [to, setTo] = useState<QuotedMessage | null>(null); // the message being answered
+  const [pending, setPending] = useState<ConversationMessage[]>([]); // sent, not yet in the loaded thread
+  const bottom = useRef<HTMLDivElement>(null);
+
+  const messages = useMemo(() => {
+    const loaded = data?.messages ?? [];
+    const ids = new Set(loaded.map((m) => String(m.id)));
+    return [...loaded, ...pending.filter((m) => !ids.has(String(m.id)))];
+  }, [data, pending]);
+  const days = useMemo(() => threadDays(messages, meId), [messages, meId]);
+  const group = (data?.participants.length ?? 0) > 2;
+  const byId = useMemo(() => new Map((data?.participants ?? []).map((p) => [Number(p.id), p.name])), [data]);
+
+  // Opening an unread conversation marks it read (token mode; in Canvas too), and the list and the sidebar count update.
+  const api = useApi();
+  const { source } = useAuth();
+  const refresh = useMailRefresh();
+  // Canvas marks it read while answering the GET, so the thread itself may already say "read": the inbox list's copy
+  // is the one that still says unread.
+  const inbox = useConversations('inbox');
+  const listedUnread = inbox.data?.some((c) => Number(c.id) === id && c.workflow_state === 'unread') ?? false;
+  const markedRef = useRef(false);
+  useEffect(() => {
+    if (!data || markedRef.current || source !== 'token' || !(listedUnread || data.workflow_state === 'unread')) return;
+    markedRef.current = true;
+    void api.markConversationRead(id).then(() => refresh(), () => refresh());
+  }, [data, source, api, id, refresh, listedUnread]);
+
+  // Braces on purpose: an effect's return value is its cleanup, and scrollIntoView() returns a Promise in recent
+  // Chrome, which React would then try to call when the thread closes.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: 'end' });
+  }, [messages.length]);
+
+  if (error) return <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>;
+  if (!data) return <Spinner />;
+  const people = otherPeople(data, meId, user?.name);
+  const authorOf = (m: ConversationMessage) => byId.get(Number(m.author_id)) ?? m.author_name ?? (Number(m.author_id) === meId ? user?.name : null) ?? t('Unknown author');
+
+  return (
+    <>
+      <header className="flex items-center gap-3 border-b border-separator px-4 py-3">
+        <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
+          <UiIcon name="chevronLeft" className="h-5 w-5" />
+        </Link>
+        <Avatar name={chatName(data, people)} contextCode={data.context_code} />
+        {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg font-semibold leading-tight">{chatName(data, people)}</h2>
+          <p className="truncate text-xs text-muted">
+            {peopleLabel(people)}
+            {data.context_name ? ` · ${data.context_name}` : ''}
+          </p>
+        </div>
+        {source === 'token' && <ThreadActions conversation={data} />}
+      </header>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        {data.message_count > messages.length && (
+          <p className="text-center text-xs text-muted">
+            {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
+          </p>
+        )}
+        <ChatBubbles
+          days={days}
+          nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}
+          // A new object each time, so pressing it again puts the cursor back in the box.
+          action={(m) => <ReplyAction name={authorOf(m)} onClick={() => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') })} />}
+        >
+          {(m, mine) => {
+            const { text, quoted } = splitQuote(m.body);
+            return (
+              <>
+                {quoted && <Quote quoted={quoted} mine={mine} />}
+                <div className="whitespace-pre-wrap"><Body text={text} /></div>
+                {m.attachments?.length ? <MessageAttachments list={m.attachments} mine={mine} /> : null}
+              </>
+            );
+          }}
+        </ChatBubbles>
+        <div ref={bottom} />
+      </div>
+
+      <ReplyBox conversation={data} to={to} onCancelTo={() => setTo(null)} onSent={(m) => (setPending((p) => [...p, m]), setTo(null))} />
+    </>
+  );
+}
+
+/** Star, mark unread, archive and delete (with a token; the extension leaves Canvas's state alone). */
+function ThreadActions({ conversation: c }: { conversation: Conversation }) {
+  const act = useConversationAction();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const archived = c.workflow_state === 'archived';
+  const run = async (action: ConversationAction) => {
+    setBusy(true);
+    setError(null);
+    setConfirming(false);
+    // Marking unread leaves the thread first (while it is open it would be marked read again); archiving and deleting
+    // leave it once Canvas has agreed.
+    if (action === 'unread') navigate('/messages');
+    try {
+      await act(c, action);
+      if (action === 'archive' || action === 'unarchive' || action === 'delete') navigate('/messages');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const button = (action: ConversationAction, icon: 'star' | 'mailUnread' | 'archive' | 'trash', label: string, extra = '') => (
+    <button type="button" disabled={busy} onClick={() => (action === 'delete' ? setConfirming(true) : void run(action))} aria-label={label} title={label} className={`${iconButtonClass('sm')} ${extra}`}>
+      <UiIcon name={icon} className={`h-4 w-4 ${action === 'unstar' ? 'fill-current text-amber-500' : ''}`} />
+    </button>
+  );
+  return (
+    <div className="relative flex shrink-0 items-center gap-0.5">
+      {c.starred ? button('unstar', 'star', t('Unstar')) : button('star', 'star', t('Star'))}
+      {button('unread', 'mailUnread', t('Mark as unread'))}
+      {archived ? button('unarchive', 'archive', t('Move to inbox')) : button('archive', 'archive', t('Archive'))}
+      {button('delete', 'trash', t('Delete'))}
+      {(confirming || error) && (
+        <div role="alert" className="absolute right-0 top-full z-10 mt-2 w-64 rounded-lg border border-edge bg-surface p-3 shadow-lg">
+          {error ? (
+            <>
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+              <button type="button" onClick={() => setError(null)} className={`mt-3 ${buttonClass('secondary', 'sm')}`}>
+                {t('Close')}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm">{t('Delete this conversation? It goes from your messages only; the others keep it.')}</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => void run('delete')} className={buttonClass('primary', 'sm')}>
+                  {t('Delete')}
+                </button>
+                <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
+                  {t('Cancel')}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** `to`: the message being answered; it goes in the text as a quote (withQuote in lib/messages.ts). */
+function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conversation; to: QuotedMessage | null; onCancelTo: () => void; onSent: (m: ConversationMessage) => void }) {
+  const api = useApi();
+  const { user } = useAuth();
+  const refresh = useMailRefresh();
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const attach = useAttachments();
+
+  const send = async () => {
+    if (!text.trim() || sending) return;
+    const body = to ? withQuote(text, to) : text.trim();
+    setSending(true);
+    setError(null);
+    try {
+      const answer = await api.replyToConversation(Number(conversation.id), body, attach.files);
+      const sent = answer?.messages?.[0];
+      const local = { id: `local-${Date.now()}`, body, created_at: new Date().toISOString(), author_id: Number(user?.id ?? 0), attachments: attach.files.map((f, i) => ({ id: -i - 1, display_name: f.name, 'content-type': f.type, size: f.size, url: URL.createObjectURL(f) })) };
+      onSent(sent ?? local);
+      setText('');
+      attach.clear();
+      refresh(Number(conversation.id));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+      className="border-t border-separator px-4 py-3"
+    >
+      <Composer
+        text={text}
+        onText={setText}
+        attach={attach}
+        sending={sending}
+        error={error}
+        onSend={() => void send()}
+        label={to ? t('Reply to {name}', { name: to.name }) : t('Message')}
+        answering={to && { quoted: to, cancelLabel: t('Cancel reply'), onCancel: onCancelTo }}
+        focusOn={to}
+      />
+    </form>
+  );
+}
