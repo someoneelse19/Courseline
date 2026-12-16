@@ -18,7 +18,7 @@ Every piece of Canvas data follows the same route. Learn this and you can find a
       │                      re-renders only the components reading the key that changed
       │  calls the fetcher, which is
       ▼
- api/canvas/                 one function per Canvas endpoint, a file per topic (typed with api/types.ts)
+ api/canvas/                 one function per Canvas endpoint, a file per topic (typed with api/types/)
       │  calls
       ▼
  api/client.ts               fetch wrapper: auth header, pagination, rate-limit/error mapping, proxy

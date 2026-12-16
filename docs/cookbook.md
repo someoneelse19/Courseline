@@ -72,7 +72,7 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 
 ## Fetch a new kind of Canvas data (end to end)
 
-1. **Type it** in `api/types.ts` (only the fields you use).
+1. **Type it** in its topic's file in `api/types/` (only the fields you use); `api/types` exports them all.
 2. **Endpoint:** add a function to the object its topic's file returns in `api/canvas/` (`courses.ts`, `assignments.ts`,
    `modules.ts`, `messages.ts`, `people.ts`, `discussions.ts`, `account.ts`, `calendar.ts`), e.g. in `assignments.ts`
    `getQuizzes: (courseId: number) => client.getAll<Quiz>(\`/courses/${courseId}/quizzes\`)`.

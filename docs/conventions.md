@@ -57,7 +57,7 @@ The app is in real use, so treat every change as something a student will hit to
    Word, one Excel and one PowerPoint file; open the grades page and type a what-if score; open an assignment; open Messages and one conversation. For `main` (or with
    `COURSELINE_EDITION=api`), also check that the login page shows only the token form and the sidebar has no extension
    status.
-5. **Touching a Canvas response?** Update `api/types.ts`, then the endpoint in its topic's file in `api/canvas/`, then add a test. Handle
+5. **Touching a Canvas response?** Update its topic's file in `api/types/`, then the endpoint in its topic's file in `api/canvas/`, then add a test. Handle
    hidden or missing data (many courses hide tabs and grades) instead of assuming it exists.
 6. **Update dependencies deliberately**, one at a time (`npm outdated`), re-running the three commands. The PDF, Excel
    and PowerPoint libraries change APIs between major versions.
