@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
+import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
@@ -140,7 +141,7 @@ function GroupSections({ group }: { group: Group }) {
         {(list) => <TopicRows groupId={id} kind="announcements" topics={list} />}
       </Section>
       <Section title={t('Discussions')} query={discussions} empty={t('No discussions yet.')}>
-        {(list) => <TopicRows groupId={id} kind="discussions" topics={list} />}
+        {(list) => <ArrangedTopics topics={list}>{(shown) => <TopicRows groupId={id} kind="discussions" topics={shown} />}</ArrangedTopics>}
       </Section>
       <Section title={t('Pages')} query={pages} empty={t('No pages yet.')}>
         {(list) => (

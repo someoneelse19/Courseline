@@ -259,6 +259,8 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getDiscussionTopic: needsToken,
     canStartDiscussion: needsToken,
     createDiscussion: needsToken,
+    updateDiscussion: needsToken,
+    deleteDiscussion: needsToken,
     editReply: needsToken,
     deleteReply: needsToken,
     rateReply: needsToken,

@@ -41,13 +41,19 @@
 
 ## Limitations by design
 
-- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work. Announcements and discussions are shown per course: replies are shown (with a token; in extension mode
-  "Open in Canvas" goes to them) and can be written, edited and deleted (one's own), liked where the topic allows it; a course's group discussion links to the student's group's copy (answered there once the Groups screens route it, else in Canvas). Checkpoint progress counts the replies the student can see, so it is a guide; Canvas's own grading decides. The calendar shows assignment due dates only, not Canvas calendar events.
-  "Open in Canvas" goes to them) and can be written, but not edited or deleted; group discussions are answered in Canvas. The calendar shows due assignments, Canvas calendar events and To Do notes (events and notes with a token only); sign-up slots can be reserved and cancelled, personal events added, edited and deleted (timed events only; an all-day one is edited as a timed one), and the .ics feed copied. Sign-up sheets that ask for a comment on booking, and booking for a group, are left to Canvas (its **Open in Canvas** link).
-  "Open in Canvas" goes to them) and can be written, edited and deleted (one's own), liked where the topic allows it; a course's group discussion links to the student's group's copy (answered there once the Groups screens route it, else in Canvas). Checkpoint progress counts the replies the student can see, so it is a guide; Canvas's own grading decides. The calendar shows assignment due dates only, not Canvas calendar events.
-  "Open in Canvas" goes to them) and can be written, but not edited or deleted; group discussions are answered in Canvas. The calendar shows due assignments, Canvas calendar events and To Do notes (events and notes with a token only); sign-up slots can be reserved and cancelled, personal events added, edited and deleted (timed events only; an all-day one is edited as a timed one), and the .ics feed copied. Sign-up sheets that ask for a comment on booking, and booking for a group, are left to Canvas (its **Open in Canvas** link).
-- Messages: no archiving, starring, deleting or searching conversations. In extension mode the extension reads the 50
-  "Open in Canvas" goes to them) and can be written, but not edited or deleted; group discussions are answered in Canvas. The calendar shows assignment due dates only, not Canvas calendar events.
+- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
+- Announcements and discussions are shown per course and per group: replies are shown (with a token; in extension
+  mode "Open in Canvas" goes to them) and can be written, edited and deleted (one's own), liked where the topic allows
+  it; a course's group discussion links to the student's group's copy, answered there. With a token a discussion can
+  be started where the course allows it, and a topic Canvas lets the student change (`permissions.update` /
+  `permissions.delete`, normally their own) edited or deleted. A list of discussions can be searched and sorted, over
+  the topics loaded. Checkpoint progress counts the replies the student can see, so it is a guide; Canvas's own
+  grading decides.
+- The calendar shows due assignments, Canvas calendar events (the student's groups' too; undated ones apart) and To Do
+  notes (events and notes with a token only), by month, week or agenda. Sign-up slots can be reserved and cancelled
+  (for the student's group where the sheet books groups), personal events added, edited and deleted (all-day and
+  repeating ones too; editing one event of a series changes only that one), and the .ics feed copied. Sign-up sheets
+  that ask for a comment on booking are left to Canvas (its **Open in Canvas** link).
 - Messages: search covers only the conversations loaded (the REST API has no message search); no forwarding (not
   documented for new recipients) and no submission-comments mailbox (not in the REST API). Starring, archiving,
   marking unread and deleting work with a token only, and Starred and Archived are not offered in extension mode. In extension mode the extension reads the 50

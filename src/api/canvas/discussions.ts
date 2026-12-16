@@ -211,6 +211,13 @@ export function discussionsApi(client: CanvasClient) {
       return client.send<DiscussionTopic>('POST', `${contextPath(context)}/discussion_topics`, body);
     },
 
+    /** Changes the title and text of a topic the student may edit (`permissions.update`, normally their own). */
+    updateDiscussion: (context: TopicContext, topicId: number, change: { title: string; message: string }) =>
+      client.send<DiscussionTopic>('PUT', `${contextPath(context)}/discussion_topics/${topicId}`, change),
+
+    /** Deletes a topic the student may delete (`permissions.delete`), with its replies. */
+    deleteDiscussion: (context: TopicContext, topicId: number) => client.send<void>('DELETE', `${contextPath(context)}/discussion_topics/${topicId}`),
+
     /** Changes the text of one of the student's own replies. Canvas answers with the reply as it is now. */
     editReply: async (context: TopicContext, topicId: number, replyId: number, html: string): Promise<TopicReply> => {
       const entry = await client.send<TopicEntry & { user_name?: string }>('PUT', `${contextPath(context)}/discussion_topics/${topicId}/entries/${replyId}`, { message: html });

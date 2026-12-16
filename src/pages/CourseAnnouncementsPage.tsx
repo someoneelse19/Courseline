@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic } from '../api/types';
+import { ArrangedTopics } from '../components/ArrangedTopics';
 import { Attachments } from '../components/Attachments';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
@@ -18,7 +19,8 @@ import { htmlText } from '../lib/html';
 import { useIsNewPost, useMarkPostsRead, useUnreadReplies } from '../hooks/useReadState';
 import { t, tn } from '../i18n';
 
-// Per-course announcements (what the instructor posted) and, on their own tab, discussions (conversations). Messages
+// Per-course announcements (what the instructor posted) and, on their own tab, discussions (conversations), which the
+// student can search and sort (ArrangedTopics). Messages
 // are instructor-written HTML, so they go through HtmlContent. A post's title opens it on its own page (TopicPage.tsx);
 // the rest of its row opens it in place. Replies load when asked for ("Show replies"), with a token;
 // in extension mode "Open in Canvas" goes to them.
@@ -86,6 +88,13 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
 }
 
 function Section({ courseId, tab, empty, query, fresh }: { courseId: number; tab: 'announcements' | 'discussions'; empty: string; query: ReturnType<typeof useAnnouncements>; fresh?: ReadonlySet<number> }) {
+  const rows = (list: DiscussionTopic[]) => (
+    <ul className="divide-y divide-separator">
+      {list.map((topic) => (
+        <Topic key={topic.id} courseId={courseId} to={`/courses/${courseId}/${tab}/${topic.id}`} topic={topic} fresh={fresh?.has(topic.id)} />
+      ))}
+    </ul>
+  );
   return (
     <Card>
       {query.error ? (
@@ -94,12 +103,10 @@ function Section({ courseId, tab, empty, query, fresh }: { courseId: number; tab
         <Spinner />
       ) : query.data.length === 0 ? (
         <EmptyState>{empty}</EmptyState>
+      ) : tab === 'discussions' ? (
+        <ArrangedTopics topics={query.data}>{rows}</ArrangedTopics>
       ) : (
-        <ul className="divide-y divide-separator">
-          {query.data.map((topic) => (
-            <Topic key={topic.id} courseId={courseId} to={`/courses/${courseId}/${tab}/${topic.id}`} topic={topic} fresh={fresh?.has(topic.id)} />
-          ))}
-        </ul>
+        rows(query.data)
       )}
       <CutNote list={query.data} />
     </Card>

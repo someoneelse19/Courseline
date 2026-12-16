@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
@@ -20,6 +20,7 @@ export function RichTextOverlay({
   placeholder,
   saveLabel,
   canSave = true,
+  header,
   onSave,
   onClose,
 }: {
@@ -30,6 +31,8 @@ export function RichTextOverlay({
   saveLabel: string;
   /** Something else must be filled in too (a title). */
   canSave?: boolean;
+  /** Something to fill in above the text (a title). */
+  header?: ReactNode;
   onSave: (html: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -70,9 +73,14 @@ export function RichTextOverlay({
           </div>
         }
       >
-        <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
-          <RichTextEditor value={html} onChange={setHtml} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
-        </Suspense>
+        <div className="flex h-full min-h-0 flex-col">
+          {header && <div className="shrink-0 border-b border-separator px-4 py-2">{header}</div>}
+          <div className="min-h-0 flex-1">
+            <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
+              <RichTextEditor value={html} onChange={setHtml} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+            </Suspense>
+          </div>
+        </div>
       </OverlayPanel>
     </Overlay>
   );

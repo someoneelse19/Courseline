@@ -340,7 +340,7 @@ export interface DiscussionTopic {
   unread_count?: number; // replies the student has not read in Canvas
   locked?: boolean; // closed for replies
   locked_for_user?: boolean;
-  permissions?: { reply?: boolean; attach?: boolean }; // what the student may do here
+  permissions?: { reply?: boolean; attach?: boolean; update?: boolean; delete?: boolean }; // what the student may do here (update and delete: normally their own topic)
   discussion_type?: string; // "not_threaded": replies cannot be answered one by one
   group_category_id?: CanvasId | null; // each group talks in its own copy of the topic
   author?: { display_name?: string };

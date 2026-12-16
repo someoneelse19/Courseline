@@ -1201,4 +1201,11 @@ export const pt: Record<string, string> = {
   'Canvas keeps the current text as a version too.': 'O Canvas também guarda o texto atual como uma versão.',
   'This version is empty.': 'Esta versão está vazia.',
   'Pick a version to read it.': 'Escolha uma versão para lê-la.',
+  'Search discussions': 'Pesquisar discussões',
+  'Sort discussions': 'Ordenar discussões',
+  'Newest first': 'Mais recentes primeiro',
+  'Oldest first': 'Mais antigas primeiro',
+  'Delete “{title}”? Its replies go too, and Canvas cannot bring it back.': 'Excluir “{title}”? As respostas também são excluídas, e o Canvas não consegue recuperá-lo.',
+  'Deleting…': 'Excluindo…',
+  'Save changes': 'Salvar alterações',
 };

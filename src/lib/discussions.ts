@@ -1,5 +1,8 @@
-// Pure helpers for discussions: where one lives (a course or a group), its checkpoints, likes and group copies.
+// Pure helpers for discussions: where one lives (a course or a group), its checkpoints, likes and group copies, and
+// how a list of them is searched and sorted.
 import type { DiscussionCheckpoint, DiscussionTopic, TopicContext, TopicReply } from '../api/types';
+import { foldText } from './courseSearch';
+import { htmlText } from './html';
 
 /** A short key for a context, for cache and read-state keys: `12` for course 12 (as before groups), `g34` for group 34. */
 export const contextKey = (context: TopicContext): string => (typeof context === 'number' ? String(context) : `g${context.groupId}`);
@@ -48,4 +51,34 @@ export function checkpointProgress(checkpoints: readonly DiscussionCheckpoint[],
     if (c.tag === 'reply_to_entry') return [{ tag: c.tag, ...base, done: toOthers, required: Math.max(1, requiredCount ?? 1) }];
     return [];
   });
+}
+
+/** How a list of discussions is ordered: as Canvas sends it (latest activity first), by the date posted, or by title. */
+export type TopicOrder = 'activity' | 'newest' | 'oldest' | 'title';
+
+/** What a discussion search looks through, folded: the title, the author's name and the text. */
+export const topicSearchText = (topic: DiscussionTopic): string =>
+  foldText([topic.title, topic.author?.display_name, htmlText(topic.message ?? '')].filter(Boolean).join(' '));
+
+/**
+ * The topics whose text has every word of `query` (in any order; case and accents ignored), in `order`. `activity`
+ * keeps Canvas's order; by date, undated topics go last. `textOf` defaults to topicSearchText, which parses each
+ * message: a list searched as the student types passes a cached one.
+ */
+export function arrangeTopics<T extends DiscussionTopic>(topics: readonly T[], query: string, order: TopicOrder, textOf: (topic: T) => string = topicSearchText): T[] {
+  const words = foldText(query).split(/\s+/).filter(Boolean);
+  const kept = words.length ? topics.filter((topic) => words.every((w) => textOf(topic).includes(w))) : [...topics];
+  if (order === 'title') return kept.sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }));
+  if (order === 'activity') return kept;
+  const dir = order === 'newest' ? -1 : 1;
+  return kept.sort((a, b) => (!a.posted_at ? (b.posted_at ? 1 : 0) : !b.posted_at ? -1 : dir * a.posted_at.localeCompare(b.posted_at)));
+}
+
+/**
+ * Whether a cache key changes when the student edits or deletes a topic: the lists of its course or group and, unless
+ * it was deleted (asking for it again would fail), the topic on its own.
+ */
+export function changedByTopic(key: string, context: TopicContext, topicId: number, deleted = false): boolean {
+  const lists = typeof context === 'number' ? [`discussions:${context}`, `announcements:${context}`] : [`groupDiscussions:${context.groupId}`, `groupAnnouncements:${context.groupId}`];
+  return lists.includes(key) || (!deleted && key === `discussionTopic:${contextKey(context)}:${topicId}`);
 }

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic, TopicContext } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
 import { UiIcon } from '../components/icons';
+import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
@@ -22,7 +23,8 @@ import { t, tn } from '../i18n';
 // course's list, so opening it from there asks Canvas only for the replies; opened before the list is in, the post is
 // asked for on its own as well, alongside the list. A group's discussion
 // (GroupDiscussionPage, for /groups/:groupId/discussions/:topicId) is asked for on its own.
-// With a token, a discussion also has Subscribe, and a graded one with checkpoints shows them with the student's progress.
+// With a token, a discussion also has Subscribe, and a graded one with checkpoints shows them with the student's progress;
+// a topic Canvas lets the student change (normally their own) has Edit and Delete (TopicEdit).
 
 /** Subscribe / Unsubscribe to a discussion's new replies (not shown where Canvas does not say, nor where it will not let the student). */
 function SubscribeButton({ context, topic }: { context: TopicContext; topic: DiscussionTopic }) {
@@ -92,6 +94,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
   const courseId = typeof context === 'number' ? context : undefined;
   const { source, baseUrl } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const community = location.pathname.startsWith('/communities/');
   const name = useCourse(Number(course)).data?.name;
   // A discussion just started here (NewDiscussion) comes along until the course's list has it.
@@ -130,6 +133,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {source === 'token' && !groupRoot && <SubscribeButton context={context} topic={topic} />}
+              {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => navigate(community ? `/communities/${course}` : back.to, { replace: true })} />}
               {topic.html_url && (
                 <a href={topic.html_url} target="_blank" rel="noreferrer" className={buttonClass()}>
                   <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>

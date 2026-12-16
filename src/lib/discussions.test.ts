@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DiscussionTopic, TopicReply } from '../api/types';
-import { canRate, checkpointProgress, contextKey, discussionRoute, groupCopyOf } from './discussions';
+import { arrangeTopics, canRate, changedByTopic, checkpointProgress, contextKey, discussionRoute, groupCopyOf, topicSearchText } from './discussions';
 
 const topic = (extra: Partial<DiscussionTopic>) => ({ id: 1, title: 'T', ...extra }) as DiscussionTopic;
 const reply = (id: number, author_id: number, parent_id?: number): TopicReply => ({ id, author_id, created_at: '2026-10-01T10:00:00Z', message: '', attachments: [], parent_id });
@@ -46,5 +46,46 @@ describe('checkpointProgress', () => {
   it('is empty without checkpoints and counts nothing without replies', () => {
     expect(checkpointProgress([], 2, [], 7)).toEqual([]);
     expect(checkpointProgress(checkpoints, undefined, undefined, 7).map((c) => [c.done, c.required])).toEqual([[0, 1], [0, 1]]);
+  });
+});
+
+describe('arrangeTopics', () => {
+  const list = [
+    topic({ id: 1, title: 'Week 10: lab report', posted_at: '2026-11-02T10:00:00Z', author: { display_name: 'Ana Pérez' }, message: '<p>Share your <b>results</b></p>' }),
+    topic({ id: 2, title: 'Exam questions', posted_at: '2026-12-01T10:00:00Z', message: '<p>Revisión del examen</p>' }),
+    topic({ id: 3, title: 'week 9: Café chat', author: { display_name: 'Luis' } }),
+    topic({ id: 4, title: 'Week 2: intro', posted_at: '2026-09-10T10:00:00Z' }),
+  ];
+  const ids = (l: DiscussionTopic[]) => l.map((t) => t.id);
+
+  it('keeps Canvas order, or sorts by date (undated last) or by title (numbers in order)', () => {
+    expect(ids(arrangeTopics(list, '', 'activity'))).toEqual([1, 2, 3, 4]);
+    expect(ids(arrangeTopics(list, '', 'newest'))).toEqual([2, 1, 4, 3]);
+    expect(ids(arrangeTopics(list, '', 'oldest'))).toEqual([4, 1, 2, 3]);
+    expect(ids(arrangeTopics(list, '', 'title'))).toEqual([2, 4, 3, 1]);
+  });
+
+  it('finds every word in the title, author or text, ignoring case and accents', () => {
+    expect(ids(arrangeTopics(list, 'RESULTS', 'activity'))).toEqual([1]);
+    expect(ids(arrangeTopics(list, 'perez', 'activity'))).toEqual([1]);
+    expect(ids(arrangeTopics(list, 'cafe', 'activity'))).toEqual([3]);
+    expect(ids(arrangeTopics(list, 'revision examen', 'activity'))).toEqual([2]);
+    expect(ids(arrangeTopics(list, 'week lab', 'newest'))).toEqual([1]);
+    expect(ids(arrangeTopics(list, 'week', 'oldest'))).toEqual([4, 1, 3]);
+    expect(arrangeTopics(list, 'nothing here', 'activity')).toEqual([]);
+    expect(topicSearchText(list[0])).toBe('week 10: lab report ana perez share your results');
+  });
+
+  it('leaves the list it was given as it was', () => {
+    const before = ids(list);
+    arrangeTopics(list, '', 'title');
+    expect(ids(list)).toEqual(before);
+  });
+});
+
+describe('changedByTopic', () => {
+  it("refreshes the course's or group's lists and the topic, but not a deleted topic", () => {
+    expect(['discussions:7', 'announcements:7', 'discussionTopic:7:91', 'discussions:8', 'discussionTopic:7:92'].filter((k) => changedByTopic(k, 7, 91))).toEqual(['discussions:7', 'announcements:7', 'discussionTopic:7:91']);
+    expect(['groupDiscussions:34', 'groupAnnouncements:34', 'discussionTopic:g34:5', 'discussions:34'].filter((k) => changedByTopic(k, { groupId: 34 }, 5, true))).toEqual(['groupDiscussions:34', 'groupAnnouncements:34']);
   });
 });

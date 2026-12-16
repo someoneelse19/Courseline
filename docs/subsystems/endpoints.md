@@ -61,6 +61,7 @@ write that works (through the extension).
 | `editReply` / `deleteReply` | `PUT` (`message`) / `DELETE /<context>/discussion_topics/:tid/entries/:eid` | a reply's ⋯ menu (own replies) |
 | `rateReply` | `POST /<context>/discussion_topics/:tid/entries/:eid/rating` (`rating` 1 or 0) | the like button (`allow_rating`, not `only_graders_can_rate`) |
 | `markReplyUnread` | `DELETE /<context>/discussion_topics/:tid/entries/:eid/read` | a reply's ⋯ menu (others' replies) |
+| `updateDiscussion` / `deleteDiscussion` | `PUT /<context>/discussion_topics/:tid` (`title`, `message`), `DELETE` the same; `needsToken` in extension mode | Edit / Delete on a topic's page, where `permissions.update` / `delete` |
 | `setTopicSubscribed` | `PUT` / `DELETE /<context>/discussion_topics/:tid/subscribed` | Subscribe / Unsubscribe on a discussion's page |
 | `getDiscussionCheckpoints` | `GET /courses/:id/assignments/:aid?include[]=checkpoints` (`[]` when `has_sub_assignments` is false); used only when the topic's own `assignment.checkpoints` is empty | the Checkpoints card on a graded discussion |
 | `getCourseTabs` | `GET /courses/:id/tabs` (hidden entries dropped, by `position`); `needsToken` in extension mode | whether the Discussions, Syllabus and Tools tabs show; the Tools tab's external tools and "More from Canvas" (`COURSELINE_TAB` in `lib/canvasTab.ts`) |
