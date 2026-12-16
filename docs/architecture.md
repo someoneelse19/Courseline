@@ -8,7 +8,7 @@ Every piece of Canvas data follows the same route. Learn this and you can find a
  Page / component
       │  calls
       ▼
- hooks/useCanvasData.ts      one tiny hook per resource, e.g. useAssignmentGroups(courseId)
+ hooks/useCanvasData/        one tiny hook per resource, a file per topic, e.g. useAssignmentGroups(courseId)
       │  calls
       ▼
  hooks/useQuery.ts           key + fetcher  →  { data, loading, error, refetch }

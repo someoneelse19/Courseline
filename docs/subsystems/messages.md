@@ -39,7 +39,7 @@ and [risk 17](../security.md#risk-register)).
   message, names, course; every word, accents ignored: `searchConversations`); Canvas's REST API has no message search.
   The choice lives in `MessagesPage` state, so it stays while conversations are opened. Keys: the unfiltered inbox and
   sent folder keep `conversations:inbox` / `conversations:sent`; every other list is `conversations:<scope>|<filter>`
-  (`conversationsKey` in `useCanvasData.ts`), so `conversations:unread` stays the badge's.
+  (`conversationsKey` in `hooks/useCanvasData/messages.ts`), so `conversations:unread` stays the badge's.
 - **Thread actions** (token mode only). Star / Unstar, Mark as unread, Archive / Move to inbox, Delete (an inline
   confirm; Canvas deletes the student's copy only). `useConversationAction` changes every loaded `conversations:` list
   at once (`listAfterAction`: dropped from a folder it no longer belongs to), moves the badge (`unreadDelta`) and the

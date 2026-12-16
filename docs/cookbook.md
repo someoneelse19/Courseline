@@ -79,7 +79,7 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
    Use `client.getAll` for lists, `client.get` for one object, `client.send` for writes. Check
    [Canvas quirks](canvas-quirks.md) first: some obvious endpoints have traps (the account-wide `/announcements` only covers
    a window around today, so `getAnnouncements` asks the course's `discussion_topics` instead).
-3. **Hook:** add to `hooks/useCanvasData.ts`:
+3. **Hook:** add to its topic's file in `hooks/useCanvasData/` (all exported from `hooks/useCanvasData`):
    ```ts
    export function useQuizzes(courseId: number) {
      const api = useApi();
@@ -104,7 +104,7 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 ## Add to Messages
 
 Messages follows the usual data path in both modes. Its code is in `api/canvas/messages.ts`, and under an `Inbox` comment in
-`hooks/useCanvasData.ts` and `src/extension/extensionApi/createExtensionApi.ts`; the screen is `pages/MessagesPage/`.
+`hooks/useCanvasData/messages.ts` and `src/extension/extensionApi/createExtensionApi.ts`; the screen is `pages/MessagesPage/`.
 
 1. **Reads:** a function in `api/canvas/messages.ts` and a hook. Keys in use: `conversations:inbox`, `conversations:sent`,
    `conversations:unread` (the sidebar badge, which `Sidebar.tsx` also reloads every 60 s while the tab is visible),
@@ -252,7 +252,7 @@ Automatic colors: `BASE` (12 curated colors) and `colorAt` (generated ones after
 out by a course's position among all the student's courses (`buildCourseColors`), so no two share one. A color or icon
 the student picks in Settings → Courses → Course order, names, colors and icons is saved in `courseline.course-styles`
 (`context/CourseStyleContext.tsx`) and wins. Cards, the sidebar, the calendar and lists all read it through
-`useCourseColors()` in `hooks/useCanvasData.ts`. Canvas's own per-course colors (`/users/self/colors`) are not shown
+`useCourseColors()` in `hooks/useCanvasData/courses.ts`. Canvas's own per-course colors (`/users/self/colors`) are not shown
 as such: they are read only when the student brings Canvas's in, and written only while **Keep in step with Canvas** is
 on (`pages/SettingsPage/CanvasSync.tsx`; `docs/subsystems/settings-and-theme.md`). The extension captures them as kind
 `colors`, but no screen reads that.

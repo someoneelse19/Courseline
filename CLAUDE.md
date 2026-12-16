@@ -22,7 +22,7 @@ npm run dev                                      # http://localhost:5173
 
 ## Rules
 
-- Data path: page → hook (`hooks/useCanvasData.ts`) → `useQuery` → `api/canvas/` → `api/client.ts`. No `fetch` to
+- Data path: page → hook (`hooks/useCanvasData/`) → `useQuery` → `api/canvas/` → `api/client.ts`. No `fetch` to
   Canvas anywhere else.
 - Canvas HTML is untrusted: render it only through `components/HtmlContent.tsx`.
 - User-visible text goes through `t()`, with the string added to both `i18n/es.ts` and `i18n/pt.ts`.
