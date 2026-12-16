@@ -1226,4 +1226,12 @@ export const pt: Record<string, string> = {
   'The {n} messages of this conversation go along with yours.': 'As {n} mensagens desta conversa vão junto com a sua.',
   'Add {n} person': 'Adicionar {n} pessoa',
   'Add {n} people': 'Adicionar {n} pessoas',
+  'Full': 'Cheio',
+  'Asked to join': 'Pedido enviado',
+  'Ask to join': 'Pedir para entrar',
+  'Switch to this group': 'Mudar para este grupo',
+  'Leave': 'Sair',
+  'Leave {name}?': 'Sair de {name}?',
+  'Leaving…': 'Saindo…',
+  'Joining…': 'Entrando…',
 };

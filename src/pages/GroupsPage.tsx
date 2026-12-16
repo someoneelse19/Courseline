@@ -1,14 +1,17 @@
 import { useMemo, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
+import { GroupFileUpload, MembershipButton } from '../components/GroupTools';
+import { NewDiscussion } from '../components/NewDiscussion';
+import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
 import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
+import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
 import { formatDue } from '../lib/format';
 import { splitGroups } from '../lib/groups';
@@ -18,7 +21,9 @@ import { t, tn } from '../i18n';
 // Student groups (project teams, study groups, an account-wide club): /groups lists them, /groups/:groupId shows one
 // on a single page, modelled on a community's: its announcements, discussions, pages, files and people, each only when
 // the group's Canvas menu has it (include[]=tabs) and Canvas lets the student read it. Posts open on their own page at
-// /groups/:groupId/announcements/:topicId and …/discussions/:topicId. Token mode only.
+// /groups/:groupId/announcements/:topicId and …/discussions/:topicId. Token mode only. The student can start a discussion
+// (where Canvas lets them), add files, edit the pages the group lets members edit (PageTools), write to the whole
+// group, and join or leave a self sign-up group (GroupTools).
 
 /** Whether the group's Canvas menu shows a section (every section, when Canvas did not send the menu). */
 export function groupHas(group: Pick<Group, 'tabs'>, tab: string): boolean {
@@ -107,11 +112,11 @@ function TopicRows({ groupId, kind, topics }: { groupId: number; kind: 'announce
 }
 
 /** One section of the group page: nothing while it loads or when Canvas hides it, the empty note when it has nothing. */
-function Section<T>({ title, query, empty, children }: { title: string; query: { data?: T[] | null; error?: Error | null; refetch: () => void }; empty: string; children: (list: T[]) => ReactNode }) {
+function Section<T>({ title, query, empty, action, children }: { title: string; query: { data?: T[] | null; error?: Error | null; refetch: () => void }; empty: string; action?: ReactNode; children: (list: T[]) => ReactNode }) {
   if (query.error) return <Card title={title}><ErrorMessage error={query.error} onRetry={query.refetch} /></Card>;
   if (!query.data) return null;
   return (
-    <Card title={title}>
+    <Card title={title} action={action}>
       {query.data.length === 0 ? <EmptyState>{empty}</EmptyState> : children(query.data)}
       <CutNote list={query.data} />
     </Card>
@@ -125,6 +130,7 @@ function GroupSections({ group }: { group: Group }) {
   const pages = useGroupPages(id, groupHas(group, 'pages'));
   const files = useGroupFiles(id, groupHas(group, 'files'));
   const members = useGroupMembers(id, groupHas(group, 'people'));
+  const canStart = useCanStartDiscussion({ groupId: id }) && groupHas(group, 'discussions');
   const parts = [announcements, discussions, pages, files, members];
   const settled = parts.every((q) => q.data !== undefined || q.error);
   const nothing = settled && parts.every((q) => !q.error && !q.data);
@@ -140,22 +146,28 @@ function GroupSections({ group }: { group: Group }) {
       <Section title={t('Announcements')} query={announcements} empty={t('No posts yet.')}>
         {(list) => <TopicRows groupId={id} kind="announcements" topics={list} />}
       </Section>
-      <Section title={t('Discussions')} query={discussions} empty={t('No discussions yet.')}>
-        {(list) => <ArrangedTopics topics={list}>{(shown) => <TopicRows groupId={id} kind="discussions" topics={shown} />}</ArrangedTopics>}
-      </Section>
+      <div>
+        {canStart && discussions.data && <NewDiscussion context={{ groupId: id }} />}
+        <Section title={t('Discussions')} query={discussions} empty={t('No discussions yet.')}>
+          {(list) => <ArrangedTopics topics={list}>{(shown) => <TopicRows groupId={id} kind="discussions" topics={shown} />}</ArrangedTopics>}
+        </Section>
+      </div>
       <Section title={t('Pages')} query={pages} empty={t('No pages yet.')}>
         {(list) => (
           <div className="divide-y divide-separator">
             {list.map((p) => (
               <details key={p.url ?? p.page_id} open={!!p.front_page} className="py-2">
                 <summary className="cursor-pointer font-medium">{p.title ?? p.url ?? t('Untitled page')}</summary>
-                <div className="mt-2">{p.body ? <HtmlContent html={p.body} /> : <EmptyState>{t('This page is empty.')}</EmptyState>}</div>
+                <div className="mt-2">
+                  <PageTools where="group" id={id} page={p} />
+                  {p.body ? <HtmlContent html={p.body} /> : <EmptyState>{t('This page is empty.')}</EmptyState>}
+                </div>
               </details>
             ))}
           </div>
         )}
       </Section>
-      <Section title={t('Files')} query={files} empty={t('No files yet.')}>
+      <Section title={t('Files')} query={files} empty={t('No files yet.')} action={<GroupFileUpload groupId={id} />}>
         {(list) => <FileRows files={list} />}
       </Section>
       <Section title={t('People')} query={members} empty={t('No people found.')}>
@@ -185,6 +197,7 @@ function GroupSections({ group }: { group: Group }) {
 
 export function GroupPage() {
   const groupId = Number(useParams().groupId);
+  const navigate = useNavigate();
   const { source, baseUrl } = useAuth();
   const group = useGroup(groupId);
   const courses = useCourses();
@@ -211,7 +224,8 @@ export function GroupPage() {
                   .join(' · ')}
               </p>
             </div>
-            <span className="flex flex-wrap gap-2">
+            <span className="flex flex-wrap items-center gap-2">
+              <MembershipButton group={group.data} onLeft={() => navigate('/groups', { replace: true })} />
               <Link to={`/messages/new?group=${groupId}${group.data.course_id != null ? `&context_id=course_${group.data.course_id}` : ''}`} className={buttonClass()}>
                 {t('Message the group')}
               </Link>

@@ -2,7 +2,7 @@
 // (syllabus, outcomes, conferences, collaborations), and student groups.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, OtherCourse } from '../types';
+import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, OtherCourse } from '../types';
 import { orHidden } from './shared';
 
 /**
@@ -142,6 +142,18 @@ export function coursesApi(client: CanvasClient) {
 
     /** A course's groups (null when Canvas does not list them to students). */
     getCourseGroups: (courseId: number) => orHidden(() => client.getAll<Group>(`/courses/${courseId}/groups`)),
+
+    /**
+     * Joins a group, or asks to (Canvas decides by the group's `join_level`). In a self sign-up group set Canvas moves
+     * the student out of their other group of that set.
+     */
+    joinGroup: (groupId: number) => client.send<GroupMembership>('POST', `/groups/${groupId}/memberships`, { user_id: 'self' }),
+
+    /** Leaves a group, where Canvas lets the student (self sign-up groups; a teacher's groups cannot be left). */
+    leaveGroup: (groupId: number) => client.send<void>('DELETE', `/groups/${groupId}/users/self`),
+
+    /** Uploads a file to a group's files (its top folder; a name already there gets a number added). */
+    uploadGroupFile: (groupId: number, file: File) => client.uploadFile(`/groups/${groupId}/files`, file),
 
     /**
      * Past (`completed`) or future (`invited_or_pending`) courses. Date-restricted stubs (no name) are left out. A course

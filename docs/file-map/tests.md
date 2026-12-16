@@ -21,6 +21,8 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `pages/PeerReviewPage.test.tsx` | A classmate's work, rubric and comments; every criterion asked before sending; an earlier review changed in place; anonymous comments; nothing handed in, a link that is not theirs, no token. |
 | `lib/rubric.test.ts` | Ratings found by id, name or points; totals without criteria that do not count; what is still to fill in; picking and clearing a rating; the rubrics of a submission in order. |
 | `api/canvas/discussions.test.ts` | A topic's title and text changed with a PUT, a group's topic deleted. |
+| `components/GroupTools.test.tsx` | Joining a self sign-up group and the refresh; asking to join; leaving only after a confirm; nothing in a teacher's group; a refusal; group uploads one by one with a failure named; a group's new discussion opening on the group's address. |
+| `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
 | `components/ArrangedTopics.test.tsx` | No tools under four topics; searching as the student types, the orders, the note when nothing matches. |
 | `components/TopicEdit.test.tsx` | Nothing without permission; editing the title and text, then the refresh; deleting only after asking; a refusal keeps the topic. |
 | `api/canvas/assignmentExtras.test.ts` | A classmate's work by user or anonymous id, comments on it, rubric assessments sent as `criterion_<id>` rows (POST, PUT to change, anonymous, self), filled-in rubrics read from GraphQL, a unit's mastery paths read and chosen, and a page's body saved, its versions read and one restored (course or group). |

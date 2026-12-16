@@ -37,6 +37,6 @@ invisible.
   the versions (`getPageRevisions`, key `pageRevisions:<context>:<slug>`), reads one (`getPageRevision`, key
   `pageRevision:<context>:<slug>:<id>`) and restores it (`revertPage`, `POST …/revisions/:id`); Canvas keeps the
   current text as a version too. After either, the tab's pages and that page's versions refresh (`changedByPageEdit`).
-  The component takes `where="group"` for a group's pages. Unverified on the school's Canvas: whether students may
+  A group's pages on its page use it too (`where="group"`). Unverified on the school's Canvas: whether students may
   read the versions list.
 - **Linked assignments.** Under each page, the assignments and quizzes it links to as cards (`LinkedAssignments`).

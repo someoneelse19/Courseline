@@ -101,3 +101,23 @@ describe('personal files', () => {
     expect(calls.map((c) => c.url.pathname)).toHaveLength(3);
   });
 });
+
+describe('joining, leaving and adding files to a group', () => {
+  it('joins as the student, leaves, and uploads through the group’s own slot', async () => {
+    const { calls } = installFetch(
+      ({ url }) => (url.pathname === '/api/v1/groups/34/memberships' ? json({ id: 1, group_id: 34, workflow_state: 'accepted' }) : undefined),
+      ({ url }) => (url.pathname === '/api/v1/groups/34/users/self' ? json({}) : undefined),
+      ({ url }) => (url.pathname === '/api/v1/groups/34/files' ? json({ upload_url: 'https://storage.test/u', upload_params: {} }) : undefined),
+      ({ url }) => (url.host === 'storage.test' ? json({ id: 12 }, { status: 201 }) : undefined),
+    );
+    expect((await api().joinGroup(34)).workflow_state).toBe('accepted');
+    await api().leaveGroup(34);
+    expect((await api().uploadGroupFile(34, new File(['x'], 'plan.pdf'))).id).toBe(12);
+    expect(calls.map((c) => [c.init?.method ?? 'GET', c.url.pathname]).slice(0, 3)).toEqual([
+      ['POST', '/api/v1/groups/34/memberships'],
+      ['DELETE', '/api/v1/groups/34/users/self'],
+      ['POST', '/api/v1/groups/34/files'],
+    ]);
+    expect(JSON.parse(String(calls[0].init?.body))).toEqual({ user_id: 'self' });
+  });
+});

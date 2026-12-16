@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { TopicContext } from '../api/types';
+import { useApi } from '../context/AuthContext';
+import { useQueryStore } from '../context/DataContext';
+import { t } from '../i18n';
+import { discussionRoute } from '../lib/discussions';
+import { textToHtml } from '../lib/messages';
+import { Composer, useAttachments } from './Composer';
+import { RichTextOverlay } from './RichTextOverlay';
+import { buttonClass, Card } from './ui';
+
+/**
+ * Starting a discussion (token mode, where the course or group gives the student `create_discussion_topic`): a title,
+ * the text and one file at most. It opens on its own page once Canvas has it.
+ */
+export function NewDiscussion({ context }: { context: TopicContext }) {
+  const api = useApi();
+  const store = useQueryStore();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [formatting, setFormatting] = useState(false);
+  const attach = useAttachments(1); // Canvas takes one file, as for replies
+  if (!open)
+    return (
+      <div className="mb-4 flex justify-end">
+        <button type="button" onClick={() => setOpen(true)} className={buttonClass('primary')}>
+          {t('New discussion')}
+        </button>
+      </div>
+    );
+  const create = async (html: string) => {
+    const topic = await api.createDiscussion(context, title.trim(), html, attach.files[0]);
+    if (typeof context === 'number') store.load(`discussions:${context}`, () => api.getDiscussions(context), true);
+    else store.refreshMatching((key) => key === `groupDiscussions:${context.groupId}`);
+    navigate(discussionRoute(context, topic.id), { state: { topic } });
+  };
+  const send = async () => {
+    if (!title.trim() || !text.trim() || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await create(textToHtml(text));
+    } catch (e) {
+      setError((e as Error).message);
+      setSending(false);
+    }
+  };
+  return (
+    <Card title={t('New discussion')} className="mb-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+        className="space-y-2"
+      >
+        <input
+          value={title}
+          autoFocus
+          disabled={sending}
+          aria-label={t('Title')}
+          placeholder={t('Title')}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full rounded-lg border border-control bg-surface px-3.5 py-2 text-sm"
+        />
+        <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={!!title.trim()} onSend={() => void send()} label={t('What do you want to discuss? (the class sees it)')} onFormat={() => setFormatting(true)} />
+        {formatting && (
+          <RichTextOverlay
+            title={title.trim() || t('New discussion')}
+            initial={text.trim() ? textToHtml(text) : ''}
+            ariaLabel={t('What do you want to discuss? (the class sees it)')}
+            saveLabel={t('Start the discussion')}
+            canSave={!!title.trim()}
+            onSave={create}
+            onClose={() => setFormatting(false)}
+          />
+        )}
+        <div className="flex justify-end">
+          <button type="button" onClick={() => setOpen(false)} disabled={sending} className={buttonClass('ghost', 'xs')}>
+            {t('Cancel')}
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
+}

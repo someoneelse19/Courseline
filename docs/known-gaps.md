@@ -86,8 +86,11 @@
   history); conferences show no recordings (a finished one opens Canvas's conferences page). Canvas menu entries with no
   Courseline screen (rubrics, badges, course analytics, anything new) are only "Open in Canvas" cards under "More from
   Canvas" on the Tools tab.
-- Courses and groups (token mode only): groups are read-only here (no joining, leaving or creating groups, no
-  group conferences or collaborations); a group's posts are answered on the post's page.
+- Courses and groups (token mode only): a self sign-up group can be joined, switched to or left, and a group that
+  takes requests asked to join (`join_level`; unverified on the school's Canvas); a teacher's groups cannot be left,
+  and no group can be created here (students rarely may). In a group the student can start a discussion where Canvas
+  lets them, upload files, edit the pages members may edit and write to the whole group; no group conferences or
+  collaborations. A group's posts are answered on the post's page.
   The People tab's profile card shows a title and bio only where the school lets students read other people's
   profiles. My files takes uploads, new folders, renames, moves and deletes, and shows the storage used (unverified on the
   school's Canvas); the People tab's Groups view

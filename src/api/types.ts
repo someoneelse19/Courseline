@@ -842,6 +842,16 @@ export interface Group {
   group_category_id?: CanvasId | null;
   concluded?: boolean; // some Canvas versions say when the group's course has ended
   tabs?: GroupTab[]; // include[]=tabs
+  /** Who may join: anyone in the course (a self sign-up group), anyone who asks, or only whom the teacher invites. */
+  join_level?: 'parent_context_auto_join' | 'parent_context_request' | 'invitation_only' | string;
+  max_membership?: number | null; // a full self sign-up group takes no one else
+}
+
+/** The student's membership after asking to join a group: in it, or waiting for the teacher. */
+export interface GroupMembership {
+  id: CanvasId;
+  group_id: CanvasId;
+  workflow_state: 'accepted' | 'requested' | 'invited' | string;
 }
 
 /** Someone in a group (GET /groups/:id/users). */
