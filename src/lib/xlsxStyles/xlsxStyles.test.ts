@@ -1,6 +1,8 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { applyTint, colIndex, readWorkbookStyles } from './xlsxStyles';
+import { applyTint } from './colors';
+import { colIndex } from './sheet';
+import { readWorkbookStyles } from './workbook';
 
 /** Each of red, green and blue within 4 of the other color's. */
 const near = (a: string, b: string) => [0, 2, 4].every((i) => Math.abs(parseInt(a.replace('#', '').slice(i, i + 2), 16) - parseInt(b.replace('#', '').slice(i, i + 2), 16)) <= 4);

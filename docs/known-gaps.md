@@ -7,7 +7,7 @@
    file-storage host refuses a browser upload (CORS), where the app says so and points to "Submit in Canvas"; (b) the
    confirmation step answers in a shape `uploadFile` does not recognise, where the app says "Canvas did not confirm the
    upload". Try a throwaway assignment on a new school.
-2. **The file viewer has few saved automated tests (`SheetTable.test.tsx`, `lib/xlsxStyles.test.ts` and `lib/xlsxConditional.test.ts` for spreadsheets, `lib/officeChart/officeChart.test.ts`, `lib/docxCharts.test.ts` and `lib/pptxCharts.test.ts` for charts, `lib/pptxPrepare.test.ts` for PowerPoint, `lib/docxPrepare.test.ts` for Word, `lib/officePictures.test.ts` for pictures), and nothing checks how screens look.** `App.test.tsx` renders every
+2. **The file viewer has few saved automated tests (`SheetTable.test.tsx`, `lib/xlsxStyles/xlsxStyles.test.ts` and `lib/xlsxConditional.test.ts` for spreadsheets, `lib/officeChart/officeChart.test.ts`, `lib/docxCharts.test.ts` and `lib/pptxCharts.test.ts` for charts, `lib/pptxPrepare.test.ts` for PowerPoint, `lib/docxPrepare.test.ts` for Word, `lib/officePictures.test.ts` for pictures), and nothing checks how screens look.** `App.test.tsx` renders every
    screen but Messages in a simulated browser, but not pixels. Both were verified in a real browser during development with
    throwaway scripts (a fake Canvas, Chrome driven over the DevTools protocol, and before/after screenshot comparison
    for the Tailwind 4 migration). `e2e/` is that for the extension and the
