@@ -156,9 +156,10 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 ## Reasonable next steps
 
 - Run a submission against a real Canvas and fix whatever differs (see [Things to be aware of](#things-to-be-aware-of)).
-- Add Playwright tests with a saved fake-Canvas fixture for the screens and the file viewer.
-- Move the token behind a tiny backend (or OAuth2) so the app can be shared.
-- Planner API to replace the per-course fan-out in "All assignments" and the calendar; quizzes, and calendar events in the calendar.
-- Planner API to replace the per-course fan-out in "All assignments" and the calendar; editing your own replies, quizzes.
-- Calendar: scheduler sign-up slots (book and cancel) and personal events (create, edit, delete) with the calendar feed (.ics) link; the endpoints are already in `api/canvas/calendar.ts`.
+- Add the file viewer to the visual check (`npm run visual`, which covers the main screens): a PDF, a Word file and a
+  spreadsheet served by its fake Canvas.
+- Move the token behind a tiny backend (or OAuth2) so the app can be shared (see the
+  [open decisions](security.md#open-decisions-the-owners)).
+- The Planner API (`/planner/items`, which To do already reads) instead of the per-course fan-out in "All assignments" and
+  the calendar.
 - Persist the query cache (so reloads are instant) or adopt TanStack Query.
