@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CourseFolders } from '../components/CourseFolders';
+import { EpubDownload } from '../components/EpubDownload';
 import type { CourseFile, MasteryPaths, Module, ModuleItem } from '../api/types';
 import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
@@ -86,6 +87,7 @@ export function CourseFilesPage() {
       <>
         {controls}
         <CourseFolders courseId={courseId} folderId={folderId} query={query} />
+        <EpubDownload courseId={courseId} />
       </>
     );
 
@@ -163,6 +165,7 @@ export function CourseFilesPage() {
             : t('{n} units hidden because they contain no files. Switch to “Everything” to see them.', { n: hiddenUnits })}
         </p>
       )}
+      <EpubDownload courseId={courseId} />
     </>
   );
 }

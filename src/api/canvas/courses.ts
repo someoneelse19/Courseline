@@ -1,8 +1,9 @@
 // Courses: the profile, active, past and future courses, favorites, invitations, the course menu and its tabs
-// (syllabus, outcomes, conferences, collaborations), and student groups.
+// (syllabus, outcomes, conferences, collaborations), student groups, and, where the school has them on, the course
+// catalogue and ePub copies of a course.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, OtherCourse } from '../types';
+import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, OtherCourse, CatalogueCourse, EpubCourse, EpubExport } from '../types';
 import { orHidden } from './shared';
 
 /**
@@ -10,6 +11,26 @@ import { orHidden } from './shared';
  * whether students may see the all-periods total; restrict_quantitative_data says whether students see letters only.
  */
 const GRADE_INCLUDES = ['current_grading_period_scores', 'restrict_quantitative_data'];
+
+/** Catalogue courses asked for at once; a search finds the rest. */
+export const CATALOGUE_PAGE = 30;
+
+/**
+ * QUIRK: the catalogue is not one of Canvas's API objects but the course record as it is stored, which may come
+ * wrapped (`{ course: {…} }`, Canvas's older JSON). Only what the catalogue shows is kept.
+ */
+export function toCatalogueCourse(raw: unknown): CatalogueCourse | null {
+  const c = (raw && typeof raw === 'object' && 'course' in raw ? (raw as { course: unknown }).course : raw) as Partial<CatalogueCourse> | null;
+  if (!c || typeof c !== 'object' || typeof c.id !== 'number' || typeof c.name !== 'string') return null;
+  const { id, name, course_code, public_description, is_public, open_enrollment, self_enrollment, self_enrollment_code, start_at, conclude_at } = c;
+  return { id, name, course_code, public_description, is_public, open_enrollment, self_enrollment, self_enrollment_code, start_at, conclude_at };
+}
+
+/** QUIRK: Canvas answers about an ePub copy either with the copy or with its course (`{ id, name, epub_export }`). */
+export function toEpubExport(raw: EpubExport | EpubCourse): EpubExport | null {
+  if ('epub_export' in raw) return raw.epub_export ?? null;
+  return 'workflow_state' in raw ? raw : null;
+}
 
 // --- Course tabs (outcomes and the rest) ---
 
@@ -182,5 +203,33 @@ export function coursesApi(client: CanvasClient) {
       (await client.getAll<Course & { is_favorite?: boolean }>('/courses', { enrollment_state: 'active', include: ['favorites'] })).filter((c) => c.is_favorite === true).map((c) => c.id),
 
     setFavoriteCourse: (courseId: number, favorite: boolean) => client.send<unknown>(favorite ? 'POST' : 'DELETE', `/users/self/favorites/courses/${courseId}`),
+
+    // --- Only where the school has them on: the course catalogue and ePub copies ---
+
+    /**
+     * The school's public course catalogue (`GET /search/all_courses`): the courses teachers listed in it, whose name
+     * matches `search`, at most `max` (`more`: there are others). Empty where the school has none, or refuses it.
+     */
+    searchCatalogue: async (search: string, max = CATALOGUE_PAGE): Promise<{ courses: CatalogueCourse[]; more: boolean }> => {
+      const found = await orHidden(() => client.getUpTo<unknown>('/search/all_courses', { search: search.trim() || undefined, per_page: max }, max, 1));
+      const courses = (found?.items ?? []).map(toCatalogueCourse).filter((c): c is CatalogueCourse => c !== null);
+      return { courses, more: found?.more ?? false };
+    },
+
+    /**
+     * The courses whose ePub copy the student may ask for (those with Canvas's ePub export on), each with the latest
+     * copy asked for. [] where the school has ePub exports off.
+     */
+    getEpubCourses: async (): Promise<EpubCourse[]> => {
+      const answer = await orHidden(() => client.get<{ courses?: EpubCourse[] } | EpubCourse[]>('/epub_exports'));
+      return (Array.isArray(answer) ? answer : answer?.courses) ?? [];
+    },
+
+    /** Asks Canvas to make an ePub of a course; it is made in the background (`getEpubExport` says when it is ready). */
+    startEpubExport: async (courseId: number): Promise<EpubExport | null> =>
+      toEpubExport(await client.send<EpubExport | EpubCourse>('POST', `/courses/${courseId}/epub_exports`)),
+
+    getEpubExport: async (courseId: number, exportId: number): Promise<EpubExport | null> =>
+      toEpubExport(await client.get<EpubExport | EpubCourse>(`/courses/${courseId}/epub_exports/${exportId}`)),
   };
 }

@@ -25,6 +25,9 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `api/canvas/account.test.ts` | Notifications by course read and muted through GraphQL (a refusal); Canvas's nicknames, colors and dashboard order read, set and removed. |
 | `lib/courseSync.test.ts` | The sync switch, a nickname cut to 59 characters, what bringing Canvas's in changes. |
 | `lib/a11y.test.ts` | The accessibility settings applied to the page as saved, forgotten when both are off. |
+| `components/schoolExtras.test.tsx` | Offline copy (nothing where Canvas offers none; asking for a copy, waiting while it is made, the download; a failed copy and a refusal); the course catalogue (a course the student is in opens here, others in Canvas, at the sign-up page when there is a code; the search once typing settles). |
+| `api/canvas/catalogue.test.ts` | The catalogue's search, the records kept (wrapped or not), `more`, a refusal read as none; the ePub list in both shapes, ePub exports off, starting a copy and asking about it. |
+| `lib/epub.test.ts` | Canvas's ePub states read as none, making, ready or failed; one course's copy replaced in the list. |
 | `components/GroupTools.test.tsx` | Joining a self sign-up group and the refresh; asking to join; leaving only after a confirm; nothing in a teacher's group; a refusal; group uploads one by one with a failure named; a group's new discussion opening on the group's address. |
 | `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
 | `components/ArrangedTopics.test.tsx` | No tools under four topics; searching as the student types, the orders, the note when nothing matches. |

@@ -747,6 +747,30 @@ export function useOtherCourses(state: CourseState, enabled: boolean) {
   return useQuery(enabled ? `courses:${state}` : 'courses:none', async () => (enabled ? api.getOtherCourses(state) : null));
 }
 
+/**
+ * The school's course catalogue, the courses whose name matches `search` (token mode; null until asked for, and
+ * elsewhere). Keyed by the quoted search, so no search can look like another key.
+ */
+export function useCourseCatalogue(search: string | null) {
+  const api = useApi();
+  const ask = useAuth().source === 'token' && search !== null;
+  return useQuery(ask ? `catalogue:${JSON.stringify(search)}` : 'catalogue:none', async () => (ask ? api.searchCatalogue(search!) : null));
+}
+
+/** Whether the school's course catalogue lists any course (token mode; elsewhere false). Asks for one course. */
+export function useHasCatalogue() {
+  const api = useApi();
+  const ask = useAuth().source === 'token';
+  return useQuery(ask ? 'catalogueAny' : 'catalogueAny:none', async () => (ask ? (await api.searchCatalogue('', 1)).courses.length > 0 : false));
+}
+
+/** The courses the student may have Canvas make an ePub of, with the latest one (token mode; elsewhere []). */
+export function useEpubCourses() {
+  const api = useApi();
+  const ask = useAuth().source === 'token';
+  return useQuery(ask ? 'epubCourses' : 'epubCourses:none', async () => (ask ? api.getEpubCourses() : []));
+}
+
 /** The ids of the student's starred courses (token mode; elsewhere an empty set). */
 export function useFavoriteCourseIds() {
   const api = useApi();

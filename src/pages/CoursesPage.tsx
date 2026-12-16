@@ -2,16 +2,18 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course, CourseState, OtherCourse } from '../api/types';
 import { CourseCard } from '../components/CourseCard';
+import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { useFavoriteCourseIds, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
+import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 
 // The course list (the student's selection, from Settings, in their order): starred courses first, then one group per
 // term, with a filter box. On demand, their past and future courses; a future course the student is invited to can be
 // accepted or declined here (declining asks first). Stars are Canvas's favorites, so they match Canvas's own menu.
+// Where the school's course catalogue lists courses, it can be browsed here too (components/CourseCatalogue.tsx).
 
 /** Show the filter box from this many courses. */
 const FILTER_FROM = 5;
@@ -169,6 +171,10 @@ export function CoursesPage() {
   const needle = query.trim().toLocaleLowerCase();
   const [past, setPast] = useState(false);
   const [future, setFuture] = useState(false);
+  const [catalogue, setCatalogue] = useState(false);
+  const hasCatalogue = useHasCatalogue().data === true;
+  const allCourses = useCourses().data;
+  const enrolled = useMemo(() => new Set((allCourses ?? []).map((c) => c.id)), [allCourses]);
 
   // Grouped once per load, so a star clicked now does not make the card jump away under the pointer.
   const favoriteIds = favorites.data;
@@ -231,9 +237,15 @@ export function CoursesPage() {
             <button type="button" aria-expanded={future} onClick={() => setFuture(!future)} className={buttonClass()}>
               {future ? t('Hide future courses') : t('Show future courses')}
             </button>
+            {hasCatalogue && (
+              <button type="button" aria-expanded={catalogue} onClick={() => setCatalogue(!catalogue)} className={buttonClass()}>
+                {catalogue ? t('Hide the course catalogue') : t('Browse the course catalogue')}
+              </button>
+            )}
           </div>
           {future && <OtherCourses state="invited_or_pending" title={t('Future courses and invitations')} needle={needle} />}
           {past && <OtherCourses state="completed" title={t('Past courses')} needle={needle} />}
+          {catalogue && <CourseCatalogue enrolled={enrolled} />}
         </div>
       )}
     </>

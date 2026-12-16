@@ -823,6 +823,40 @@ export interface OtherCourse extends Course {
   invitation?: { enrollmentId: CanvasId };
 }
 
+/** A course in the school's public course catalogue (`GET /search/all_courses`), where the school has one. */
+export interface CatalogueCourse {
+  id: CanvasId;
+  name: string;
+  course_code?: string | null;
+  /** The plain-text description its teacher wrote for the catalogue. */
+  public_description?: string | null;
+  /** Anyone at the school may read its content. */
+  is_public?: boolean;
+  /** Anyone may join it (Canvas's open enrollment, or self sign-up with a code). */
+  open_enrollment?: boolean;
+  self_enrollment?: boolean;
+  self_enrollment_code?: string | null;
+  start_at?: string | null;
+  conclude_at?: string | null;
+}
+
+/** An ePub copy of a course that Canvas makes for reading offline, where the school has ePub exports on. */
+export interface EpubExport {
+  id: CanvasId;
+  created_at?: string;
+  /** `created`, `exporting`, `exported`, `generating`, then `generated` (ready); or `failed`. */
+  workflow_state: string;
+  /** The ePub file, once generated. */
+  attachment?: { url?: string | null; display_name?: string; size?: number | null } | null;
+}
+
+/** A course the student may have Canvas make an ePub of, with the latest one they asked for. */
+export interface EpubCourse {
+  id: CanvasId;
+  name?: string;
+  epub_export?: EpubExport | null;
+}
+
 /** One of Canvas's menu entries for a group (include[]=tabs): "home", "announcements", "pages", "people", "discussions", "files"… */
 export interface GroupTab {
   id: string;
