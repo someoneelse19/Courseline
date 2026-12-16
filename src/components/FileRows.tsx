@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CourseFile } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { useFileViewer } from '../context/FileViewerContext';
@@ -8,7 +9,8 @@ import { UiIcon } from './icons';
 // A plain list of files outside a course (a group's, the student's own). Each opens in the shared viewer, which reads
 // it through GET /files/:id, so the address only needs the file's id.
 
-export function FileRows({ files }: { files: CourseFile[] }) {
+/** `actions`: buttons at a row's end (My files' rename, move, delete); the row wraps, so they can open a form under it. */
+export function FileRows({ files, actions }: { files: CourseFile[]; actions?: (file: CourseFile) => ReactNode }) {
   const { openFile } = useFileViewer();
   const { baseUrl } = useAuth();
   return (
@@ -17,7 +19,7 @@ export function FileRows({ files }: { files: CourseFile[] }) {
         const kind = fileIcon(f);
         const meta = [formatBytes(f.size), formatDay(f.updated_at)].filter(Boolean).join(' · ');
         return (
-          <li key={f.id} className="flex items-center gap-3 py-2.5 text-sm">
+          <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
             <span className={kind.className}>
               <UiIcon name={kind.name} />
             </span>
@@ -33,6 +35,7 @@ export function FileRows({ files }: { files: CourseFile[] }) {
               )}
               {meta && <span className="block text-xs text-muted">{meta}</span>}
             </span>
+            {actions?.(f)}
           </li>
         );
       })}

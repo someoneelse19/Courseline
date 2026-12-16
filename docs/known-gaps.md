@@ -82,7 +82,8 @@
 - Courses and groups (token mode only): groups are read-only here (no joining, leaving or creating groups, no
   group conferences or collaborations); a group's posts are answered on the post's page.
   The People tab's profile card shows a title and bio only where the school lets students read other people's
-  profiles. My files is read-only (no upload, move, rename or delete) and shows no quota; the People tab's Groups view
+  profiles. My files takes uploads, new folders, renames, moves and deletes, and shows the storage used (unverified on the
+  school's Canvas); the People tab's Groups view
   lists groups by name, not under their group sets (categories are not read).
 
 - Assignment page *(gaps/assignments)*: graded discussions link to their topic in Courseline; peer reviews assigned to

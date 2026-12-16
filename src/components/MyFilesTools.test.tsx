@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Folder } from '../api/types';
+import { FolderTools, ItemActions, StorageUsed } from './MyFilesTools';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const api = {
+  uploadToFolder: vi.fn(),
+  createFolder: vi.fn(),
+  updateFile: vi.fn(),
+  updateFolder: vi.fn(),
+  deleteFile: vi.fn(),
+  deleteFolder: vi.fn(),
+};
+vi.mock('../context/AuthContext', () => ({ useApi: () => api }));
+const refreshMatching = vi.fn();
+vi.mock('../context/DataContext', () => ({ useQueryStore: () => ({ refreshMatching }) }));
+const folders: Folder[] = [
+  { id: 1, name: 'my files', full_name: 'my files', parent_folder_id: null },
+  { id: 2, name: 'Notes', full_name: 'my files/Notes', parent_folder_id: 1 },
+  { id: 3, name: 'Week 1', full_name: 'my files/Notes/Week 1', parent_folder_id: 2 },
+  { id: 4, name: 'Photos', full_name: 'my files/Photos', parent_folder_id: 1 },
+];
+vi.mock('../hooks/useCanvasData', () => ({ useAllMyFolders: (on: boolean) => ({ data: on ? folders : [], error: undefined, loading: false, refetch: vi.fn() }) }));
+
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  for (const fn of Object.values(api)) fn.mockReset().mockResolvedValue({ id: 1 });
+  refreshMatching.mockReset();
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+const show = (el: JSX.Element) => act(async () => root.render(<ul>{el}</ul>));
+const button = (label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === label || b.getAttribute('aria-label') === label);
+const click = (label: string) => act(async () => void button(label)!.click());
+const type = (el: HTMLInputElement, value: string) =>
+  act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+const choose = (el: HTMLSelectElement, value: string) =>
+  act(async () => {
+    el.value = value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+
+describe('StorageUsed', () => {
+  it('says how much of the space is used, with a bar', async () => {
+    await act(async () => root.render(<StorageUsed quota={{ quota: 500 * 1024 * 1024, quota_used: 450 * 1024 * 1024 }} />));
+    expect(host.textContent).toContain('450.0 MB of 500.0 MB used');
+    expect(host.querySelector('[role=meter]')?.getAttribute('aria-valuenow')).toBe('90');
+  });
+});
+
+describe('FolderTools', () => {
+  it('uploads each file into the folder, says which failed, and refreshes', async () => {
+    api.uploadToFolder.mockResolvedValueOnce({ id: 8 }).mockRejectedValueOnce(new Error('Over quota'));
+    await act(async () => root.render(<FolderTools folderId={7} />));
+    const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+    const files = [new File(['a'], 'a.pdf'), new File(['b'], 'b.pdf')];
+    Object.defineProperty(input, 'files', { value: files, configurable: true });
+    await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(api.uploadToFolder.mock.calls.map((c) => [c[0], (c[1] as File).name])).toEqual([[7, 'a.pdf'], [7, 'b.pdf']]);
+    expect(host.textContent).toContain('b.pdf was not uploaded: Over quota');
+    expect(refreshMatching).toHaveBeenCalled();
+  });
+
+  it('makes a folder in the open one', async () => {
+    await act(async () => root.render(<FolderTools folderId={7} />));
+    await click('New folder');
+    await type(host.querySelector<HTMLInputElement>('input[aria-label="Folder name"]')!, ' Lab reports ');
+    await click('Create');
+    expect(api.createFolder).toHaveBeenCalledWith(7, 'Lab reports');
+  });
+});
+
+describe('ItemActions', () => {
+  it('renames a file', async () => {
+    await show(<li><ItemActions kind="file" id={9} name="draft.docx" parentId={2} /></li>);
+    await click('Rename draft.docx');
+    await type(host.querySelector<HTMLInputElement>('input[aria-label="New name"]')!, 'final.docx');
+    await click('Rename');
+    expect(api.updateFile).toHaveBeenCalledWith(9, { name: 'final.docx' });
+    expect(refreshMatching).toHaveBeenCalled();
+  });
+
+  it('moves a folder, offering no folder inside it or where it is', async () => {
+    await show(<li><ItemActions kind="folder" id={2} name="Notes" parentId={1} /></li>);
+    await click('Move Notes');
+    const select = host.querySelector<HTMLSelectElement>('select')!;
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Choose a folder', 'My files / Photos']);
+    await choose(select, '4');
+    await click('Move');
+    expect(api.updateFolder).toHaveBeenCalledWith(2, { parent_folder_id: 4 });
+  });
+
+  it('deletes after asking, warning when a folder has things in it', async () => {
+    await show(<li><ItemActions kind="folder" id={2} name="Notes" parentId={1} folder={{ id: 2, name: 'Notes', files_count: 3 }} /></li>);
+    await click('Delete Notes');
+    expect(host.textContent).toContain('Delete Notes and everything in it?');
+    await click('Delete');
+    expect(api.deleteFolder).toHaveBeenCalledWith(2);
+  });
+
+  it("shows Canvas's refusal and keeps the form open", async () => {
+    api.deleteFile.mockRejectedValue(new Error('This file is locked'));
+    await show(<li><ItemActions kind="file" id={9} name="a.pdf" parentId={2} /></li>);
+    await click('Delete a.pdf');
+    await click('Delete');
+    expect(host.textContent).toContain('This file is locked');
+    expect(button('Delete')).toBeDefined();
+  });
+});

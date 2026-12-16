@@ -109,3 +109,41 @@ describe('mastery paths', () => {
     expect(body(calls[0].init)).toEqual({ assignment_set_id: 2 });
   });
 });
+
+describe('My files', () => {
+  it('reads the quota and every folder', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/v1/users/self/files/quota' ? json({ quota: 100, quota_used: 5 }) : url.pathname === '/api/v1/users/self/folders' ? json([{ id: 1, name: 'my files' }]) : undefined,
+    );
+    expect(await api().getFileQuota()).toEqual({ quota: 100, quota_used: 5 });
+    expect((await api().getAllFolders('users/self')).length).toBe(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('renames and moves with a PUT (a clashing name gets a number), and deletes a folder with what is in it', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname.startsWith('/api/v1/files/') || url.pathname.startsWith('/api/v1/folders/') ? json({ id: 1 }) : undefined));
+    await api().updateFile(9, { name: 'final.docx' });
+    await api().updateFolder(2, { parent_folder_id: 4 });
+    await api().deleteFile(9);
+    await api().deleteFolder(2);
+    await api().createFolder(7, 'Labs');
+    expect(calls.map((c) => [c.init?.method, `${c.url.pathname}${c.url.search}`])).toEqual([
+      ['PUT', '/api/v1/files/9'],
+      ['PUT', '/api/v1/folders/2'],
+      ['DELETE', '/api/v1/files/9'],
+      ['DELETE', '/api/v1/folders/2?force=true'],
+      ['POST', '/api/v1/folders/7/folders'],
+    ]);
+    expect(body(calls[0].init)).toEqual({ name: 'final.docx', on_duplicate: 'rename' });
+    expect(body(calls[4].init)).toEqual({ name: 'Labs' });
+  });
+
+  it('uploads into a folder through its own upload slot', async () => {
+    const { calls } = installFetch(
+      ({ url }) => (url.pathname === '/api/v1/folders/7/files' ? json({ upload_url: 'https://storage.test/u', upload_params: {} }) : undefined),
+      ({ url }) => (url.host === 'storage.test' ? json({ id: 12 }, { status: 201 }) : undefined),
+    );
+    expect((await api().uploadToFolder(7, new File(['x'], 'notes.txt'))).id).toBe(12);
+    expect(body(calls[0].init)).toMatchObject({ name: 'notes.txt', on_duplicate: 'rename' });
+  });
+});

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Folder } from '../api/types';
 import { navIcons, UiIcon } from './icons';
@@ -13,7 +14,7 @@ export function folderTrail(folder: Pick<Folder, 'full_name' | 'name' | 'parent_
 }
 
 /** Folders with how many folders and files each holds; a locked one is named but does not open. */
-export function FolderRows({ folders, hrefFor }: { folders: Folder[]; hrefFor: (folderId: number) => string }) {
+export function FolderRows({ folders, hrefFor, actions }: { folders: Folder[]; hrefFor: (folderId: number) => string; actions?: (folder: Folder) => ReactNode }) {
   return (
     <ul className="divide-y divide-separator">
       {folders.map((f) => {
@@ -21,7 +22,7 @@ export function FolderRows({ folders, hrefFor }: { folders: Folder[]; hrefFor: (
           .filter(Boolean)
           .join(' · ');
         return (
-          <li key={f.id} className="flex items-center gap-3 py-2.5 text-sm">
+          <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
             <span className="text-muted">{navIcons.myFiles}</span>
             <span className="min-w-0 flex-1">
               {f.locked_for_user ? (
@@ -35,6 +36,7 @@ export function FolderRows({ folders, hrefFor }: { folders: Folder[]; hrefFor: (
               )}
               {counts && <span className="block text-xs text-muted">{counts}</span>}
             </span>
+            {actions?.(f)}
           </li>
         );
       })}

@@ -703,6 +703,20 @@ export function useMyFolder(folderId: number | null, enabled = true) {
   return useFolder('users/self', folderId, enabled);
 }
 
+/** How much of the student's file space is used (token mode). */
+export function useFileQuota(enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? 'fileQuota' : 'fileQuota:none', async () => (enabled ? api.getFileQuota() : null));
+}
+
+/** Every folder of the student's files, by full name: where something can be moved (asked once a move starts). */
+export function useAllMyFolders(enabled: boolean) {
+  const api = useApi();
+  return useQuery(enabled ? 'myFolders:all' : 'myFolders:none', async () =>
+    enabled ? [...(await api.getAllFolders('users/self'))].filter((f) => !f.hidden_for_user).sort((a, b) => (a.full_name ?? a.name).localeCompare(b.full_name ?? b.name)) : [],
+  );
+}
+
 /** Past (`completed`) or future (`invited_or_pending`) courses, read only once the student asks for them. */
 export function useOtherCourses(state: CourseState, enabled: boolean) {
   const api = useApi();

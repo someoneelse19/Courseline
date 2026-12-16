@@ -3,12 +3,15 @@ import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
 import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useMyFolder } from '../hooks/useCanvasData';
+import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
+import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
 import { t } from '../i18n';
 
 // courses-groups: "My files" (/files), the student's own Canvas files, one folder at a time (`?folder=<id>`; the root
-// when absent). folderTrail and FolderRows are shared with a course's folder view (components/FolderRows.tsx). Subfolders open in place; files open in the shared viewer (FileRows). Token mode only: the extension
-// edition has no reader for personal files. Read-only: uploading, moving and deleting stay in Canvas.
+// when absent). folderTrail and FolderRows are shared with a course's folder view (components/FolderRows.tsx).
+// With a token the folder can be changed (components/MyFilesTools.tsx): upload into it, make a folder in it, rename,
+// move or delete what is in it; the storage used shows under the title. Subfolders open in place; files open in the shared viewer (FileRows). Token mode only: the extension
+// edition has no reader for personal files.
 
 export function MyFilesPage() {
   const { source, baseUrl } = useAuth();
@@ -17,6 +20,7 @@ export function MyFilesPage() {
   const folderId = Number.isInteger(raw) && raw > 0 ? raw : null;
   const token = source === 'token';
   const { data, error, refetch } = useMyFolder(folderId, token);
+  const quota = useFileQuota(token);
   const trail = data ? folderTrail(data.folder) : [];
   const parent = data?.folder.parent_folder_id;
 
@@ -37,19 +41,26 @@ export function MyFilesPage() {
         <ErrorMessage error={error} onRetry={refetch} />
       ) : !data ? (
         <Spinner />
-      ) : data.folders.length === 0 && data.files.length === 0 ? (
-        <EmptyState>{t('This folder is empty.')}</EmptyState>
       ) : (
         <div className="space-y-6">
           {trail.length > 2 && <p className="text-xs text-muted">{trail.join(' / ')}</p>}
+          <div className="space-y-3">
+            {quota.data && <StorageUsed quota={quota.data} />}
+            {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} />}
+          </div>
+          {data.folders.length === 0 && data.files.length === 0 && <EmptyState>{t('This folder is empty.')}</EmptyState>}
           {data.folders.length > 0 && (
             <Card title={t('Folders')}>
-              <FolderRows folders={data.folders} hrefFor={(id) => `/files?folder=${id}`} />
+              <FolderRows
+                folders={data.folders}
+                hrefFor={(id) => `/files?folder=${id}`}
+                actions={(f) => <ItemActions kind="folder" id={Number(f.id)} name={f.name} parentId={Number(data.folder.id)} folder={f} />}
+              />
             </Card>
           )}
           {data.files.length > 0 && (
             <Card title={t('Files')}>
-              <FileRows files={data.files} />
+              <FileRows files={data.files} actions={(f) => <ItemActions kind="file" id={Number(f.id)} name={f.display_name} parentId={Number(data.folder.id)} />} />
             </Card>
           )}
         </div>

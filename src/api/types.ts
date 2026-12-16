@@ -845,6 +845,12 @@ export interface PersonProfile {
 }
 
 /** A folder of the student's own files or of a group's (GET /folders/:id). */
+/** The student's file space (GET /users/self/files/quota), in bytes. */
+export interface FileQuota {
+  quota: number;
+  quota_used: number;
+}
+
 export interface Folder {
   id: CanvasId;
   name: string;

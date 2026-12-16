@@ -3,7 +3,7 @@
 
 import { CanvasApiError, type CanvasClient } from '../client';
 import { isCut, withMore } from '../cutList';
-import type { CourseFile, Folder, MasteryPaths, Module, ModuleItem, ModuleItemSequence, Page } from '../types';
+import type { CourseFile, FileQuota, Folder, MasteryPaths, Module, ModuleItem, ModuleItemSequence, Page } from '../types';
 
 export function modulesApi(client: CanvasClient) {
   const api = {
@@ -170,6 +170,23 @@ export function modulesApi(client: CanvasClient) {
     getFolder: (folderId: number) => client.get<Folder>(`/folders/${folderId}`),
     getSubfolders: (folderId: number) => client.getAll<Folder>(`/folders/${folderId}/folders`),
     getFolderFiles: (folderId: number) => client.getAll<CourseFile>(`/folders/${folderId}/files`),
+
+    // ── My files: changing the student's own files ──
+
+    /** How much of the student's file space is used (bytes). */
+    getFileQuota: () => client.get<FileQuota>('/users/self/files/quota'),
+    /** Every folder of `context` at once (`users/self`), with full names: where a file can be moved. */
+    getAllFolders: (context: string) => client.getAll<Folder>(`/${context}/folders`),
+    /** Upload one file into a folder (all three steps); a name already there gets a number added. */
+    uploadToFolder: (folderId: number, file: File) => client.uploadFile(`/folders/${folderId}/files`, file),
+    /** Rename a file or move it to another folder; a name already there gets a number added. */
+    updateFile: (fileId: number, change: { name?: string; parent_folder_id?: number }) =>
+      client.send<CourseFile>('PUT', `/files/${fileId}`, { ...change, on_duplicate: 'rename' }),
+    deleteFile: (fileId: number) => client.send<CourseFile>('DELETE', `/files/${fileId}`),
+    createFolder: (parentFolderId: number, name: string) => client.send<Folder>('POST', `/folders/${parentFolderId}/folders`, { name }),
+    updateFolder: (folderId: number, change: { name?: string; parent_folder_id?: number }) => client.send<Folder>('PUT', `/folders/${folderId}`, change),
+    /** Delete a folder and everything in it (`force`: Canvas refuses a folder that is not empty otherwise). */
+    deleteFolder: (folderId: number) => client.send<Folder>('DELETE', `/folders/${folderId}?force=true`),
   };
   return api;
 }

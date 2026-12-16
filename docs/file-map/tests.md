@@ -10,6 +10,8 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/markdown.test.ts` | Markdown drawn; math kept from Markdown (no emphasis in `x_1 + y_1`) and handed on; prices and code keep their dollars. |
 | `lib/notebook.test.ts` | nbformat 4 cells and every output kind (streams, HTML, pictures, errors without colors); nbformat 3; not a notebook. |
 | `components/CourseFolders.test.tsx` | A course's root folder with folders opening in place and hidden files left out; the path and the link up inside a folder; the search; a hidden Files area; no token. |
+| `components/MyFilesTools.test.tsx` | The storage bar; uploads one by one with a failure named; a new folder; rename, move (no folder inside itself), delete with a warning; a refusal keeps the form. |
+| `lib/myFiles.test.ts` | The share used; where a file and a folder can move; what a change refreshes. |
 | `components/MasteryPath.test.tsx` | Choosing a set (after a confirmation) and the refresh; the chosen or given set; waiting for the grade; a refusal; nothing to show. |
 | `lib/masteryPaths.test.ts` | Sets in order in both of Canvas's shapes; the path's state; which units are asked; what a choice refreshes. |
 | `components/RubricCard.test.tsx` | The teacher's rubric and a self-assessment sent (then refreshed); the picker between teacher, self and classmates; a lone self-assessment captioned; extension mode asks nothing; no form when off. |

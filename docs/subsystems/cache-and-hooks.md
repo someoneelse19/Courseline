@@ -45,6 +45,6 @@
   `activity:summary`, `accountNotifications`, `appointmentGroups`.
   Courses and groups: `groups`, `group:<id>`, `groupAnnouncements:<id>`, `groupDiscussions:<id>`, `groupPages:<id>`,
   `groupFiles:<id>`, `groupMembers:<id>` (`groupPart:none` for a section the group's menu leaves out), `courses:completed`, `courses:invited_or_pending` (`courses:none`
-  until asked), `favorites`, `personProfile:<id>` (`personProfile:none`), `myFolder:<id>` / `myFolder:root` (`myFolder:none` without a token), `folder:courses/<id>:<folderId|root>` (a course's folder view).
+  until asked), `favorites`, `personProfile:<id>` (`personProfile:none`), `myFolder:<id>` / `myFolder:root` (`myFolder:none` without a token), `folder:courses/<id>:<folderId|root>` (a course's folder view), `fileQuota`, `myFolders:all` (each `…:none` without a token).
 - Upgrade path (noted in the code): replace `DataContext` with TanStack Query or Zustand; `useQuery`'s signature can
   stay.

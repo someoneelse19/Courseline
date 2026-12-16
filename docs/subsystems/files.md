@@ -28,3 +28,19 @@ name, so `getSubmittedFiles` reads them from the submissions instead (`GET /cour
 key `submittedFiles:<courseId>`, reloaded after a submission by `useAfterSubmit`). Not in extension mode (`needsToken`).
 
 A list cut at Canvas's 50-page limit ends with a note (`CutNote`).
+
+## My files (`pages/MyFilesPage.tsx`)
+
+The student's own files, one folder at a time (`?folder=<id>`, the root when absent; `useMyFolder`). With a token:
+
+- **Storage used** under the title (`getFileQuota`, `StorageUsed`: "12.3 MB of 500.0 MB used" and a bar, amber from 90%).
+- **Upload files** into the open folder, one after another ("Uploading 2 of 3: …"; a file Canvas refuses says why and
+  the rest still go; `uploadToFolder`, a name already there gets a number added) and **New folder** in it. A locked
+  folder (Canvas's Submissions folder) gets neither.
+- Each folder and file has **Rename**, **Move** and **Delete** at the row's end (`ItemActions` in
+  `components/MyFilesTools.tsx`). Move offers every folder from `GET /users/self/folders` except where the item is, the
+  folder itself and folders inside it, and locked ones (`moveTargets` in `lib/myFiles.ts`). Delete asks first, saying
+  when a folder has things in it (all of it goes: `force=true`), since students cannot restore from Canvas's trash.
+- After any change the open folder, the list of all folders and the quota refresh (`changedByMyFiles`).
+
+None of it is verified on the school's Canvas yet.
