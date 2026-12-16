@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Assignment, Module, Page } from '../api/types';
-import { assignFilePaths, buildCourseExport, safeFileName, slugify, uniquePath, type ExportFileInfo } from './courseExport';
+import type { Assignment, Module, Page } from '../../api/types';
+import { assignFilePaths, safeFileName, slugify, uniquePath } from './paths';
+import { buildCourseExport } from './buildCourseExport';
+import { type ExportFileInfo } from './types';
 
 const page = (slug: string, title: string, body: string): Page => ({ page_id: slug.length, url: slug, title, body });
 const assignment = (id: number, name: string, extra: Partial<Assignment> = {}): Assignment =>
