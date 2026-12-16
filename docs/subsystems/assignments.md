@@ -49,6 +49,14 @@
   may hide reviews until the classmate's grade is posted) a done review offers **Fill it in again**. After sending,
   the review list (`peerReviews:<aid>`), this work and its rubrics refresh. Whether a comment alone completes a review
   without a rubric is Canvas's to say: the status pill shows what it answers. None of this is verified on the school's Canvas yet.
+- **Rubric card** (`components/RubricCard.tsx`, left column): the criteria with one filled-in rubric marked: the
+  teacher's (REST's `rubric_assessment`, once posted) first, then the student's self-assessment and classmates'
+  reviews from `getRubricAssessments` (`rubricViews`), with a **Teacher / You / Classmate n** picker when there are
+  several and a caption saying whose is shown. When the teacher turned self-assessment on and Canvas still takes one
+  (`getRubricSelfAssessment`: `rubricSelfAssessmentEnabled`, `canUpdateRubricSelfAssessment`, accepted once),
+  **Assess yourself** opens a `RubricForm`; it goes to `assessWithRubric` with `assessment_type: self_assessment`
+  for the student's own user id, then `rubricSelf:<aid>` and `rubricAssessments:<submissionId>` refresh and the card
+  shows it. Extension mode shows the teacher's alone and asks nothing more. Unverified on the school's Canvas.
 - **Rubrics** (`components/Rubric.tsx`): `RubricView` marks each criterion's chosen rating (by id, else by name and
   points, `ratingFor` in `lib/rubric.ts`) and hides points when the teacher does (`rubric_settings.hide_points`);
   `RubricForm` picks ratings (again to clear), takes points for free-form rubrics and range criteria, and a comment per

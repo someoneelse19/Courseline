@@ -94,8 +94,8 @@
   link, "Open the recording in Canvas": Canvas's media download needs a Canvas session, so it is not played here. Each
   handed-in file (and a text entry) shows its similarity score from `turnitin_data` / `vericite_data`
   (`similarityReports`: score %, colored by Canvas's band, or pending / failed, and the report link when Canvas gives
-  one; nothing when the course has no plagiarism tool). Not built yet: a rubric self-assessment link
-  (`getRubricSelfAssessment` is there; there is no student REST endpoint to submit one).
+  one; nothing when the course has no plagiarism tool). The rubric takes a self-assessment where the teacher
+  allows one (`assessWithRubric`, `self_assessment`; unverified on the school's Canvas).
 - Letter grades *(grades)*: in a letters-only course the submission and feedback cards (`AssignmentFeedback.tsx`, on
   the assignment page and under a Grades row) and the Claude connector still show points; Canvas may withhold them
   there anyway. Course-group shares ("X% of the grade") still show. Where Canvas sends only letters, what-ifs and the

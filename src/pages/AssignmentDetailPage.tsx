@@ -6,7 +6,7 @@ import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
 import { QuizResultsSummary } from '../components/QuizResultsView';
-import { RubricView } from '../components/Rubric';
+import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
@@ -211,11 +211,7 @@ export function AssignmentDetailPage() {
             </Card>
           )}
 
-          {a.rubric && a.rubric.length > 0 && (
-            <Card title={t('Rubric')}>
-              <RubricView criteria={a.rubric} scores={sub?.rubric_assessment} hidePoints={!!a.rubric_settings?.hide_points} />
-            </Card>
-          )}
+          {a.rubric && a.rubric.length > 0 && <RubricCard courseId={courseId} assignment={a} sub={sub} readOnly={readOnly} />}
         </div>
 
         <div className="space-y-6">

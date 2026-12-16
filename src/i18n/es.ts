@@ -1142,4 +1142,13 @@ export const es: Record<string, string> = {
   'Write a comment for them…': 'Escribe un comentario para tu compañero…',
   'Send comment': 'Enviar comentario',
   'Review {name}': 'Revisar a {name}',
+  'Classmate {n}': 'Compañero {n}',
+  'Your teacher\'s assessment': 'La evaluación de tu profesor',
+  'Your self-assessment': 'Tu autoevaluación',
+  'A classmate’s review ({n})': 'La revisión de un compañero ({n})',
+  'Whose assessment': 'De quién es la evaluación',
+  'Canvas takes one self-assessment, so check it before you submit.': 'Canvas solo acepta una autoevaluación, así que revísala antes de enviarla.',
+  'Submit self-assessment': 'Enviar autoevaluación',
+  'Assess yourself': 'Autoevaluarte',
+  'Your teacher asks you to fill in the rubric for your own work.': 'Tu profesor te pide que rellenes la rúbrica de tu propio trabajo.',
 };
