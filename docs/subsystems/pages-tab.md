@@ -5,6 +5,14 @@ invisible.
 
 - Sections = every module (rendered with `UnitItems`, shared with the Files tab; one with no items, often a locked
   one, shows its lock note and "No items in this unit yet.") + every wiki page (rendered with `HtmlContent`).
+- **Mastery paths** (Canvas's conditional release; token mode): an open unit with graded items (assignments,
+  quizzes, discussions) asks for its items with `include[]=mastery_paths` (`getMasteryPaths`, `useMasteryPaths`,
+  key `masteryPaths:<cid>:<mid>`; the units list cannot carry them). Under an item with paths, `MasteryPathRow`
+  (`components/MasteryPath.tsx`, `pathState` / `pathOptions` in `lib/masteryPaths.ts`) says what comes next: waiting
+  for the grade (`locked`); the sets to choose from, each with its assignments, and **Choose this path** (confirmed
+  once, then `selectMasteryPath`: `POST …/items/:id/select_mastery_path` with `assignment_set_id`), after which the
+  units, their paths and the assignment lists refresh (`changedByPath`); or the set chosen or given by the score.
+  Unverified on the school's Canvas.
 - Default order: modules first, then pages; the user's saved order (`courseline.pages.<courseId>`) wins.
 - **Page discovery fallback chain** (`getPages` in `api/canvas/modules.ts`): the index is asked for bodies (`include[]=body`), so
   normally the whole tab is one request; pages that come back without a body (block-editor pages) are fetched one by

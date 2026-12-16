@@ -16,6 +16,7 @@ vi.mock('../hooks/useCanvasData', () => ({
   usePages: () => query(data.pages),
   useModules: () => query(data.modules),
   useCourseFiles: () => query({ data: [] }),
+  useMasteryPaths: () => query({ data: {} }),
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }), useApi: () => ({}) }));
 vi.mock('./CourseFilesPage', () => ({ UnitItems: ({ items }: { items: { title: string }[] }) => <ul>{items.map((i) => <li key={i.title}>{i.title}</li>)}</ul> }));

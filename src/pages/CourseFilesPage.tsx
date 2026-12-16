@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { CourseFile, Module, ModuleItem } from '../api/types';
+import type { CourseFile, MasteryPaths, Module, ModuleItem } from '../api/types';
+import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
 import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -158,34 +159,47 @@ function Unit({ module, modules, items, courseId, fileById }: { module: Module; 
   );
 }
 
-/** The rows of one unit (module). Shared by Files-by-unit and the Pages tab. */
+/** The rows of one unit (module). Shared by Files-by-unit and the Pages tab (which passes the unit's mastery paths). */
 export function UnitItems({
   items,
   courseId,
   fileById,
+  paths,
   className = '',
 }: {
   items: ModuleItem[];
   courseId: number;
   fileById: Map<number, CourseFile>;
+  /** Mastery paths by item id: each shows under its item. */
+  paths?: Record<number, MasteryPaths>;
   className?: string;
 }) {
   return (
     <ul className={`divide-y divide-separator ${className}`}>
       {items.map((item) => {
-        if (item.type === 'SubHeader')
+        const path = paths?.[Number(item.id)];
+        if (path)
           return (
-            // The instructor's own heading inside a unit, often a whole sentence: in its own case, not forced to capitals.
-            <li key={item.id} className="pb-1.5 pt-3 text-sm font-semibold text-muted">
-              {item.title}
-            </li>
+            <Fragment key={item.id}>
+              <UnitItem item={item} courseId={courseId} fileById={fileById} />
+              <MasteryPathRow courseId={courseId} item={item} paths={path} />
+            </Fragment>
           );
-        if (item.type === 'File')
-          return <FileRow key={item.id} courseId={courseId} title={item.title} file={fileById.get(item.content_id ?? -1)} item={item} />;
-        return <ItemRow key={item.id} item={item} courseId={courseId} />;
+        return <UnitItem key={item.id} item={item} courseId={courseId} fileById={fileById} />;
       })}
     </ul>
   );
+}
+
+/** One row of a unit: a heading, a file, or any other item. */
+function UnitItem({ item, courseId, fileById }: { item: ModuleItem; courseId: number; fileById: Map<number, CourseFile> }) {
+  if (item.type === 'SubHeader')
+    return (
+      // The instructor's own heading inside a unit, often a whole sentence: in its own case, not forced to capitals.
+      <li className="pb-1.5 pt-3 text-sm font-semibold text-muted">{item.title}</li>
+    );
+  if (item.type === 'File') return <FileRow courseId={courseId} title={item.title} file={fileById.get(item.content_id ?? -1)} item={item} />;
+  return <ItemRow item={item} courseId={courseId} />;
 }
 
 function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode, meta?: string, iconClass = 'text-muted', aside?: ReactNode) {

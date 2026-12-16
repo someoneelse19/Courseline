@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import type { Module, Page } from '../api/types';
+import type { CourseFile, Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
@@ -9,7 +9,8 @@ import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, 
 import { Disclosure } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { useCourseFiles, useModules, usePages } from '../hooks/useCanvasData';
+import { useCourseFiles, useMasteryPaths, useModules, usePages } from '../hooks/useCanvasData';
+import { mayHavePaths } from '../lib/masteryPaths';
 import { UnitItems } from './CourseFilesPage';
 import { ModuleBadge, ModuleNote } from '../components/ModuleProgress';
 import { t } from '../i18n';
@@ -213,7 +214,7 @@ export function CoursePagesPage() {
               <>
                 <ModuleNote module={s.module} modules={modules.data ?? []} />
                 {(s.module.items ?? []).length > 0 ? (
-                  <UnitItems items={s.module.items ?? []} courseId={courseId} fileById={fileById} />
+                  <UnitWithPaths module={s.module} courseId={courseId} fileById={fileById} />
                 ) : (
                   <EmptyState>{t('No items in this unit yet.')}</EmptyState>
                 )}
@@ -225,6 +226,13 @@ export function CoursePagesPage() {
       <CutNote list={pages.data} />
     </>
   );
+}
+
+/** A unit's items with their mastery paths, asked for only while the unit is open (this mounts then) and has graded items. */
+function UnitWithPaths({ module, courseId, fileById }: { module: Module; courseId: number; fileById: Map<number, CourseFile> }) {
+  const items = module.items ?? [];
+  const paths = useMasteryPaths(courseId, Number(module.id), mayHavePaths(items));
+  return <UnitItems items={items} courseId={courseId} fileById={fileById} paths={paths.data} />;
 }
 
 function SectionCard({

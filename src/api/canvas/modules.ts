@@ -3,7 +3,7 @@
 
 import { CanvasApiError, type CanvasClient } from '../client';
 import { isCut, withMore } from '../cutList';
-import type { CourseFile, Folder, Module, ModuleItem, ModuleItemSequence, Page } from '../types';
+import type { CourseFile, Folder, MasteryPaths, Module, ModuleItem, ModuleItemSequence, Page } from '../types';
 
 export function modulesApi(client: CanvasClient) {
   const api = {
@@ -112,6 +112,21 @@ export function modulesApi(client: CanvasClient) {
     /** Marks a module item as viewed (satisfies "must view" requirements). Only matters for items that have one. */
     markModuleItemRead: (courseId: number, moduleId: number, itemId: number) =>
       client.send<unknown>('POST', `/courses/${courseId}/modules/${moduleId}/items/${itemId}/mark_read`),
+
+    /**
+     * The mastery paths of one unit's items, by item id (only items that have them). The units list cannot carry them:
+     * Canvas adds `mastery_paths` only to a unit's own items list.
+     */
+    getMasteryPaths: async (courseId: number, moduleId: number): Promise<Record<number, MasteryPaths>> => {
+      const items = await client.getAll<ModuleItem>(`/courses/${courseId}/modules/${moduleId}/items`, { include: ['mastery_paths'] });
+      const out: Record<number, MasteryPaths> = {};
+      for (const item of items) if (item.mastery_paths) out[Number(item.id)] = item.mastery_paths;
+      return out;
+    },
+
+    /** Choose one set of a mastery path: Canvas then releases its assignments to the student. */
+    selectMasteryPath: (courseId: number, moduleId: number, itemId: number, setId: number) =>
+      client.send<unknown>('POST', `/courses/${courseId}/modules/${moduleId}/items/${itemId}/select_mastery_path`, { assignment_set_id: setId }),
 
     /** Bytes of a file from its signed URL (see client.getBlob). */
     downloadFile: (url: string) => client.getBlob(url),

@@ -189,6 +189,14 @@ export function useModules(courseId: number) {
   return useQuery(`modules:${courseId}`, () => api.getModules(courseId));
 }
 
+/** One unit's mastery paths, by item id (token mode; asked only while the unit is open and has graded items). */
+export function useMasteryPaths(courseId: number, moduleId: number, enabled: boolean) {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = enabled && source === 'token';
+  return useQuery(ask ? `masteryPaths:${courseId}:${moduleId}` : 'masteryPaths:none', async () => (ask ? api.getMasteryPaths(courseId, moduleId) : {}));
+}
+
 export function useModuleItems(courseId: number, moduleId: number) {
   const api = useApi();
   return useQuery(`moduleItems:${courseId}:${moduleId}`, () => api.getModuleItems(courseId, moduleId));

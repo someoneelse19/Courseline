@@ -327,6 +327,8 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getPeerReviewTasks: needsToken,
     getRubricSelfAssessment: needsToken,
     getRubricAssessments: needsToken,
+    getMasteryPaths: needsToken,
+    selectMasteryPath: needsToken,
     assessWithRubric: needsToken,
     getClassmateSubmission: needsToken,
     postPeerReviewComment: needsToken,

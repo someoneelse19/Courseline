@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFetch, json } from '../../test/fakeFetch';
 import { createCanvasApi } from './createCanvasApi';
 
-// Peer review and rubric assessments (api/canvas/assignments.ts): reading a classmate's work, commenting on it, and
-// filling in the rubric for it or for one's own work.
+// What the assignment and units pages added: peer review and rubric assessments (api/canvas/assignments.ts: a
+// classmate's work, comments on it, the rubric filled in for it or for one's own work) and mastery paths
+// (api/canvas/modules.ts).
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -89,5 +90,22 @@ describe('getRubricAssessments', () => {
   it('gives none when Canvas refuses, so the page falls back to the teacher’s rubric alone', async () => {
     installFetch(({ url }) => (url.pathname === '/api/graphql' ? json({ errors: [{ message: "Field 'rubricAssessmentsConnection' doesn't exist" }] }) : undefined));
     expect(await api().getRubricAssessments(70)).toEqual([]);
+  });
+});
+
+describe('mastery paths', () => {
+  it("reads a unit's mastery paths by item, from the unit's own items list", async () => {
+    const paths = { locked: false, assignment_sets: [{ id: 1 }], selected_set_id: null };
+    const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/courses/1/modules/4/items' ? json([{ id: 9, mastery_paths: paths }, { id: 10 }]) : undefined));
+    expect(await api().getMasteryPaths(1, 4)).toEqual({ 9: paths });
+    expect(calls[0].url.searchParams.getAll('include[]')).toEqual(['mastery_paths']);
+  });
+
+  it('chooses a set with the item it follows', async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname.endsWith('/select_mastery_path') ? json({ assignments: [] }) : undefined));
+    await api().selectMasteryPath(1, 4, 9, 2);
+    expect(calls[0].init?.method).toBe('POST');
+    expect(calls[0].url.pathname).toBe('/api/v1/courses/1/modules/4/items/9/select_mastery_path');
+    expect(body(calls[0].init)).toEqual({ assignment_set_id: 2 });
   });
 });
