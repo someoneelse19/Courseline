@@ -207,6 +207,22 @@ export function usePage(courseId: number, pageUrl: string) {
   return useQuery(`page:${courseId}:${pageUrl}`, () => api.getPage(courseId, pageUrl));
 }
 
+/** A page's saved versions (token mode, only once its history is opened). */
+export function usePageRevisions(context: string, slug: string, enabled: boolean) {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = enabled && source === 'token';
+  return useQuery(ask ? `pageRevisions:${context}:${slug}` : 'pageRevisions:none', async () => (ask ? api.getPageRevisions(context, slug) : []));
+}
+
+/** One saved version of a page, with its body (null: none picked). */
+export function usePageRevision(context: string, slug: string, revisionId: number | null) {
+  const api = useApi();
+  return useQuery(revisionId != null ? `pageRevision:${context}:${slug}:${revisionId}` : 'pageRevision:none', async () =>
+    revisionId != null ? api.getPageRevision(context, slug, revisionId) : null,
+  );
+}
+
 export function usePages(courseId: number) {
   const api = useApi();
   const store = useQueryStore();

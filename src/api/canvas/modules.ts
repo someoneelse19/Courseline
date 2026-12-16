@@ -3,7 +3,7 @@
 
 import { CanvasApiError, type CanvasClient } from '../client';
 import { isCut, withMore } from '../cutList';
-import type { CourseFile, FileQuota, Folder, MasteryPaths, Module, ModuleItem, ModuleItemSequence, Page } from '../types';
+import type { CourseFile, FileQuota, Folder, MasteryPaths, Module, ModuleItem, ModuleItemSequence, Page, PageRevision } from '../types';
 
 export function modulesApi(client: CanvasClient) {
   const api = {
@@ -105,6 +105,20 @@ export function modulesApi(client: CanvasClient) {
      */
     getPage: (courseId: number, url: string) =>
       client.get<Page>(`/courses/${courseId}/pages/${url}`),
+
+    // ── Editing a page where the teacher lets students (`context`: `courses/<id>` or `groups/<id>`; `slug` unencoded) ──
+
+    /** Save a page's new text. Students may change only the body (Canvas keeps the title as it is). */
+    updatePage: (context: string, slug: string, body: string) =>
+      client.send<Page>('PUT', `/${context}/pages/${encodeURIComponent(slug)}`, { wiki_page: { body } }),
+    /** A page's saved versions, newest first (Canvas shows them only to people who may edit the page). */
+    getPageRevisions: (context: string, slug: string) => client.getAll<PageRevision>(`/${context}/pages/${encodeURIComponent(slug)}/revisions`),
+    /** One saved version, with its body. */
+    getPageRevision: (context: string, slug: string, revisionId: number) =>
+      client.get<PageRevision>(`/${context}/pages/${encodeURIComponent(slug)}/revisions/${revisionId}`),
+    /** Make an earlier version the current one (Canvas saves it as a new version). */
+    revertPage: (context: string, slug: string, revisionId: number) =>
+      client.send<PageRevision>('POST', `/${context}/pages/${encodeURIComponent(slug)}/revisions/${revisionId}`),
 
     /** One file's metadata, including `url`: a pre-signed download link that works without a session. */
     getFile: (fileId: number | string) => client.get<CourseFile>(`/files/${fileId}`),

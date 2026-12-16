@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { CourseFile, Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
+import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
@@ -48,7 +49,8 @@ export function CoursePagesPage() {
   const pages = usePages(courseId);
   const modules = useModules(courseId);
   const files = useCourseFiles(courseId);
-  const { baseUrl } = useAuth();
+  const { baseUrl, source } = useAuth();
+  const token = source === 'token';
   const [prefs, setPrefs] = useState(() => loadPrefs(courseId));
 
   // Units first (course structure), then pages; the user's saved order wins over both.
@@ -204,11 +206,15 @@ export function CoursePagesPage() {
             {s.kind === 'page' ? (
               s.page.body ? (
                 <>
+                  {token && <PageTools where="course" id={courseId} page={s.page} />}
                   <HtmlContent html={s.page.body} onPageLink={onPageLink} />
                   <LinkedAssignments html={s.page.body} />
                 </>
               ) : (
-                <EmptyState>{t('This page is empty.')}</EmptyState>
+                <>
+                  {token && <PageTools where="course" id={courseId} page={s.page} />}
+                  <EmptyState>{t('This page is empty.')}</EmptyState>
+                </>
               )
             ) : (
               <>

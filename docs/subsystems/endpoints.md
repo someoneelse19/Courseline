@@ -35,6 +35,9 @@ write that works (through the extension).
 | `getFile` | `GET /files/:id` (gives the pre-signed `url`) | file viewer |
 | `downloadFile` | fetches that signed URL's bytes | file viewer |
 | `markModuleItemRead` | `POST /courses/:id/modules/:mid/items/:iid/mark_read` | opening a file from a module row |
+| `updatePage` | `PUT /courses/:id/pages/:slug` (or `/groups/:id/…`) with `wiki_page[body]`; `needsToken` in extension mode | Pages tab, Edit page |
+| `getPageRevisions` / `getPageRevision` | `GET …/pages/:slug/revisions`, `…/revisions/:id`; `needsToken` in extension mode | Pages tab, History |
+| `revertPage` | `POST …/pages/:slug/revisions/:id`; `needsToken` in extension mode | Pages tab, Restore this version |
 | `getMasteryPaths` | `GET /courses/:id/modules/:mid/items?include[]=mastery_paths`, by item id; `needsToken` in extension mode | Pages tab, an open unit with graded items |
 | `selectMasteryPath` | `POST /courses/:id/modules/:mid/items/:iid/select_mastery_path` with `assignment_set_id`; `needsToken` in extension mode | Pages tab, Choose this path |
 | `setModuleItemDone` (modules-links) | `PUT` / `DELETE /courses/:id/modules/:mid/items/:iid/done` (204); `needsToken` in extension mode | "Mark as done" on a module row (`components/ModuleProgress.tsx`), then `modules:<id>` reloads |

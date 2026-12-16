@@ -12,13 +12,15 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/CourseFolders.test.tsx` | A course's root folder with folders opening in place and hidden files left out; the path and the link up inside a folder; the search; a hidden Files area; no token. |
 | `components/MyFilesTools.test.tsx` | The storage bar; uploads one by one with a failure named; a new folder; rename, move (no folder inside itself), delete with a warning; a refusal keeps the form. |
 | `lib/myFiles.test.ts` | The share used; where a file and a folder can move; what a change refreshes. |
+| `components/PageTools.test.tsx` | Nothing on a page only teachers edit; saving only the body, then the refresh; the versions, reading one, restoring an older one. |
+| `lib/pageEditing.test.ts` | Who may edit in a course and a group; a locked page; what an edit refreshes. |
 | `components/MasteryPath.test.tsx` | Choosing a set (after a confirmation) and the refresh; the chosen or given set; waiting for the grade; a refusal; nothing to show. |
 | `lib/masteryPaths.test.ts` | Sets in order in both of Canvas's shapes; the path's state; which units are asked; what a choice refreshes. |
 | `components/RubricCard.test.tsx` | The teacher's rubric and a self-assessment sent (then refreshed); the picker between teacher, self and classmates; a lone self-assessment captioned; extension mode asks nothing; no form when off. |
 | `components/Rubric.test.tsx` | A filled-in rubric's chosen rating (by name when no id), hidden points; a free-form rubric asks points, a refusal keeps the form. |
 | `pages/PeerReviewPage.test.tsx` | A classmate's work, rubric and comments; every criterion asked before sending; an earlier review changed in place; anonymous comments; nothing handed in, a link that is not theirs, no token. |
 | `lib/rubric.test.ts` | Ratings found by id, name or points; totals without criteria that do not count; what is still to fill in; picking and clearing a rating; the rubrics of a submission in order. |
-| `api/canvas/assignmentExtras.test.ts` | A classmate's work by user or anonymous id, comments on it, rubric assessments sent as `criterion_<id>` rows (POST, PUT to change, anonymous, self), filled-in rubrics read from GraphQL, and a unit's mastery paths read and chosen. |
+| `api/canvas/assignmentExtras.test.ts` | A classmate's work by user or anonymous id, comments on it, rubric assessments sent as `criterion_<id>` rows (POST, PUT to change, anonymous, self), filled-in rubrics read from GraphQL, a unit's mastery paths read and chosen, and a page's body saved, its versions read and one restored (course or group). |
 | `components/SubmissionMarks.test.tsx` | A plain submission shows and asks nothing; a redo request, a named school status and a sticker; an unnamed status; sticker emoji. |
 | `components/Teammates.test.tsx` | A group assignment's group: the others with Message links, graded per student or as a group, nothing for a group of one. |
 | `components/TodoCard.test.tsx` | The To do card: missing work in the courses shown, oldest first, with links; none, no section; a note changed in Canvas (and the form kept, with the error, when refused). |

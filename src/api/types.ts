@@ -398,6 +398,19 @@ export interface Page {
   created_at?: string;
   updated_at?: string;
   front_page?: boolean; // the course home page
+  /** Who may edit it, comma-separated: "teachers", "students", "members" (a group's), "public". */
+  editing_roles?: string | null;
+  locked_for_user?: boolean;
+}
+
+/** One saved version of a page (GET …/pages/:url/revisions; the body only when one is asked for by itself). */
+export interface PageRevision {
+  revision_id: CanvasId;
+  updated_at: string;
+  latest?: boolean;
+  edited_by?: { id: CanvasId; display_name: string } | null;
+  title?: string;
+  body?: string | null;
 }
 
 // Inbox (Canvas "conversations"). A conversation has a subject and a thread of plain-text messages between people.

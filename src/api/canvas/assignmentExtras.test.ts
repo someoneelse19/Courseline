@@ -147,3 +147,20 @@ describe('My files', () => {
     expect(body(calls[0].init)).toMatchObject({ name: 'notes.txt', on_duplicate: 'rename' });
   });
 });
+
+describe('editing pages', () => {
+  it("saves a page's body, reads its versions and restores one, in a course or a group", async () => {
+    const { calls } = installFetch(({ url }) => (url.pathname.includes('/pages/') ? json(url.pathname.endsWith('/revisions') ? [{ revision_id: 2 }] : {}) : undefined));
+    await api().updatePage('courses/1', 'lab notes', '<p>x</p>');
+    await api().getPageRevisions('groups/5', 'plan');
+    await api().getPageRevision('courses/1', 'lab notes', 2);
+    await api().revertPage('courses/1', 'lab notes', 2);
+    expect(calls.map((c) => [c.init?.method ?? 'GET', c.url.pathname])).toEqual([
+      ['PUT', '/api/v1/courses/1/pages/lab%20notes'],
+      ['GET', '/api/v1/groups/5/pages/plan/revisions'],
+      ['GET', '/api/v1/courses/1/pages/lab%20notes/revisions/2'],
+      ['POST', '/api/v1/courses/1/pages/lab%20notes/revisions/2'],
+    ]);
+    expect(body(calls[0].init)).toEqual({ wiki_page: { body: '<p>x</p>' } });
+  });
+});

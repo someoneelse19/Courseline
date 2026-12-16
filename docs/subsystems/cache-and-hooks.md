@@ -36,6 +36,7 @@
   `topicReplies:<id>:<topicId>:<last_reply_at>` (a newer reply in the list makes them load again),
   `discussionTopic:<context>:<topicId>` (a group's topic; a course's topic opened before its list is in; `discussionTopic:none` when off),
   `submissionHistory:<cid>:<aid>`, `peerReviews:<aid>`, `rubricSelf:<aid>`, `rubricAssessments:<submissionId>`, `masteryPaths:<cid>:<mid>`,
+  `pageRevisions:<context>:<slug>`, `pageRevision:<context>:<slug>:<id>` (`…:none` without a token),
   `classmateSubmission:<cid>:<aid>:<user-id|anonymous-id>`, `quizResult:<cid>:<quizId>:<attempt>`
   (each `…:none` when off), `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`,
   `conversations:<scope>|<filter>` (other folders and filtered lists, `conversationsKey`), `canvasAccount`, `avatars`,

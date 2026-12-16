@@ -7,6 +7,7 @@
 | `markdown.ts` | `markdownHtml`: Markdown as HTML (`marked`), typed math kept out of Markdown's way and handed on for KaTeX; code keeps its dollars. |
 | `notebook.ts` | `readNotebook`: a Jupyter notebook (nbformat 4 and 3) as cells and outputs to draw. |
 | `myFiles.ts` | My files: `quotaShare`, `moveTargets` (where a file or folder can go), `changedByMyFiles`. |
+| `pageEditing.ts` | Page editing: `canEditPage` (the page's editing roles and lock), `pageContext`, `changedByPageEdit`. |
 | `masteryPaths.ts` | Mastery paths: `pathOptions` (each set's assignments), `pathState` (locked, choose, chosen, assigned, none), `mayHavePaths`, `changedByPath`. |
 | `rubric.ts` | Rubrics: `ratingFor` (the rating a score picked), `rubricTotal` / `rubricMax`, `unscoredCriteria`, `pickRating`, `formScores` (a filled-in rubric as a form starts from it) and `rubricViews` (the teacher's, the student's own and classmates' rubrics of one submission, in order). |
 | `gradeDrops.ts` | `applyDrops(entries, rules)`: Canvas's drop rules inside a group (the best-total set for drop lowest, then the worst for drop highest, never-drop items always counted), used by `grades.ts`. |
