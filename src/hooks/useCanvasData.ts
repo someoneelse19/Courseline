@@ -593,6 +593,14 @@ export function useNotificationPreferences(channelId: number | null) {
   return useQuery(`notificationPrefs:${channelId ?? 'none'}`, async () => (channelId === null ? [] : api.getNotificationPreferences(channelId)));
 }
 
+/** Whether each course may send the student notifications (token mode; `{}` otherwise). Key `courseNotifications`. */
+export function useCourseNotifications() {
+  const api = useApi();
+  const { source } = useAuth();
+  const ask = source === 'token';
+  return useQuery(ask ? 'courseNotifications' : 'courseNotifications:none', async (): Promise<Record<number, boolean>> => (ask ? api.getCourseNotifications() : {}));
+}
+
 /** The student's ePortfolios ([] when the school has them off); Settings links to Canvas's list only when there are some. */
 export function useEPortfolios() {
   const api = useApi();

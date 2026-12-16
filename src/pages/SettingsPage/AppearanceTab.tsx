@@ -9,6 +9,7 @@ import { setSidebarChoice, useSidebarChoices } from '../../lib/sidebarEntries';
 import { t, LANGUAGES, type Language } from '../../i18n';
 import { useLanguage } from '../../context/LanguageContext';
 import { UiIcon } from '../../components/icons';
+import { loadA11y, saveA11y, type A11ySettings } from '../../lib/a11y';
 
 // Settings → Appearance: language, theme, accent, sidebar, trusted sites, and exporting the settings.
 
@@ -218,6 +219,31 @@ export function AccentPicker() {
           </button>
         )}
       </div>
+    </Card>
+  );
+}
+
+/** Settings → Appearance → Accessibility: high contrast and the dyslexia-friendly font (lib/a11y.ts), at once. */
+export function AccessibilitySettings() {
+  const [settings, setSettings] = useState(loadA11y);
+  const change = (patch: Partial<A11ySettings>) => {
+    const next = { ...settings, ...patch };
+    saveA11y(next);
+    setSettings(next);
+  };
+  const option = (key: keyof A11ySettings, label: string, detail: string) => (
+    <label className="flex cursor-pointer items-start gap-3 py-2">
+      <input type="checkbox" checked={settings[key]} onChange={(e) => change({ [key]: e.target.checked })} className="mt-0.5 h-4 w-4 accent-accent-600" />
+      <span className="text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="block text-xs text-muted">{detail}</span>
+      </span>
+    </label>
+  );
+  return (
+    <Card title={t('Accessibility')}>
+      {option('contrast', t('High contrast'), t('Darker text, lines you can see and a thicker focus ring, in light and dark mode.'))}
+      {option('dyslexicFont', t('Dyslexia-friendly font'), t('OpenDyslexic, with a little more space between letters, words and lines.'))}
     </Card>
   );
 }

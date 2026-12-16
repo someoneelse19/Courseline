@@ -8,6 +8,9 @@ import { LanguageProvider } from './context/LanguageContext';
 import { PullProvider } from './context/PullContext';
 import { ThemeProvider } from './context/ThemeContext';
 import './index.css';
+// The dyslexia-friendly font (Settings → Appearance → Accessibility): the browser downloads it only once it is used.
+import '@fontsource/opendyslexic/latin-400.css';
+import '@fontsource/opendyslexic/latin-700.css';
 import { isMicrosoftAuthResponse } from './lib/microsoft';
 
 // A Microsoft sign-in popup lands back on this address (lib/microsoft.ts): hand Microsoft's answer to the window that

@@ -19,6 +19,8 @@ const KEYS = [
   'courseline.communities.hidden',
   'courseline.communities.kind',
   'courseline.sidebar',
+  'courseline.sync-course-styles',
+  'courseline.a11y',
 ];
 /** Per-course settings: the order and collapsed sections of a course's Pages list. */
 const PATTERNS = [/^courseline\.pages\.\d+$/];

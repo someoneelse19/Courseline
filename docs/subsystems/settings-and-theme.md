@@ -25,12 +25,14 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.communities.kind` | `{ [courseId]: "class" \| "community" }`: the student's corrections to `looksLikeClass` | `lib/communities.ts` |
 | `courseline.visits.<host>~<userId>` | Courseline's own history: the 30 newest item pages opened (`{ path, title, context?, at }`), shown with Canvas's in Settings → Canvas account → Recent history, which can clear it; not exported | `lib/visits.ts` |
 | `courseline.token-expiry` | the day the access token expires (`YYYY-MM-DD`), typed at sign-in or in Settings → Connection; the banner warns from a week before. Removed on logout and when switching to the extension; not exported | `lib/tokenExpiry.ts` |
+| `courseline.sync-course-styles` | `"1"` while Settings → Courses → **Keep in step with Canvas** is on (absent = off): nicknames, colors and the order also go to Canvas | `lib/courseSync.ts` |
+| `courseline.a11y` | `{ contrast?: boolean, dyslexicFont?: boolean }`: Settings → Appearance → **Accessibility** (absent = both off); `index.html` applies it before first paint | `lib/a11y.ts` |
 | `courseline.sidebar` | `{ myFiles?: boolean, groups?: boolean }`: Settings → Appearance → **Sidebar** (absent = My files hidden, Groups shown while the student is in a current group) | `lib/sidebarEntries.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
 browsers or devices; to move them, Settings → Appearance → **Export and import settings** writes the preferences
 (`theme`, language, accent, selected courses, course order and styles, trusted sites, editor white page, community keys,
-the sidebar entries and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
+the sidebar entries, Canvas sync, accessibility and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
 out: the sign-in, drafts, what was seen, and panel state. Add a new preference's key to `KEYS` there. The app used to be called Better Canvas: on load, the inline script in `index.html` moves any
 `better-canvas.*` key to its `courseline.*` name (unless that already exists) and deletes the old one, so nobody is
 signed out by the rename.
@@ -44,6 +46,28 @@ most visibly), and native form controls stayed light.
 **Colors (Apple's light and dark looks, Nov 23, 2026):** the interface uses a few color roles, not the `neutral-*` scale, so a screen has a handful of grays that each mean something. Each role is one class with a light and a dark value (`src/index.css`; the values are Apple's system colors): `bg-page` (the window: grouped gray / black), `bg-surface` (cards, sidebar, header, menus, fields: white / `#1c1c1e`), `bg-surface-2` (an opaque raised or inset area: the open grades row, the conversation list), `bg-fill` and `bg-fill-strong` (translucent grays for chips, secondary buttons, hovered rows, tiles inside a card), `border-separator` (lines between rows and sections), `border-edge` (a card's outline: **none in light mode**, where the white card on the gray page is enough, a faint line in dark mode), `border-control` (text fields), and `text-label` / `text-muted` / `text-faint`. In light mode things are told apart by their base color rather than outlines: header and sidebar are white next to the gray page with no line between, cards have no border, items inside a card are gray tiles (`bg-fill`) rather than outlined boxes. A hover over an opaque surface uses `hover:tint` (the fill laid over the surface) so the page never shows through. Paper renderings (a PDF page, a spreadsheet, the editor's white page) keep fixed light colors in both themes.
 
 **Accent color:** `@theme` in `src/index.css` maps `--color-accent-50 … --color-accent-950` to the CSS variables `--accent-50 … --accent-950` (space-separated RGB), so every `accent-*` class follows the chosen color. The defaults (Tailwind's blue) are in `:root` in the same file. `lib/accent.ts` generates all 11 steps from one hex (that hex is shade 600; if it is too light for white text it is darkened until contrast ≥ 3), and `ThemeContext` writes the variables onto `<html>`.
+
+**Accessibility** (`lib/a11y.ts`, Settings → Appearance): two switches set attributes on `<html>` that
+`src/index.css` reads. *High contrast* (`data-contrast="more"`) redefines the color roles (black or white text, darker
+secondary text, visible separators, field outlines and card edges in both themes), thickens the focus ring and
+underlines links in Canvas content. *Dyslexia-friendly font* (`data-font="dyslexic"`) sets OpenDyslexic
+(`@fontsource/opendyslexic`, its Latin 400 and 700 imported in `main.tsx`, so the browser fetches the files only once
+the font is in use) with more letter and word spacing, and longer lines in Canvas content; code keeps its monospace.
+
+**Courses in step with Canvas** (`lib/courseSync.ts`, `pages/SettingsPage/CanvasSync.tsx`; token mode, off until
+switched on): a nickname set in Settings → Courses also goes to Canvas (`setCanvasNickname`; Canvas takes fewer than
+60 characters, so the field allows 59 while the switch is on; blank removes it), a color once it has stayed put for
+600 ms (`setCanvasCourseColor`; the custom picker changes it while dragged), and the order of the courses listed
+(`setCanvasCourseOrder`, Canvas's dashboard positions). Back to the automatic color leaves Canvas's color as it was.
+**Bring in Canvas's nicknames, colors and order** (after a confirm) reads all three (`getCanvasCourseStyles`) and
+replaces Courseline's for the courses listed (`fromCanvas`, `applyStyles`); courses Canvas has no place for keep
+theirs, after the rest. What Canvas refuses shows under the switch.
+
+**Notifications by course** (Settings → Canvas account, `pages/SettingsPage/CourseNotifications.tsx`): each visible
+course Canvas answers for, with a switch: muted, Canvas sends nothing about that course whatever the categories say
+(Canvas's per-course switch: GraphQL `allCourses { notificationPreferencesEnabled }` and
+`updateNotificationPreferences(contextType: Course, courseId, enabled)`; key `courseNotifications`). Unverified on the
+school's Canvas.
 
 **Course filter:** `selected === null` means "show everything". Once the user picks courses, courses added to Canvas
 later stay hidden until re-selected (documented in the file).

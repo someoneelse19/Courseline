@@ -847,6 +847,13 @@ export interface Group {
   max_membership?: number | null; // a full self sign-up group takes no one else
 }
 
+/** Canvas's own nickname, color and dashboard position of the student's courses, by course id. */
+export interface CanvasCourseStyles {
+  nicknames: Record<number, string>;
+  colors: Record<number, string>;
+  positions: Record<number, number>;
+}
+
 /** The student's membership after asking to join a group: in it, or waiting for the teacher. */
 export interface GroupMembership {
   id: CanvasId;

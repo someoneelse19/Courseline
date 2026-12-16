@@ -4,8 +4,8 @@ import { isIconKey, type CourseIconKey } from '../lib/courseIcons';
 
 // The user's own color / icon / nickname for each course, overriding the automatic ones. Kept in
 // localStorage; a course with no entry uses the automatic color (lib/courseColor.ts), the book icon and Canvas's name.
-// The nickname replaces the course's name everywhere (useCourses / useCourse apply it); it stays in this browser and is
-// never sent to Canvas.
+// The nickname replaces the course's name everywhere (useCourses / useCourse apply it); it stays in this browser unless
+// the student keeps their courses in step with Canvas (Settings → Courses, lib/courseSync.ts).
 const STORAGE_KEY = 'courseline.course-styles';
 
 export interface CourseStyle {
@@ -33,6 +33,8 @@ interface CourseStyleValue {
   reset: (courseId: number) => void;
   /** Sets (or, when blank, clears) one course's nickname. */
   setNickname: (courseId: number, nickname: string) => void;
+  /** Merges a change into several courses' styles at once (Settings → Courses, Canvas's brought in). */
+  applyStyles: (patches: Record<number, CourseStyle>) => void;
 }
 
 function load(): Styles {
@@ -79,8 +81,18 @@ export function CourseStyleProvider({ children }: { children: ReactNode }) {
   const setStyle = useCallback((id: number, patch: CourseStyle) => commit(withStyle(styles, id, { ...styles[id], ...patch })), [styles, commit]);
   const reset = useCallback((id: number) => commit(withStyle(styles, id, { nickname: styles[id]?.nickname })), [styles, commit]);
   const setNickname = useCallback((id: number, nickname: string) => commit(withStyle(styles, id, { ...styles[id], nickname: cleanNickname(nickname) })), [styles, commit]);
+  const applyStyles = useCallback(
+    (patches: Record<number, CourseStyle>) =>
+      commit(
+        Object.entries(patches).reduce(
+          (next, [id, patch]) => withStyle(next, Number(id), { ...next[Number(id)], ...patch, ...(patch.nickname !== undefined && { nickname: cleanNickname(patch.nickname) }) }),
+          styles,
+        ),
+      ),
+    [styles, commit],
+  );
 
-  const value = useMemo(() => ({ styles, setStyle, reset, setNickname }), [styles, setStyle, reset, setNickname]);
+  const value = useMemo(() => ({ styles, setStyle, reset, setNickname, applyStyles }), [styles, setStyle, reset, setNickname, applyStyles]);
   return <CourseStyleContext.Provider value={value}>{children}</CourseStyleContext.Provider>;
 }
 

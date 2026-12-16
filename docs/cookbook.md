@@ -252,8 +252,10 @@ Automatic colors: `BASE` (12 curated colors) and `colorAt` (generated ones after
 out by a course's position among all the student's courses (`buildCourseColors`), so no two share one. A color or icon
 the student picks in Settings → Courses → Course order, names, colors and icons is saved in `courseline.course-styles`
 (`context/CourseStyleContext.tsx`) and wins. Cards, the sidebar, the calendar and lists all read it through
-`useCourseColors()` in `hooks/useCanvasData.ts`. Canvas's own per-course colors (`/users/self/colors`) are not used
-(the extension captures them as kind `colors`, but no screen reads them).
+`useCourseColors()` in `hooks/useCanvasData.ts`. Canvas's own per-course colors (`/users/self/colors`) are not shown
+as such: they are read only when the student brings Canvas's in, and written only while **Keep in step with Canvas** is
+on (`pages/SettingsPage/CanvasSync.tsx`; `docs/subsystems/settings-and-theme.md`). The extension captures them as kind
+`colors`, but no screen reads that.
 
 ## Update dependencies
 

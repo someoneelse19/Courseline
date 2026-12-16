@@ -8,6 +8,8 @@ import { COURSE_ICON_KEYS, COURSE_ICON_LABELS } from '../../lib/courseIcons';
 import { COURSE_COLORS } from '../../lib/courseColor';
 import { t } from '../../i18n';
 import { UiIcon } from '../../components/icons';
+import { CanvasSyncControls, useCanvasSync } from './CanvasSync';
+import { CANVAS_NICKNAME_MAX } from '../../lib/courseSync';
 
 // Settings → Courses: which courses show, and their order, nicknames, colors and icons.
 
@@ -90,7 +92,7 @@ export function CoursePicker() {
  * A course's nickname: shown everywhere in place of Canvas's name, kept in this browser. Saved when the field is left
  * or Enter is pressed (Escape puts back what was saved); blank goes back to Canvas's name.
  */
-function NicknameField({ nickname, canvasName, onSave }: { nickname: string; canvasName: string; onSave: (value: string) => void }) {
+function NicknameField({ nickname, canvasName, max, onSave }: { nickname: string; canvasName: string; max: number; onSave: (value: string) => void }) {
   const id = useId();
   const [value, setValue] = useState(nickname);
   useEffect(() => setValue(nickname), [nickname]);
@@ -107,7 +109,7 @@ function NicknameField({ nickname, canvasName, onSave }: { nickname: string; can
           id={id}
           type="text"
           value={value}
-          maxLength={NICKNAME_MAX}
+          maxLength={max}
           placeholder={canvasName}
           onChange={(e) => setValue(e.target.value)}
           onBlur={save}
@@ -131,6 +133,7 @@ export function CourseStylePicker() {
   const { data, error, refetch } = useVisibleCourses(); // only the courses chosen above, in the user's order
   const { styles, setStyle, reset, setNickname } = useCourseStyles();
   const { order, setOrder } = useCourseFilter();
+  const sync = useCanvasSync();
   const colorOf = useCourseColors();
   const iconOf = useCourseIcons();
   const [open, setOpen] = useState<number | null>(null);
@@ -146,6 +149,7 @@ export function CourseStylePicker() {
     const ids = data.map((c) => c.id).filter((x) => x !== id);
     ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
     setOrder([...ids, ...(order ?? []).filter((x) => !ids.includes(x))]);
+    sync.order(ids);
   };
   const endDrag = () => {
     setDragging(null);
@@ -175,6 +179,7 @@ export function CourseStylePicker() {
       <p className="-mt-1 mb-3 text-sm text-muted">
         {t('Drag a course, or use its arrows, to set the order your courses appear in everywhere. Click a course to give it a nickname or change its color and icon. Saved in this browser.')}
       </p>
+      <CanvasSyncControls sync={sync} courseIds={data.map((c) => c.id)} />
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
       <ol className="space-y-1">
         {data.map((c, i) => {
@@ -248,7 +253,11 @@ export function CourseStylePicker() {
                   <NicknameField
                     nickname={styles[c.id]?.nickname ?? ''}
                     canvasName={c.original_name ?? name}
-                    onSave={(v) => setNickname(c.id, v)}
+                    max={sync.on ? CANVAS_NICKNAME_MAX : NICKNAME_MAX}
+                    onSave={(v) => {
+                      setNickname(c.id, v);
+                      sync.nickname(c.id, v);
+                    }}
                   />
                   <div role="group" aria-label={t('Color for {name}', { name })} className="flex flex-wrap items-center gap-2">
                     {COURSE_COLORS.map((hex, n) => (
@@ -258,7 +267,10 @@ export function CourseStylePicker() {
                         title={t('Color {n}', { n: n + 1 })}
                         aria-label={t('Color {n}', { n: n + 1 })}
                         aria-pressed={color === hex}
-                        onClick={() => setStyle(c.id, { color: hex })}
+                        onClick={() => {
+                          setStyle(c.id, { color: hex });
+                          sync.color(c.id, hex);
+                        }}
                         style={{ backgroundColor: hex }}
                         className={swatch(color === hex)}
                       />
@@ -273,7 +285,10 @@ export function CourseStylePicker() {
                         type="color"
                         aria-label={t('Custom color')}
                         value={color}
-                        onChange={(e) => setStyle(c.id, { color: e.target.value })}
+                        onChange={(e) => {
+                          setStyle(c.id, { color: e.target.value });
+                          sync.color(c.id, e.target.value);
+                        }}
                         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                       />
                     </label>

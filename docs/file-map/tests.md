@@ -21,6 +21,10 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `pages/PeerReviewPage.test.tsx` | A classmate's work, rubric and comments; every criterion asked before sending; an earlier review changed in place; anonymous comments; nothing handed in, a link that is not theirs, no token. |
 | `lib/rubric.test.ts` | Ratings found by id, name or points; totals without criteria that do not count; what is still to fill in; picking and clearing a rating; the rubrics of a submission in order. |
 | `api/canvas/discussions.test.ts` | A topic's title and text changed with a PUT, a group's topic deleted. |
+| `pages/SettingsPage/settingsTools.test.tsx` | Notifications by course (muting one, a refusal puts the switch back); Keep in step with Canvas (nothing until on, then a nickname, the settled color and the order; bringing Canvas's in after a confirm); the accessibility switches. |
+| `api/canvas/account.test.ts` | Notifications by course read and muted through GraphQL (a refusal); Canvas's nicknames, colors and dashboard order read, set and removed. |
+| `lib/courseSync.test.ts` | The sync switch, a nickname cut to 59 characters, what bringing Canvas's in changes. |
+| `lib/a11y.test.ts` | The accessibility settings applied to the page as saved, forgotten when both are off. |
 | `components/GroupTools.test.tsx` | Joining a self sign-up group and the refresh; asking to join; leaving only after a confirm; nothing in a teacher's group; a refusal; group uploads one by one with a failure named; a group's new discussion opening on the group's address. |
 | `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
 | `components/ArrangedTopics.test.tsx` | No tools under four topics; searching as the student types, the orders, the note when nothing matches. |

@@ -17,6 +17,8 @@ describe('exportSettings()', () => {
     localStorage.setItem('courseline.draft.1.2', '<p>draft</p>');
     localStorage.setItem('courseline.seen', '{}');
     localStorage.setItem('courseline.pages.x', 'nope');
+    localStorage.setItem('courseline.a11y', '{"contrast":true}');
+    localStorage.setItem('courseline.sync-course-styles', '1');
 
     const file = exportSettings(localStorage, new Date('2026-12-07T10:00:00Z'));
     expect(file).toMatchObject({ app: 'courseline', kind: 'settings', version: 1, exportedAt: '2026-12-07T10:00:00.000Z' });
@@ -25,6 +27,8 @@ describe('exportSettings()', () => {
       'courseline.accent': '#16a34a',
       'courseline.course-styles': '{"1":{"nickname":"Maths"}}',
       'courseline.pages.12': '{"order":["a"],"collapsed":[]}',
+      'courseline.a11y': '{"contrast":true}',
+      'courseline.sync-course-styles': '1',
     });
   });
 

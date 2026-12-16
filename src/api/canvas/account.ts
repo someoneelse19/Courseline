@@ -2,8 +2,16 @@
 // Smart Search.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, HistoryEntry, SmartSearchResult, NotificationFrequency, NotificationPreference } from '../types';
+import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, HistoryEntry, SmartSearchResult, NotificationFrequency, NotificationPreference, CanvasCourseStyles } from '../types';
 import { orHidden } from './shared';
+
+/** Each of the student's courses with whether it may notify them. */
+const COURSE_NOTIFICATIONS = `query CourseNotifications { allCourses { _id notificationPreferencesEnabled } }`;
+
+/** Canvas's per-course notification switch (the course's "Enable notifications" on Canvas's Notifications page). */
+const MUTE_COURSE = `mutation MuteCourse($courseId: ID!, $enabled: Boolean!) {
+  updateNotificationPreferences(input: { contextType: Course, courseId: $courseId, enabled: $enabled }) { errors { message } }
+}`;
 
 export function accountApi(client: CanvasClient) {
   return {
@@ -52,6 +60,49 @@ export function accountApi(client: CanvasClient) {
       client.send<unknown>('PUT', `/users/self/communication_channels/${channelId}/notification_preference_categories/${encodeURIComponent(category)}`, {
         notification_preferences: { frequency },
       }),
+
+    /**
+     * Whether each of the student's courses may send them notifications (Canvas's per-course switch on its
+     * Notifications page, GraphQL `notificationPreferencesEnabled`), by course id.
+     */
+    getCourseNotifications: async (): Promise<Record<number, boolean>> => {
+      const data = await client.graphql<{ allCourses?: { _id: string; notificationPreferencesEnabled?: boolean | null }[] | null }>(COURSE_NOTIFICATIONS);
+      return Object.fromEntries((data.allCourses ?? []).filter((c) => typeof c.notificationPreferencesEnabled === 'boolean').map((c) => [Number(c._id), c.notificationPreferencesEnabled!]));
+    },
+
+    /** Mutes a course's notifications (false) or lets them through again, whatever the categories say. */
+    setCourseNotifications: async (courseId: number, enabled: boolean) => {
+      const data = await client.graphql<{ updateNotificationPreferences?: { errors?: { message: string }[] | null } | null }>(MUTE_COURSE, { courseId: String(courseId), enabled });
+      const problem = data.updateNotificationPreferences?.errors?.[0];
+      if (problem) throw new CanvasApiError(problem.message, 400, 'unknown');
+    },
+
+    // --- Course nicknames, colors and dashboard order, as Canvas keeps them (Settings → Courses: in step with Canvas) ---
+
+    /** Canvas's own nicknames, colors and dashboard order of the student's courses, by course id. */
+    getCanvasCourseStyles: async (): Promise<CanvasCourseStyles> => {
+      const [nicknames, colors, positions] = await Promise.all([
+        client.getAll<{ course_id: number; nickname: string }>('/users/self/course_nicknames'),
+        client.get<{ custom_colors?: Record<string, string> }>('/users/self/colors'),
+        client.get<{ dashboard_positions?: Record<string, number> }>('/users/self/dashboard_positions'),
+      ]);
+      const byCourse = <T,>(entries: Record<string, T> | undefined) =>
+        Object.fromEntries(Object.entries(entries ?? {}).flatMap(([code, v]) => (/^course_\d+$/.test(code) ? [[Number(code.slice(7)), v]] : [])));
+      return { nicknames: Object.fromEntries(nicknames.map((n) => [n.course_id, n.nickname])), colors: byCourse(colors.custom_colors), positions: byCourse(positions.dashboard_positions) };
+    },
+
+    /** Sets a course's Canvas nickname (Canvas takes fewer than 60 characters), or with '' removes it. */
+    setCanvasNickname: (courseId: number, nickname: string) =>
+      nickname
+        ? client.send<unknown>('PUT', `/users/self/course_nicknames/${courseId}`, { nickname })
+        : client.send<unknown>('DELETE', `/users/self/course_nicknames/${courseId}`),
+
+    /** Sets a course's color in Canvas (`#rrggbb`). */
+    setCanvasCourseColor: (courseId: number, hex: string) => client.send<unknown>('PUT', `/users/self/colors/course_${courseId}`, { hexcode: hex }),
+
+    /** Puts the courses in this order on Canvas's dashboard (first is 0). */
+    setCanvasCourseOrder: (courseIds: number[]) =>
+      client.send<unknown>('PUT', '/users/self/dashboard_positions', { dashboard_positions: Object.fromEntries(courseIds.map((id, i) => [`course_${id}`, i])) }),
 
     /**
      * What the student opened in Canvas lately, newest first: Canvas keeps three weeks and leaves out visits through

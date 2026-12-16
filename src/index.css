@@ -111,6 +111,39 @@
     --ui-faint: #636366;
   }
 
+  /* Settings → Appearance → Accessibility (lib/a11y.ts), high contrast: black (white) text, darker secondary text,
+     lines and field outlines you can see, a card outline in both themes, and a thicker focus ring. */
+  :root[data-contrast='more'] {
+    --ui-fill: rgb(118 118 128 / 0.2);
+    --ui-fill-strong: rgb(120 120 128 / 0.34);
+    --ui-separator: #8e8e93;
+    --ui-edge: #6e6e73;
+    --ui-control: #636366;
+    --ui-label: #000000;
+    --ui-muted: #3a3a3c;
+    --ui-faint: #545458;
+  }
+  :root.dark[data-contrast='more'] {
+    --ui-fill: rgb(118 118 128 / 0.36);
+    --ui-fill-strong: rgb(120 120 128 / 0.5);
+    --ui-separator: #8e8e93;
+    --ui-edge: #8e8e93;
+    --ui-control: #a1a1a6;
+    --ui-label: #ffffff;
+    --ui-muted: #d1d1d6;
+    --ui-faint: #aeaeb2;
+  }
+  :root[data-contrast='more'] :focus-visible {
+    outline: 3px solid rgb(var(--accent-600));
+  }
+  /* The dyslexia-friendly font, with more room between letters and words (and between the lines of text to read: the
+     Canvas content rule in the components layer below). Code keeps its monospace font (font-mono sets its own). */
+  :root[data-font='dyslexic'] {
+    font-family: 'OpenDyslexic', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.02em;
+    word-spacing: 0.12em;
+  }
+
   /* Default accent (blue). Settings overrides these on <html>; index.html applies them before first paint. */
   :root {
     --accent-50: 239 246 255;
@@ -177,5 +210,9 @@
      (.force-light), where the colors are readable and, in the editor, are what the student picked. */
   .dark .canvas-html:where(:not(.force-light *)) [style*="color"] { color: inherit !important; }
   .dark .canvas-html:where(:not(.force-light *)) [style*="background"] { background: transparent !important; }
+  /* Accessibility (lib/a11y.ts): longer lines of Canvas text with the dyslexia-friendly font; links underlined in high
+     contrast, embeds too. */
+  :root[data-font='dyslexic'] .canvas-html { line-height: 1.8; }
+  :root[data-contrast='more'] .canvas-html a { @apply underline; }
 }
 

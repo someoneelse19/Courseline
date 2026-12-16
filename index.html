@@ -30,6 +30,12 @@
         var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
         if (dark) document.documentElement.classList.add('dark');
       } catch (e) {}
+      // And the accessibility settings (src/lib/a11y.ts): higher contrast, the dyslexia-friendly font.
+      try {
+        var a = JSON.parse(localStorage.getItem('courseline.a11y') || 'null');
+        if (a && a.contrast) document.documentElement.setAttribute('data-contrast', 'more');
+        if (a && a.dyslexicFont) document.documentElement.setAttribute('data-font', 'dyslexic');
+      } catch (e) {}
       // Same for the custom accent color (palette precomputed by ThemeContext).
       try {
         var v = JSON.parse(localStorage.getItem('courseline.accent-vars') || 'null');

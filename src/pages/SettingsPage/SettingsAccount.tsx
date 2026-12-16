@@ -11,6 +11,7 @@ import { categoryLabel, FREQUENCIES, groupNotificationCategories } from '../../l
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
+import { CourseNotifications } from './CourseNotifications';
 
 /** Canvas refused because the school does not allow it (as opposed to a network or server failure). */
 export const refusedByCanvas = (err: unknown) => err instanceof CanvasApiError && (err.kind === 'forbidden' || err.kind === 'unauthorized');
@@ -39,6 +40,7 @@ export function AccountTab() {
       <CanvasProfile />
       <RecentHistory />
       <NotificationSettings />
+      <CourseNotifications />
     </>
   );
 }

@@ -3,7 +3,7 @@ import { tabBarClass, tabClass, PageTitle } from '../../components/ui';
 import { t } from '../../i18n';
 import { AccountTab } from './SettingsAccount';
 import { ConnectionTab } from './ConnectionTab';
-import { LanguagePicker, TrustedSites, SettingsTransfer, ThemePicker, SidebarEntries, AccentPicker } from './AppearanceTab';
+import { LanguagePicker, TrustedSites, SettingsTransfer, ThemePicker, SidebarEntries, AccentPicker, AccessibilitySettings } from './AppearanceTab';
 import { CoursePicker, CourseStylePicker } from './CoursesTab';
 
 // Sections are grouped into tabs so the page stays short. The open tab lives in the URL
@@ -50,6 +50,7 @@ export function SettingsPage() {
             <LanguagePicker />
             <ThemePicker />
             <AccentPicker />
+            <AccessibilitySettings />
             <SidebarEntries />
             <TrustedSites />
             <SettingsTransfer />
