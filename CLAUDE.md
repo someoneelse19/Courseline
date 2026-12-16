@@ -9,6 +9,7 @@ student's token.
 npm run typecheck && npm test && npm run build   # all three must pass before a change is done
 npx vitest run src/lib/grades.test.ts            # one test file
 npm run dev                                      # http://localhost:5173
+npm run visual -- --compare                      # screenshots vs. a baseline (docs/cookbook.md)
 ```
 
 ## Where to look

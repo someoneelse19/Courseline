@@ -70,6 +70,30 @@ extension's own logic is tested by `extension/**/*.test.js` (plain JS, run by th
 Chrome with the unpacked extension against a mock Canvas; start `npm run dev` first) is separate: neither `npm test` nor
 CI runs it, and it exists only on `extension-edition` (`main` has no extension to test).
 
+## Check how the screens look
+
+`npm run visual` takes screenshots of the main screens (the dashboard, the course list, a course's Pages tab, its
+assignments, one assignment, its grades, files, people and announcements, all assignments, the calendar, Messages and
+Settings), each in light, dark and phone size, on a fake Canvas: the smoke test's (`src/test/fakeCanvas.ts`) plus what
+the screens look empty without (`visual/fakeBrowser.ts`: an assignment due that week, a lecture, a conversation), on a
+fixed "today" (Monday, Oct 5, 2026, Madrid time). It takes about two minutes and needs Google Chrome (`CHROME_PATH`
+for another Chrome or Chromium). It starts a Vite server of its own (port 5196 or the next free one, with its own module
+cache and without `.env`), so a running `npm run dev` is left alone, and Chrome can reach nothing but that server.
+
+To see what a change did to the screens:
+
+1. Before the change: `npm run visual -- --update` keeps the screenshots as the baseline (`visual/baseline/`).
+2. After it: `npm run visual -- --compare` lists the screens that changed and puts a picture of each change next to its
+   screenshot in `visual/screens/` (`<screen>.diff.png`: the new screen faded, what changed in red). It exits with 1
+   when a screen changed.
+3. Look at the screenshots and the pictures. When the changes are the ones you meant, run `--update` again.
+
+`--only=grades,calendar` takes only the screens whose names contain one of those (with `--update`, it replaces only
+those in the baseline); `--serve` only serves the app on the fake Canvas, to click through it in a browser. The baseline
+is not committed: screenshots depend on the computer's fonts and Chrome version, so compare on the computer that took
+it. To add a screen, add it to `SCREENS` in `visual/check.mjs`, and its data to `visual/fakeBrowser.ts` when the shared
+fake does not have it. Neither `npm test` nor CI runs this check.
+
 ## Fetch a new kind of Canvas data (end to end)
 
 1. **Type it** in its topic's file in `api/types/` (only the fields you use); `api/types` exports them all.

@@ -22,6 +22,10 @@ e2e/.san.cnf
 e2e/.profile/
 e2e/screenshots/
 
+# Visual check output (npm run visual): the screenshots, and the baseline kept per computer
+visual/screens/
+visual/baseline/
+
 # Courseline connector build output (node connector/build.mjs)
 connector/server/
 connector/*.mcpb

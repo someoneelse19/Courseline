@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "connector": "node connector/build.mjs"
+    "connector": "node connector/build.mjs",
+    "visual": "node visual/check.mjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.26.0",

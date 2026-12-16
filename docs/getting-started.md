@@ -6,7 +6,8 @@
   `>=22.12`. Node 20 can still install, build and run the app (with an `EBADENGINE` warning) but **cannot run the tests**.
 - A Canvas account and a personal access token, or, on `extension-edition`, a Chrome-based browser with the extension in `extension/`
   loaded unpacked (see `extension/README.md`).
-- For `npm run e2e` (`extension-edition` only): Google Chrome (set `CHROME_PATH` if it is not in the usual macOS place).
+- For `npm run e2e` (`extension-edition` only) and `npm run visual`: Google Chrome (set `CHROME_PATH` if it is not in the
+  usual place).
 - Internet during `npm install` (the spreadsheet library downloads from `cdn.sheetjs.com`, not from npm).
 
 ## Commands
@@ -21,6 +22,7 @@ npm run build              # typecheck + production bundle in dist/
 npm run preview            # serve dist/ locally
 npm run connector          # the Claude desktop app connector: connector/courseline-canvas.mcpb (see connector/README.md)
 npm run e2e                # dev only: the extension end to end in a real Chrome (needs npm run dev on 5173)
+npm run visual             # screenshots of the main screens on a fake Canvas; --update, --compare (docs/cookbook.md)
 ./start-courseline.command # macOS: dev server on exactly 5173 (double-click works); OPEN=1 opens a tab, PORT=… another port
 COURSELINE_EDITION=api npm run build   # the API-token edition, on any branch
 ```
@@ -79,6 +81,8 @@ clears it). In Command Prompt keep the quotes: without them `set X=api && …` s
   (`lib/systemClockServer.ts` returns nothing on other systems).
 - **`npm run e2e`** (`extension-edition` only) looks for Chrome in its macOS place; set `CHROME_PATH` to Chrome's path, for
   example `$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`. Not tried on Windows.
+- **`npm run visual`** looks for Chrome in its usual Windows place too (`C:\Program Files\Google\Chrome\Application`);
+  `CHROME_PATH` as above otherwise. Not tried on Windows.
 - Everything else (`npm test`, `npm run typecheck`, `npm run build`, `npm run preview`, `npm run connector`) is the same.
 
 ## Environment variables (`.env`)
