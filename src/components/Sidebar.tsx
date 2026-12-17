@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCommunities, useCommunityNews, useCourseColors, useCourses, useMyGroups, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
 import { splitGroups } from '../lib/groups';
-import { useSidebarChoices } from '../lib/sidebarEntries';
+import { entryShown, useSidebarChoices } from '../lib/sidebarEntries';
 import type { Course } from '../api/types';
 import { newCount, useHiddenCommunities } from '../lib/communities';
 import { useIsNewPost } from '../hooks/useReadState';
@@ -101,7 +101,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const currentCourseId = pathname.match(/^\/courses\/(\d+)/)?.[1];
   const { source } = useAuth(); // courses-groups: groups and personal files need a token
   const choices = useSidebarChoices();
-  const groupsShown = useInAGroup(source === 'token' && choices.groups);
+  const groupsShown = useInAGroup(entryShown('groups', choices, source === 'token'));
 
   return (
     <>
@@ -117,33 +117,38 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             {navIcons.dashboard}
             <span className="truncate">{t('Dashboard')}</span>
           </NavLink>
-          <NavLink to="/assignments" className={({ isActive }) => item(isActive)}>
-            {navIcons.assignments}
-            <span className="truncate">{t('All assignments')}</span>
-          </NavLink>
-
-          <NavLink to="/calendar" className={({ isActive }) => item(isActive)}>
-            {navIcons.calendar}
-            <span className="truncate">{t('Calendar')}</span>
-          </NavLink>
+          {choices.assignments && (
+            <NavLink to="/assignments" className={({ isActive }) => item(isActive)}>
+              {navIcons.assignments}
+              <span className="truncate">{t('All assignments')}</span>
+            </NavLink>
+          )}
+          {choices.calendar && (
+            <NavLink to="/calendar" className={({ isActive }) => item(isActive)}>
+              {navIcons.calendar}
+              <span className="truncate">{t('Calendar')}</span>
+            </NavLink>
+          )}
           <NavLink to="/messages" className={({ isActive }) => item(isActive)}>
             {navIcons.messages}
             <span className="truncate">{t('Messages')}</span>
             {!!unread && <CountBadge n={unread} label={t('{n} unread', { n: unread })} />}
           </NavLink>
-          <NavLink to="/communities" className={({ isActive }) => item(isActive)}>
-            {navIcons.communities}
-            <span className="truncate">{t('Communities')}</span>
-            {!!communityNew && <CountBadge n={communityNew} label={tn(communityNew, '{n} new post', '{n} new posts')} />}
-          </NavLink>
+          {choices.communities && (
+            <NavLink to="/communities" className={({ isActive }) => item(isActive)}>
+              {navIcons.communities}
+              <span className="truncate">{t('Communities')}</span>
+              {!!communityNew && <CountBadge n={communityNew} label={tn(communityNew, '{n} new post', '{n} new posts')} />}
+            </NavLink>
+          )}
           {/* courses-groups */}
-          {source === 'token' && groupsShown && (
+          {groupsShown && (
             <NavLink to="/groups" className={({ isActive }) => item(isActive)}>
               {navIcons.groups}
               <span className="truncate">{t('Groups')}</span>
             </NavLink>
           )}
-          {source === 'token' && choices.myFiles && (
+          {entryShown('myFiles', choices, source === 'token') && (
             <NavLink to="/files" className={({ isActive }) => item(isActive)}>
               {navIcons.myFiles}
               <span className="truncate">{t('My files')}</span>

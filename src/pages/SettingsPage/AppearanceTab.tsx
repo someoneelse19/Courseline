@@ -5,7 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useLeave } from '../../context/LeaveContext';
 import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../../lib/accent';
 import { exportSettings, importSettings, parseSettingsFile, settingsFileName } from '../../lib/settingsTransfer';
-import { setSidebarChoice, useSidebarChoices } from '../../lib/sidebarEntries';
+import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
 import { t, LANGUAGES, type Language } from '../../i18n';
 import { useLanguage } from '../../context/LanguageContext';
 import { UiIcon } from '../../components/icons';
@@ -156,24 +156,41 @@ export function ThemePicker() {
   );
 }
 
-/** Which of the token-only sidebar entries show (lib/sidebarEntries.ts). */
+/**
+ * Which sidebar items show (lib/sidebarEntries.ts). Dashboard, Messages and Settings always show, so they are listed
+ * as on and cannot be changed. My files and Groups are listed only with a token.
+ */
 export function SidebarEntries() {
   const { source } = useAuth();
   const choices = useSidebarChoices();
-  if (source !== 'token') return null;
-  const row = (entry: 'myFiles' | 'groups', label: string, note: string) => (
-    <label className="flex items-start gap-3 py-2">
-      <input type="checkbox" checked={choices[entry]} onChange={(e) => setSidebarChoice(entry, e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent-600" />
+  const token = source === 'token';
+  const row = (entry: SidebarEntry | null, label: string, note?: string) => (
+    <label key={label} className={`flex items-start gap-3 py-2 ${entry ? '' : 'opacity-60'}`}>
+      <input
+        type="checkbox"
+        checked={entry ? choices[entry] : true}
+        disabled={!entry}
+        onChange={(e) => entry && setSidebarChoice(entry, e.target.checked)}
+        className="mt-0.5 h-4 w-4 accent-accent-600"
+      />
       <span>
         <span className="block text-sm font-medium">{label}</span>
-        <span className="block text-xs text-muted">{note}</span>
+        {note && <span className="block text-xs text-muted">{note}</span>}
       </span>
     </label>
   );
   return (
     <Card title={t('Sidebar')}>
-      {row('myFiles', t('My files'), t('Your own files in Canvas.'))}
-      {row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
+      <p className="-mt-1 mb-3 text-sm text-muted">
+        {t('Choose which items show in the sidebar. A hidden item still opens if you go to its page.')}
+      </p>
+      {row(null, t('Dashboard'), t('Always shown.'))}
+      {row('assignments', t('All assignments'))}
+      {row('calendar', t('Calendar'))}
+      {row(null, t('Messages'), t('Always shown.'))}
+      {row('communities', t('Communities'))}
+      {token && row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
+      {token && row('myFiles', t('My files'), t('Your own files in Canvas.'))}
     </Card>
   );
 }

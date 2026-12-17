@@ -1,19 +1,42 @@
 import { useSyncExternalStore } from 'react';
 
-// Two sidebar entries the student switches in Settings → Appearance: My files, hidden unless switched on, and Groups,
-// shown once the student is in a group (a current one, splitGroups) unless switched off. Both need a token. Saved in
+// The sidebar items the student can hide in Settings → Appearance → Sidebar. Dashboard, Messages and Settings always
+// show, so they are not here. My files is hidden unless switched on, and Groups shows once the student is in a group
+// (a current one, splitGroups) unless switched off; both need a token. The rest show unless switched off. Saved in
 // this browser and exported with the other settings (settingsTransfer's KEYS).
 
 export const SIDEBAR_KEY = 'courseline.sidebar';
 
 export interface SidebarChoices {
-  /** Show My files. Off until switched on. */
-  myFiles: boolean;
+  /** Show All assignments. On until switched off. */
+  assignments: boolean;
+  /** Show Calendar. On until switched off. */
+  calendar: boolean;
+  /** Show Communities. On until switched off. */
+  communities: boolean;
   /** Show Groups while the student is in a group. On until switched off. */
   groups: boolean;
+  /** Show My files. Off until switched on. */
+  myFiles: boolean;
 }
 
-export const SIDEBAR_DEFAULTS: SidebarChoices = { myFiles: false, groups: true };
+export type SidebarEntry = keyof SidebarChoices;
+
+/** The entries that need a token (Canvas's groups and the student's own files). */
+export const TOKEN_ONLY_ENTRIES: readonly SidebarEntry[] = ['groups', 'myFiles'];
+
+export const SIDEBAR_DEFAULTS: SidebarChoices = {
+  assignments: true,
+  calendar: true,
+  communities: true,
+  groups: true,
+  myFiles: false,
+};
+
+/** Whether an entry shows: the student's choice, and a token for the entries that need one. */
+export function entryShown(entry: SidebarEntry, choices: SidebarChoices, token: boolean): boolean {
+  return choices[entry] && (token || !TOKEN_ONLY_ENTRIES.includes(entry));
+}
 
 /** The saved choices, each one that is missing or not a yes/no taking its default. */
 export function parseSidebarChoices(raw: string | null): SidebarChoices {
@@ -24,8 +47,14 @@ export function parseSidebarChoices(raw: string | null): SidebarChoices {
   } catch {
     // a bad saved value is ignored, as everywhere
   }
-  const pick = (k: keyof SidebarChoices) => (typeof saved[k] === 'boolean' ? (saved[k] as boolean) : SIDEBAR_DEFAULTS[k]);
-  return { myFiles: pick('myFiles'), groups: pick('groups') };
+  const pick = (k: SidebarEntry) => (typeof saved[k] === 'boolean' ? (saved[k] as boolean) : SIDEBAR_DEFAULTS[k]);
+  return {
+    assignments: pick('assignments'),
+    calendar: pick('calendar'),
+    communities: pick('communities'),
+    groups: pick('groups'),
+    myFiles: pick('myFiles'),
+  };
 }
 
 let cache: { raw: string | null; value: SidebarChoices } | null = null;
@@ -57,7 +86,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-export function setSidebarChoice(entry: keyof SidebarChoices, on: boolean): void {
+export function setSidebarChoice(entry: SidebarEntry, on: boolean): void {
   const raw = JSON.stringify({ ...snapshot(), [entry]: on });
   try {
     localStorage.setItem(SIDEBAR_KEY, raw);

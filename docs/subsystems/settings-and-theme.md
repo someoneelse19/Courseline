@@ -27,7 +27,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.token-expiry` | the day the access token expires (`YYYY-MM-DD`), typed at sign-in or in Settings → Connection; the banner warns from a week before. Removed on logout and when switching to the extension; not exported | `lib/tokenExpiry.ts` |
 | `courseline.sync-course-styles` | `"1"` while Settings → Courses → **Keep in step with Canvas** is on (absent = off): nicknames, colors and the order also go to Canvas | `lib/courseSync.ts` |
 | `courseline.a11y` | `{ contrast?: boolean, dyslexicFont?: boolean }`: Settings → Appearance → **Accessibility** (absent = both off); `index.html` applies it before first paint | `lib/a11y.ts` |
-| `courseline.sidebar` | `{ myFiles?: boolean, groups?: boolean }`: Settings → Appearance → **Sidebar** (absent = My files hidden, Groups shown while the student is in a current group) | `lib/sidebarEntries.ts` |
+| `courseline.sidebar` | `{ assignments?, calendar?, communities?, groups?, myFiles?: boolean }`: Settings → Appearance → **Sidebar**, one switch per item that can be hidden (absent = All assignments, Calendar and Communities shown, My files hidden, Groups shown while the student is in a current group). Dashboard, Messages, Settings and the list of courses always show and are not stored (courses are chosen under Settings → Courses). A hidden item leaves the sidebar only; its route still works | `lib/sidebarEntries.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
 browsers or devices; to move them, Settings → Appearance → **Export and import settings** writes the preferences

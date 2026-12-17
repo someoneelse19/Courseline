@@ -1055,6 +1055,8 @@ export const es: Record<string, string> = {
   'This list is longer than Courseline can load, so some of it is not shown.': 'Esta lista es más larga de lo que Courseline puede cargar, así que parte de ella no se muestra.',
   'See all of it in Canvas': 'Verla completa en Canvas',
   'Sidebar': 'Barra lateral',
+  'Choose which items show in the sidebar. A hidden item still opens if you go to its page.': 'Elige qué elementos se muestran en la barra lateral. Un elemento oculto se abre igualmente si vas a su página.',
+  'Always shown.': 'Siempre se muestra.',
   'Your own files in Canvas.': 'Tus propios archivos en Canvas.',
   'Shown once you are in a group. A course’s groups are always in its People tab.': 'Se muestra cuando estás en un grupo. Los grupos de un curso están siempre en su pestaña Personas.',
   'Your submitted files': 'Tus archivos entregados',
