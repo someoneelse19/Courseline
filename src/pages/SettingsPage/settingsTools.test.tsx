@@ -24,6 +24,7 @@ const loaded = <T,>(data: T) => ({ data, error: undefined, loading: false, refet
 vi.mock('../../hooks/useCanvasData', () => ({
   useVisibleCourses: () => loaded([{ id: 7, name: 'Physics' }, { id: 8, name: 'Chemistry' }, { id: 9, name: 'Art' }]),
   useCourseNotifications: () => loaded({ 7: true, 8: false }),
+  courseNotificationsKey: (ids: number[]) => `courseNotifications:${ids.join(',')}`,
 }));
 const applyStyles = vi.fn();
 vi.mock('../../context/CourseStyleContext', () => ({ useCourseStyles: () => ({ applyStyles }) }));
@@ -59,6 +60,7 @@ describe('notifications by course', () => {
     expect(box('Notifications from Chemistry').checked).toBe(false);
     await act(async () => box('Notifications from Physics').click());
     expect(api.setCourseNotifications).toHaveBeenCalledWith(7, false);
+    expect(store.update.mock.calls[0][0]).toMatch(/^courseNotifications:/);
     const change = store.update.mock.calls[0][1] as (all: Record<number, boolean>) => Record<number, boolean>;
     expect(change({ 7: true, 8: false })).toEqual({ 7: false, 8: false });
   });

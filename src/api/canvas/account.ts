@@ -6,7 +6,15 @@ import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, Com
 import { orHidden } from './shared';
 
 /** Each of the student's courses with whether it may notify them. */
-const COURSE_NOTIFICATIONS = `query CourseNotifications { allCourses { _id notificationPreferencesEnabled } }`;
+/**
+ * Whether each course may notify the student. QUIRK: the switch is a field of the user, asked once per course
+ * (`notificationPreferencesEnabled(contextType: Course, courseId:)`), as Canvas's own course notification page asks it;
+ * there is no such field on Course. One alias per course (`c<id>`); ids are numbers, so they go in as they are.
+ */
+const courseNotificationsQuery = (courseIds: readonly number[]) =>
+  `query CourseNotifications($userId: ID!) { legacyNode(_id: $userId, type: User) { ... on User { ${courseIds
+    .map((id) => `c${Number(id)}: notificationPreferencesEnabled(contextType: Course, courseId: "${Number(id)}")`)
+    .join(' ')} } } }`;
 
 /** Canvas's per-course notification switch (the course's "Enable notifications" on Canvas's Notifications page). */
 const MUTE_COURSE = `mutation MuteCourse($courseId: ID!, $enabled: Boolean!) {
@@ -63,11 +71,15 @@ export function accountApi(client: CanvasClient) {
 
     /**
      * Whether each of the student's courses may send them notifications (Canvas's per-course switch on its
-     * Notifications page, GraphQL `notificationPreferencesEnabled`), by course id.
+     * Notifications page, GraphQL `notificationPreferencesEnabled` on the user), by course id, for the given courses.
+     * A course Canvas does not answer for is left out.
      */
-    getCourseNotifications: async (): Promise<Record<number, boolean>> => {
-      const data = await client.graphql<{ allCourses?: { _id: string; notificationPreferencesEnabled?: boolean | null }[] | null }>(COURSE_NOTIFICATIONS);
-      return Object.fromEntries((data.allCourses ?? []).filter((c) => typeof c.notificationPreferencesEnabled === 'boolean').map((c) => [Number(c._id), c.notificationPreferencesEnabled!]));
+    getCourseNotifications: async (userId: number, courseIds: readonly number[]): Promise<Record<number, boolean>> => {
+      if (!courseIds.length) return {};
+      // partial: an answer with errors still carries the courses Canvas could read.
+      const data = await client.graphql<{ legacyNode?: Record<string, boolean | null> | null }>(courseNotificationsQuery(courseIds), { userId: String(userId) }, { partial: true });
+      const node = data.legacyNode ?? {};
+      return Object.fromEntries(courseIds.filter((id) => typeof node[`c${id}`] === 'boolean').map((id) => [id, node[`c${id}`] as boolean]));
     },
 
     /** Mutes a course's notifications (false) or lets them through again, whatever the categories say. */

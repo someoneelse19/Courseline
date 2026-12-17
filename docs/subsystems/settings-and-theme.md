@@ -65,9 +65,9 @@ theirs, after the rest. What Canvas refuses shows under the switch.
 
 **Notifications by course** (Settings → Canvas account, `pages/SettingsPage/CourseNotifications.tsx`): each visible
 course Canvas answers for, with a switch: muted, Canvas sends nothing about that course whatever the categories say
-(Canvas's per-course switch: GraphQL `allCourses { notificationPreferencesEnabled }` and
-`updateNotificationPreferences(contextType: Course, courseId, enabled)`; key `courseNotifications`). Unverified on the
-school's Canvas.
+(Canvas's per-course switch: GraphQL `notificationPreferencesEnabled(contextType: Course, courseId)` on the user, one
+alias per course, and `updateNotificationPreferences(contextType: Course, courseId, enabled)`; key
+`courseNotifications:<ids>`). Reading checked on the school's Canvas (Dec 17, 2026); changing a switch not tried there.
 
 **More in Canvas** (Settings → Canvas account, `pages/SettingsPage/CanvasLinks.tsx`): what stays in Canvas, as links.
 *Help*: the school's Help menu where Canvas lets the student read it (`getHelpLinks`; "Ask your instructor a question"

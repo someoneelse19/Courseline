@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
-import { useCourseNotifications, useVisibleCourses } from '../../hooks/useCanvasData';
+import { courseNotificationsKey, useCourseNotifications, useVisibleCourses } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
 
 // Settings → Canvas account: muting one course's notifications (Canvas's per-course switch on its Notifications page,
@@ -16,7 +16,8 @@ export function CourseNotifications() {
   const api = useApi();
   const store = useQueryStore();
   const courses = useVisibleCourses();
-  const enabled = useCourseNotifications();
+  const ids = courses.data?.map((c) => c.id);
+  const enabled = useCourseNotifications(ids);
   const [pending, setPending] = useState<Record<number, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const change = async (courseId: number, on: boolean) => {
@@ -24,7 +25,7 @@ export function CourseNotifications() {
     setError(null);
     try {
       await api.setCourseNotifications(courseId, on);
-      store.update<Record<number, boolean>>('courseNotifications', (all) => ({ ...all, [courseId]: on }));
+      if (ids) store.update<Record<number, boolean>>(courseNotificationsKey(ids), (all) => ({ ...all, [courseId]: on }));
     } catch (e) {
       setError((e as Error).message);
     } finally {

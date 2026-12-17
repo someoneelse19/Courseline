@@ -12,18 +12,31 @@ const err = (status: number, message: string) => new Response(JSON.stringify({ e
 const body = (init: RequestInit | undefined) => JSON.parse(String(init?.body));
 
 describe('notifications by course', () => {
-  it('reads which courses may notify, and mutes one through GraphQL', async () => {
+  it("reads each course's switch from the user, as Canvas's own page does, and mutes one through GraphQL", async () => {
     const { calls } = installFetch(({ url, init }) => {
       if (url.pathname !== '/api/graphql') return undefined;
       const { query } = body(init);
-      return query.includes('allCourses')
-        ? json({ data: { allCourses: [{ _id: '7', notificationPreferencesEnabled: true }, { _id: '8', notificationPreferencesEnabled: false }, { _id: '9' }] } })
+      return query.includes('legacyNode')
+        ? json({ data: { legacyNode: { c7: true, c8: false } } })
         : json({ data: { updateNotificationPreferences: { errors: null } } });
     });
-    expect(await api().getCourseNotifications()).toEqual({ 7: true, 8: false });
+    expect(await api().getCourseNotifications(42, [7, 8, 9])).toEqual({ 7: true, 8: false });
+    const read = body(calls[0].init);
+    expect(read.variables).toEqual({ userId: '42' });
+    expect(read.query).toContain('c7: notificationPreferencesEnabled(contextType: Course, courseId: "7")');
+    expect(read.query).not.toContain('allCourses');
     await api().setCourseNotifications(7, false);
     expect(body(calls[1].init).variables).toEqual({ courseId: '7', enabled: false });
     expect(body(calls[1].init).query).toContain('contextType: Course');
+  });
+
+  it('keeps the courses Canvas answered for when it also reports errors, and asks nothing for no courses', async () => {
+    const { calls } = installFetch(({ url }) =>
+      url.pathname === '/api/graphql' ? json({ data: { legacyNode: { c7: true, c8: null } }, errors: [{ message: 'You are not authorized to perform this action' }] }) : undefined,
+    );
+    expect(await api().getCourseNotifications(42, [7, 8])).toEqual({ 7: true });
+    expect(await api().getCourseNotifications(42, [])).toEqual({});
+    expect(calls).toHaveLength(1);
   });
 
   it('says what Canvas refused', async () => {

@@ -209,15 +209,18 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
 
   /**
    * A GraphQL query (Canvas's /api/graphql, same token). Some data is only there: the read state of the student's
-   * submissions, which REST can give only by marking them read. Errors in the answer reject like a failed request.
+   * submissions, which REST can give only by marking them read. Errors in the answer reject like a failed request, unless
+   * `partial` is set: Canvas then answers with the data it could resolve and lists the rest in `errors` (one course it
+   * will not say about, say), so the data is returned as it is.
    */
-  async function graphql<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
+  async function graphql<T>(query: string, variables: Record<string, unknown> = {}, options: { partial?: boolean } = {}): Promise<T> {
     const res = await fetchUrl(`${origin}/api/graphql`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, variables }),
     });
     const answer = (await res.json()) as { data?: T; errors?: { message?: string }[] };
+    if (answer.data && options.partial) return answer.data;
     if (answer.errors?.length || !answer.data) throw new CanvasApiError(answer.errors?.[0]?.message ?? 'Canvas sent no data.', res.status, 'unknown');
     return answer.data;
   }

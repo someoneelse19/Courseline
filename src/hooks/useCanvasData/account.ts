@@ -31,12 +31,17 @@ export function useNotificationPreferences(channelId: number | null) {
 }
 
 /** Whether each course may send the student notifications (token mode; `{}` otherwise). Key `courseNotifications`. */
-export function useCourseNotifications() {
+export function useCourseNotifications(courseIds: readonly number[] | undefined) {
   const api = useApi();
-  const { source } = useAuth();
-  const ask = source === 'token';
-  return useQuery(ask ? 'courseNotifications' : 'courseNotifications:none', async (): Promise<Record<number, boolean>> => (ask ? api.getCourseNotifications() : {}));
+  const { source, user } = useAuth();
+  const ask = source === 'token' && !!user && !!courseIds;
+  return useQuery(ask ? courseNotificationsKey(courseIds!) : 'courseNotifications:none', async (): Promise<Record<number, boolean>> =>
+    ask ? api.getCourseNotifications(Number(user!.id), courseIds!) : {},
+  );
 }
+
+/** The cache key of the courses' notification switches (`courseNotifications:<ids>`). */
+export const courseNotificationsKey = (courseIds: readonly number[]) => `courseNotifications:${[...courseIds].sort((a, b) => a - b).join(',')}`;
 
 /** The student's ePortfolios (null when the school has them off); Settings → More in Canvas links to Canvas's list. */
 export function useEPortfolios() {
