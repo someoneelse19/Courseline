@@ -76,6 +76,7 @@ export const pt: Record<string, string> = {
   'Excused': 'Dispensada',
   'Nothing missing.': 'Nada faltando.',
   'Missing': 'Faltando',
+  'Missing · closed': 'Faltando · encerrada',
   'Submitted (late)': 'Enviada (atrasada)',
   'Submitted': 'Enviada',
   'Past due': 'Vencida',

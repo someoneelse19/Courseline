@@ -13,19 +13,34 @@ export function isDone(a: Assignment): boolean {
   return s.workflow_state === 'graded';
 }
 
-export type Tone = 'missing' | 'todo' | 'done';
+export type Tone = 'missing' | 'closed' | 'todo' | 'done';
 
-/** What an assignment looks like on the calendar: red = missing, blue = still to do, green = handed in. */
-export function assignmentTone(a: Assignment): Tone {
+/**
+ * It can no longer be handed in: the availability window ended (`lock_at`, the student's own date when the teacher
+ * gave them one: Canvas applies it), or Canvas locks it for the student after its due date.
+ */
+export const isClosed = (a: Assignment, now = Date.now()): boolean =>
+  (!!a.lock_at && new Date(a.lock_at).getTime() < now) || (!!a.locked_for_user && !!a.due_at && new Date(a.due_at).getTime() < now);
+
+/**
+ * What an assignment looks like on the calendar: red = missing, gray with red text = missing and closed (too late to
+ * hand in), blue = still to do, green = handed in.
+ */
+export function assignmentTone(a: Assignment, now = Date.now()): Tone {
   if (isDone(a)) return 'done';
-  return a.submission?.missing ? 'missing' : 'todo';
+  if (!a.submission?.missing) return 'todo';
+  return isClosed(a, now) ? 'closed' : 'missing';
 }
 
-/** Canvas marked it missing and it is still not handed in (red everywhere). */
-export const isMissing = (a: Assignment): boolean => assignmentTone(a) === 'missing';
+/** Canvas marked it missing and it is still not handed in, closed or not (red everywhere). */
+export const isMissing = (a: Assignment): boolean => {
+  const tone = assignmentTone(a);
+  return tone === 'missing' || tone === 'closed';
+};
 
 export const TONE_CLASSES: Record<Tone, string> = {
   missing: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+  closed: 'bg-fill-strong text-red-800 dark:text-red-300',
   todo: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
   done: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
 };

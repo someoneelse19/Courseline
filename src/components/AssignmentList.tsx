@@ -16,7 +16,9 @@ export function assignmentStatus(a: Assignment): { label: string; className: str
   const tone = assignmentTone(a);
   const className = TONE_CLASSES[tone];
   if (s?.excused) return { label: t('Excused'), className };
-  if (tone === 'missing') return { label: t('Missing'), className }; // before the score: an automatic zero is still missing
+  // Before the score: an automatic zero is still missing. Closed: missing, and too late to hand in now.
+  if (tone === 'missing') return { label: t('Missing'), className };
+  if (tone === 'closed') return { label: t('Missing · closed'), className };
   if (s?.workflow_state === 'graded' && s.score != null) return { label: `${formatPoints(s.score)}/${a.points_possible != null ? formatPoints(a.points_possible) : '?'}`, className };
   if (s?.workflow_state === 'submitted' || s?.workflow_state === 'pending_review')
     return { label: s.late ? t('Submitted (late)') : t('Submitted'), className };

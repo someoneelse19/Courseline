@@ -76,6 +76,7 @@ export const es: Record<string, string> = {
   'Excused': 'Justificada',
   'Nothing missing.': 'No falta nada.',
   'Missing': 'Faltante',
+  'Missing · closed': 'Faltante · cerrada',
   'Submitted (late)': 'Entregada (tarde)',
   'Submitted': 'Entregada',
   'Past due': 'Vencida',

@@ -17,6 +17,15 @@ const make = (submission: Partial<NonNullable<Assignment['submission']>> | undef
 
 describe('assignmentTone', () => {
   it('is red for missing work', () => expect(assignmentTone(make({ missing: true }, -2))).toBe('missing'));
+  it('is closed for missing work that can no longer be handed in, and still counts as missing', () => {
+    const shut = { ...make({ missing: true }, -3), lock_at: new Date(Date.now() - DAY).toISOString() };
+    expect(assignmentTone(shut)).toBe('closed');
+    expect(isMissing(shut)).toBe(true);
+    expect(assignmentStatus(shut).label).toBe('Missing · closed');
+    expect(assignmentTone({ ...make({ missing: true }, -3), locked_for_user: true })).toBe('closed'); // locked after its due date
+    expect(assignmentTone({ ...make({ missing: true }, -3), lock_at: new Date(Date.now() + DAY).toISOString() })).toBe('missing'); // still open
+    expect(assignmentTone({ ...make({}, -3), lock_at: new Date(Date.now() - DAY).toISOString() })).toBe('todo'); // closed, but not missing
+  });
   it('is blue for work still to do, past due or not', () => {
     expect(assignmentTone(make({}, 3))).toBe('todo');
     expect(assignmentTone(make(undefined, -1))).toBe('todo');

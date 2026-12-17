@@ -236,6 +236,7 @@ function Month({ courses }: { courses: Course[] }) {
           {(
             [
               ['missing', t('Missing')],
+              ['closed', t('Missing · closed')],
               ['todo', t('To do')],
               ['done', t('Submitted')],
             ] as [Tone, string][]
