@@ -1,14 +1,15 @@
 // Settings → Canvas account → Recent history: what the student opened lately, in Canvas (Canvas's own record, the
-// last three weeks, which leaves out visits through the API) and in Courseline (its own record, lib/visits.ts), as
-// one short list, newest first.
+// last three weeks, which leaves out visits through the API) and in Courseline (its own record of the same kinds of
+// screen, also three weeks, lib/visits.ts), as one list, newest first; a screen opened in both is listed once.
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HistoryEntry } from '../../api/types';
 import { buttonClass, Card, ErrorMessage, ExternalLabel, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { useCanvasHistory } from '../../hooks/useCanvasData';
+import { useCanvasHistorySync } from '../../hooks/useCanvasData';
 import { draftOwner } from '../../lib/editorHtml';
 import { canvasLink, canvasLinkRoute } from '../../lib/html';
+import { formatDay } from '../../lib/format';
 import { listTime } from '../../lib/messages';
 import { clearVisits, loadVisits, type Visit } from '../../lib/visits';
 import { t } from '../../i18n';
@@ -28,7 +29,8 @@ const SHORT = 8;
 
 /**
  * The two records as one list, newest first. A Canvas entry opens in Courseline when Courseline has a screen for it
- * (an assignment, a discussion…), else in Canvas; Canvas lists a page once per visit, so each address is kept once.
+ * (an assignment, a discussion…), else in Canvas; Canvas lists a page once per visit, so each address is kept once,
+ * and a screen in both records (the same Courseline address) once, at its newest visit.
  */
 export function historyRows(canvas: readonly HistoryEntry[], visits: readonly Visit[], baseUrl: string | null): HistoryRow[] {
   const rows: HistoryRow[] = visits.map((v) => ({ key: `c:${v.path}`, title: v.title, context: v.context, at: v.at, where: 'courseline', to: v.path }));
@@ -46,16 +48,25 @@ export function historyRows(canvas: readonly HistoryEntry[], visits: readonly Vi
       ...(link ? { to: canvasLinkRoute(link) } : { to: h.visited_url, external: true }),
     });
   }
-  return rows.sort((a, b) => b.at.localeCompare(a.at));
+  const once = new Set<string>();
+  return rows
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .filter((r) => {
+      const where = r.external ? `x:${r.to}` : r.to.replace(/\/+$/, '') || '/';
+      if (once.has(where)) return false;
+      once.add(where);
+      return true;
+    });
 }
 
 export function RecentHistory() {
   const { baseUrl, user } = useAuth();
-  const canvas = useCanvasHistory();
+  const canvas = useCanvasHistorySync();
   const owner = user ? draftOwner(baseUrl, user.id) : null;
   const [visits, setVisits] = useState(() => (owner ? loadVisits(owner) : []));
   const [all, setAll] = useState(false);
-  const rows = useMemo(() => historyRows(canvas.data ?? [], visits, baseUrl), [canvas.data, visits, baseUrl]);
+  const entries = canvas.record.entries;
+  const rows = useMemo(() => historyRows(entries, visits, baseUrl), [entries, visits, baseUrl]);
   const shown = all ? rows : rows.slice(0, SHORT);
 
   return (
@@ -63,8 +74,14 @@ export function RecentHistory() {
       <p className="-mt-1 mb-3 text-sm text-muted">
         {t('What you opened lately: in Canvas (its record keeps three weeks) and in Courseline (kept in this browser).')}
       </p>
-      {canvas.error && <ErrorMessage error={canvas.error} onRetry={canvas.refetch} />}
-      {!canvas.data && !canvas.error ? (
+      {/* The first read goes back three weeks, which takes Canvas a while: what is in shows meanwhile. */}
+      {canvas.syncing && (
+        <p className="mb-2 text-xs text-muted" role="status">
+          {canvas.record.reached ? t('Reading your Canvas history… back to {date} so far.', { date: formatDay(canvas.record.reached) }) : t('Reading your Canvas history…')}
+        </p>
+      )}
+      {canvas.error && <ErrorMessage error={canvas.error} />}
+      {canvas.syncing && rows.length === 0 ? (
         <Spinner />
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted">{t('Nothing yet.')}</p>

@@ -19,4 +19,13 @@ describe('historyRows', () => {
       ['Collaboration', 'canvas', `${base}/courses/1/collaborations/2`, true],
     ]);
   });
+
+  it('lists a screen opened in both Canvas and Courseline once, at its newest visit', () => {
+    const rows = historyRows(
+      [{ asset_code: 'course_1', asset_name: 'Course Grades', context_name: 'Biology', visited_url: `${base}/courses/1/grades`, visited_at: '2026-12-01T10:00:00Z' }],
+      [{ path: '/courses/1/grades', title: 'Grades', context: 'Biology', at: '2026-12-02T10:00:00Z' }],
+      base,
+    );
+    expect(rows.map((r) => [r.title, r.where])).toEqual([['Grades', 'courseline']]);
+  });
 });

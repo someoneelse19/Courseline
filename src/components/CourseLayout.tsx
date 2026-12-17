@@ -5,6 +5,7 @@ import { useCourse, useCourseSyllabus, useCourseTabs } from '../hooks/useCanvasD
 import { CourseSearch } from './CourseSearch';
 import { courseGradeText } from '../lib/letterGrades';
 import { CourseTabs } from './CourseTabs';
+import { courseTabTitle, useRecordVisit } from '../hooks/useRecordVisit';
 import { emptySyllabus } from '../lib/canvasTab';
 import { ErrorMessage, Spinner } from './ui';
 import { t } from '../i18n';
@@ -40,6 +41,8 @@ export function CourseLayout() {
   // Only a course whose Canvas home is the syllabus needs it read here (the tab bar reads it too: same request).
   const syllabus = useCourseSyllabus(courseId, view === 'syllabus');
   const syllabusEmpty = syllabus.error ? false : syllabus.data ? emptySyllabus(syllabus.data.syllabus_body) : undefined;
+  // Each course tab goes in Courseline's history, as Canvas records its own ("Course Grades"…); items record themselves.
+  useRecordVisit(courseTabTitle(pathname, courseId), course.data?.name);
 
   // modules-links: arriving at the bare course address (from outside the course, with no ?page=) opens the course's
   // Canvas home tab. Once per arrival: the Pages tab clicked inside the course stays on Pages.

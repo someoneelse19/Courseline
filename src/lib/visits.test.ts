@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearVisits, loadVisits, recordVisit, VISITS_MAX } from './visits';
+import { clearVisits, loadVisits, recordVisit, VISITS_KEEP_MS, VISITS_MAX } from './visits';
 import { isSettingKey } from './settingsTransfer';
 
 beforeEach(() => localStorage.clear());
@@ -9,11 +9,19 @@ describe('visits', () => {
     recordVisit('school.test~5', { path: '/courses/1/assignments/7', title: 'Lab report', context: 'Biology' }, new Date('2026-12-01T10:00:00Z'));
     recordVisit('school.test~5', { path: '/groups/3', title: 'Lab team' }, new Date('2026-12-02T10:00:00Z'));
     recordVisit('school.test~5', { path: '/courses/1/assignments/7', title: 'Lab report', context: 'Biology' }, new Date('2026-12-03T10:00:00Z'));
-    expect(loadVisits('school.test~5').map((v) => [v.path, v.at])).toEqual([
+    const now = new Date('2026-12-04T10:00:00Z');
+    expect(loadVisits('school.test~5', localStorage, now).map((v) => [v.path, v.at])).toEqual([
       ['/courses/1/assignments/7', '2026-12-03T10:00:00.000Z'],
       ['/groups/3', '2026-12-02T10:00:00.000Z'],
     ]);
     expect(loadVisits('school.test~6')).toEqual([]); // another account has its own
+  });
+
+  it('keeps three weeks, as Canvas keeps its own history', () => {
+    const now = new Date('2026-12-30T10:00:00Z');
+    recordVisit('o', { path: '/calendar', title: 'Calendar' }, new Date(now.getTime() - VISITS_KEEP_MS - 1000));
+    recordVisit('o', { path: '/', title: 'Dashboard' }, new Date(now.getTime() - 1000));
+    expect(loadVisits('o', localStorage, now).map((v) => v.path)).toEqual(['/']);
   });
 
   it(`keeps no more than ${VISITS_MAX}`, () => {

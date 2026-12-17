@@ -5,6 +5,7 @@ Collected from the code comments and field experience. These explain code that o
 
 | Quirk | Where it matters |
 |---|---|
+| **Recent history** (`GET /users/self/history`) pages through every page view and only then drops the ones that are not history, API requests included, so with Courseline in use most pages are empty and the next one is still linked: on the school's Canvas, 50 pages covered about two days (Dec 17, 2026). Each `next` link carries `page=bookmark:<base64 of [time, id]>`, the time of the last page view covered. | `lib/canvasHistory.ts` reads back three weeks once, then only what is new (`bookmarkTime` says how far a page reached) |
 | The **per-course notification switch** is a field of the user, not of the course: `notificationPreferencesEnabled(contextType: Course, courseId:)` on `User` (`legacyNode`); `Course` has no such field ("Field 'notificationPreferencesEnabled' doesn't exist on type 'Course'", school's Canvas, Dec 17, 2026). | `getCourseNotifications` |
 | Lists default to **10 per page**; the next page is in the `Link` response header and is opaque. | `getAll` |
 | Array params need brackets (`include[]=`). | `buildQuery` |

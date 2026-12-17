@@ -231,3 +231,19 @@ describe('notification preferences', () => {
 });
 
 // --- Grades area: grading periods ---
+
+describe('recent history', () => {
+  it('reads one page at a time, the next address re-rooted on Canvas, and refuses one elsewhere', async () => {
+    const next = '<https://school.test/api/v1/users/227/history?page=bookmark:abc&per_page=100>; rel="next"';
+    const { calls } = installFetch(({ url }) =>
+      url.pathname.endsWith('/history') ? json([{ asset_code: 'a', visited_url: '/a', visited_at: '2026-12-02T10:00:00Z' }], { headers: { Link: next, 'Content-Type': 'application/json' } }) : undefined,
+    );
+    const first = await api().getHistoryPage();
+    expect(first.items.map((h) => h.visited_url)).toEqual(['/a']);
+    expect(first.next).toBe('https://school.test/api/v1/users/227/history?page=bookmark:abc&per_page=100');
+    await api().getHistoryPage(first.next!);
+    expect(calls[1].url.searchParams.get('page')).toBe('bookmark:abc');
+    await expect(api().getHistoryPage('https://elsewhere.test/api/v1/users/227/history')).rejects.toThrow();
+    expect(calls).toHaveLength(2);
+  });
+});

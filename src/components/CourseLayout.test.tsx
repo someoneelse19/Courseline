@@ -17,6 +17,7 @@ vi.mock('../hooks/useCanvasData', () => ({
 }));
 vi.mock('./CourseTabs', () => ({ CourseTabs: () => null }));
 vi.mock('./CourseSearch', () => ({ CourseSearch: () => null }));
+vi.mock('../hooks/useRecordVisit', () => ({ useRecordVisit: () => {}, courseTabTitle: () => null }));
 
 const tab = (id: string, hidden = false) => ({ id, label: id, type: 'internal', html_url: `/courses/3/${id}`, hidden });
 

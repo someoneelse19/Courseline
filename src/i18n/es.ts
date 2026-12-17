@@ -1100,6 +1100,8 @@ export const es: Record<string, string> = {
   'Shown once you are in a group. A course’s groups are always in its People tab.': 'Se muestra cuando estás en un grupo. Los grupos de un curso están siempre en su pestaña Personas.',
   'Your submitted files': 'Tus archivos entregados',
   'Recent history': 'Historial reciente',
+  'Reading your Canvas history… back to {date} so far.': 'Leyendo tu historial de Canvas… hasta el {date} por ahora.',
+  'Reading your Canvas history…': 'Leyendo tu historial de Canvas…',
   'What you opened lately: in Canvas (its record keeps three weeks) and in Courseline (kept in this browser).': 'Lo que abriste últimamente: en Canvas (su registro guarda tres semanas) y en Courseline (guardado en este navegador).',
   'Nothing yet.': 'Nada todavía.',
   'Opened in Canvas': 'Abierto en Canvas',

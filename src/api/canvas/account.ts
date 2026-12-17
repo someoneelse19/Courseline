@@ -117,10 +117,13 @@ export function accountApi(client: CanvasClient) {
       client.send<unknown>('PUT', '/users/self/dashboard_positions', { dashboard_positions: Object.fromEntries(courseIds.map((id, i) => [`course_${id}`, i])) }),
 
     /**
-     * What the student opened in Canvas lately, newest first: Canvas keeps three weeks and leaves out visits through
-     * the API (so nothing opened in Courseline is in it). The first 50; [] when Canvas refuses.
+     * One page of what the student opened in Canvas lately, newest first (`next` undefined for the first): Canvas keeps
+     * three weeks and leaves out visits through the API (so nothing opened in Courseline is in it). QUIRK: most pages
+     * are empty and the next one is still linked; see lib/canvasHistory.ts, which reads it all. An empty last page
+     * when Canvas refuses.
      */
-    getHistory: async (): Promise<HistoryEntry[]> => (await orHidden(() => client.getUpTo<HistoryEntry>('/users/self/history', { per_page: 50 }, 50, 1)))?.items ?? [],
+    getHistoryPage: async (next?: string): Promise<{ items: HistoryEntry[]; next: string | null }> =>
+      (await orHidden(() => client.getPage<HistoryEntry>('/users/self/history', { per_page: 100 }, next))) ?? { items: [], next: null },
 
     /** The student's own ePortfolios that are not deleted (null when Canvas refuses: ePortfolios off at the school). */
     getEPortfolios: async (): Promise<EPortfolio[] | null> =>

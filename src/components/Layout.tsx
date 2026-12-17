@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Spinner } from './ui';
+import { useRecordScreen } from '../hooks/useRecordVisit';
 
 /**
  * App shell: header on top, sidebar (dashboard / courses / settings) on the left,
@@ -15,6 +16,7 @@ import { Spinner } from './ui';
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  useRecordScreen(); // the main screens go in Courseline's history (Settings → Canvas account)
 
   // Messages fills the whole area like a chat app (its own panes scroll), so it gets no page padding.
   const fullBleed = pathname === '/messages' || pathname.startsWith('/messages/');

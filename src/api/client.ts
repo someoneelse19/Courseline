@@ -233,6 +233,20 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
   }
 
   /**
+   * One page of a list: the first (`path`, with `params`), or the one at a `next` address an earlier page gave. `next`:
+   * the page after it, re-rooted on `origin` (as getUpTo does), null at the end. For a list read a page at a time over
+   * a long while (Canvas's history). A `next` that is not on `origin` is refused, so the token goes nowhere else.
+   */
+  async function getPage<T>(path: string, params?: Params, next?: string): Promise<{ items: T[]; next: string | null }> {
+    if (next !== undefined && !next.startsWith(`${apiRoot}/`)) throw new CanvasApiError('Not a Canvas address.', 0, 'unknown');
+    const res: Response = await fetchUrl(next ?? `${apiRoot}${path}${buildQuery({ per_page: 100, ...params })}`);
+    const items = (await res.json()) as T[];
+    const link = parseNextLink(res.headers.get('Link'));
+    const nextUrl = link ? new URL(link, canvasBase) : null;
+    return { items, next: nextUrl ? `${origin}${nextUrl.pathname}${nextUrl.search}` : null };
+  }
+
+  /**
    * Like getAll, but stops once `max` items are in (rounded up to a whole page), or after `maxPages` pages. `more`:
    * Canvas had another page. For lists that can be huge (a university-wide course's class list).
    */
@@ -321,7 +335,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     throw new CanvasApiError(`Canvas did not confirm the upload of ${file.name} (${res.status}).`, res.status, 'unknown');
   }
 
-  return { get, getAll, getUpTo, send, graphql, getBlob, uploadFile, origin };
+  return { get, getAll, getUpTo, getPage, send, graphql, getBlob, uploadFile, origin };
 }
 
 export type CanvasClient = ReturnType<typeof createClient>;

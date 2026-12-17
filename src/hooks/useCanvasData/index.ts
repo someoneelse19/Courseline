@@ -10,3 +10,4 @@ export * from './courseTabs';
 export * from './calendar';
 export * from './account';
 export * from './coursesGroups';
+export * from './history';

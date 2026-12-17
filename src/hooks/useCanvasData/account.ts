@@ -64,11 +64,6 @@ export function useHelpLinks() {
   return useQuery(ask ? 'helpLinks' : 'helpLinks:none', async () => (ask ? api.getHelpLinks() : null));
 }
 
-/** What the student opened in Canvas lately (Settings → Canvas account). Token mode only. */
-export function useCanvasHistory() {
-  const api = useApi();
-  return useQuery('history', () => api.getHistory());
-}
 
 /** What the course search panel found, and how: Canvas Smart Search, or Courseline's own word search. */
 export interface CourseSearchOutcome {
