@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { UploadedFile } from '../../api/client';
 import { t } from '../../i18n';
-import { UiIcon } from '../icons';
+import { UiIcon, type UiIconName } from '../icons';
 import { BLOCK_TYPES } from './extensions';
 import { BULLET_STYLES, FONT_SIZES, type MenuId, mod, NUMBER_STYLES } from './options';
 import { changeIndent, isRtl } from './editorState';
@@ -206,27 +206,41 @@ export function Toolbar({
   );
 }
 
-/** Shown while the cursor is in a table: rows, columns, the header row, and removing it. */
+/**
+ * Shown while the cursor is in a table: rows, columns, the header row, merging and removing it, as icons (each named by
+ * its tooltip and label), in groups like Canvas's table menu.
+ */
 export function TableBar({ editor }: { editor: Editor }) {
   const chain = () => editor.chain().focus();
-  const items: [string, () => boolean][] = [
-    ['Row above', () => chain().addRowBefore().run()],
-    ['Row below', () => chain().addRowAfter().run()],
-    ['Delete row', () => chain().deleteRow().run()],
-    ['Column left', () => chain().addColumnBefore().run()],
-    ['Column right', () => chain().addColumnAfter().run()],
-    ['Delete column', () => chain().deleteColumn().run()],
-    ['Header row', () => chain().toggleHeaderRow().run()],
-    ['Merge or split cells', () => chain().mergeOrSplit().run()],
-    ['Delete table', () => chain().deleteTable().run()],
+  const groups: [UiIconName, string, () => boolean][][] = [
+    [
+      ['tableRowAbove', t('Row above'), () => chain().addRowBefore().run()],
+      ['tableRowBelow', t('Row below'), () => chain().addRowAfter().run()],
+      ['tableRowDelete', t('Delete row'), () => chain().deleteRow().run()],
+    ],
+    [
+      ['tableColumnLeft', t('Column left'), () => chain().addColumnBefore().run()],
+      ['tableColumnRight', t('Column right'), () => chain().addColumnAfter().run()],
+      ['tableColumnDelete', t('Delete column'), () => chain().deleteColumn().run()],
+    ],
+    [
+      ['tableHeader', t('Header row'), () => chain().toggleHeaderRow().run()],
+      ['tableMerge', t('Merge or split cells'), () => chain().mergeOrSplit().run()],
+    ],
+    [['tableDelete', t('Delete table'), () => chain().deleteTable().run()]],
   ];
   return (
-    <div role="toolbar" aria-label={t('Table')} className="flex shrink-0 flex-wrap items-center gap-1 border-b border-separator bg-fill px-2 py-1 text-xs">
-      <span className="mr-1 font-medium text-muted">{t('Table')}:</span>
-      {items.map(([name, run]) => (
-        <button key={name} type="button" onMouseDown={(e) => e.preventDefault()} onClick={run} className="rounded px-1.5 py-0.5 hover:bg-fill-strong">
-          {t(name)}
-        </button>
+    <div role="toolbar" aria-label={t('Table')} className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-separator bg-fill px-2 py-1">
+      <span className="mr-1 text-xs font-medium text-muted">{t('Table')}:</span>
+      {groups.map((group, i) => (
+        <span key={i} className="contents">
+          {i > 0 && <Sep />}
+          {group.map(([icon, name, run]) => (
+            <Btn key={icon} title={name} onClick={run}>
+              <UiIcon name={icon} className="h-4 w-4" />
+            </Btn>
+          ))}
+        </span>
       ))}
     </div>
   );

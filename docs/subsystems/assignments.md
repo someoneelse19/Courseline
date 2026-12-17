@@ -71,7 +71,7 @@
   subscript, inline code, links (Ctrl/⌘+K), images (upload into your files' "Uploaded Media" folder, or an address; alt
   text or "decorative"), documents (uploaded, then linked), equations (LaTeX with a symbol palette and a preview drawn by
   Canvas; a selected equation opens for editing), alignment, bulleted and numbered lists with marker styles,
-  indent/outdent, left-to-right / right-to-left, quote, tables (rows, columns, header row, merge/split, delete), horizontal
+  indent/outdent, left-to-right / right-to-left, quote, tables (a bar of icons under the toolbar while the cursor is in one, `TableBar`: a row above, below, removed; a column left, right, removed; header row, merge/split, delete), horizontal
   line, clear formatting, undo/redo, an HTML view, the element path, a word count and a keyboard-shortcut list. In dark
   mode, **White page** (next to the word count) writes on white with black text instead, and keeps the text colors the
   student picked visible (dark mode otherwise mutes them); remembered as `courseline.editor-light-page`. Pasting

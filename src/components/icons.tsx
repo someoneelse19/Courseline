@@ -188,6 +188,63 @@ const uiShapes = {
       <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
     </>
   ),
+  // The text-entry editor's table bar: a row or column added on one side (the plus), removed (the cross), the header
+  // row, merging cells, removing the table.
+  tableRowAbove: (
+    <>
+      <rect x="3" y="12" width="18" height="9" rx="2" />
+      <path d="M3 16.5h18M12 3v6M9 6h6" />
+    </>
+  ),
+  tableRowBelow: (
+    <>
+      <rect x="3" y="3" width="18" height="9" rx="2" />
+      <path d="M3 7.5h18M12 15v6M9 18h6" />
+    </>
+  ),
+  tableRowDelete: (
+    <>
+      <rect x="2" y="7" width="13" height="10" rx="2" />
+      <path d="m17.5 9.5 5 5M22.5 9.5l-5 5" />
+    </>
+  ),
+  tableColumnLeft: (
+    <>
+      <rect x="12" y="3" width="9" height="18" rx="2" />
+      <path d="M16.5 3v18M3 12h6M6 9v6" />
+    </>
+  ),
+  tableColumnRight: (
+    <>
+      <rect x="3" y="3" width="9" height="18" rx="2" />
+      <path d="M7.5 3v18M15 12h6M18 9v6" />
+    </>
+  ),
+  tableColumnDelete: (
+    <>
+      <rect x="7" y="2" width="10" height="13" rx="2" />
+      <path d="m9.5 17.5 5 5M14.5 17.5l-5 5" />
+    </>
+  ),
+  tableHeader: (
+    <>
+      <path d="M5 3h14a2 2 0 0 1 2 2v4H3V5a2 2 0 0 1 2-2z" fill="currentColor" />
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 15h18M9 9v12M15 9v12" />
+    </>
+  ),
+  tableMerge: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M12 3v5M12 16v5M5 12h5M19 12h-5M8 10l2 2-2 2M16 10l-2 2 2 2" />
+    </>
+  ),
+  tableDelete: (
+    <>
+      <rect x="3" y="3" width="13" height="13" rx="2" />
+      <path d="M3 9.5h13M9.5 3v13m6 2.5 5 5m0-5-5 5" />
+    </>
+  ),
   attendance: (
     <>
       <rect x="3" y="5" width="18" height="16" rx="2" />
