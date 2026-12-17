@@ -302,7 +302,7 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
   if (!data) return <Spinner />;
   return (
     <>
-      <div ref={thread} className="space-y-4">
+      <div ref={thread} className="touch-pan-y space-y-4">
         {fresh.size > 0 && (
           <button
             type="button"
@@ -344,6 +344,8 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
             );
           }}
           onPanel={onPanel}
+          onReply={open && topic.discussion_type !== 'not_threaded' ? (r) => setTo(r) : undefined}
+          swipeArea={thread}
         >
           {(r, mine) => (
             <>

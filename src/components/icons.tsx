@@ -302,6 +302,7 @@ const uiShapes = {
   more: <path strokeWidth={3} d="M5 12h.01M12 12h.01M19 12h.01" />,
   // messages area: thread actions.
   forward: <path d="m15 17 5-5-5-5M20 12H9a5 5 0 0 0-5 5v2" />,
+  reply: <path d="m9 17-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2" />,
   userPlus: (
     <>
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />

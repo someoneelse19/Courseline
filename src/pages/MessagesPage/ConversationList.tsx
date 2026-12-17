@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isCut } from '../../api/cutList';
+import type { Conversation } from '../../api/types';
 import { UiIcon } from '../../components/icons';
-import { ErrorMessage, pillClass, Spinner, fieldClass } from '../../components/ui';
+import { ErrorMessage, Spinner, fieldClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useUnreadCount, useVisibleCourses } from '../../hooks/useCanvasData';
 import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMarkAllRead } from './mailActions';
+import { ListFilter } from './ListFilter';
+import { SwipeRow, type RowSide } from './SwipeRow';
 
-// Messages: the list of conversations on the left, with its folders, search and filters.
-
-/** The folders offered: Canvas's starred and archived ones only with a token (the extension reads neither). */
-const viewLabel = (v: MailView) => ({ all: t('All'), unread: t('Unread'), starred: t('Starred'), archived: t('Archived'), sent: t('Sent') })[v];
+// Messages: the list of conversations on the left, with its search and filter menu.
 
 /** What the list shows: a folder, a course and a person to narrow it to, and a search over what is loaded. */
 export interface ListChoice {
@@ -22,7 +22,7 @@ export interface ListChoice {
   query: string;
 }
 
-/** Folder pills, a search box, and a course and a person to narrow the list to. */
+/** A search box and the filter menu (folders, course, person), over the list. */
 export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
   const { source, user } = useAuth();
   const meId = user ? Number(user.id) : null;
@@ -32,44 +32,20 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
   const sent = useConversations('sent');
   const people = useMemo(() => correspondents([...(inbox.data ?? []), ...(sent.data ?? [])], meId), [inbox.data, sent.data, meId]);
   const views = MAIL_VIEWS.filter((v) => source === 'token' || (v !== 'starred' && v !== 'archived'));
-  const set = (part: Partial<ListChoice>) => onChoice({ ...choice, ...part });
-  const select = `min-w-0 flex-1 px-2 py-1 text-xs ${fieldClass}`;
   return (
     <div className="space-y-2 border-b border-separator px-4 py-2">
-      <div role="group" aria-label={t('Folders')} className="flex flex-wrap gap-1">
-        {views.map((v) => (
-          <button key={v} type="button" aria-pressed={choice.view === v} onClick={() => set({ view: v })} className={pillClass(choice.view === v)}>
-            {viewLabel(v)}
-          </button>
-        ))}
+      <div className="flex items-center gap-2">
+        <input
+          type="search"
+          value={choice.query}
+          onChange={(e) => onChoice({ ...choice, query: e.target.value })}
+          placeholder={t('Search messages')}
+          aria-label={t('Search messages')}
+          className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
+        />
+        <ListFilter choice={choice} onChoice={onChoice} views={views} courses={courses ?? []} people={people} />
       </div>
       {source === 'token' && <MarkAllRead />}
-      <input
-        type="search"
-        value={choice.query}
-        onChange={(e) => set({ query: e.target.value })}
-        placeholder={t('Search messages')}
-        aria-label={t('Search messages')}
-        className={`w-full px-3 py-1.5 ${fieldClass}`}
-      />
-      <div className="flex gap-2">
-        <select aria-label={t('Course')} value={choice.courseId ?? ''} onChange={(e) => set({ courseId: e.target.value ? Number(e.target.value) : null })} className={select}>
-          <option value="">{t('All courses')}</option>
-          {(courses ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <select aria-label={t('Person')} value={choice.personId ?? ''} onChange={(e) => set({ personId: e.target.value ? Number(e.target.value) : null })} className={select}>
-          <option value="">{t('Everyone')}</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </div>
     </div>
   );
 }
@@ -121,8 +97,10 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
   const sent = useConversations('sent', filter, all);
   const loadOlder = useLoadOlderConversations();
   const older = () => loadOlder([...(isCut(main.data) ? [conversationsKey(mainScope, filter)] : []), ...(all && isCut(sent.data) ? [conversationsKey('sent', filter)] : [])]);
-  const { user } = useAuth();
+  const { user, source } = useAuth();
   const meId = user ? Number(user.id) : null;
+  // The one row swiped open (SwipeRow), if any.
+  const [swiped, setSwiped] = useState<{ id: Conversation['id']; side: RowSide } | null>(null);
   const data = useMemo(
     () => (!all ? main.data : main.data && sent.data ? mergeFolders(main.data, sent.data) : main.data && sent.error ? main.data : undefined),
     [all, main.data, sent.data, sent.error],
@@ -139,6 +117,7 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
         const people = otherPeople(c, meId, user?.name);
         return (
           <li key={c.id}>
+            <SwipeRow conversation={c} active={active} open={swiped?.id === c.id ? swiped.side : null} onOpen={(side) => setSwiped(side ? { id: c.id, side } : null)} enabled={source === 'token'}>
             <Link
               to={`/messages/${c.id}`}
               aria-current={active ? 'page' : undefined}
@@ -159,6 +138,7 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
                 </span>
               </span>
             </Link>
+            </SwipeRow>
           </li>
         );
       })}

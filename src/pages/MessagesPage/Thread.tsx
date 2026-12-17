@@ -68,6 +68,7 @@ export function Thread({ id }: { id: number }) {
   const [pending, setPending] = useState<ConversationMessage[]>([]); // sent, not yet in the loaded thread
   const [pane, setPane] = useState<'forward' | 'add' | null>(null); // Forward or Add people in the thread's place
   const bottom = useRef<HTMLDivElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
 
   const messages = useMemo(() => {
     const loaded = data?.messages ?? [];
@@ -103,6 +104,8 @@ export function Thread({ id }: { id: number }) {
   if (!data) return <Spinner />;
   const people = otherPeople(data, meId, user?.name);
   const authorOf = (m: ConversationMessage) => byId.get(Number(m.author_id)) ?? m.author_name ?? (Number(m.author_id) === meId ? user?.name : null) ?? t('Unknown author');
+  // A new object each time, so answering the same message again puts the cursor back in the box.
+  const answer = (m: ConversationMessage) => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') });
 
   return (
     <>
@@ -128,7 +131,7 @@ export function Thread({ id }: { id: number }) {
         <AddPeopleForm conversation={data} onClose={() => setPane(null)} />
       ) : (
         <>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          <div ref={transcript} className="min-h-0 flex-1 touch-pan-y space-y-4 overflow-y-auto px-4 py-4">
             {data.message_count > messages.length && (
               <p className="text-center text-xs text-muted">
                 {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
@@ -137,8 +140,9 @@ export function Thread({ id }: { id: number }) {
             <ChatBubbles
               days={days}
               nameOf={(m) => (group ? (byId.get(Number(m.author_id)) ?? m.author_name) : null)}
-              // A new object each time, so pressing it again puts the cursor back in the box.
-              action={(m) => <ReplyAction name={authorOf(m)} onClick={() => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') })} />}
+              action={(m) => <ReplyAction name={authorOf(m)} onClick={() => answer(m)} />}
+              onReply={answer}
+              swipeArea={transcript}
             >
               {(m, mine) => {
                 const { text, quoted } = splitQuote(m.body);

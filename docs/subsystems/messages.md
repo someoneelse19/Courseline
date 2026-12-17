@@ -31,11 +31,14 @@ and [risk 17](../security.md#risk-register)).
 - **Unread badge.** `Sidebar` shows `useUnreadCount()` next to Messages ("99+" above 99) and refetches it every 60 s while the tab is visible.
   With a token that is `GET /conversations/unread_count`; with the extension, the unread conversations in the captured
   inbox.
-- **Folders, filters and search.** Pills over the list: **All** (the inbox and the sent folder merged, as above),
-  **Unread**, **Starred**, **Archived** and **Sent** (Canvas's own `scope=`; Starred and Archived with a token only,
-  since the extension reads neither). A course select and a person select narrow the folder on Canvas's side
-  (`filter[]=course_<id>` / `user_<id>`, `filter_mode=and` when both); the people offered are everyone in the loaded
-  inbox and sent folder (`correspondents`). The search box looks only through the loaded conversations (subject, last
+- **Folders, filters and search.** One filter menu next to the search box (`ListFilter.tsx`, a button that opens a
+  menu): the folders **All** (the inbox and the sent folder merged, as above), **Unread**, **Starred**, **Archived** and
+  **Sent** (Canvas's own `scope=`; Starred and Archived with a token only, since the extension reads neither), then a
+  **Courses** section (All courses, or one) and a **People** section (Everyone, or one person). The button says the
+  folder and what is narrowed to; the menu closes on a click outside or Escape. The course and the person narrow the
+  folder on Canvas's side (`filter[]=course_<id>` / `user_<id>`, `filter_mode=and` when both); the people offered are
+  everyone in the loaded inbox and sent folder (`correspondents`). The mark-all-as-read line sits under the search box
+  (token only, while anything is unread). The search box looks only through the loaded conversations (subject, last
   message, names, course; every word, accents ignored: `searchConversations`); Canvas's REST API has no message search.
   The choice lives in `MessagesPage` state, so it stays while conversations are opened. Keys: the unfiltered inbox and
   sent folder keep `conversations:inbox` / `conversations:sent`; every other list is `conversations:<scope>|<filter>`
@@ -47,6 +50,13 @@ and [risk 17](../security.md#risk-register)).
   (`QueryStore.refreshStartingWith('conversations:')`). Mark as unread leaves the thread first and never reloads it:
   `GET /conversations/:id` would mark it read again. Archive, Move to inbox and Delete go back to the list once Canvas
   agrees.
+- **Swipes** (as in Apple's Messages; `hooks/useSwipe.ts`: a finger or pen on a touch screen, two fingers on a
+  trackpad; a mouse drag is not a swipe). In the list (`SwipeRow.tsx`, token mode): a row swiped right shows **Read** /
+  **Unread** and **Star** / **Unstar**, and a long swipe right changes read at once; swiped left it shows **Archive** /
+  **Inbox** and **Delete**, which asks once more (**Delete?**). They are the thread's actions (`useConversationAction`,
+  plus `read`, which only the list offers); one row is open at a time, and a tap on an open row closes it. In a thread
+  (`ChatBubbles`, also the replies to announcements and discussions): swiped left, every message's time shows at the
+  right edge, the student's own bubbles moving aside; someone else's bubble swiped right answers it, as **Reply** does.
 - **Forward** (token mode; `ForwardForm` in `MessagesPage/ForwardAndAdd.tsx`, in the thread's place). A course (the
   conversation's own to start with), the people (`RecipientPicker`, as in New message) and a message; the thread's
   messages go along as Canvas's forwarded messages (`createConversation` with `forwardedMessageIds`, sent as

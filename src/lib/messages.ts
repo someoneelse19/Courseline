@@ -285,8 +285,8 @@ export function pickRecipients<T extends Recipient>(people: readonly T[], query:
 export type MailView = 'all' | 'unread' | 'starred' | 'archived' | 'sent';
 export const MAIL_VIEWS: readonly MailView[] = ['all', 'unread', 'starred', 'archived', 'sent'];
 
-/** What the student can do to a conversation from its thread. */
-export type ConversationAction = 'star' | 'unstar' | 'archive' | 'unarchive' | 'unread' | 'delete';
+/** What the student can do to a conversation from its thread (and, by swiping, from the list: `read` is only there). */
+export type ConversationAction = 'star' | 'unstar' | 'archive' | 'unarchive' | 'read' | 'unread' | 'delete';
 
 /** The PUT body for an action (`delete` is a DELETE instead, so null). Unarchiving puts it back as read, as Canvas does. */
 export function actionChange(action: ConversationAction): ConversationChange | null {
@@ -298,6 +298,8 @@ export function actionChange(action: ConversationAction): ConversationChange | n
     case 'archive':
       return { workflow_state: 'archived' };
     case 'unarchive':
+      return { workflow_state: 'read' };
+    case 'read':
       return { workflow_state: 'read' };
     case 'unread':
       return { workflow_state: 'unread' };
