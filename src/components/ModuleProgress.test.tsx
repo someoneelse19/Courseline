@@ -69,8 +69,15 @@ describe('ModuleBadge and ModuleNote', () => {
   it('shows progress, then Completed', async () => {
     await render(<ModuleBadge module={mod({ state: 'started', items: [item({ completion_requirement: { type: 'must_view', completed: true } }), item({ completion_requirement: { type: 'must_submit' } })] })} />);
     expect(host.textContent).toBe('1 of 2 done');
-    await render(<ModuleBadge module={mod({ state: 'completed' })} />);
+    await render(<ModuleBadge module={mod({ state: 'completed', items: [item({ completion_requirement: { type: 'must_view', completed: true } })] })} />);
     expect(host.textContent).toContain('Completed');
+  });
+
+  it('says nothing of completion in a unit the teacher set no requirements for (Canvas calls it completed)', async () => {
+    await render(<ModuleBadge module={mod({ state: 'completed', items: [item({})] })} />);
+    expect(host.textContent).toBe('');
+    await render(<ModuleBadge module={mod({ state: 'locked', items: [item({})] })} />);
+    expect(host.textContent).toContain('locked');
   });
 
   it('explains a lock: the date and the units to finish first', async () => {

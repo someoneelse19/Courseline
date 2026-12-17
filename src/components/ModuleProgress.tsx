@@ -45,10 +45,14 @@ export function moduleProgress(module: Module): { done: number; total: number } 
   return { done: reqs.filter((r) => r.completed).length, total: reqs.length };
 }
 
-/** Beside a module's name: Completed, or how many of its requirements are done. */
+/**
+ * Beside a module's name: Completed, or how many of its requirements are done; only for a module the teacher gave
+ * requirements to (Canvas calls a module without any "completed" from the start, which says nothing). Locked shows
+ * either way.
+ */
 export function ModuleBadge({ module }: { module: Module }) {
   const { done, total } = moduleProgress(module);
-  if (module.state === 'completed' || (total > 0 && done === total && module.state !== 'locked'))
+  if (total > 0 && module.state !== 'locked' && (module.state === 'completed' || done === total))
     return (
       <span className={`inline-flex shrink-0 items-center gap-1 text-xs font-medium ${doneClass}`}>
         <UiIcon name="check" className="h-3.5 w-3.5" />
