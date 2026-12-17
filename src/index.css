@@ -161,6 +161,11 @@
   body {
     @apply bg-page text-label antialiased;
   }
+  /* A field or panel that scrolls on its own keeps the scroll once it reaches its end, instead of handing it to the
+     page behind it (scroll chaining). Vertical only: a sideways strip (the tab bars) still lets the page scroll. */
+  textarea, .overflow-auto, .overflow-y-auto, .overflow-y-scroll {
+    overscroll-behavior-y: contain;
+  }
 }
 
 /* Tailwind's reset strips default styling, so restore basics for instructor HTML. */

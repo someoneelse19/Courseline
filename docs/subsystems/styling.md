@@ -27,3 +27,6 @@
   (`/messages` and below): `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
 - Responsive: mobile-first; the sidebar is a drawer below `md`.
+- **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
+  `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
+  a field or panel does not start scrolling the page behind it.
