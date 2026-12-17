@@ -2,30 +2,17 @@
 // preferences, notifications by course, and More in Canvas: help, the Canvas app's QR code, ePortfolios). Everything here is Canvas's own data, read and changed with the token; each field is editable only
 // where Canvas says the school allows it, and turns read-only when Canvas refuses a change (401/403).
 import { useId, useRef, useState } from 'react';
-import { CanvasApiError } from '../../api/client';
-import type { CanvasProfileChange, NotificationFrequency } from '../../api/types';
+import type { CanvasProfileChange } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
-import { useAvatarOptions, useCanvasAccount, useEmailChannels, useNotificationPreferences } from '../../hooks/useCanvasData';
-import { categoryLabel, FREQUENCIES, groupNotificationCategories } from '../../lib/notifications';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../../components/ui';
+import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
+import { buttonClass, Card, EmptyState, ErrorMessage, Spinner, fieldClass, linkClass } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
 import { CourseNotifications } from './CourseNotifications';
+import { NotificationSettings } from './NotificationSettings';
+import { OpenCanvasSettings, refusedByCanvas } from './AccountShared';
 import { CanvasLinks } from './CanvasLinks';
-
-/** Canvas refused because the school does not allow it (as opposed to a network or server failure). */
-export const refusedByCanvas = (err: unknown) => err instanceof CanvasApiError && (err.kind === 'forbidden' || err.kind === 'unauthorized');
-
-/** "Open in Canvas" to the student's own Canvas settings page, where the school's rules are applied as Canvas sees fit. */
-function OpenCanvasSettings({ path = '/profile/settings' }: { path?: string }) {
-  const { baseUrl } = useAuth();
-  return (
-    <a href={`${baseUrl ?? ''}${path}`} target="_blank" rel="noreferrer" className={`text-sm ${linkClass}`}>
-      <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-    </a>
-  );
-}
 
 export function AccountTab() {
   const { source } = useAuth();
@@ -272,121 +259,5 @@ function AvatarPicker({ onDone }: { onDone: () => void }) {
         </p>
       )}
     </div>
-  );
-}
-
-const FREQUENCY_LABELS: Record<NotificationFrequency, string> = {
-  immediately: 'Right away',
-  daily: 'Daily summary',
-  weekly: 'Weekly summary',
-  never: 'Off',
-};
-
-/**
- * How often Canvas emails the student about each kind of thing (Canvas's Notifications page, email only). A change is
- * shown at once and sent to Canvas, then the list is read again; if Canvas refuses, the old choice comes back with the
- * reason.
- * Muting one course is not offered: Canvas documents no REST endpoint for it.
- */
-function NotificationSettings() {
-  const channels = useEmailChannels();
-  const [chosen, setChosen] = useState<number | null>(null);
-  const list = channels.data ?? [];
-  const channel = list.find((c) => c.id === chosen) ?? list.find((c) => c.workflow_state === 'active') ?? list[0] ?? null;
-
-  return (
-    <Card title={t('Email notifications')} action={<OpenCanvasSettings path="/profile/communication" />}>
-      <p className="-mt-1 mb-3 text-sm text-muted">{t('How often Canvas emails you about each kind of update. Saved in Canvas, for every course.')}</p>
-      {channels.error ? (
-        refusedByCanvas(channels.error) ? (
-          <EmptyState>{t('Canvas did not let Courseline read your notification settings.')}</EmptyState>
-        ) : (
-          <ErrorMessage error={channels.error} onRetry={channels.refetch} />
-        )
-      ) : !channels.data ? (
-        <Spinner />
-      ) : !channel ? (
-        <EmptyState>{t('No email address in your Canvas account.')}</EmptyState>
-      ) : (
-        <>
-          {list.length > 1 && (
-            <select
-              value={channel.id}
-              onChange={(e) => setChosen(Number(e.target.value))}
-              aria-label={t('Email address')}
-              className={`mb-3 max-w-full px-3 py-1.5 ${fieldClass}`}
-            >
-              {list.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.address}
-                </option>
-              ))}
-            </select>
-          )}
-          {list.length === 1 && <p className="mb-3 text-sm">{channel.address}</p>}
-          <CategoryList channelId={channel.id} />
-        </>
-      )}
-    </Card>
-  );
-}
-
-function CategoryList({ channelId }: { channelId: number }) {
-  const api = useApi();
-  const store = useQueryStore();
-  const { data, error, refetch } = useNotificationPreferences(channelId);
-  const [problem, setProblem] = useState<string | null>(null);
-  // Shown while Canvas saves, so the menu does not jump back.
-  const [pending, setPending] = useState<Record<string, NotificationFrequency>>({});
-
-  if (error) return refusedByCanvas(error) ? <EmptyState>{t('Canvas did not let Courseline read your notification settings.')}</EmptyState> : <ErrorMessage error={error} onRetry={refetch} />;
-  if (!data) return <Spinner />;
-  const categories = groupNotificationCategories(data).map((c) => ({ ...c, frequency: (pending[c.key] as NotificationFrequency | undefined) ?? c.frequency }));
-  if (!categories.length) return <EmptyState>{t('Canvas lists no notifications for this address.')}</EmptyState>;
-
-  const change = async (category: string, frequency: NotificationFrequency) => {
-    setProblem(null);
-    setPending((p) => ({ ...p, [category]: frequency }));
-    try {
-      await api.setNotificationCategory(channelId, category, frequency);
-      store.load(`notificationPrefs:${channelId}`, () => api.getNotificationPreferences(channelId), true);
-    } catch (err) {
-      setPending(({ [category]: _dropped, ...rest }) => rest);
-      setProblem(refusedByCanvas(err) ? t('Canvas did not allow this change. Your school decides what can be changed.') : err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  return (
-    <>
-      {problem && (
-        <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">
-          {problem}
-        </p>
-      )}
-      <ul className="divide-y divide-separator">
-        {categories.map((c) => (
-          <li key={c.key} className="flex items-center justify-between gap-3 py-2">
-            <span className="min-w-0 text-sm">{t(categoryLabel(c.key))}</span>
-            <select
-              value={c.frequency}
-              onChange={(e) => void change(c.key, e.target.value as NotificationFrequency)}
-              aria-label={t('How often to email about {category}', { category: t(categoryLabel(c.key)) })}
-              className={`shrink-0 px-2 py-1 ${fieldClass}`}
-            >
-              {c.frequency === 'mixed' && (
-                <option value="mixed" disabled>
-                  {t('Mixed')}
-                </option>
-              )}
-              {FREQUENCIES.map((f) => (
-                <option key={f} value={f}>
-                  {t(FREQUENCY_LABELS[f])}
-                </option>
-              ))}
-            </select>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

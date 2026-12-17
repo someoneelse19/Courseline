@@ -63,6 +63,11 @@ switched on): a nickname set in Settings → Courses also goes to Canvas (`setCa
 replaces Courseline's for the courses listed (`fromCanvas`, `applyStyles`); courses Canvas has no place for keep
 theirs, after the rest. What Canvas refuses shows under the switch.
 
+**Notifications** (Settings → Canvas account, `pages/SettingsPage/NotificationSettings.tsx`): a table, one row per category (grouped
+as `groupNotificationCategories` groups them, with a line on when Canvas sends it from `CATEGORY_EXPLANATIONS`) and one
+column per channel, each email address and each push device, with a frequency picker in every cell (Right away, Daily,
+Weekly, Off; a dash where Canvas does not offer the category for that channel). It scrolls sideways on a narrow screen.
+
 **Notifications by course** (Settings → Canvas account, `pages/SettingsPage/CourseNotifications.tsx`): each visible
 course Canvas answers for, with a switch: muted, Canvas sends nothing about that course whatever the categories say
 (Canvas's per-course switch: GraphQL `notificationPreferencesEnabled(contextType: Course, courseId)` on the user, one

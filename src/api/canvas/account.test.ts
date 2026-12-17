@@ -203,7 +203,7 @@ describe('profile changes', () => {
 });
 
 describe('notification preferences', () => {
-  it('lists only email channels', async () => {
+  it('lists email addresses and push devices, not text messages', async () => {
     installFetch(({ url }) =>
       url.pathname === '/api/v1/users/self/communication_channels'
         ? json([
@@ -212,7 +212,7 @@ describe('notification preferences', () => {
           ])
         : undefined,
     );
-    expect((await api().getEmailChannels()).map((c) => c.id)).toEqual([1]);
+    expect((await api().getNotificationChannels()).map((c) => c.id)).toEqual([1, 2]);
   });
 
   it('reads a channel\'s preferences and sets a whole category', async () => {

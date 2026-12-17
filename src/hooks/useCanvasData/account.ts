@@ -1,3 +1,4 @@
+import type { NotificationPreference } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useQuery } from '../useQuery';
@@ -18,16 +19,23 @@ export function useAvatarOptions(enabled: boolean) {
   return useQuery(enabled ? 'avatars' : 'avatars:none', async () => (enabled ? api.getAvatarOptions() : []));
 }
 
-/** The student's email addresses in Canvas, for Settings → Notifications. */
-export function useEmailChannels() {
+/** The student's email addresses and push devices in Canvas, for Settings → Notifications (one column each). */
+export function useNotificationChannels() {
   const api = useApi();
-  return useQuery('emailChannels', () => api.getEmailChannels());
+  return useQuery('notificationChannels', () => api.getNotificationChannels());
 }
 
-/** Every notification preference of one email address (null: none chosen yet). */
-export function useNotificationPreferences(channelId: number | null) {
+/**
+ * The notification preferences of each given channel, by channel id (one list per channel). Keys start with
+ * `notificationPrefs`, so a change can reload them all with refreshStartingWith.
+ */
+export function useChannelNotificationPreferences(channelIds: number[]) {
   const api = useApi();
-  return useQuery(`notificationPrefs:${channelId ?? 'none'}`, async () => (channelId === null ? [] : api.getNotificationPreferences(channelId)));
+  const ids = channelIds.join(',') || 'none';
+  return useQuery(`notificationPrefs:${ids}`, async (): Promise<Record<number, NotificationPreference[]>> => {
+    const lists = await Promise.all(channelIds.map((id) => api.getNotificationPreferences(id)));
+    return Object.fromEntries(channelIds.map((id, i) => [id, lists[i]]));
+  });
 }
 
 /** Whether each course may send the student notifications (token mode; `{}` otherwise). Key `courseNotifications`. */

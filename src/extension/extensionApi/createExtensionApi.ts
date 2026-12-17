@@ -317,7 +317,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getAvatarOptions: needsToken,
     setAvatar: needsToken,
     uploadAvatar: needsToken,
-    getEmailChannels: needsToken,
+    getNotificationChannels: needsToken,
     getNotificationPreferences: needsToken,
     setNotificationCategory: needsToken,
     getEPortfolios: needsToken,

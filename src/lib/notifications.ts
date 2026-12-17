@@ -62,6 +62,13 @@ export interface NotificationCategory {
   count: number;
 }
 
+/** Known categories first in CATEGORY_LABELS order, then the rest by name. */
+function sortCategoryKeys(keys: string[]): string[] {
+  const order = Object.keys(CATEGORY_LABELS);
+  const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
+  return keys.sort((a, b) => rank(a) - rank(b) || categoryLabel(a).localeCompare(categoryLabel(b)));
+}
+
 /** One row per category, known ones first in CATEGORY_LABELS order, then the rest by name. */
 export function groupNotificationCategories(prefs: NotificationPreference[]): NotificationCategory[] {
   const groups = new Map<string, NotificationFrequency[]>();
@@ -70,9 +77,61 @@ export function groupNotificationCategories(prefs: NotificationPreference[]): No
     if (!key || HIDDEN.has(key)) continue;
     groups.set(key, [...(groups.get(key) ?? []), p.frequency]);
   }
-  const order = Object.keys(CATEGORY_LABELS);
-  const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
-  return [...groups]
-    .map(([key, list]) => ({ key, frequency: list.every((f) => f === list[0]) ? list[0] : ('mixed' as const), count: list.length }))
-    .sort((a, b) => rank(a.key) - rank(b.key) || categoryLabel(a.key).localeCompare(categoryLabel(b.key)));
+  return sortCategoryKeys([...groups.keys()]).map((key) => {
+    const list = groups.get(key)!;
+    return { key, frequency: list.every((f) => f === list[0]) ? list[0] : ('mixed' as const), count: list.length };
+  });
+}
+
+/** One line under a category's name, saying when Canvas sends it (English, passed through t()). No entry: no line. */
+export const CATEGORY_EXPLANATIONS: Record<string, string> = {
+  due_date: "When an assignment's due date changes.",
+  grading_policies: 'When the grading policies of a course change.',
+  course_content: 'When pages, modules or other content are added or changed in a course.',
+  files: 'When a file is added or changed in a course.',
+  announcement: 'When an instructor posts an announcement.',
+  announcement_created_by_you: 'When someone replies to an announcement you created.',
+  grading: 'When one of your assignments is graded.',
+  invitation: 'When you are invited to a course or group.',
+  all_submissions: 'When a student submits an assignment in a course you teach.',
+  late_grading: 'When a submission is still ungraded after its due date.',
+  submission_comment: 'When someone comments on your submission.',
+  discussion: 'When a new discussion topic is posted.',
+  discussion_entry: 'When someone replies in a discussion you take part in.',
+  discussion_mention: 'When someone mentions you in a discussion.',
+  added_to_conversation: 'When someone adds you to a message conversation.',
+  conversation_message: 'When you get a new message in Canvas Inbox.',
+  conversation_created: 'When someone replies to a conversation you started.',
+  membership_update: 'When your membership in a course or group changes.',
+  calendar: 'When an event is added or changed on a course calendar.',
+  student_appointment_signups: 'When a student signs up for one of your appointments.',
+  appointment_signups: 'When someone signs up for an appointment slot.',
+  appointment_cancelations: 'When an appointment is canceled.',
+  appointment_availability: 'When appointment availability is added or changed.',
+  other: 'Administrative notices from your school or Canvas.',
+  content_link_error: 'When a link in course content stops working.',
+  account_notification: 'When your school posts a notice for all accounts.',
+  blueprint: 'When a blueprint course syncs new content to your course.',
+  recording_ready: 'When a course recording is ready to watch.',
+};
+
+/** A channel's cell in the notification table: its category's frequency, as one channel's notifications give it. */
+export interface NotificationRow {
+  key: string;
+  /** Empty when CATEGORY_EXPLANATIONS has no line for the category. */
+  explanation: string;
+  /** Per channel id: the category's frequency there; absent when Canvas does not offer the category for that channel. */
+  cells: Map<number, NotificationCategory>;
+}
+
+/** The table's rows: every category any channel offers, in the same order as groupNotificationCategories. */
+export function notificationRows(byChannel: Record<number, NotificationPreference[]>): NotificationRow[] {
+  const cells = new Map<string, Map<number, NotificationCategory>>();
+  for (const [id, prefs] of Object.entries(byChannel)) {
+    for (const category of groupNotificationCategories(prefs)) {
+      if (!cells.has(category.key)) cells.set(category.key, new Map());
+      cells.get(category.key)!.set(Number(id), category);
+    }
+  }
+  return sortCategoryKeys([...cells.keys()]).map((key) => ({ key, explanation: CATEGORY_EXPLANATIONS[key] ?? '', cells: cells.get(key)! }));
 }

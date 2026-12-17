@@ -55,9 +55,9 @@ export function accountApi(client: CanvasClient) {
       await client.send<unknown>('PUT', '/users/self', { user: { avatar: { token: option.token } } });
     },
 
-    /** The student's email addresses in Canvas (the channels notifications are sent to), confirmed or not. */
-    getEmailChannels: async (): Promise<CommunicationChannel[]> =>
-      (await client.getAll<CommunicationChannel>('/users/self/communication_channels')).filter((c) => c.type === 'email'),
+    /** The student's email addresses and push devices in Canvas (the channels notifications are sent to), confirmed or not. */
+    getNotificationChannels: async (): Promise<CommunicationChannel[]> =>
+      (await client.getAll<CommunicationChannel>('/users/self/communication_channels')).filter((c) => c.type === 'email' || c.type === 'push'),
 
     getNotificationPreferences: async (channelId: number): Promise<NotificationPreference[]> =>
       (await client.get<{ notification_preferences: NotificationPreference[] }>(`/users/self/communication_channels/${channelId}/notification_preferences`))

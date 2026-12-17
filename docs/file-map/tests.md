@@ -24,6 +24,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `pages/SettingsPage/CanvasLinks.test.tsx` | More in Canvas: the school's help (asking a teacher in Courseline, Canvas-only actions left out), Help in Canvas when it cannot be read, the QR code, ePortfolios also when there are none and not when they are off. |
 | `lib/helpLinks.test.ts` | Where a Help menu entry goes; what is not a link. |
 | `pages/SettingsPage/settingsTools.test.tsx` | Notifications by course (muting one, a refusal puts the switch back); Keep in step with Canvas (nothing until on, then a nickname, the settled color and the order; bringing Canvas's in after a confirm); the accessibility switches. |
+| `pages/SettingsPage/NotificationSettings.test.tsx` | The notification table: a row per category with its line, a column per channel (email and push), a dash where a channel is not offered a category; a change is sent for that channel and category, then the list is read again. |
 | `api/canvas/account.test.ts` | The school's help links (those for students or everyone, else Canvas's own; refused); notifications by course read and muted through GraphQL (a refusal); Canvas's nicknames, colors and dashboard order read, set and removed. |
 | `lib/courseSync.test.ts` | The sync switch, a nickname cut to 59 characters, what bringing Canvas's in changes. |
 | `lib/a11y.test.ts` | The accessibility settings applied to the page as saved, forgotten when both are off. |
