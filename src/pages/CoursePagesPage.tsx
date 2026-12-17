@@ -6,12 +6,13 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, MoveButtons, Spinner } from '../components/ui';
-import { Disclosure } from '../components/icons';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourseFiles, useMasteryPaths, useModules, usePages } from '../hooks/useCanvasData';
 import { mayHavePaths } from '../lib/masteryPaths';
+import { moveItem, useDragReorder, type ReorderHandlers, type RowState } from '../hooks/useDragReorder';
 import { UnitItems } from './CourseFilesPage';
 import { ModuleBadge, ModuleNote } from '../components/ModuleProgress';
 import { t } from '../i18n';
@@ -84,6 +85,10 @@ export function CoursePagesPage() {
     },
     [courseId],
   );
+
+  // Up/down buttons, drag and Alt+arrow keys all end here: the new order of the sections is saved.
+  const move = (from: number, to: number) => save({ ...prefs, order: moveItem(sections.map((s) => s.key), from, to) });
+  const drag = useDragReorder(sections.length, move);
 
   // Following a link to a page: expand it (it stays expanded, as if the student had opened it), then scroll to it and
   // mark it for a moment once it has drawn.
@@ -161,12 +166,6 @@ export function CoursePagesPage() {
   const partRetry = pages.error ? pages.refetch : modules.refetch;
   if (sections.length === 0) return partError ? <ErrorMessage error={partError} onRetry={partRetry} /> : <EmptyState>{t('No pages or units found for this course.')}</EmptyState>;
 
-  const keys = sections.map((s) => s.key);
-  const move = (index: number, delta: -1 | 1) => {
-    const next = [...keys];
-    [next[index], next[index + delta]] = [next[index + delta], next[index]];
-    save({ ...prefs, order: next });
-  };
   const toggle = (key: string) =>
     save({ ...prefs, collapsed: prefs.collapsed.includes(key) ? prefs.collapsed.filter((k) => k !== key) : [...prefs.collapsed, key] });
 
@@ -188,20 +187,21 @@ export function CoursePagesPage() {
           <ErrorMessage error={partError} onRetry={partRetry} />
         </div>
       )}
-      <div className="space-y-4">
+      <div ref={drag.listRef} className="space-y-4">
         {sections.map((s, i) => (
           <SectionCard
             key={s.key}
             cardRef={(el) => (el ? cards.current.set(s.key, el) : cards.current.delete(s.key))}
             highlight={flash === s.key}
+            reorder={sections.length > 1 ? { handlers: drag.handlers(i), state: drag.rowState(i) } : undefined}
             title={s.title}
             htmlUrl={s.html_url}
             badge={s.kind === 'module' ? (s.module.items ?? []).filter((it) => it.type !== 'SubHeader').length : undefined}
             status={s.kind === 'module' ? <ModuleBadge module={s.module} /> : undefined}
             collapsed={prefs.collapsed.includes(s.key)}
             onToggle={() => toggle(s.key)}
-            onUp={i > 0 ? () => move(i, -1) : undefined}
-            onDown={i < sections.length - 1 ? () => move(i, 1) : undefined}
+            onUp={i > 0 ? () => move(i, i - 1) : undefined}
+            onDown={i < sections.length - 1 ? () => move(i, i + 1) : undefined}
           >
             {s.kind === 'page' ? (
               s.page.body ? (
@@ -244,6 +244,7 @@ function UnitWithPaths({ module, courseId, fileById }: { module: Module; courseI
 function SectionCard({
   cardRef,
   highlight,
+  reorder,
   title,
   htmlUrl,
   badge,
@@ -257,6 +258,8 @@ function SectionCard({
   cardRef?: (el: HTMLDivElement | null) => void;
   /** Just scrolled to from a link: ringed for a moment. */
   highlight?: boolean;
+  /** Drag handle and drop line (absent for a single section). */
+  reorder?: { handlers: ReorderHandlers; state: RowState };
   title: string;
   htmlUrl?: string;
   badge?: number;
@@ -269,9 +272,26 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <div ref={cardRef} className={`scroll-mt-4 rounded-xl transition-shadow duration-500 ${highlight ? 'ring-2 ring-accent-500' : 'ring-0'}`}>
+    <div
+      ref={cardRef}
+      data-reorder-row=""
+      className={`relative scroll-mt-4 rounded-xl transition-shadow duration-500 ${highlight ? 'ring-2 ring-accent-500' : 'ring-0'} ${reorder?.state.dragging ? 'opacity-50' : ''}`}
+    >
+    {reorder?.state.dropBefore && <DropLine className="-top-2" />}
+    {reorder?.state.dropAfter && <DropLine className="-bottom-2" />}
     <Card>
       <div className="flex items-center gap-2">
+        {reorder && (
+          <button
+            type="button"
+            {...reorder.handlers}
+            aria-label={t('Drag {name} to reorder', { name: title })}
+            title={t('Drag to reorder, or Alt+Arrow keys')}
+            className={`${iconButtonClass('sm')} cursor-grab touch-none select-none active:cursor-grabbing`}
+          >
+            <UiIcon name="grip" className="h-4 w-4" />
+          </button>
+        )}
         <button onClick={onToggle} aria-expanded={!collapsed} className="flex min-w-0 flex-1 items-center gap-2 text-left">
           <Disclosure open={!collapsed} />
           <h2 className="truncate text-base font-semibold">{title}</h2>
@@ -283,10 +303,15 @@ function SectionCard({
             <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
           </a>
         )}
-        <MoveButtons name={title} onUp={onUp} onDown={onDown} />
+        <MoveButtons name={title} onUp={onUp} onDown={onDown} size="sm" />
       </div>
       {!collapsed && <div className="mt-3 border-t border-separator pt-3">{children}</div>}
     </Card>
     </div>
   );
+}
+
+/** The line that shows where a dragged section will land. */
+function DropLine({ className }: { className: string }) {
+  return <div aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-accent-500 ${className}`} />;
 }

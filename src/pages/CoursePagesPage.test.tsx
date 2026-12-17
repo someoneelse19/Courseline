@@ -79,4 +79,23 @@ describe('CoursePagesPage', () => {
     expect(el.textContent).toContain('Locked until');
     expect(el.textContent).toContain('No items in this unit yet.');
   });
+
+  it('moves a section with Alt+Arrow on its drag handle, and saves the order', async () => {
+    data.pages = {
+      data: [
+        { title: 'Home', url: 'home', page_id: 1, body: '<p>Welcome</p>' } as Page,
+        { title: 'About', url: 'about', page_id: 2, body: '<p>Us</p>' } as Page,
+      ],
+    };
+    data.modules = { data: [] };
+    const el = await render();
+    const handle = el.querySelector<HTMLButtonElement>('button[aria-label="Drag Home to reorder"]');
+    expect(handle).not.toBeNull();
+    await act(async () => {
+      handle!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+    });
+    expect(JSON.parse(localStorage.getItem('courseline.pages.1') ?? '{}').order).toEqual(['about', 'home']);
+    const titles = Array.from(el.querySelectorAll('h2')).map((h) => h.textContent);
+    expect(titles).toEqual(['About', 'Home']);
+  });
 });

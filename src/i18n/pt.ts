@@ -452,6 +452,8 @@ export const pt: Record<string, string> = {
   'Course order, names, colors and icons': 'Ordem, nomes, cores e ícones dos cursos',
   'Reset order': 'Redefinir ordem',
   'Drag a course, or use its arrows, to set the order your courses appear in everywhere. Click a course to give it a nickname or change its color and icon. Saved in this browser.': 'Arraste um curso, ou use as setas, para definir a ordem em que seus cursos aparecem em todo lugar. Clique em um curso para dar um apelido a ele ou mudar sua cor e seu ícone. Salvo neste navegador.',
+  'Drag {name} to reorder': 'Arrastar {name} para reordenar',
+  'Drag to reorder, or Alt+Arrow keys': 'Arraste para reordenar, ou use Alt+setas',
   'Move up': 'Mover para cima',
   'Move down': 'Mover para baixo',
   'Color {n}': 'Cor {n}',

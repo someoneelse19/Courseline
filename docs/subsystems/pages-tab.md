@@ -14,6 +14,12 @@ invisible.
   units, their paths and the assignment lists refresh (`changedByPath`); or the set chosen or given by the score.
   Unverified on the school's Canvas.
 - Default order: modules first, then pages; the user's saved order (`courseline.pages.<courseId>`) wins.
+- **Reordering.** Each section has a grip handle (`UiIcon` `grip`, a button) that is dragged with Pointer Events
+  (mouse, pen or touch; `touch-none` so a finger drags rather than scrolls). A drag starts after 5px of movement; a
+  line shows where the section will land (`DropLine`, from `rowState`). Alt+ArrowUp / Alt+ArrowDown on the focused
+  handle moves it by one place. The small up/down buttons stay as the secondary way. All three end in the same
+  `move(from, to)`, which saves `order` with `moveItem` (`hooks/useDragReorder.ts`). No drag handle when there is only
+  one section. Dragging near the top or bottom of the page scrolls it (`edgeScroll`), faster closer to the edge.
 - **Page discovery fallback chain** (`getPages` in `api/canvas/modules.ts`): the index is asked for bodies (`include[]=body`), so
   normally the whole tab is one request; pages that come back without a body (block-editor pages) are fetched one by
   one, and one that Canvas refuses on its own (not found, forbidden) is left out rather than failing the list. Many schools hide the Pages tab, which makes the `/pages` index fail (404 "disabled for this course") even

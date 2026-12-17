@@ -70,13 +70,13 @@ export function pillClass(on: boolean): string {
 export const chipClass = 'inline-flex items-center rounded-full bg-fill px-2 py-0.5 text-[11px] text-muted';
 
 /** "Move up" and "Move down" for an item in a list the student orders (courses in Settings, sections of Pages). */
-export function MoveButtons({ name, onUp, onDown }: { name: string; onUp?: () => void; onDown?: () => void }) {
+export function MoveButtons({ name, onUp, onDown, size = 'md' }: { name: string; onUp?: () => void; onDown?: () => void; size?: 'sm' | 'md' }) {
   return (
     <span className="flex shrink-0 items-center">
-      <button type="button" className={iconButtonClass()} disabled={!onUp} onClick={onUp} aria-label={t('Move {name} up', { name })} title={t('Move up')}>
+      <button type="button" className={iconButtonClass(size)} disabled={!onUp} onClick={onUp} aria-label={t('Move {name} up', { name })} title={t('Move up')}>
         <UiIcon name="chevronUp" />
       </button>
-      <button type="button" className={iconButtonClass()} disabled={!onDown} onClick={onDown} aria-label={t('Move {name} down', { name })} title={t('Move down')}>
+      <button type="button" className={iconButtonClass(size)} disabled={!onDown} onClick={onDown} aria-label={t('Move {name} down', { name })} title={t('Move down')}>
         <UiIcon name="chevronDown" />
       </button>
     </span>
