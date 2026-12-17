@@ -42,7 +42,7 @@ describe('CourseSearch', () => {
     vi.useRealTimers();
   });
 
-  it('opens a panel, searches once typing settles, and links results in the app', async () => {
+  it('searches once typing settles, shows the results under the field, and opens them in the app', async () => {
     await act(async () =>
       root.render(
         <MemoryRouter>
@@ -50,7 +50,6 @@ describe('CourseSearch', () => {
         </MemoryRouter>,
       ),
     );
-    await act(async () => host.querySelector('button')!.click());
     const input = host.querySelector('input')!;
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
@@ -66,6 +65,7 @@ describe('CourseSearch', () => {
     const file = [...host.querySelectorAll('button')].find((b) => b.textContent === 'notes.pdf')!;
     await act(async () => file.click());
     expect(openFile).toHaveBeenCalledWith('https://school.test/f', 'notes.pdf');
-    expect(host.querySelector('input')).toBeNull(); // the panel closed
+    expect(host.querySelector('input')!.value).toBe(''); // the field cleared
+    expect(host.textContent).not.toContain('About cells'); // and the panel closed
   });
 });

@@ -1,13 +1,14 @@
-// account-search: "Search this course" in the course header. A button that opens a panel with a search field; the
-// results (useCourseSearch: Canvas Smart Search, else Courseline's word search) open in the app: pages on the Pages
-// tab (?page=), assignments, announcements and discussions on their own screens, files in the file viewer.
-import { useId, useState } from 'react';
+// account-search: "Search this course", a field at the right of the course header's title row. Typing shows the
+// results (useCourseSearch: Canvas Smart Search, else Courseline's word search) in a panel under the field; they open
+// in the app: pages on the Pages tab (?page=), assignments, announcements and discussions on their own screens, files
+// in the file viewer. Esc or a click outside closes the panel; opening a result clears the field.
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFileViewer } from '../context/FileViewerContext';
 import { useCourseSearch } from '../hooks/useCanvasData';
 import type { CourseSearchKind, CourseSearchResult } from '../lib/courseSearch';
 import { UiIcon } from './icons';
-import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, iconButtonClass, Spinner } from './ui';
+import { cardClass, chipClass, EmptyState, ErrorMessage, fieldClass, Spinner } from './ui';
 import { t } from '../i18n';
 import { useSettled } from '../hooks/useSettled';
 
@@ -21,59 +22,65 @@ const KIND_LABELS: Record<CourseSearchKind, () => string> = {
 };
 
 export function CourseSearch({ courseId }: { courseId: number }) {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className={`-mt-2 mb-4 inline-flex items-center gap-1.5 ${buttonClass('ghost', 'sm')}`}>
-        <UiIcon name="search" />
-        {t('Search this course')}
-      </button>
-    );
-  }
-  return <SearchPanel courseId={courseId} onClose={() => setOpen(false)} />;
-}
-
-function SearchPanel({ courseId, onClose }: { courseId: number; onClose: () => void }) {
   const fieldId = useId();
+  const box = useRef<HTMLDivElement>(null);
   const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
   const query = useSettled(text).trim();
   const { data, error, refetch } = useCourseSearch(courseId, query);
   const typing = text.trim() !== query;
 
+  // A click or tap outside the field and its panel closes the panel (the text stays, to come back to).
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+
+  const done = () => {
+    setText('');
+    setOpen(false);
+  };
+
   return (
-    <Card
-      className="mb-4"
-      title={t('Search this course')}
-      action={
-        <button type="button" onClick={onClose} className={iconButtonClass('sm')} aria-label={t('Close')} title={t('Close')}>
-          <UiIcon name="close" />
-        </button>
-      }
-    >
+    <div ref={box} className="relative w-full sm:w-64">
       <label htmlFor={fieldId} className="sr-only">
         {t('Search this course')}
       </label>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-muted">
+        <UiIcon name="search" />
+      </span>
       <input
         id={fieldId}
         type="search"
-        autoFocus
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
-        placeholder={t('Search…')}
-        className={`w-full px-3 py-2 ${fieldClass}`}
+        onChange={(e) => {
+          setText(e.target.value);
+          setOpen(true);
+        }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          if (open && text) return setOpen(false);
+          setText('');
+          e.currentTarget.blur();
+        }}
+        placeholder={t('Search this course')}
+        className={`w-full py-1.5 pl-8 pr-3 text-sm ${fieldClass}`}
       />
-      {query &&
-        (error ? (
-          <div className="mt-3">
+      {open && query && (
+        <div className={`absolute right-0 top-full z-30 mt-2 max-h-[min(28rem,60vh)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain p-3 shadow-lg ${cardClass}`}>
+          {error ? (
             <ErrorMessage error={error} onRetry={refetch} />
-          </div>
-        ) : !data || typing ? (
-          <Spinner label={t('Searching…')} />
-        ) : (
-          <SearchResults results={data.results} via={data.via} onOpen={onClose} />
-        ))}
-    </Card>
+          ) : !data || typing ? (
+            <Spinner label={t('Searching…')} />
+          ) : (
+            <SearchResults results={data.results} via={data.via} onOpen={done} />
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -82,7 +89,7 @@ function SearchResults({ results, via, onOpen }: { results: CourseSearchResult[]
   return (
     <>
       {results.length ? (
-        <ul className="mt-3 divide-y divide-separator">
+        <ul className="divide-y divide-separator">
           {results.map((r, i) => (
             <li key={`${r.kind}:${r.to ?? r.file?.url}:${i}`} className="py-2.5">
               <div className="flex items-center gap-2">

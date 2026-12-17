@@ -37,7 +37,7 @@ export function CourseTabs({ courseId }: { courseId: number }) {
     ...(tools ? [{ to: `${base}/tools`, label: t('Tools'), active: pathname.startsWith(`${base}/tools`) }] : []),
   ] as Array<{ to: string; label: string; active: boolean; fresh?: number }>;
   return (
-    <nav className={`mb-4 ${tabBarClass}`}>
+    <nav className={tabBarClass}>
       {tabs.map((tab) => (
         <Link
           key={tab.to}

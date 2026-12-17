@@ -6,7 +6,7 @@ import { CourseSearch } from './CourseSearch';
 import { courseGradeText } from '../lib/letterGrades';
 import { CourseTabs } from './CourseTabs';
 import { emptySyllabus } from '../lib/canvasTab';
-import { ErrorMessage, PageTitle, Spinner } from './ui';
+import { ErrorMessage, Spinner } from './ui';
 import { t } from '../i18n';
 
 /**
@@ -58,10 +58,20 @@ export function CourseLayout() {
 
   return (
     <>
-      <PageTitle>{course.data.name}</PageTitle>
-      <p className="-mt-3 mb-4 text-sm text-muted">{t('Current grade: {grade}', { grade: courseGradeText(course.data) })}</p>
-      <CourseSearch courseId={courseId} />
-      <CourseTabs courseId={courseId} />
+      {/* The course's header: title and grade, the search at the right of the same row, then the tabs. It stays at the
+          top while the tab scrolls, except on a screen too short to spare the room. A sticky element is held inside its
+          scroll area's padding (Layout.tsx's), so its top is minus that padding plus 12px of room above the title, room
+          the ::before strip covers; -mx/px let it cover the side padding so nothing shows beside it. */}
+      <header className="relative z-20 -mx-4 mb-4 bg-page px-4 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-page md:-mx-6 md:px-6 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:-top-1 [@media(min-height:640px)_and_(min-width:48rem)]:-top-3">
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold tracking-tight">{course.data.name}</h1>
+            <p className="mt-1 text-sm text-muted">{t('Current grade: {grade}', { grade: courseGradeText(course.data) })}</p>
+          </div>
+          <CourseSearch courseId={courseId} />
+        </div>
+        <CourseTabs courseId={courseId} />
+      </header>
       {/* Tabs load on first visit; keep the course header up meanwhile. */}
       <Suspense fallback={<Spinner />}>
         <Outlet />

@@ -16,6 +16,7 @@ vi.mock('../hooks/useCanvasData', () => ({
   useCourseSyllabus: (_id: number, enabled: boolean) => ({ data: enabled ? { syllabus_body: syllabusBody } : undefined }),
 }));
 vi.mock('./CourseTabs', () => ({ CourseTabs: () => null }));
+vi.mock('./CourseSearch', () => ({ CourseSearch: () => null }));
 
 const tab = (id: string, hidden = false) => ({ id, label: id, type: 'internal', html_url: `/courses/3/${id}`, hidden });
 
