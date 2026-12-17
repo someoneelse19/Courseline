@@ -9,9 +9,11 @@ import { courseHome, CourseLayout } from './CourseLayout';
 
 let course: Partial<Course> = {};
 let tabs: { data?: CourseTab[]; error?: Error } = {};
+let syllabusBody: string | null = '<p>Week by week</p>';
 vi.mock('../hooks/useCanvasData', () => ({
   useCourse: () => ({ data: { id: 3, name: 'Biology', ...course } }),
   useCourseTabs: () => tabs,
+  useCourseSyllabus: (_id: number, enabled: boolean) => ({ data: enabled ? { syllabus_body: syllabusBody } : undefined }),
 }));
 vi.mock('./CourseTabs', () => ({ CourseTabs: () => null }));
 
@@ -25,11 +27,13 @@ describe('courseHome', () => {
     expect(courseHome(3, undefined, {})).toBeNull();
   });
 
-  it('opens the syllabus only when the course menu has it, or cannot be read', () => {
-    expect(courseHome(3, 'syllabus', {})).toBeUndefined(); // still loading
-    expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus')] })).toBe('/courses/3/syllabus');
+  it('opens the syllabus only when the course menu has it (or cannot be read) and the course wrote one', () => {
+    expect(courseHome(3, 'syllabus', {})).toBeUndefined(); // the menu is still loading
+    expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus')] })).toBeUndefined(); // the syllabus is still loading
+    expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus')], syllabusEmpty: false })).toBe('/courses/3/syllabus');
+    expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus')], syllabusEmpty: true })).toBeNull();
     expect(courseHome(3, 'syllabus', { tabs: [tab('syllabus', true)] })).toBeNull();
-    expect(courseHome(3, 'syllabus', { failed: true })).toBe('/courses/3/syllabus');
+    expect(courseHome(3, 'syllabus', { failed: true, syllabusEmpty: false })).toBe('/courses/3/syllabus');
   });
 });
 
@@ -46,6 +50,7 @@ describe('CourseLayout', () => {
   }
   beforeEach(() => {
     course = {};
+    syllabusBody = '<p>Week by week</p>';
     tabs = { data: [] };
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -89,5 +94,13 @@ describe('CourseLayout', () => {
     tabs = { data: [tab('syllabus')] };
     await render('/courses/3');
     expect(where).toBe('syllabus /courses/3/syllabus');
+  });
+
+  it('stays on Pages when the syllabus is the home page but the course never wrote one', async () => {
+    course = { default_view: 'syllabus' };
+    tabs = { data: [tab('syllabus')] };
+    syllabusBody = '<p> </p>';
+    await render('/courses/3');
+    expect(where).toBe('pages /courses/3');
   });
 });

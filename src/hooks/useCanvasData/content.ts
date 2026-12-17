@@ -78,6 +78,18 @@ export function useDiscussions(courseId: number) {
 }
 
 /**
+ * Whether the course has any discussion, for the tab bar: true / false, undefined while loading or when `enabled` is
+ * false, and true when the list cannot be read (the tab then shows its error). Shares `discussions:<id>` with the tab.
+ */
+export function useHasDiscussions(courseId: number, enabled: boolean): boolean | undefined {
+  const api = useApi();
+  const { data, error } = useQuery(enabled ? `discussions:${courseId}` : 'discussions:none', async () => (enabled ? api.getDiscussions(courseId) : null));
+  if (!enabled) return undefined;
+  if (error) return true;
+  return data ? data.length > 0 : undefined;
+}
+
+/**
  * The replies to one announcement or discussion (token mode only). Kept per last reply: when the course's list says there
  * is a newer one, they are read again instead of showing the older copy.
  */

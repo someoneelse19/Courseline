@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useAssignments, useCourseSyllabus, useCourseTabs, useNewInCourse } from '../hooks/useCanvasData';
+import { useAssignments, useCourseSyllabus, useCourseTabs, useHasDiscussions, useNewInCourse } from '../hooks/useCanvasData';
 import { emptySyllabus, hasTab, isQuiz, menuNeedsTools } from '../lib/canvasTab';
 import { t } from '../i18n';
 import { tabBarClass, tabClass } from './ui';
@@ -10,11 +10,16 @@ export function CourseTabs({ courseId }: { courseId: number }) {
   const fresh = useNewInCourse(courseId);
   const menu = useCourseTabs(courseId);
   const base = `/courses/${courseId}`;
-  // Discussions only when the course's Canvas menu has it. When the menu cannot be read (extension mode) the tab stays.
-  const discussions = menu.data ? hasTab(menu.data, 'discussions') : !!menu.error;
-  // Syllabus when the menu has it; when the menu cannot be read, when the course has one (only then is it fetched here).
-  const syllabus = useCourseSyllabus(courseId, !!menu.error);
-  const showSyllabus = menu.data ? hasTab(menu.data, 'syllabus') : !!menu.error && !!syllabus.data && !emptySyllabus(syllabus.data.syllabus_body);
+  // Discussions only when the course's Canvas menu has it (or the menu cannot be read: extension mode) and the course
+  // has at least one discussion. While the list loads the tab waits; if it cannot be read, the tab stays.
+  const discussionsInMenu = menu.data ? hasTab(menu.data, 'discussions') : !!menu.error;
+  const hasDiscussions = useHasDiscussions(courseId, discussionsInMenu);
+  const inDiscussions = pathname.startsWith(`${base}/discussions`);
+  const discussions = inDiscussions || hasDiscussions === true;
+  // Syllabus only when the course has one written in Canvas: the menu has the tab (or cannot be read) and its text is
+  // not empty. A course can leave the Syllabus tab on without ever adding one.
+  const syllabus = useCourseSyllabus(courseId, !!menu.error || (!!menu.data && hasTab(menu.data, 'syllabus')));
+  const showSyllabus = pathname.startsWith(`${base}/syllabus`) || (!!syllabus.data && !emptySyllabus(syllabus.data.syllabus_body));
   // Tools: the course's quizzes, and what its Canvas menu has that the other tabs do not show (lib/canvasTab.ts).
   const assignments = useAssignments(courseId);
   const tools = menuNeedsTools(menu.data ?? []) || !!assignments.data?.some(isQuiz);
@@ -24,7 +29,7 @@ export function CourseTabs({ courseId }: { courseId: number }) {
     // The assignment detail page lives under this tab too, so it stays highlighted there.
     { to: `${base}/assignments`, label: t('Assignments'), active: pathname.startsWith(`${base}/assignments`), fresh: fresh.assignments },
     { to: `${base}/announcements`, label: t('Announcements'), active: pathname.startsWith(`${base}/announcements`), fresh: fresh.announcements },
-    ...(discussions ? [{ to: `${base}/discussions`, label: t('Discussions'), active: pathname.startsWith(`${base}/discussions`) }] : []),
+    ...(discussions ? [{ to: `${base}/discussions`, label: t('Discussions'), active: inDiscussions }] : []),
     { to: `${base}/people`, label: t('People'), active: pathname.startsWith(`${base}/people`) },
     { to: `${base}/files`, label: t('Files'), active: pathname.startsWith(`${base}/files`) },
     ...(showSyllabus ? [{ to: `${base}/syllabus`, label: t('Syllabus'), active: pathname.startsWith(`${base}/syllabus`) }] : []),

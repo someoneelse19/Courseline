@@ -9,7 +9,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 |---|---|---|
 | `/` | `DashboardPage` | |
 | `/courses` | `CoursesPage` | |
-| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it; anything else stays on Pages (`courseHome`). |
+| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it and the course wrote one (an empty syllabus stays on Pages); anything else stays on Pages (`courseHome`). |
 | `/courses/:courseId/pages` | redirect → `/courses/:courseId` | Old URL kept working. |
 | `/courses/:courseId/assignments` | `CourseDetailPage` | |
 | `/courses/:courseId/announcements` | `CourseAnnouncementsPage` | Announcements, newest first. |
