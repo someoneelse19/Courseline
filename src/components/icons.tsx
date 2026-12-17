@@ -303,6 +303,14 @@ const uiShapes = {
   // messages area: thread actions.
   forward: <path d="m15 17 5-5-5-5M20 12H9a5 5 0 0 0-5 5v2" />,
   reply: <path d="m9 17-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2" />,
+  // A quiz question marked to come back to; a timed quiz's clock.
+  flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   userPlus: (
     <>
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />

@@ -10,6 +10,7 @@ import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, us
 import { TONE_CLASSES } from '../lib/assignmentState';
 import { conferenceState, externalTools, isAttendanceTool, isQuiz, unmappedTabs } from '../lib/canvasTab';
 import { formatDue, formatPoints } from '../lib/format';
+import { quizTakePath } from '../lib/quizTaking';
 import { t } from '../i18n';
 
 // The "Tools" tab: the course's quizzes (graded ones from the assignments, practice quizzes and surveys from the quiz
@@ -21,12 +22,20 @@ import { t } from '../i18n';
 const PRACTICE_LABEL: Record<string, string> = { practice_quiz: 'Practice quiz', survey: 'Survey', graded_survey: 'Graded survey' };
 
 function Quizzes({ courseId, list, practice }: { courseId: number; list: Assignment[]; practice: Quiz[] }) {
+  // With a token, a classic quiz is taken here (pages/QuizTakePage/); a New Quiz, and anything without a token, in Canvas.
+  const token = useAuth().source === 'token';
   return (
     <ul className="grid gap-2 sm:grid-cols-2">
       {/* Not assignments (no grade): practice quizzes and ungraded surveys, from the quiz list. */}
       {practice.map((q) => (
         <li key={`quiz:${q.id}`}>
-          <ToolCard url={q.html_url ?? `/courses/${courseId}/quizzes/${q.id}`} name={q.title} icon="quiz" detail={t(PRACTICE_LABEL[q.quiz_type ?? ''] ?? 'Practice quiz')} />
+          <ToolCard
+            url={q.html_url ?? `/courses/${courseId}/quizzes/${q.id}`}
+            to={token ? `/courses/${courseId}/quizzes/${q.id}/take` : undefined}
+            name={q.title}
+            icon="quiz"
+            detail={t(PRACTICE_LABEL[q.quiz_type ?? ''] ?? 'Practice quiz')}
+          />
         </li>
       ))}
       {list.map((a) => {
@@ -35,6 +44,7 @@ function Quizzes({ courseId, list, practice }: { courseId: number; list: Assignm
           <li key={a.id}>
             <ToolCard
               url={a.html_url}
+              to={(token && quizTakePath(courseId, a)) || undefined}
               name={a.name}
               icon="quiz"
               detail={formatDue(a.due_at)}

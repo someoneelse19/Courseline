@@ -41,7 +41,7 @@
 
 ## Limitations by design
 
-- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
+- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A classic quiz is the exception: with a token it is taken in Courseline itself (`pages/QuizTakePage/`), except one that needs LockDown Browser or has a kind of question Courseline does not know (hot spot, for one); a New Quiz has no student API and still opens in Canvas. Taking a quiz is unverified on the school's Canvas: starting an attempt there uses one of the student's real attempts. A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
 - Announcements and discussions are shown per course and per group: replies are shown (with a token; in extension
   mode "Open in Canvas" goes to them) and can be written, edited and deleted (one's own), liked where the topic allows
   it; a course's group discussion links to the student's group's copy, answered there. With a token a discussion can

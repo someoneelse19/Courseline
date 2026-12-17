@@ -4,3 +4,4 @@
 export type { SubmissionReadState } from './assignments';
 export { createCanvasApi, type CanvasApi } from './createCanvasApi';
 export { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from './people';
+export type { QuizAnswerWrite, QuizAttempt } from './quizzes';

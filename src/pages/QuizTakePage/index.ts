@@ -1,0 +1,1 @@
+export { QuizTakePage } from './QuizTakePage';

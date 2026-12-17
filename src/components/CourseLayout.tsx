@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { CourseTab } from '../api/types';
 import { useCourse, useCourseSyllabus, useCourseTabs } from '../hooks/useCanvasData';
@@ -56,6 +56,18 @@ export function CourseLayout() {
     if (home) navigate(home, { replace: true });
   }, [courseId, course.data, view, pathname, search, menu.data, menu.error, syllabusEmpty, navigate]);
 
+  // The header's height, for what sticks under it (`--course-header`: the quiz's timer and question list).
+  const header = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const loaded = !!course.data;
+  useEffect(() => {
+    const el = header.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(() => setHeaderHeight(el.offsetHeight));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [loaded]);
+
   if (course.error) return <ErrorMessage error={course.error} onRetry={course.refetch} />;
   if (!course.data) return <Spinner />;
 
@@ -65,7 +77,7 @@ export function CourseLayout() {
           top while the tab scrolls, except on a screen too short to spare the room. A sticky element is held inside its
           scroll area's padding (Layout.tsx's), so its top is minus that padding plus 12px of room above the title, room
           the ::before strip covers; -mx/px let it cover the side padding so nothing shows beside it. */}
-      <header className="relative z-20 -mx-4 mb-4 bg-page px-4 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-page md:-mx-6 md:px-6 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:-top-1 [@media(min-height:640px)_and_(min-width:48rem)]:-top-3">
+      <header ref={header} className="relative z-20 -mx-4 mb-4 bg-page px-4 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-page md:-mx-6 md:px-6 [@media(min-height:640px)]:sticky [@media(min-height:640px)]:-top-1 [@media(min-height:640px)_and_(min-width:48rem)]:-top-3">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight">{course.data.name}</h1>
@@ -76,9 +88,11 @@ export function CourseLayout() {
         <CourseTabs courseId={courseId} />
       </header>
       {/* Tabs load on first visit; keep the course header up meanwhile. */}
-      <Suspense fallback={<Spinner />}>
-        <Outlet />
-      </Suspense>
+      <div style={{ '--course-header': `${headerHeight}px` } as CSSProperties}>
+        <Suspense fallback={<Spinner />}>
+          <Outlet />
+        </Suspense>
+      </div>
     </>
   );
 }

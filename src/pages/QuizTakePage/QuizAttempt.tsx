@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { QuizAttempt as Attempt } from '../../api/canvas';
+import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
+import { UiIcon } from '../../components/icons';
+import { buttonClass, Card, ErrorMessage, Spinner } from '../../components/ui';
+import { useApi } from '../../context/AuthContext';
+import { useAttemptQuestions } from '../../hooks/useCanvasData';
+import { t, tn } from '../../i18n';
+import { formatPoints } from '../../lib/format';
+import { forgetReached, formatTimeLeft, inOrder, isAnswered, kindOf, readReached, saveReached, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
+import { QuestionInput, QuestionText } from './QuestionInput';
+import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
+
+// The open attempt: its questions (all on one page, or one at a time as the quiz says), each answer saved as it is
+// given, flags, the time left, and handing it in. Handing in first waits for every answer to be saved.
+
+type Props = { courseId: number; quizId: number; quiz: Quiz; sub: QuizSubmission; accessCode?: string; onDone: (result: QuizSubmission) => void };
+
+export function QuizAttempt(props: Props) {
+  const { sub } = props;
+  const questions = useAttemptQuestions(sub.id, sub.attempt ?? null);
+  if (questions.error) return <ErrorMessage error={questions.error} onRetry={questions.refetch} />;
+  if (!questions.data) return <Spinner label={t('Opening the quiz…')} />;
+  return <AttemptBody {...props} questions={inOrder(questions.data)} />;
+}
+
+/** Seconds left by Canvas's clock, then counted here; null for an attempt with no end. */
+function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): number | null {
+  const api = useApi();
+  const [end, setEnd] = useState<number | null>(sub.end_at ? Date.parse(sub.end_at) : null);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!sub.end_at) return;
+    let gone = false;
+    // The computer's clock may be off: Canvas says how long is left, and the end is counted from that.
+    api
+      .getQuizTimeLeft(courseId, quizId, sub.id)
+      .then((r) => {
+        if (!gone && typeof r.time_left === 'number') setEnd(Date.now() + r.time_left * 1000);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [api, courseId, quizId, sub.id, sub.end_at]);
+  useEffect(() => {
+    if (end == null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [end]);
+  return end == null ? null : end - now;
+}
+
+function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, questions }: Props & { questions: QuizQuestion[] }) {
+  const api = useApi();
+  const attempt: Attempt = useMemo(
+    () => ({ submissionId: sub.id, attempt: sub.attempt ?? 1, validationToken: sub.validation_token ?? '', accessCode }),
+    [sub.id, sub.attempt, sub.validation_token, accessCode],
+  );
+  const saver = useAnswerSaver(attempt);
+  const [answers, setAnswers] = useState<Record<string, Answer>>(() => Object.fromEntries(questions.map((q) => [String(q.id), savedAnswer(q)])));
+  const [flags, setFlags] = useState<Record<string, boolean>>(() => Object.fromEntries(questions.map((q) => [String(q.id), !!q.flagged])));
+  const [flagError, setFlagError] = useState<Error | null>(null);
+  const oneAtATime = !!quiz.one_question_at_a_time;
+  const noGoingBack = oneAtATime && !!quiz.cant_go_back;
+  const [index, setIndex] = useState(() => (noGoingBack ? Math.min(readReached(sub.id, attempt.attempt), questions.length - 1) : 0));
+  const [confirming, setConfirming] = useState(false);
+  const [handingIn, setHandingIn] = useState(false);
+  const [problem, setProblem] = useState<Error | null>(null);
+  const timeLeft = useTimeLeft(courseId, quizId, sub);
+
+  // The questions to answer, numbered; text between them has no number.
+  const numbered = questions.filter((q) => kindOf(q) !== 'none');
+  const numberOf = new Map(numbered.map((q, i) => [String(q.id), i + 1]));
+  const answered = numbered.filter((q) => isAnswered(q, answers[String(q.id)] ?? null)).length;
+
+  const change = (q: QuizQuestion, value: Answer, typing: boolean) => {
+    const id = String(q.id);
+    setAnswers((a) => ({ ...a, [id]: value }));
+    const write = toCanvas(q, value);
+    if (write !== undefined) saver.save(id, { id: Number(q.id), answer: write }, typing ? TYPING_PAUSE_MS : 0);
+  };
+
+  const flag = async (q: QuizQuestion) => {
+    const id = String(q.id);
+    const on = !flags[id];
+    setFlags((f) => ({ ...f, [id]: on }));
+    setFlagError(null);
+    try {
+      await api.flagQuizQuestion(attempt, Number(q.id), on);
+    } catch (err) {
+      setFlags((f) => ({ ...f, [id]: !on }));
+      setFlagError(err instanceof Error ? err : new Error(String(err)));
+    }
+  };
+
+  const handIn = async () => {
+    setHandingIn(true);
+    setProblem(null);
+    try {
+      const refused = await saver.flush();
+      if (refused.length) throw new Error(tn(refused.length, 'Canvas did not save 1 answer. Look at the question marked in red, then hand in again.', 'Canvas did not save {n} answers. Look at the questions marked in red, then hand in again.'));
+      const result = await api.completeQuizAttempt(courseId, quizId, attempt);
+      forgetReached(sub.id, attempt.attempt);
+      onDone(result);
+    } catch (err) {
+      setProblem(err instanceof Error ? err : new Error(String(err)));
+      setHandingIn(false);
+    }
+  };
+
+  // Time up: Canvas hands the attempt in once asked, with the answers saved so far.
+  const expired = timeLeft != null && timeLeft <= 0;
+  const handedInForTime = useRef(false);
+  useEffect(() => {
+    if (expired && !handedInForTime.current) {
+      handedInForTime.current = true;
+      void handIn();
+    }
+  });
+
+  const go = (to: number) => {
+    if (noGoingBack) saveReached(sub.id, attempt.attempt, to);
+    setIndex(to);
+    document.querySelector('main')?.scrollTo?.({ top: 0 }); // Layout's scroll area, to the new question's top
+  };
+  const shown = oneAtATime ? questions.slice(index, index + 1) : questions;
+  const last = index >= questions.length - 1;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_14rem]">
+      <div className="min-w-0 space-y-4">
+        {noGoingBack && <p className="text-sm text-muted">{t('One question at a time: once you go on, you cannot come back to a question.')}</p>}
+        {flagError && <ErrorMessage error={flagError} />}
+        {shown.map((q) => (
+          <QuestionCard
+            key={q.id}
+            q={q}
+            number={numberOf.get(String(q.id)) ?? null}
+            flagged={!!flags[String(q.id)]}
+            onFlag={() => void flag(q)}
+            state={saver.states[String(q.id)]}
+          >
+            <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} />
+          </QuestionCard>
+        ))}
+        {oneAtATime && (
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" disabled={index === 0 || noGoingBack} onClick={() => go(index - 1)} className={buttonClass('secondary')}>
+              {t('Previous')}
+            </button>
+            <span className="text-sm text-muted">{t('{n} of {total}', { n: index + 1, total: questions.length })}</span>
+            <button type="button" disabled={last} onClick={() => go(index + 1)} className={buttonClass('secondary')}>
+              {t('Next')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
+      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]">
+        {timeLeft != null && (
+          <div role="timer" className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium ${timeLeft < 60_000 ? 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-300' : 'border-edge'}`}>
+            <UiIcon name="clock" className="h-4 w-4" />
+            {expired ? t('Time is up') : t('Time left: {time}', { time: formatTimeLeft(timeLeft) })}
+          </div>
+        )}
+        <Card title={t('Questions')}>
+          <ol className="grid grid-cols-5 gap-1.5">
+            {questions.map((q, i) => {
+              const n = numberOf.get(String(q.id));
+              if (n == null) return null;
+              const done = isAnswered(q, answers[String(q.id)] ?? null);
+              const reachable = !oneAtATime || (!noGoingBack ? true : i >= index);
+              const cls = `relative flex h-8 items-center justify-center rounded-md text-xs font-medium ${done ? 'bg-accent-600 text-white' : 'bg-fill'} ${oneAtATime && i === index ? 'ring-2 ring-accent-500' : ''}`;
+              const label = t('Question {n}', { n }) + (done ? ` · ${t('answered')}` : '') + (flags[String(q.id)] ? ` · ${t('flagged')}` : '');
+              return (
+                <li key={q.id}>
+                  {oneAtATime ? (
+                    <button type="button" disabled={!reachable || i === index} onClick={() => go(i)} aria-label={label} className={`${cls} w-full disabled:cursor-default`}>
+                      {n}
+                      {flags[String(q.id)] && <FlagDot />}
+                    </button>
+                  ) : (
+                    <a href={`#question-${q.id}`} aria-label={label} className={cls}>
+                      {n}
+                      {flags[String(q.id)] && <FlagDot />}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-3 text-xs text-muted">{t('{n} of {total} answered', { n: answered, total: numbered.length })}</p>
+        </Card>
+        <Card>
+          {problem && (
+            <div className="mb-3">
+              <ErrorMessage error={problem} />
+            </div>
+          )}
+          {handingIn ? (
+            <Spinner label={t('Handing in…')} />
+          ) : confirming ? (
+            <div className="space-y-2">
+              <p className="text-sm">
+                {answered < numbered.length
+                  ? tn(numbered.length - answered, '{n} of {total} questions is not answered. Hand in anyway?', '{n} of {total} questions are not answered. Hand in anyway?', { total: numbered.length })
+                  : t('Hand in this attempt? You cannot change it afterwards.')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => void handIn()} className={buttonClass('primary', 'sm')}>
+                  {t('Hand in')}
+                </button>
+                <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
+                  {t('Keep working')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass('primary')} w-full justify-center`}>
+              {t('Hand in quiz')}
+            </button>
+          )}
+          <p className="mt-3 text-xs text-muted">{t('Each answer is saved in Canvas as you give it.')}</p>
+        </Card>
+      </aside>
+    </div>
+  );
+}
+
+const FlagDot = () => <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-500" aria-hidden />;
+
+function QuestionCard({ q, number, flagged, onFlag, state, children }: { q: QuizQuestion; number: number | null; flagged: boolean; onFlag: () => void; state: SaveState | undefined; children: React.ReactNode }) {
+  const kind = kindOf(q);
+  return (
+    <section id={`question-${q.id}`} className="scroll-mt-24 rounded-xl border border-edge bg-surface p-4">
+      {kind !== 'none' && (
+        <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 className="text-sm font-semibold">{t('Question {n}', { n: number ?? '' })}</h3>
+          {q.points_possible != null && <span className="text-xs text-muted">{tn(q.points_possible, '{n} pt', '{n} pts', { n: formatPoints(q.points_possible) })}</span>}
+          <span className="ml-auto flex items-center gap-2">
+            <SaveNote state={state} />
+            <button
+              type="button"
+              onClick={onFlag}
+              aria-pressed={flagged}
+              title={flagged ? t('Remove the flag') : t('Flag to come back to it')}
+              className={`${buttonClass('ghost', 'xs')} ${flagged ? 'text-amber-600 dark:text-amber-400' : ''}`}
+            >
+              <UiIcon name="flag" className="h-4 w-4" />
+              {flagged ? t('Flagged') : t('Flag')}
+            </button>
+          </span>
+        </header>
+      )}
+      <div className="mb-3 text-sm">
+        <QuestionText q={q} />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function SaveNote({ state }: { state: SaveState | undefined }) {
+  if (!state) return null;
+  if (typeof state === 'object')
+    return (
+      <span role="alert" className="text-xs text-red-700 dark:text-red-300" title={state.error}>
+        {t('Not saved')}
+      </span>
+    );
+  return <span className="text-xs text-muted">{state === 'saved' ? t('Saved') : t('Saving…')}</span>;
+}

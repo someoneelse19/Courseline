@@ -10,7 +10,7 @@ import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
+import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, linkClass, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -19,6 +19,7 @@ import { TeammatesCard } from '../components/Teammates';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
+import { quizTakePath } from '../lib/quizTaking';
 import { markSeen } from '../lib/seen';
 import { attemptsInfo, gradedDiscussionPath } from '../lib/submissionInfo';
 import { formatDue } from '../lib/format';
@@ -88,6 +89,8 @@ export function AssignmentDetailPage() {
   // A graded discussion: the reply in the topic is the submission, so the page links to the topic instead of a form.
   const topicPath = gradedDiscussionPath(courseId, a);
   const attempts = attemptsInfo(a, sub);
+  // A classic quiz is taken here, with a token (pages/QuizTakePage/); a New Quiz opens in Canvas.
+  const takePath = readOnly ? null : quizTakePath(courseId, a);
 
   const submitCard = topicPath ? (
     <Card title={t('Graded discussion')}>
@@ -157,6 +160,10 @@ export function AssignmentDetailPage() {
               <Link to={topicPath} className={buttonClass('primary')}>
                 {t('Open discussion')}
               </Link>
+            ) : takePath ? (
+              <Link to={takePath} className={buttonClass('primary')}>
+                {t('Take quiz')}
+              </Link>
             ) : isToolAssignment(a) ? (
               <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
                 {isQuiz(a) ? t('Open quiz') : t('Open activity')}
@@ -188,7 +195,12 @@ export function AssignmentDetailPage() {
 
           {isToolAssignment(a) && (
             <Card title={isQuiz(a) ? t('Quiz') : t('Activity')}>
-              <ToolCard url={a.html_url} name={a.name} icon={isQuiz(a) ? 'quiz' : 'externalTool'} />
+              <ToolCard url={a.html_url} to={takePath ?? undefined} name={a.name} icon={isQuiz(a) ? 'quiz' : 'externalTool'} detail={takePath ? t('Take it here in Courseline') : undefined} />
+              {takePath && (
+                <a href={a.html_url} target="_blank" rel="noreferrer" className={`mt-2 inline-block text-xs ${linkClass}`}>
+                  <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+                </a>
+              )}
             </Card>
           )}
 

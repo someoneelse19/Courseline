@@ -24,6 +24,7 @@ function lazyPage<K extends string, M extends Record<K, ComponentType>>(load: ()
 const AssignmentDetailPage = lazyPage(() => import('./pages/AssignmentDetailPage'), 'AssignmentDetailPage');
 const PeerReviewPage = lazyPage(() => import('./pages/PeerReviewPage'), 'PeerReviewPage');
 const QuizRedirect = lazyPage(() => import('./pages/QuizRedirect'), 'QuizRedirect');
+const QuizTakePage = lazyPage(() => import('./pages/QuizTakePage'), 'QuizTakePage');
 const ModuleItemRedirect = lazyPage(() => import('./pages/ModuleItemRedirect'), 'ModuleItemRedirect');
 const AssignmentsPage = lazyPage(() => import('./pages/AssignmentsPage'), 'AssignmentsPage');
 const CalendarPage = lazyPage(() => import('./pages/CalendarPage'), 'CalendarPage');
@@ -120,6 +121,8 @@ export default function App() {
             <Route path="assignments/:assignmentId/peer-reviews/:reviewee" element={<PeerReviewPage />} />
             {/* A quiz linked from a page opens the assignment it is graded as (pages/QuizRedirect.tsx). */}
             <Route path="quizzes/:quizId" element={<QuizRedirect />} />
+            {/* Taking a classic quiz in Courseline (pages/QuizTakePage/, token mode). */}
+            <Route path="quizzes/:quizId/take" element={<QuizTakePage />} />
             {/* A link to one unit item opens that item (pages/ModuleItemRedirect.tsx). */}
             <Route path="modules/items/:itemId" element={<ModuleItemRedirect />} />
             {/* The full submission opens in an overlay on the assignment now (Nov 19, 2026); old links land there. */}

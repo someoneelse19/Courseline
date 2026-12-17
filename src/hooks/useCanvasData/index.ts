@@ -11,3 +11,4 @@ export * from './calendar';
 export * from './account';
 export * from './coursesGroups';
 export * from './history';
+export * from './quizzes';

@@ -73,9 +73,9 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 ## Check how the screens look
 
 `npm run visual` takes screenshots of the main screens (the dashboard, the course list, a course's Pages tab, its
-assignments, one assignment, its grades, files, people and announcements, all assignments, the calendar, Messages and
-Settings), each in light, dark and phone size, on a fake Canvas: the smoke test's (`src/test/fakeCanvas.ts`) plus what
-the screens look empty without (`visual/fakeBrowser.ts`: an assignment due that week, a lecture, a conversation), on a
+assignments, one assignment, its grades, files, people and announcements, all assignments, the calendar, Messages,
+Settings and a quiz being taken), each in light, dark and phone size, on a fake Canvas: the smoke test's (`src/test/fakeCanvas.ts`) plus what
+the screens look empty without (`visual/fakeBrowser.ts`: an assignment due that week, a lecture, a conversation, a quiz with an attempt open), on a
 fixed "today" (Monday, Oct 5, 2026, Madrid time). It takes about two minutes and needs Google Chrome (`CHROME_PATH`
 for another Chrome or Chromium). It starts a Vite server of its own (port 5196 or the next free one, with its own module
 cache and without `.env`), so a running `npm run dev` is left alone, and Chrome can reach nothing but that server.

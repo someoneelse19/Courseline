@@ -8,6 +8,7 @@ import { discussionsApi } from './discussions';
 import { messagesApi } from './messages';
 import { modulesApi } from './modules';
 import { peopleApi } from './people';
+import { quizzesApi } from './quizzes';
 
 export function createCanvasApi(config: ClientConfig) {
   const client = createClient(config);
@@ -20,6 +21,7 @@ export function createCanvasApi(config: ClientConfig) {
     ...discussionsApi(client),
     ...accountApi(client),
     ...calendarApi(client),
+    ...quizzesApi(client),
   };
 }
 

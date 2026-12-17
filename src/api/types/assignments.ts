@@ -86,6 +86,26 @@ export interface Quiz {
   assignment_id?: CanvasId | null; // graded quizzes are also assignments
   points_possible?: number | null;
   question_count?: number;
+  // What taking it needs to know (pages/QuizTakePage, lib/quizTaking.ts).
+  description?: string | null; // HTML
+  /** Minutes; null = no limit. */
+  time_limit?: number | null;
+  /** -1 = as many as the student likes. */
+  allowed_attempts?: number | null;
+  scoring_policy?: 'keep_highest' | 'keep_latest' | 'keep_average' | string | null;
+  one_question_at_a_time?: boolean;
+  /** With one_question_at_a_time: a question that was left cannot be gone back to. */
+  cant_go_back?: boolean;
+  has_access_code?: boolean;
+  require_lockdown_browser?: boolean;
+  /** Canvas's question_type of each kind of question in it. */
+  question_types?: string[] | null;
+  due_at?: string | null;
+  lock_at?: string | null;
+  locked_for_user?: boolean;
+  lock_explanation?: string | null; // HTML
+  /** 'always', 'until_after_last_attempt', or null (results shown). */
+  hide_results?: string | null;
 }
 
 // The student's own quiz submission: one per student, `attempt` is their latest.
@@ -97,7 +117,18 @@ export interface QuizSubmission {
   kept_score?: number | null;
   quiz_points_possible?: number | null;
   finished_at?: string | null;
+  /** 'untaken': an attempt is open (started, not handed in). 'settings_only': no attempt yet, only extra attempts or time. */
   workflow_state?: 'untaken' | 'pending_review' | 'complete' | 'settings_only' | 'preview' | string;
+  // An attempt being taken: every write in it carries its number and token (api/canvas/quizzes.ts).
+  /** Only in the student's own submission. */
+  validation_token?: string | null;
+  started_at?: string | null;
+  /** When the open attempt ends by itself: its time limit, or the quiz closing. */
+  end_at?: string | null;
+  /** Granted by the teacher, on top of the quiz's allowed_attempts. */
+  extra_attempts?: number | null;
+  /** The open attempt's time ran out: Canvas hands it in once asked to. */
+  overdue_and_needs_submission?: boolean;
 }
 
 /**
@@ -114,6 +145,7 @@ export interface QuizQuestion {
   answers?: { id: CanvasId; text?: string | null; html?: string | null; weight?: number | null; blank_id?: string | null; match_id?: CanvasId | null; left?: string | null; right?: string | null; exact?: number | null; margin?: number | null }[] | null;
   matches?: { match_id: CanvasId; text: string }[] | null;
   answer?: unknown; // a quiz submission's question: the student's answer
+  flagged?: boolean; // a quiz submission's question: marked to come back to
   correct?: boolean | 'partial' | string; // present on some Canvas versions
 }
 

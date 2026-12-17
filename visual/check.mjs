@@ -39,6 +39,7 @@ const SCREENS = [
   ['course-files', '/courses/1/files'],
   ['course-people', '/courses/1/people'],
   ['course-announcements', '/courses/1/announcements'],
+  ['quiz', '/courses/1/quizzes/70/take'],
   ['assignments', '/assignments'],
   ['calendar', '/calendar'],
   ['messages', '/messages'],

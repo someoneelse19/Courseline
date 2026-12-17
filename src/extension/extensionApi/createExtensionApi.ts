@@ -164,6 +164,15 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getMyQuizSubmissions: needsToken,
     getQuizQuestionsForAttempt: needsToken,
     getQuizSubmissionQuestions: needsToken,
+    // Taking a classic quiz writes to Canvas: token mode only.
+    getQuiz: needsToken,
+    startQuizAttempt: needsToken,
+    getAttemptQuestions: needsToken,
+    answerQuizQuestions: needsToken,
+    flagQuizQuestion: needsToken,
+    completeQuizAttempt: needsToken,
+    getQuizTimeLeft: needsToken,
+    uploadQuizFile: needsToken,
 
     getMySubmission: async (courseId, assignmentId) => {
       const detail = ds.newestFirst('submission', courseId).find((r) => Number(/\/assignments\/(\d+)\//.exec(r.url)?.[1]) === assignmentId);

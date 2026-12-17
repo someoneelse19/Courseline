@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import type { QuizSubmission } from '../../api/types';
+import { ToolCard } from '../../components/ToolCard';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
+import { HtmlContent } from '../../components/HtmlContent';
+import { useAuth } from '../../context/AuthContext';
+import { useQueryStore } from '../../context/DataContext';
+import { useCourse, useMyQuizSubmissions, useQuiz } from '../../hooks/useCanvasData';
+import { refreshAfterSubmit } from '../../hooks/useAfterSubmit';
+import { useRecordVisit } from '../../hooks/useRecordVisit';
+import { t } from '../../i18n';
+import { formatPoints } from '../../lib/format';
+import { attemptsOf, takenInCanvas } from '../../lib/quizTaking';
+import { QuizAttempt } from './QuizAttempt';
+import { QuizIntro } from './QuizIntro';
+
+// /courses/:courseId/quizzes/:quizId/take: a classic quiz taken in Courseline (token mode). First what the quiz is and
+// Start or Resume (QuizIntro), then the attempt (QuizAttempt), then what came of it. A quiz Courseline cannot take (it
+// needs LockDown Browser, or has a kind of question Courseline does not know) opens in Canvas, as does a New Quiz,
+// which never comes here (it is an external tool).
+
+export function QuizTakePage() {
+  const params = useParams();
+  const courseId = Number(params.courseId);
+  const quizId = Number(params.quizId);
+  const { source, baseUrl } = useAuth();
+  const store = useQueryStore();
+  const quiz = useQuiz(courseId, quizId);
+  const submissions = useMyQuizSubmissions(courseId, quizId);
+  useRecordVisit(quiz.data?.title, useCourse(courseId).data?.name);
+  const [taking, setTaking] = useState<{ sub: QuizSubmission; accessCode?: string } | null>(null);
+  const [result, setResult] = useState<QuizSubmission | null>(null);
+
+  const canvasUrl = `${baseUrl ?? ''}/courses/${courseId}/quizzes/${quizId}`;
+  const q = quiz.data;
+  const back = q?.assignment_id != null ? (
+    <BackLink to={`/courses/${courseId}/assignments/${q.assignment_id}`}>{t('Assignment')}</BackLink>
+  ) : (
+    <BackLink to={`/courses/${courseId}/tools`}>{t('Tools')}</BackLink>
+  );
+  const inCanvas = (why: string) => (
+    <Card title={t('Quiz')}>
+      <p className="mb-3 text-sm text-muted">{why}</p>
+      <ToolCard url={canvasUrl} name={q?.title ?? t('Quiz')} icon="quiz" />
+    </Card>
+  );
+
+  if (source !== 'token') return inCanvas(t('Taking a quiz in Courseline needs a Canvas access token. Open it in Canvas, or add a token in Settings → Connection.'));
+  if (quiz.error) return <ErrorMessage error={quiz.error} onRetry={quiz.refetch} />;
+  if (submissions.error) return <ErrorMessage error={submissions.error} onRetry={submissions.refetch} />;
+  if (!q || !submissions.data) return <Spinner />;
+
+  const attempts = attemptsOf(q, submissions.data);
+  const reason = takenInCanvas(q);
+
+  const done = (sub: QuizSubmission) => {
+    setTaking(null);
+    setResult(sub);
+    store.refreshStartingWith(`quizSubmissions:${courseId}:${quizId}`, `quizResult:${courseId}:${quizId}:`);
+    if (q.assignment_id != null) refreshAfterSubmit(store, courseId, Number(q.assignment_id));
+  };
+
+  let body;
+  if (result) {
+    const score = result.score ?? result.kept_score;
+    body = (
+      <Card title={t('Handed in')}>
+        {result.workflow_state === 'pending_review' && <p className="mb-2 text-sm">{t('Some answers wait for your teacher to grade them.')}</p>}
+        {score != null && q.hide_results !== 'always' && (
+          <p className="mb-3 text-sm">{t('Score: {score}', { score: `${formatPoints(score)}${result.quiz_points_possible != null ? ` / ${formatPoints(result.quiz_points_possible)}` : ''}` })}</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {q.assignment_id != null && (
+            <Link to={`/courses/${courseId}/assignments/${q.assignment_id}`} className={buttonClass('primary')}>
+              {t('See your results')}
+            </Link>
+          )}
+          <button type="button" onClick={() => setResult(null)} className={buttonClass('secondary')}>
+            {t('Back to the quiz')}
+          </button>
+        </div>
+      </Card>
+    );
+  } else if (taking) {
+    body = <QuizAttempt courseId={courseId} quizId={quizId} quiz={q} sub={taking.sub} accessCode={taking.accessCode} onDone={done} />;
+  } else if (reason) {
+    body = inCanvas(
+      reason === 'lockdown'
+        ? t('This quiz needs LockDown Browser, so it is taken in Canvas.')
+        : t('This quiz has a kind of question Courseline cannot show, so it is taken in Canvas.'),
+    );
+  } else if (q.locked_for_user && !attempts.open) {
+    body = (
+      <Card title={t('Locked')}>
+        {q.lock_explanation ? <HtmlContent html={q.lock_explanation} /> : <EmptyState>{t('This quiz is locked, so it cannot be taken now.')}</EmptyState>}
+      </Card>
+    );
+  } else {
+    body = (
+      <QuizIntro
+        courseId={courseId}
+        quizId={quizId}
+        quiz={q}
+        attempts={attempts}
+        onStale={submissions.refetch}
+        onBegin={(sub, accessCode) => setTaking({ sub, accessCode })}
+      />
+    );
+  }
+
+  return (
+    <>
+      {back}
+      <h2 className="mb-4 mt-1 text-xl font-bold tracking-tight">{q.title}</h2>
+      {body}
+    </>
+  );
+}
