@@ -53,7 +53,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     if (!el || !enabled) return;
     let touch: { id: number; x: number; y: number; on: boolean | null } | null = null;
     let swiped = false;
-    let wheel: { dx: number; timer: number } | null = null;
+    let wheel: { dx: number; timer: number; on: boolean | null } | null = null;
 
     const down = (e: PointerEvent) => {
       swiped = false;
@@ -92,23 +92,37 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       e.preventDefault();
       e.stopPropagation();
     };
+    // A trackpad gesture is decided on its first events, and stays decided until it is quiet: ours (a swipe), the
+    // page's (a scroll), or not yet known. Chrome gives the rest of a gesture to whoever had its first event: only that
+    // one can be cancelled, and once the page lets it go, Chrome scrolls or swipes back / forward a page with it.
+    // So an event that does not say which way it goes (the first of a gesture can be 0, 0) is held, never let through, and
+    // a swipe never starts from an event that can no longer be cancelled: Chrome would act on it too.
+    const endWheel = () => {
+      const done = wheel;
+      wheel = null;
+      if (done?.on) latest.current.onEnd(done.dx);
+    };
     const onWheel = (e: WheelEvent) => {
-      // Mostly sideways: ours, from the very first event. Chrome decides on the first event of a gesture whether the page
-      // or the browser (back / forward) has it, and later events of that gesture can no longer be taken back.
-      if (!wheel && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      if (!wheel) {
-        if (latest.current.onStart?.(e.target) === false) return;
-        wheel = { dx: 0, timer: 0 };
-      }
+      if (!wheel) wheel = { dx: 0, timer: 0, on: null };
       window.clearTimeout(wheel.timer);
+      wheel.timer = window.setTimeout(endWheel, WHEEL_END);
+      if (wheel.on === false) return;
+      if (wheel.on === null) {
+        const sideways = Math.abs(e.deltaX);
+        const upDown = Math.abs(e.deltaY);
+        if (sideways === upDown) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        if (sideways < upDown || !e.cancelable || latest.current.onStart?.(e.target) === false) {
+          wheel.on = false;
+          return;
+        }
+        wheel.on = true;
+      }
+      if (e.cancelable) e.preventDefault();
       wheel.dx -= e.deltaX;
       latest.current.onMove(wheel.dx);
-      wheel.timer = window.setTimeout(() => {
-        const dx = wheel?.dx ?? 0;
-        wheel = null;
-        latest.current.onEnd(dx);
-      }, WHEEL_END);
     };
 
     const release = holdBrowserSwipe();

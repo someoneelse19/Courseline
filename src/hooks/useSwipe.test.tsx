@@ -62,12 +62,40 @@ describe('useSwipe', () => {
       return e.defaultPrevented;
     };
     expect(wheel(1, 30)).toBe(false); // a scroll is left to the page
+    act(() => vi.advanceTimersByTime(200));
     expect(wheel(20)).toBe(true); // fingers moving left
     wheel(25);
     expect(moves).toEqual([-20, -45]);
     expect(ends).toEqual([]);
     act(() => vi.advanceTimersByTime(200));
     expect(ends).toEqual([-45]);
+  });
+
+  it("holds a gesture's undecided first event, so Chrome cannot take the rest of it for back / forward", async () => {
+    await act(async () => root.render(<Box />));
+    const box = host.querySelector('#box')!;
+    const wheel = (deltaX: number, deltaY = 0, cancelable = true) => {
+      const e = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable });
+      box.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(wheel(0, 0)).toBe(true); // which way is not known yet: not let through
+    expect(moves).toEqual([]);
+    expect(wheel(15, 2)).toBe(true);
+    expect(moves).toEqual([-15]);
+    act(() => vi.advanceTimersByTime(200));
+    expect(ends).toEqual([-15]);
+
+    // A gesture that began as a scroll stays one, even when it turns sideways.
+    expect(wheel(1, 20)).toBe(false);
+    expect(wheel(30, 0)).toBe(false);
+    act(() => vi.advanceTimersByTime(200));
+    // An event Chrome no longer lets the page cancel is not the start of a swipe: Chrome acts on it already.
+    wheel(30, 0, false);
+    wheel(30, 0);
+    act(() => vi.advanceTimersByTime(200));
+    expect(moves).toEqual([-15]);
+    expect(ends).toEqual([-15]);
   });
 
   it("takes the trackpad's first small sideways event, and keeps the browser's back/forward swipe off while shown", async () => {

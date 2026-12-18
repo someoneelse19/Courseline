@@ -140,6 +140,45 @@ Work that is decided but not done.
    Check that the Settings page carries `authenticity_token`, that attachments land in "conversation attachments",
    and that the sent message shows in the thread at once.
 
+### Check by hand (the owner, on their own machine)
+
+Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses them.
+
+- **Two-finger trackpad swipes in Messages, in Chrome on the Mac.** The reported bug was Chrome's back/forward gesture
+  winning, and still both moved after the first fix (Dec 17). The fix claims the swipe from its first sideways wheel
+  event, holds a first event that goes neither way (0, 0) instead of letting Chrome have the gesture, never starts a
+  swipe from an event Chrome no longer lets the page cancel, and while a swipeable list or thread is on screen sets
+  `overscroll-behavior-x: none` on the page (`holdBrowserSwipe` in `hooks/useSwipe.ts`). Generated wheel
+  events never start Chrome's own gesture, so only a real trackpad shows it. Try a row (both directions, short and
+  long), a thread (your own bubbles show the times; swiping someone else's answers it) and an announcement's replies.
+  If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
+  element under the pointer.
+- **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`).
+- **Dragging sections on the Pages tab**, with a mouse and on touch, including the scrolling at the window's edges.
+- **Settings → Appearance → Sidebar:** hide and show entries, reload, and check that Dashboard, Messages and the course
+  list cannot be hidden.
+
+### Try on the school's Canvas
+
+Built, not yet seen working there. Use Claude in Chrome on `http://localhost:5173` with the owner's token; Canvas's own
+site is not signed in in that Chrome and is not signed into on the owner's behalf. Reading is fine; anything that
+changes the account, a message or a quiz attempt needs the owner's yes first.
+
+| Item | What to check | Why it is still open |
+|---|---|---|
+| Taking a classic quiz (`pages/QuizTakePage/`) | One attempt, ideally on a practice quiz or ungraded survey: `validation_token` on the open attempt (resuming needs it), the time left and the hand-in when it runs out, a file-upload question, the results on the assignment page afterwards | Starting an attempt uses one of the student's real attempts. Clicked through only on the fake Canvas (`npm run visual -- --serve`, `/courses/1/quizzes/70/take`) |
+| Recent history | Settings → Canvas account → Recent history against Canvas's own Recent History page | Canvas's site is not signed in; Courseline read back to Nov 26 (54 entries, 26 rows) |
+| Changing a notification setting | One frequency, on email and on push, then seen in Canvas | Changes the real account |
+| Muting one course's notifications | Flip one course, then flip it back | Reading works (all five courses "On"); writing not tried |
+| Swipe actions in Messages | Mark read / unread, star, archive and delete, once each, on a conversation the owner picks | Changes real messages |
+| QR code for the Canvas app | Make one | Creates a real sign-in code |
+| Media (recorded) comments | Play one on an assignment that has one | None found yet |
+
+Seen working there on Dec 17, 2026: "Missing · closed" on All assignments (two past-due report submissions; a missing
+peer review still open shows plain "Missing"). Not testable at this school: an outcome's past results (no course uses
+outcomes), the course catalogue and the offline ePub copy (not offered); the help links correctly show the fallback
+"Help in Canvas".
+
 ### Sanctioned access options (to research, not decided)
 
 The extension works from the student's side without anyone's approval. If a school wants more, the routes Instructure
@@ -157,7 +196,15 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 
 - Run a submission against a real Canvas and fix whatever differs (see [Things to be aware of](#things-to-be-aware-of)).
 - Add the file viewer to the visual check (`npm run visual`, which covers the main screens): a PDF, a Word file and a
-  spreadsheet served by its fake Canvas.
+  spreadsheet served by its fake Canvas. Then run the check in CI too (`.github/workflows/ci.yml` would need headless
+  Chrome); today it runs only by hand.
+- Annotating a document, and recording audio or video, for a submission: both still link to Canvas. Try what the
+  school's Canvas offers for them first.
+- An error tracker (the TODO in `components/ErrorBoundary.tsx`), and Canvas's server-side `bucket` filter for
+  assignments (the TODO in `api/canvas/assignments.ts`).
+- `npm audit` reports 3 moderate warnings (echarts, uuid, pptx-preview) that `npm audit fix` cannot fix without a forced
+  upgrade. CI fails only on high ones (`--audit-level=high`), so nothing is blocked; look again when those packages
+  release fixes.
 - Move the token behind a tiny backend (or OAuth2) so the app can be shared (see the
   [open decisions](security.md#open-decisions-the-owners)).
 - The Planner API (`/planner/items`, which To do already reads) instead of the per-course fan-out in "All assignments" and
