@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createCanvasApi, type CanvasApi } from '../api/canvas';
-import { normalizeBaseUrl } from '../api/client';
+import { hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
@@ -15,6 +15,8 @@ import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, typ
 // token (or use Canvas OAuth2 with a server-side secret), and keep tokens short-lived.
 const STORAGE_KEY = 'courseline.credentials';
 const USE_PROXY = import.meta.env.VITE_USE_DEV_PROXY === 'true';
+// The hosted proxy (proxy/worker.js) for builds served from a site Canvas sends no CORS headers to (courseline.app).
+const HOSTED_PROXY = import.meta.env.VITE_CANVAS_PROXY_URL;
 // Set when someone logs out of extension mode, so they get the token form instead of being signed straight back in.
 const SKIP_EXTENSION_KEY = 'courseline.skip-extension';
 
@@ -224,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       creds
         ? createCanvasApi({
             ...creds,
-            proxyPrefix: USE_PROXY ? '/canvas-proxy' : undefined,
+            proxyPrefix: USE_PROXY ? '/canvas-proxy' : HOSTED_PROXY ? hostedProxyPrefix(creds.baseUrl, HOSTED_PROXY) : undefined,
             onUnauthorized: logout, // any 401 anywhere → back to login
           })
         : snapshot && extensionActive

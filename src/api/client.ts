@@ -48,6 +48,14 @@ export function normalizeBaseUrl(input: string): string {
   return url;
 }
 
+/**
+ * The prefix for the hosted Canvas proxy (proxy/worker.js, e.g. https://api.courseline.app): requests for
+ * https://school.instructure.com/api/v1/... go to https://api.courseline.app/school.instructure.com/api/v1/...
+ */
+export function hostedProxyPrefix(baseUrl: string, proxyUrl: string): string {
+  return `${proxyUrl.trim().replace(/\/+$/, '')}/${new URL(normalizeBaseUrl(baseUrl)).host}`;
+}
+
 /** Is `url` on the Canvas address itself (where the token may go)? */
 export function isCanvasOrigin(url: string, baseUrl: string): boolean {
   try {

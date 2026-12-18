@@ -28,6 +28,9 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+        env:
+          # Canvas sends courseline.app no CORS headers, so API calls go through proxy/worker.js.
+          VITE_CANVAS_PROXY_URL: https://api.courseline.app
 
       # React Router: serve the app for deep links like /courses/123
       # (GitHub Pages falls back to 404.html for unknown paths)

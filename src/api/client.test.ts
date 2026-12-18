@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFetch, json, redirected } from '../test/fakeFetch';
-import { CanvasApiError, createClient, downloadTarget, normalizeBaseUrl } from './client';
+import { CanvasApiError, createClient, downloadTarget, hostedProxyPrefix, normalizeBaseUrl } from './client';
 import { isCut } from './cutList';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -46,6 +46,15 @@ describe('requests', () => {
     const { calls } = installFetch(() => json([]));
     await make({ proxyPrefix: '/canvas-proxy' }).get('/courses');
     expect(calls[0].url.pathname).toBe('/canvas-proxy/api/v1/courses');
+  });
+
+  it('goes through the hosted proxy, with the Canvas host in the path', async () => {
+    const prefix = hostedProxyPrefix(BASE, 'https://api.courseline.app/');
+    expect(prefix).toBe('https://api.courseline.app/school.test');
+    const { calls } = installFetch(() => json([]));
+    await make({ proxyPrefix: prefix }).get('/courses');
+    expect(calls[0].url.href).toBe('https://api.courseline.app/school.test/api/v1/courses');
+    expect(downloadTarget('https://school.test/files/5/download?verifier=v', BASE, prefix)).toBe('https://api.courseline.app/school.test/files/5/download?verifier=v');
   });
 });
 

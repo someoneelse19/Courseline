@@ -25,6 +25,10 @@ What the code does to reduce the risk:
   With the dev proxy on (`VITE_USE_DEV_PROXY=true`), the token goes to the dev server instead, which forwards every
   request to `VITE_CANVAS_BASE_URL` from `.env`, whatever address was typed at sign-in. The sign-in form says so in red
   (`proxyTargetMismatch` in `lib/devProxy.ts`) when the typed address is another Canvas.
+  On courseline.app, the token goes to the hosted proxy at `api.courseline.app` (`proxy/worker.js`, a Cloudflare
+  Worker), which forwards it to the Canvas address typed at sign-in and nowhere else (not to file storage on a
+  redirect), and keeps no logs or copies. Whoever controls that Worker could read the tokens passing through it, so
+  students using courseline.app are trusting its owner with their token.
 - **The extension takes the app's commands only from the app**: `background.js` ignores `setCanvasHost`, `openPage`,
   `cancelPull`, `setPinned`, `sendMessage` and `refreshMail` (`APP_ONLY`) unless they come from a `localhost`/`127.0.0.1`
   tab (where `bridge.js` runs).

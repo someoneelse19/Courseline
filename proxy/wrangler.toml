@@ -1,0 +1,11 @@
+# The Canvas proxy Worker (see worker.js). Deployed at https://api.courseline.app.
+# To deploy from the command line instead of the Cloudflare dashboard: npx wrangler deploy (from this folder).
+name = "courseline-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "api.courseline.app", custom_domain = true }]
+
+# No request logs: tokens and file addresses pass through here.
+[observability]
+enabled = false

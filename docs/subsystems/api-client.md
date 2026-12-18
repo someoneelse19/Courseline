@@ -30,6 +30,17 @@
   are sent, `removeHeader` throws `ERR_HTTP_HEADERS_SENT`, and the dev server dies on every file download (the viewer
   then reports a CORS block; seen Nov 19, 2026). **The proxy exists only while
   `npm run dev` runs.** It does nothing in a built app.
+- **The hosted proxy (courseline.app).** Canvas sends no CORS headers to courseline.app, so the build deployed there
+  (`.github/workflows/deploy.yml`) sets `VITE_CANVAS_PROXY_URL=https://api.courseline.app`. `AuthContext` then sets
+  `proxyPrefix` to `hostedProxyPrefix(baseUrl, …)`, e.g. `https://api.courseline.app/school.instructure.com`, and every
+  request, `next` page and Canvas-hosted download is re-rooted there, exactly as with the dev proxy. `proxy/worker.js`
+  (a Cloudflare Worker) forwards it to `https://<host>/<path>` and adds the CORS headers. It serves only the app's
+  origins (`ALLOWED_ORIGINS`), only `/api/…` and `…/files/…` paths, and only hosts whose first answer carries Canvas's
+  own headers (`x-request-context-id` and friends), else 502. It follows redirects itself, sending the token to the
+  Canvas host only, drops cookies both ways, and logs nothing (Workers Logs are off). It passes the browser's
+  `User-Agent` on: Canvas's CDN answers requests without one with an error page, not Canvas (seen Dec 19, 2026). Deploy: Cloudflare dashboard (worker
+  `courseline-proxy`, custom domain `api.courseline.app`) or `npx wrangler deploy` in `proxy/`. Builds without
+  `VITE_CANVAS_PROXY_URL` (local, other hosts) talk to Canvas directly.
 - **Token mode only.** In extension mode nothing goes through this client: `createExtensionApi` answers from the
   snapshot (what the extension captured from Canvas pages), and reading and sending mail go through the extension, which
   makes those calls from Canvas tabs with the student's own session. In the API-token edition this client is the only

@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly VITE_CANVAS_BASE_URL?: string;
   readonly VITE_CANVAS_API_TOKEN?: string;
   readonly VITE_USE_DEV_PROXY?: string;
+  /** The hosted Canvas proxy (proxy/worker.js), e.g. https://api.courseline.app. Set for the courseline.app build. */
+  readonly VITE_CANVAS_PROXY_URL?: string;
   readonly VITE_MS_CLIENT_ID?: string;
   readonly VITE_MS_TENANT_ID?: string;
 }
