@@ -77,6 +77,16 @@ describe('sanitize: untrusted instructor HTML', () => {
     expect(ok.style.position).toBe('relative');
   });
 
+  it('removes forms and fields, which could pose as the app’s own sign-in, and keeps their text', () => {
+    const root = dom(sanitize('<form action="https://evil.test"><p>Session expired</p><input name="token"><input type="password"><textarea>a</textarea><select><option>b</option></select><button>Sign in</button></form>', BASE));
+    expect(root.querySelector('form, input, textarea, select, button')).toBeNull();
+    expect(root.textContent).toContain('Session expired');
+    // A Markdown file's task list keeps its boxes, for show.
+    const box = dom(sanitize('<ul><li><input type="checkbox" checked> Read unit 1</li></ul>', BASE)).querySelector('input')!;
+    expect(box.hasAttribute('disabled')).toBe(true);
+    expect(box.hasAttribute('checked')).toBe(true);
+  });
+
   it('keeps ordinary formatting', () => {
     const root = dom(sanitize('<h2>T</h2><table><tr><td>cell</td></tr></table><ul><li>a</li></ul>', BASE));
     expect(root.querySelector('h2')).not.toBeNull();

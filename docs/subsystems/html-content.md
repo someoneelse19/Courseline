@@ -10,8 +10,7 @@ encrypted-media), `referrerpolicy` and `loading="lazy"`, and keeps its `style` (
 `frame-src` allows only those hosts. MathML is kept (DOMPurify's `mathMl` profile) and drawn by the browser. `<style>` tags are removed with their rules (`FORBID_TAGS`), since a rule there would restyle the whole app, not just
 the content. A post-sanitize hook then:
 
-- removes `position: fixed` from inline styles (the rest of the style stays), so content cannot cover the app's own
-  screens;
+- removes `position: fixed` from inline styles (the rest of the style stays);
 - makes relative URLs absolute (Canvas uses root-relative links that would otherwise resolve against *our* origin):
   links, and the `src` of images, `<video>`, `<audio>`, `<source>` and `<track>` (and a video's `poster`), which the
   CSP's `media-src 'self' blob: https:` lets play;
@@ -27,6 +26,14 @@ the content. A post-sanitize hook then:
 
 `HtmlContent`'s click handler then sends file links to the viewer. **If you render Canvas HTML anywhere, use this
 component.**
+
+## Content stays in its box
+
+Posts come from classmates too, so content must not be able to draw over the app (a fake "paste your token" box).
+`.canvas-html` in `index.css` has `contain: paint`: whatever the content positions, by its own style or with one of the
+app's class names (`class="fixed inset-0"`), is clipped to the box. Do not remove it; jsdom cannot test it (checked in
+Chrome on a build, Dec 19, 2026). Forms, buttons and fields are removed and their text kept. Only a checkbox stays,
+disabled, for a Markdown file's task list.
 
 ## Typed math
 

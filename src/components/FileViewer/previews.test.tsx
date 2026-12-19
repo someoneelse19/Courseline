@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { previewType } from './useResolvedFile';
 import { getFileTypeCategory, getMonacoLanguage } from './fileTypes';
 import { MediaViewer } from './MediaViewer';
 import { MarkdownViewer, NotebookViewer, TextViewer } from './TextViewers';
@@ -91,4 +92,12 @@ describe('MediaViewer', () => {
     await show(<MediaViewer fileUrl="blob:a" fileName="talk.mp3" kind="audio" />);
     expect(host.querySelector('audio')?.getAttribute('src')).toBe('blob:a');
   });
+});
+
+it('never gives an HTML or XML file’s local copy a type the browser shows as a page', () => {
+  for (const type of ['text/html', 'TEXT/HTML; charset=utf-8', 'application/xhtml+xml', 'text/xml', 'application/xml; charset=utf-8']) expect(previewType(type)).toBe('text/plain');
+  // <img> needs SVG's own type; Office files have "xml" in theirs and are read as bytes.
+  const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  for (const type of ['image/svg+xml', 'application/pdf', docx]) expect(previewType(type)).toBe(type);
+  expect(previewType(undefined)).toBe('application/octet-stream');
 });

@@ -30,7 +30,7 @@
 
 | File | Purpose |
 |---|---|
-| `src/main.tsx` | Entry point, provider stack. |
+| `src/main.tsx` | Entry point, provider stack. Hands back a Microsoft sign-in popup's answer, and does not start the app inside another site's frame (`lib/framed.ts`). |
 | `src/App.tsx` | The router and auth gate. |
 | `src/index.css` | **Tailwind configuration** and global CSS: the **color roles** (`@theme inline`: `page`, `surface`, `surface-2`, `fill`, `fill-strong`, `separator`, `edge`, `control`, `label`, `muted`, `faint`, with their light and dark values; see [Settings](../subsystems/settings-and-theme.md)), the `tint` utility, `@theme` (the `accent-*` colors), `@custom-variant dark`, `@source` (what Tailwind scans), base fixes (pointer cursor, placeholder color, one accent focus ring), the default accent CSS variables, and styles for rendered Canvas HTML (`.canvas-html`). |
 | `src/vite-env.d.ts` | Types for `import.meta.env`, the `__API_ONLY__` constant `vite.config.ts` defines (read it through `src/edition.ts`), and the PDF.js legacy build imports. |

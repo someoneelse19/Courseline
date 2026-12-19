@@ -69,7 +69,9 @@
 - Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this
   is moot, but status badges are color + text).
 - `AssignmentsPage` ("All assignments") and `CalendarPage` fan out one request per visible course; with many courses the Planner API would be cheaper (one call, server-side aggregation).
-- `Settings → Choose your courses`: courses added later stay hidden once any selection is saved.
+- `Settings → Choose your courses`: a class that turns up after a selection was saved is ticked by itself
+  (`components/NewCourses.tsx`, token mode). What counts as a class is `looksLikeClass` in `lib/communities.ts`; one it
+  does not recognize (no start date, no section code in its name) shows under Communities and is ticked by hand.
 - Module progress (modules-links, `components/ModuleProgress.tsx`): requirements, locks, prerequisites and "Mark as done" show on the Pages and Files tabs, and Previous / Next under assignments and discussions. A "must view" item opened from Courseline is marked viewed with `mark_read` (Canvas counts its own link only). Previous / Next is not shown on the Pages tab (a page is a section there, not a screen), and quizzes and external tools in the sequence open in Canvas. With the extension, requirements show only as far as the captured modules carry them; marking done and Previous / Next need a token.
 - Spreadsheet previews cap at 2,000 rows and 200 columns per sheet. Formatting is read from .xlsx/.xlsm only (.xls,
   .ods and .csv show their values without it). Cell comments, icon sets, formula-based conditional rules and groups of
@@ -128,8 +130,10 @@ Work that is decided but not done.
    is visible (background tabs may load less), GraphQL operations that carry data the mock does not, and which pages
    need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Connection → Everything
    captured` to see what each page really returned.
-2. **Limit the Canvas proxy to known schools, or rate-limit it.** Its `Origin` check stops other websites, not a script that
-   sends that header itself, so anyone can spend the Worker's request allowance. `ALLOWED_ORIGINS` is in `proxy/worker.js`.
+2. **Deploy the Canvas proxy's host check.** `proxy/worker.js` sends requests only to Canvas at Instructure, checked in
+   DNS first (`isCanvasHost`; see [The API client](subsystems/api-client.md)). Merging does not deploy it: until it is
+   deployed by hand, the live Worker still forwards to any host. A Canvas that a school runs on its own servers will
+   not work through it.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
 4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).

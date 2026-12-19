@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 // Which courses the user wants to see. `null` = no filter (show everything).
 // Persisted in localStorage. Applied by useVisibleCourses() and the dashboard's
 // upcoming list; the Settings page edits it against the full course list.
-// Note: courses added to Canvas later stay hidden once a selection exists.
+// A class that turns up in Canvas after a selection was saved is ticked by itself (components/NewCourses.tsx).
 // Also the order the user put their courses in (Settings → Courses), applied by useVisibleCourses().
 const STORAGE_KEY = 'courseline.selected-courses';
 const ORDER_KEY = 'courseline.course-order';

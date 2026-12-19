@@ -91,7 +91,7 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
       </Shell>
     );
 
-  const { url, name } = state.file;
+  const { url, downloadUrl, name } = state.file;
   const previewable = PREVIEWABLE.includes(category);
 
   return (
@@ -105,7 +105,7 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
             {pages.paged && pages.total > 0 && <PageControls label={pages.label} current={pages.current} total={pages.total} goTo={pages.goTo} />}
             {!UNZOOMED.includes(category) && <ZoomControls zoom={zoom} setZoom={setZoom} />}
             {/* The only way a file is ever saved: an explicit click. Saves the local copy under its real name. */}
-            <a href={url} download={name} className={buttonClass('primary', 'sm')}>
+            <a href={downloadUrl} download={name} className={buttonClass('primary', 'sm')}>
               <UiIcon name="download" />
               {t('Download')}
             </a>
@@ -126,12 +126,12 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose }: FileView
         {category === 'pptx' && <PptxViewer fileUrl={url} zoom={zoom} />}
         {category === 'legacy-office' && (
           <UnsupportedViewer
-            fileUrl={url}
+            fileUrl={downloadUrl}
             fileName={name}
             note={t("This is an older Office format (.doc / .ppt) that browsers can't preview. Download it, or ask for a .docx / .pptx.")}
           />
         )}
-        {category === 'unsupported' && <UnsupportedViewer fileUrl={url} fileName={name} />}
+        {category === 'unsupported' && <UnsupportedViewer fileUrl={downloadUrl} fileName={name} />}
       </div>
     </Shell>
   );

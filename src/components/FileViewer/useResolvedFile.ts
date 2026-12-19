@@ -4,7 +4,9 @@ import { useApi } from '../../context/AuthContext';
 import { t } from '../../i18n';
 
 interface ResolvedFile {
-  url: string; // object URL (or a direct link when the download was blocked, or for non-Canvas links)
+  url: string; // object URL the previews read
+  /** The same bytes with no type, for the Download link: opened in a tab of its own, it is saved, never shown as a page. */
+  downloadUrl: string;
   name: string;
   contentType?: string;
 }
@@ -28,6 +30,16 @@ function describeFailure(err: unknown): string {
   return t('The file could not be loaded{detail}.', { detail: err instanceof Error && err.message ? ` (${err.message})` : '' });
 }
 
+/**
+ * The type the preview's local copy gets. A blob: address belongs to Courseline's own origin, so an HTML or XML file
+ * must never be one the browser would show as a page. SVG keeps its type, which <img> needs (and scripts in it do not
+ * run there).
+ */
+export function previewType(type: string | undefined): string {
+  if (!type) return 'application/octet-stream';
+  return /html|xml(?:\s*;|$)/i.test(type) && !/^image\//i.test(type) ? 'text/plain' : type;
+}
+
 // Canvas links in page/assignment HTML point at its web UI (/courses/1/files/2), which needs a
 // login session and can't be embedded. Instead: GET /files/:id (API token) -> pre-signed URL
 // -> download the bytes -> show the local copy. Signed URLs expire, so nothing is cached.
@@ -37,7 +49,12 @@ export function useResolvedFile(fileUrl: string, fileName: string, contentType?:
 
   useEffect(() => {
     let cancelled = false;
-    let objectUrl: string | null = null;
+    const objectUrls: string[] = [];
+    const local = (blob: Blob, type: string) => {
+      const url = URL.createObjectURL(new Blob([blob], { type }));
+      objectUrls.push(url);
+      return url;
+    };
     setState({ status: 'loading' });
 
     (async () => {
@@ -61,8 +78,8 @@ export function useResolvedFile(fileUrl: string, fileName: string, contentType?:
       try {
         const blob = await api.downloadFile(meta.url);
         if (cancelled) return;
-        objectUrl = URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
-        setState({ status: 'ready', file: { url: objectUrl, name, contentType: type } });
+        const file = { url: local(blob, previewType(type ?? blob.type)), downloadUrl: local(blob, 'application/octet-stream'), name, contentType: type };
+        setState({ status: 'ready', file });
       } catch (err) {
         console.warn('[file viewer] download failed', err);
         if (cancelled) return;
@@ -72,7 +89,7 @@ export function useResolvedFile(fileUrl: string, fileName: string, contentType?:
 
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [api, fileUrl, fileName, contentType]);
 

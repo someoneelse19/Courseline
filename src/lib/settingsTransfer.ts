@@ -13,6 +13,7 @@ const KEYS = [
   'courseline.accent',
   'courseline.course-styles',
   'courseline.selected-courses',
+  'courseline.known-courses', // goes with the selection (components/NewCourses.tsx)
   'courseline.course-order',
   'courseline.trusted-sites',
   'courseline.editor-light-page',

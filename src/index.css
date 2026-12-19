@@ -171,7 +171,9 @@
 /* Tailwind's reset strips default styling, so restore basics for instructor HTML. */
 @layer components {
   /* overflow-x lets wide tables scroll sideways without clipping them vertically (they stay display:table). */
-  .canvas-html { @apply overflow-x-auto text-sm leading-relaxed wrap-break-word; }
+  /* contain: paint keeps whatever the content positions (position: absolute or fixed, by its own style or by one of the
+     app's class names) inside this box, so a classmate's post cannot draw over the app's screens. Do not remove. */
+  .canvas-html { @apply overflow-x-auto text-sm leading-relaxed wrap-break-word; contain: paint; }
   .canvas-html > * + * { @apply mt-3; }
   .canvas-html h1, .canvas-html h2, .canvas-html h3, .canvas-html h4 { @apply font-semibold; }
   .canvas-html h1 { @apply text-xl; }

@@ -91,7 +91,8 @@ export function sanitize(html: string, baseUrl: string | null): string {
   const hook = (node: Element) => {
     // The markers that let a link open without asking first (context/LeaveContext.tsx) are never the instructor's.
     node.removeAttribute('data-leave-label');
-    // A fixed element escapes the content box and can cover the app's own screens (a fake sign-in box, a hidden button).
+    // A fixed element could cover the app's own screens (a fake sign-in box, a hidden button). .canvas-html's
+    // `contain: paint` (index.css) keeps it and every other positioned element inside the box; this is a second layer.
     const style = (node as HTMLElement).style;
     if (style && /fixed/i.test(style.getPropertyValue('position'))) {
       style.removeProperty('position');
@@ -136,7 +137,7 @@ export function sanitize(html: string, baseUrl: string | null): string {
         if (value) node.setAttribute(attr, absolute(value));
       }
     } else if (node.tagName === 'IFRAME') {
-      // Only allowed embeds get here (see dropFrames). Their own permissions, nothing more; an embedded page may submit
+      // Only allowed embeds get here (see dropElements). Their own permissions, nothing more; an embedded page may submit
       // its own forms (a guide's search box), a player may go fullscreen.
       const video = embedKind(node.getAttribute('src')) === 'video';
       node.setAttribute('sandbox', `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox ${video ? 'allow-presentation' : 'allow-forms'}`);
@@ -146,13 +147,19 @@ export function sanitize(html: string, baseUrl: string | null): string {
       node.setAttribute('loading', 'lazy');
     }
   };
-  // Any other iframe left (rewriteFrames turned the web ones into links) is removed whole.
-  const dropFrames = (node: Node) => {
-    if (node instanceof Element && node.tagName === 'IFRAME' && !embedKind(node.getAttribute('src'))) node.remove();
+  // Any other iframe left (rewriteFrames turned the web ones into links) is removed whole. So is every field someone
+  // could type in (a fake "paste your token" box); only a Markdown task list's checkbox stays, and it cannot be ticked.
+  const dropElements = (node: Node) => {
+    if (!(node instanceof Element)) return;
+    if (node.tagName === 'IFRAME' && !embedKind(node.getAttribute('src'))) node.remove();
+    if (node.tagName === 'INPUT') {
+      if (node.getAttribute('type')?.toLowerCase() === 'checkbox') node.setAttribute('disabled', '');
+      else node.remove();
+    }
   };
 
   DOMPurify.addHook('afterSanitizeAttributes', hook);
-  DOMPurify.addHook('uponSanitizeElement', dropFrames);
+  DOMPurify.addHook('uponSanitizeElement', dropElements);
   try {
     return DOMPurify.sanitize(rewriteFrames(html, absolute), {
       // MathML (equations pasted into Canvas's HTML editor) is kept and drawn by the browser.
@@ -160,11 +167,12 @@ export function sanitize(html: string, baseUrl: string | null): string {
       ADD_TAGS: ['iframe'],
       ADD_ATTR: ['allowfullscreen', 'frameborder'],
       // A <style> tag would restyle the whole app, not just this content (and its rules are dropped with it).
-      FORBID_TAGS: ['style'],
+      // Forms and their controls would look like the app's own; their text stays.
+      FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'option', 'optgroup'],
     });
   } finally {
     DOMPurify.removeHook('afterSanitizeAttributes', hook);
-    DOMPurify.removeHook('uponSanitizeElement', dropFrames);
+    DOMPurify.removeHook('uponSanitizeElement', dropElements);
   }
 }
 

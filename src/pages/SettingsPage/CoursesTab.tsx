@@ -40,7 +40,7 @@ export function CoursePicker() {
   return (
     <Card title={t('Choose your courses')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Only ticked courses appear on the dashboard, courses, assignments and grades pages. Saved in this browser.')}
+        {t('Only ticked courses appear on the dashboard, courses, assignments and grades pages. A class you are enrolled in later is ticked by itself. Saved in this browser.')}
       </p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <input

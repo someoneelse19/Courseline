@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { t } from '../i18n';
+import { cardClass } from '../components/ui';
+
+// /privacy, open to anyone, signed in or not (App.tsx shows it before the sign-in check). Keep it true: a change to what
+// is stored, what passes through proxy/worker.js or which outside hosts are used (lib/csp.ts) changes this page too.
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-base font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function PrivacyPage() {
+  return (
+    <main className="mx-auto max-w-2xl p-4 sm:py-10">
+      <div className={`space-y-6 p-6 text-sm leading-relaxed ${cardClass}`}>
+        <header className="space-y-1">
+          <h1 className="text-2xl font-bold">{t('Privacy')}</h1>
+          <p className="text-muted">{t('What Courseline does with your Canvas token and your data.')}</p>
+        </header>
+        <Section title={t('Who runs it')}>
+          <p>{t('Courseline is a student’s personal project. It is not part of Canvas, Instructure or your school, and none of them has approved it.')}</p>
+        </Section>
+        <Section title={t('Your token')}>
+          <p>{t('A Canvas access token can do almost everything you can do in Canvas: read your grades and messages, hand in work and write in your name.')}</p>
+          <p>{t('It is saved encrypted in this browser, and deleted from it when you log out. A harmful browser extension, or someone using your unlocked computer, could still use it.')}</p>
+        </Section>
+        <Section title={t('What passes through Courseline’s server')}>
+          <p>{t('On courseline.app, everything between you and Canvas goes through a small server at api.courseline.app, run on Cloudflare: your token, and what you read, write, upload and download. It passes each request on to Canvas, and is set up to keep no copy and no log.')}</p>
+          <p>{t('Whoever runs that server could change it to read what passes through. Using the site means trusting them with your token.')}</p>
+        </Section>
+        <Section title={t('What stays in this browser')}>
+          <p>{t('Your settings, what you have already seen, and unsent drafts are kept in this browser. Logging out leaves them there, and asks about drafts. Clearing this site’s data in your browser deletes everything.')}</p>
+        </Section>
+        <Section title={t('Other companies involved')}>
+          <p>{t('Courseline has no ads, analytics or tracking. The site is hosted on GitHub Pages. Opening a code file loads the editor from the jsDelivr CDN, and videos or images that teachers embed load from where they are hosted. Those services see your IP address, as any website does.')}</p>
+        </Section>
+        <Section title={t('How to stay safe, and how to stop')}>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>{t('Create a token only for Courseline, with a short expiry date.')}</li>
+            <li>{t('Do not sign in on a shared computer.')}</li>
+            <li>{t('To stop, log out here, then delete the token in Canvas → Account → Settings → Approved Integrations. It stops working at once.')}</li>
+          </ul>
+        </Section>
+        <Link to="/" className="inline-block text-accent-700 underline dark:text-accent-300">
+          {t('Back to Courseline')}
+        </Link>
+      </div>
+    </main>
+  );
+}

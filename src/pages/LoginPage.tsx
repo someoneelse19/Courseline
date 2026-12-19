@@ -1,5 +1,6 @@
 import { CanvasConnection } from '../components/CanvasConnection';
 import { TokenForm } from '../components/TokenForm';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { API_ONLY } from '../edition';
 import { extensionInstalled } from '../extension/bridge';
@@ -51,6 +52,12 @@ export function LoginPage() {
             </details>
           </>
         )}
+
+        <p className="text-center text-xs">
+          <Link to="/privacy" className="text-muted underline hover:text-label">
+            {t('Privacy')}
+          </Link>
+        </p>
       </div>
     </div>
   );
