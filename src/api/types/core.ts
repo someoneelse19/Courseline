@@ -41,6 +41,8 @@ export interface Enrollment {
 export interface Term {
   id: CanvasId;
   name: string;
+  start_at?: string | null;
+  end_at?: string | null;
 }
 
 export interface Course {
@@ -56,6 +58,7 @@ export interface Course {
   access_restricted_by_date?: boolean;
   start_at?: string | null; // the course's own dates, when the school sets them (classes do; communities usually not)
   end_at?: string | null;
+  created_at?: string | null;
   term?: Term; // include[]=term
   // Whether the instructor weights assignment groups (vs. a plain points total).
   apply_assignment_group_weights?: boolean;

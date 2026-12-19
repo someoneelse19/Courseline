@@ -12,3 +12,4 @@ export * from './account';
 export * from './coursesGroups';
 export * from './history';
 export * from './quizzes';
+export * from './work';

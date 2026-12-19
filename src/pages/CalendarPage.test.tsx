@@ -255,7 +255,12 @@ describe('calendar groups and undated', () => {
     await until('Team meeting', 'Lab team', 'Undated');
     expect(calls.some((c) => path(c) === '/api/v1/calendar_events' && c.url.searchParams.getAll('context_codes[]').includes('group_7'))).toBe(true);
     const undated = [...host.querySelectorAll('details')].find((d) => d.textContent?.startsWith('Undated'))!;
-    expect(undated.querySelector('summary')!.textContent).toContain('1');
+    // The count needs the undated assignments too, which are asked for once it is opened.
+    await act(async () => {
+      undated.open = true;
+      undated.dispatchEvent(new Event('toggle'));
+    });
+    await until('Undated · 1');
     expect(undated.textContent).toContain('Pick a project topic');
     expect(undated.textContent).toContain('No date');
   }, 15_000);

@@ -3,7 +3,7 @@
 
 import { type CanvasClient } from '../client';
 import type { AccountNotification, ActivityItem, ActivitySummary, AppointmentGroup, CalendarEvent, NewPlannerNote, PersonalEventInput, PlannerNoteChange, PlannerItem, PlannerNote, ProfileWithFeed, SeriesScope } from '../types';
-import { orNull, orEmpty } from './shared';
+import { orHidden, orNull, orEmpty } from './shared';
 
 // --- calendar-dashboard helpers ---
 /** Canvas's limit on context_codes[] per /calendar_events request. */
@@ -57,6 +57,9 @@ export function calendarApi(client: CanvasClient) {
 
     /** The To Do (planner items: assignments, quizzes, discussions, pages, notes…) between two dates; null when refused. */
     getPlannerItems: (startDate: string, endDate: string) => orNull(client.getAll<PlannerItem>('/planner/items', { start_date: startDate, end_date: endDate })),
+    /** The same for these contexts only ("course_1"), their work handed in included; null when refused. */
+    getPlannerItemsOf: (contextCodes: string[], startDate: string, endDate: string) =>
+      orHidden(() => client.getAll<PlannerItem>('/planner/items', { context_codes: contextCodes, start_date: startDate, end_date: endDate })),
     getPlannerNotes: (startDate: string, endDate: string) => orNull(client.getAll<PlannerNote>('/planner_notes', { start_date: startDate, end_date: endDate })),
     createPlannerNote: (note: NewPlannerNote) => client.send<PlannerNote>('POST', '/planner_notes', note),
     deletePlannerNote: (noteId: number) => client.send<PlannerNote>('DELETE', `/planner_notes/${noteId}`),

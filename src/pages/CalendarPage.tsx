@@ -7,8 +7,9 @@ import { buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, 
 import { HtmlContent } from '../components/HtmlContent';
 import { useApi, useAuth } from '../context/AuthContext';
 import { Disclosure, UiIcon } from '../components/icons';
-import { useAllAssignments, useAppointmentGroups, useCalendarEvents, useCourseColors, useCourses, useMyGroups, usePlannerNotes, useUndatedEvents, useVisibleCourses } from '../hooks/useCanvasData';
+import { useAppointmentGroups, useCalendarEvents, useCourseColors, useCourses, useDatedWork, useMyGroups, usePlannerNotes, useUndatedEvents, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
 import { splitGroups } from '../lib/groups';
+import type { PlannedAssignment } from '../lib/plannerWork';
 import { getLanguage, getLocale, t } from '../i18n';
 import { TONE_CLASSES, type Tone } from '../lib/assignmentState';
 import { addDays, AGENDA_DAYS, byDayOf, CALENDAR_VIEWS, calendarContexts, dateKey, daysFrom, eventDays, groupIdFromContext, eventTime, gridRange, inSeries, isOwnPersonalEvent, monthGrid, ownBookings, rangeOf, weekOf, withBookings, type CalendarView } from '../lib/calendar';
@@ -22,6 +23,7 @@ import { weekStartDay } from '../lib/systemClock';
 // the student's own calendar (token mode). Click a day to list its assignments and events.
 
 const MAX_CHIPS = 3;
+const NO_WORK: PlannedAssignment[] = [];
 
 export function CalendarPage() {
   const courses = useVisibleCourses();
@@ -39,7 +41,7 @@ export function CalendarPage() {
 }
 
 function Month({ courses }: { courses: Course[] }) {
-  const { data, error, refetch } = useAllAssignments(courses.map((c) => c.id));
+  const courseIds = useMemo(() => courses.map((c) => c.id), [courses]);
   const colorOf = useCourseColors();
   const { user } = useAuth();
   const api = useApi();
@@ -59,6 +61,10 @@ function Month({ courses }: { courses: Course[] }) {
   const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
   const shownDays = view === 'week' ? weekOf(anchor, weekStart) : view === 'agenda' ? daysFrom(anchor, AGENDA_DAYS) : null;
   const range = shownDays ? rangeOf(shownDays) : gridRange(cursor.year, cursor.month, weekStart);
+  // A day more at each end: Canvas reads the dates in the student's Canvas time zone, which may not be the computer's.
+  const { data: dated, error, refetch } = useDatedWork(courseIds, addDays(range.start, -1), addDays(range.end, 1));
+  const data = useWithScores(dated);
+  const unread = useUnreadWork(data ?? NO_WORK);
   // The student's current groups have calendars of their own (token mode).
   const { source: dataSource } = useAuth();
   const myGroups = useMyGroups(dataSource === 'token');
@@ -286,7 +292,7 @@ function Month({ courses }: { courses: Course[] }) {
               </ul>
             )}
             {selectedNotes.length > 0 && <NoteList notes={selectedNotes} names={names} onChange={notes.refetch} />}
-            {selectedItems.length > 0 && <AssignmentList assignments={selectedItems} courseNames={names} />}
+            {selectedItems.length > 0 && <AssignmentList assignments={selectedItems} courseNames={names} unread={unread} />}
           </>
         )}
         {eventFailed && <ErrorMessage error={eventFailed} />}
@@ -308,7 +314,7 @@ function Month({ courses }: { courses: Course[] }) {
         )}
       </Card>
 
-      <UndatedCard assignments={(data ?? []).filter((a) => !a.due_at)} events={undated.data ?? []} names={names} eventColor={eventColor} eventPlace={eventPlace} />
+      <UndatedCard courseIds={courseIds} events={undated.data ?? []} names={names} eventColor={eventColor} eventPlace={eventPlace} />
 
       {slots.data && slots.data.length > 0 && <SignupSlotsCard groups={slots.data} bookings={bookings} myGroups={groups} onChange={refreshEvents} />}
     </div>
@@ -316,30 +322,35 @@ function Month({ courses }: { courses: Course[] }) {
 }
 
 /**
- * Canvas's "Undated": events and assignments with no date, which no day shows. Closed until opened; nothing when there
- * are none.
+ * Canvas's "Undated": events and assignments with no date, which no day shows. Closed until opened, and only then are
+ * the courses asked for such assignments, so the count is not known before. Without a token, nothing when there are none.
  */
 function UndatedCard({
-  assignments,
+  courseIds,
   events,
   names,
   eventColor,
   eventPlace,
 }: {
-  assignments: Assignment[];
+  courseIds: number[];
   events: CalendarEvent[];
   names: ReadonlyMap<number, string>;
   eventColor: (e: CalendarEvent) => string;
   eventPlace: (e: CalendarEvent) => string | undefined;
 }) {
+  const token = useAuth().source === 'token';
+  const [opened, setOpened] = useState(false);
+  const asked = opened || !token;
+  const { data, error, refetch } = useUndatedWork(courseIds, asked);
+  const assignments = (asked && data) || NO_WORK;
   const n = assignments.length + events.length;
-  if (!n) return null;
+  if (!token && !n) return null;
   return (
-    <details className={`group ${cardClass}`}>
+    <details className={`group ${cardClass}`} onToggle={(e) => e.currentTarget.open && setOpened(true)}>
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
         <Disclosure />
         <span>
-          {t('Undated')} <span className="font-normal text-muted">· {n}</span>
+          {t('Undated')} {asked && data && <span className="font-normal text-muted">· {n}</span>}
         </span>
       </summary>
       <div className="px-4 pb-4">
@@ -350,7 +361,7 @@ function UndatedCard({
             ))}
           </ul>
         )}
-        {assignments.length > 0 && <AssignmentList assignments={assignments} courseNames={names} />}
+        {error ? <ErrorMessage error={error} onRetry={refetch} /> : !data ? <Spinner /> : assignments.length > 0 ? <AssignmentList assignments={assignments} courseNames={names} /> : !n && <EmptyState>{t('Nothing without a date.')}</EmptyState>}
       </div>
     </details>
   );

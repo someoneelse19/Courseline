@@ -79,7 +79,7 @@ describe('screens', () => {
   it.each([
     ['/', ['Welcome, Sam', 'Biology', 'Upcoming assignments', 'Nothing due soon.']],
     ['/courses', ['BIO101 · Fall']],
-    ['/assignments', ['Pending (1)', 'Done (2)', 'Essay']],
+    ['/assignments', ['Pending (0)', 'Done (2)', 'Show work with no due date']],
     ['/courses/1', ['Week 1', 'Slides.pdf', 'Welcome to Bio']],
     ['/courses/1/assignments', ['Lab report', '8/10', 'Quiz 1']],
     ['/courses/1/files', ['Slides.pdf', 'Not in a unit', 'Extra.docx']],

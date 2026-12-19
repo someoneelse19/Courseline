@@ -13,6 +13,14 @@ export interface SubmissionReadState {
   unreadComments: number;
 }
 
+/** A grade of the student's, by assignment (see getGradedScores). */
+export interface GradedScore {
+  assignment_id: number;
+  score?: number | null;
+  grade?: string | null;
+}
+const GRADED_MAX = 500;
+
 const CUSTOM_GRADE_STATUSES = `query CourselineCustomGradeStatuses($courseId: ID!) {
   course(id: $courseId) { customGradeStatusesConnection { nodes { _id name color } } }
 }`;
@@ -126,6 +134,16 @@ export function assignmentsApi(client: CanvasClient) {
 
     /** Past-due work the student has not handed in, across every course (`filter[]=submittable`: what can still be). */
     getMissingSubmissions: () => client.getAll<Assignment>('/users/self/missing_submissions', { filter: ['submittable'] }),
+
+    /**
+     * The student's graded work across their current courses, newest grade first, as scores by assignment: the planner
+     * says that something is graded, not the grade. The newest GRADED_MAX; null when Canvas refuses.
+     */
+    getGradedScores: (): Promise<GradedScore[] | null> =>
+      orHidden(async () => {
+        const { items } = await client.getUpTo<GradedScore>('/users/self/graded_submissions', { only_current_enrollments: true, only_published_assignments: true }, GRADED_MAX);
+        return items.map(({ assignment_id, score, grade }) => ({ assignment_id, score, grade }));
+      }),
 
     /**
      * The course's classic quizzes for the Tools tab, practice quizzes and ungraded surveys included (they are not

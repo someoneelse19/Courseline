@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, EmptyState, ErrorMessage, PageTitle, Spinner, tabBarClass, tabClass } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner, tabBarClass, tabClass } from '../components/ui';
 import { isDone, isMissing } from '../lib/assignmentState';
-import { useUnreadFeedback } from '../hooks/useReadState';
 import { useAuth } from '../context/AuthContext';
-import { useAllAssignments, useVisibleCourses } from '../hooks/useCanvasData';
+import { useDatedWork, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
+import { formatDay } from '../lib/format';
+import { onePerAssignment, workSpan, type PlannedAssignment } from '../lib/plannerWork';
 import { t } from '../i18n';
 
-// Canvas has no "all my assignments" endpoint, so this fans out one request per
-// visible course (in parallel) and merges the results.
+// Work with a due date comes from Canvas's planner, one list for every course (hooks/useCanvasData/work.ts). The
+// planner has no work without one: that is read course by course when the student asks for it.
 export function AssignmentsPage() {
   const courses = useVisibleCourses();
 
@@ -30,16 +31,23 @@ export function AssignmentsPage() {
 // Pending is everything not handed in, missing work first; Missing is only that work (it stays under Pending too).
 type Tab = 'pending' | 'missing' | 'done';
 
+const NONE: PlannedAssignment[] = [];
+
 function AllAssignments({ courses }: { courses: Course[] }) {
-  const { data, error, refetch } = useAllAssignments(courses.map((c) => c.id));
   const names = useMemo(() => new Map(courses.map((c) => [c.id, c.name ?? c.course_code ?? `Course ${c.id}`])), [courses]);
-  const [tab, setTab] = useState<Tab>('pending');
   const courseIds = useMemo(() => courses.map((c) => c.id), [courses]);
-  const unread = useUnreadFeedback(useAuth().user?.id, courseIds);
-  const lists = useMemo(() => {
-    const all = data ?? [];
-    return { pending: all.filter((a) => !isDone(a)), missing: all.filter(isMissing), done: all.filter(isDone) };
-  }, [data]);
+  const token = useAuth().source === 'token';
+  const span = useMemo(() => workSpan(courses, new Date()), [courses]);
+  const { data: dated, error, refetch } = useDatedWork(courseIds, span.start, span.end);
+  const data = useWithScores(useMemo(() => dated && onePerAssignment(dated, isDone), [dated]));
+  // The extension has every course's list at hand, so there is nothing to ask for.
+  const [asked, setAsked] = useState(false);
+  const withUndated = asked || !token;
+  const undated = useUndatedWork(courseIds, withUndated);
+  const [tab, setTab] = useState<Tab>('pending');
+  const all = useMemo(() => [...(data ?? NONE), ...((withUndated && undated.data) || NONE)], [data, undated.data, withUndated]);
+  const unread = useUnreadWork(all);
+  const lists = useMemo(() => ({ pending: all.filter((a) => !isDone(a)), missing: all.filter(isMissing), done: all.filter(isDone) }), [all]);
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   if (!data) return <Spinner />;
 
@@ -71,7 +79,15 @@ function AllAssignments({ courses }: { courses: Course[] }) {
           </button>
         ))}
       </div>
-      <AssignmentList assignments={lists[tab]} courseNames={names} missingFirst={tab === 'pending'} empty={tab === 'missing' ? t('Nothing missing.') : undefined} />
+      <AssignmentList assignments={lists[tab]} courseNames={names} missingFirst={tab === 'pending'} empty={tab === 'missing' ? t('Nothing missing.') : undefined} unread={unread} />
+      {withUndated && undated.error && <ErrorMessage error={undated.error} onRetry={undated.refetch} />}
+      {withUndated && !undated.data && !undated.error && <Spinner />}
+      {!withUndated && tab !== 'missing' && (
+        <button type="button" onClick={() => setAsked(true)} className={`mt-3 ${buttonClass('ghost', 'sm')}`}>
+          {t('Show work with no due date')}
+        </button>
+      )}
+      {token && span.cut && <p className="mt-3 text-xs text-muted">{t('Work due before {date} is in each course’s Assignments tab.', { date: formatDay(`${span.start}T12:00:00`) })}</p>}
     </>
   );
 }

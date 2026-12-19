@@ -1474,4 +1474,9 @@ export const pt: Record<string, string> = {
   'Choose your courses, their icons and colors, and how Courseline looks. This tour is there too, under General.': 'Escolha seus cursos, os ícones e as cores deles e a aparência do Courseline. Este tour também está lá, em Geral.',
   'Tour of Courseline': 'Tour pelo Courseline',
   'End the tour': 'Encerrar o tour',
+
+  // Work from Canvas's planner (Calendar, All assignments)
+  'Show work with no due date': 'Mostrar tarefas sem prazo',
+  'Work due before {date} is in each course’s Assignments tab.': 'As tarefas com prazo antes de {date} estão na aba Tarefas de cada curso.',
+  'Nothing without a date.': 'Não há nada sem data.',
 };

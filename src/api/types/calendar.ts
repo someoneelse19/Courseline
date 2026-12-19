@@ -75,6 +75,8 @@ export interface PlannerSubmissions {
   graded?: boolean;
   missing?: boolean;
   late?: boolean;
+  /** When the grade was released to the student; null while the teacher holds it back. */
+  posted_at?: string | null;
 }
 
 export interface PlannerOverride {
@@ -91,7 +93,9 @@ export interface PlannerItem {
   /** "assignment", "quiz", "discussion_topic", "wiki_page", "planner_note", "calendar_event", "announcement"… */
   plannable_type: string;
   plannable_date?: string | null;
-  plannable: { id: CanvasId; title?: string; name?: string; due_at?: string | null; todo_date?: string | null; details?: string | null };
+  plannable: { id: CanvasId; title?: string; name?: string; due_at?: string | null; todo_date?: string | null; details?: string | null; assignment_id?: CanvasId | null; points_possible?: number | null };
+  /** Something on it the student has not seen: a grade or comment, or a discussion's replies. */
+  new_activity?: boolean;
   planner_override?: PlannerOverride | null;
   submissions?: PlannerSubmissions | false;
   course_id?: CanvasId | null;

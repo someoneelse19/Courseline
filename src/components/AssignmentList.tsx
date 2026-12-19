@@ -20,11 +20,14 @@ export function assignmentStatus(a: Assignment): { label: string; className: str
   if (tone === 'missing') return { label: t('Missing'), className };
   if (tone === 'closed') return { label: t('Missing · closed'), className };
   if (s?.workflow_state === 'graded' && s.score != null) return { label: `${formatPoints(s.score)}/${a.points_possible != null ? formatPoints(a.points_possible) : '?'}`, className };
+  if (s?.workflow_state === 'graded') return { label: t('Graded'), className };
   if (s?.workflow_state === 'submitted' || s?.workflow_state === 'pending_review')
     return { label: s.late ? t('Submitted (late)') : t('Submitted'), className };
   if (isPast(a.due_at)) return { label: t('Past due'), className };
   return { label: t('To do'), className };
 }
+
+const NO_COURSES: number[] = [];
 
 /** Sorted by relevance (see sortAssignments): upcoming soonest first, then past most recent first, undated last. */
 export function AssignmentList({
@@ -32,6 +35,7 @@ export function AssignmentList({
   courseNames,
   missingFirst = false,
   empty,
+  unread: known,
 }: {
   assignments: Assignment[];
   /** When given, each row shows its course name (for lists spanning several courses). */
@@ -40,6 +44,8 @@ export function AssignmentList({
   missingFirst?: boolean;
   /** What an empty list says (default "No assignments."). */
   empty?: string;
+  /** Whether a row has feedback not opened yet, when the screen knows already; else Canvas is asked course by course. */
+  unread?: (a: Assignment) => boolean;
 }) {
   const colorOf = useCourseColors();
   const { user } = useAuth();
@@ -47,7 +53,8 @@ export function AssignmentList({
   // what is graded already is not "new".
   const courseKey = [...new Set(assignments.map((a) => a.course_id))].join(',');
   const courseIds = useMemo(() => (courseKey ? courseKey.split(',').map(Number) : []), [courseKey]);
-  const unread = useUnreadFeedback(user?.id, courseIds);
+  const asked = useUnreadFeedback(user?.id, known ? NO_COURSES : courseIds);
+  const unread = known ?? asked;
   useEffect(() => {
     if (courseIds.length) startFeedbackRecord(courseIds);
   }, [courseIds]);

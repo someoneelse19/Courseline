@@ -2,7 +2,6 @@
 // rubric assessments, quiz results).
 
 import { useApi, useAuth } from '../../context/AuthContext';
-import { useQueryStore } from '../../context/DataContext';
 import type { Reviewee, Submission } from '../../api/types';
 import { readQuizResult } from '../../lib/quizResults';
 import { useQuery } from '../useQuery';
@@ -26,18 +25,6 @@ export function useSubmittedFiles(courseId: number) {
   const { source } = useAuth();
   const ask = source === 'token';
   return useQuery(ask ? `submittedFiles:${courseId}` : 'submittedFiles:none', async () => (ask ? api.getSubmittedFiles(courseId) : []));
-}
-
-/**
- * Assignments across several courses at once (one request per course, in parallel). Each course goes through its own
- * entry, the one useAssignments reads, so the course screens and the cross-course ones share one copy.
- */
-export function useAllAssignments(courseIds: number[]) {
-  const api = useApi();
-  const store = useQueryStore();
-  return useQuery(`assignments:all:${courseIds.join(',')}`, async () =>
-    (await Promise.all(courseIds.map((id) => store.ensure(`assignments:${id}`, () => api.getAssignments(id))))).flat(),
-  );
 }
 
 export function useAssignment(courseId: number, assignmentId: number) {
