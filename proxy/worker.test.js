@@ -5,17 +5,29 @@ import worker from './worker.js';
 afterEach(() => vi.unstubAllGlobals());
 
 const CANVAS = { 'x-request-context-id': 'r1' };
-/** Answers each request in turn and records what the Worker sent. */
+// What DNS says: school.test is a school's own address for its Canvas at Instructure; the others are not Canvas.
+const CNAMES = { 'school.test': 'school-vanity.instructure.com.', 'fake.test': 'instructure.com.evil.test.' };
+let lookups = [];
+/** Answers DNS lookups from CNAMES, and each other request in turn, recording what the Worker sent. */
 function upstream(...answers) {
   const sent = [];
+  lookups = [];
   vi.stubGlobal('fetch', async (url, init) => {
+    const u = new URL(url);
+    if (u.hostname === 'cloudflare-dns.com') {
+      const name = u.searchParams.get('name');
+      lookups.push(name);
+      if (name === 'dnsdown.test') return new Response('', { status: 503 });
+      const alias = CNAMES[name] ? [{ name, type: 5, TTL: 300, data: CNAMES[name] }] : [];
+      return Response.json({ Status: 0, Answer: [...alias, { name, type: 1, TTL: 60, data: '203.0.113.1' }] });
+    }
     sent.push({ url: String(url), method: init.method, headers: new Headers(init.headers) });
     return answers[sent.length - 1];
   });
   return sent;
 }
-const ask = (path, { origin = 'https://courseline.app', ...init } = {}) =>
-  worker.fetch(new Request(`https://api.courseline.app${path}`, { ...init, headers: { ...(origin ? { Origin: origin } : {}), 'User-Agent': 'Browser/1', ...init.headers } }));
+const ask = (path, { origin = 'https://courseline.app', env, ...init } = {}) =>
+  worker.fetch(new Request(`https://api.courseline.app${path}`, { ...init, headers: { ...(origin ? { Origin: origin } : {}), 'User-Agent': 'Browser/1', ...init.headers } }), env);
 
 describe('the Canvas proxy', () => {
   it('follows a file to storage with the browser’s User-Agent (Canvas refuses requests without one) and without the token', async () => {
@@ -54,9 +66,42 @@ describe('the Canvas proxy', () => {
 
   it('passes on nothing from a site that does not answer like Canvas', async () => {
     upstream(new Response('other site'));
-    const res = await ask('/example.com/api/v1/x');
+    const res = await ask('/school.test/api/v1/x');
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain('other site');
+  });
+
+  it('sends nothing to a host that DNS does not tie to Instructure, whatever the Origin header says', async () => {
+    const sent = upstream();
+    for (const host of ['example.com', 'fake.test', 'instructure.com.evil.test', 'evilinstructure.com']) {
+      const res = await ask(`/${host}/api/v1/x`, { method: 'POST', body: 'x', headers: { Authorization: 'Bearer secret' } });
+      expect(res.status).toBe(400);
+    }
+    // DNS not answering is not a yes.
+    expect((await ask('/dnsdown.test/api/v1/x')).status).toBe(502);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('knows an instructure.com address without a lookup, and looks a school’s own address up once', async () => {
+    const ok = () => Response.json([], { headers: CANVAS });
+    upstream(ok(), ok(), ok());
+    expect((await ask('/myschool.instructure.com/api/v1/courses')).status).toBe(200);
+    expect(lookups).toEqual([]);
+    vi.useFakeTimers({ now: Date.now() + 3_600_000 }); // past what earlier tests looked up
+    try {
+      await ask('/school.test/api/v1/courses');
+      await ask('/school.test/api/v1/users/self');
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(lookups).toEqual(['school.test']);
+  });
+
+  it('serves a local dev page only where DEV_ORIGIN says so', async () => {
+    const origin = 'http://localhost:5173';
+    upstream(Response.json([], { headers: CANVAS }));
+    expect((await ask('/school.test/api/v1/courses', { origin })).status).toBe(403);
+    expect((await ask('/school.test/api/v1/courses', { origin, env: { DEV_ORIGIN: origin } })).status).toBe(200);
   });
 
   it('drops Canvas’s cookies and adds the CORS headers', async () => {

@@ -35,8 +35,12 @@
   `proxyPrefix` to `hostedProxyPrefix(baseUrl, …)`, e.g. `https://api.courseline.app/school.instructure.com`, and every
   request, `next` page and Canvas-hosted download is re-rooted there, exactly as with the dev proxy. `proxy/worker.js`
   (a Cloudflare Worker) forwards it to `https://<host>/<path>` and adds the CORS headers. It serves only the app's
-  origins (`ALLOWED_ORIGINS`), only `/api/…` and `…/files/…` paths, and only hosts whose first answer carries Canvas's
-  own headers (`x-request-context-id` and friends), else 502. It follows redirects itself, sending the token to the
+  origins (`ALLOWED_ORIGINS`; a local page only where the `DEV_ORIGIN` variable names it, never on the deployed Worker),
+  only `/api/…` and `…/files/…` paths, and only Canvas hosted by Instructure. A script can fake the `Origin` header, so
+  before sending anything `isCanvasHost` asks DNS (Cloudflare's DNS over HTTPS, the answer kept 5 minutes) whether the
+  host is under `instructure.com` or an alias (CNAME) of a name that is, as a school's own address is; else 400, and 502
+  when DNS does not answer. The first answer must also carry Canvas's own headers (`x-request-context-id` and friends),
+  else 502. It follows redirects itself, sending the token to the
   Canvas host only, drops cookies both ways, and logs nothing (Workers Logs are off). It passes the browser's
   `User-Agent` on, to the file storage after a redirect too: both refuse requests without one (Canvas's CDN with an error
   page, the storage with a 403, so no file opened; seen Dec 19, 2026). `proxy/worker.test.js` tests it. Deploy: Cloudflare dashboard (worker
