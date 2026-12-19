@@ -1,4 +1,4 @@
-// Settings → Canvas account → More in Canvas: what stays in Canvas, as links. The school's Help menu (its own links
+// Settings → Account → More in Canvas: what stays in Canvas, as links. The school's Help menu (its own links
 // where Canvas lets the student read them, else a link to Canvas, whose menu has them), the QR code that signs the
 // Canvas Student app in, and the student's ePortfolios (shown even when there are none: Canvas is where one is made).
 

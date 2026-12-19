@@ -1,15 +1,16 @@
 import type { Course } from '../api/types';
 import { getLocale, t } from '../i18n';
-import { withClock } from './systemClock';
+import { currentHourCycle, withClock } from './systemClock';
 
-// Formatters follow the app language (not just the browser's) and the computer's 12/24-hour clock, cached per language.
+// Formatters follow the app language (not just the browser's) and the computer's 12/24-hour clock, cached per pair (both can change in Settings).
 const formatters = new Map<string, Intl.DateTimeFormat>();
 function dateFmt(): Intl.DateTimeFormat {
   const locale = getLocale();
-  let fmt = formatters.get(locale);
+  const key = `${locale} ${currentHourCycle()}`;
+  let fmt = formatters.get(key);
   if (!fmt) {
     fmt = new Intl.DateTimeFormat(locale, withClock({ weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
-    formatters.set(locale, fmt);
+    formatters.set(key, fmt);
   }
   return fmt;
 }

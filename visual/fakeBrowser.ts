@@ -21,6 +21,8 @@ class FixedDate extends RealDate {
 globalThis.Date = FixedDate as DateConstructor;
 
 localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'visual-check' }));
+// Past the first run, unless the address asks for it (/?welcome).
+if (!new URLSearchParams(location.search).has('welcome')) localStorage.setItem('courseline.welcome', 'done');
 
 const conversation = {
   id: 501,

@@ -1,4 +1,4 @@
-// Settings → Canvas account: Canvas's notification preferences as a table, one row per category (with a line on when
+// Settings → Notifications: Canvas's notification preferences as a table, one row per category (with a line on when
 // Canvas sends it) and one column per channel: each email address and the push devices. Each cell is a frequency.
 // Email only was offered before; push is the same endpoint, so both are read and changed the same way.
 import { useEffect, useState } from 'react';

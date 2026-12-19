@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationSettings } from './NotificationSettings';
 
-// Settings → Canvas account → Notifications: one row per category, one column per channel (email and push).
+// Settings → Notifications: one row per category, one column per channel (email and push).
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

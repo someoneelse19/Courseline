@@ -50,8 +50,8 @@ the merge). Any build can be made API-only with `COURSELINE_EDITION=api`.
 - **No access token needed, optionally.** A Chrome-based browser extension (in `extension/`) saves the data your own
   Canvas pages load, and Courseline reads it, with a live preview, per-course freshness and one-click refresh of any
   page. See [Use it without a token](#use-it-without-a-token). Not in the API-token edition (`main`).
-- **Times follow your computer**: 12- or 24-hour clock and the first day of the week (on a Mac, read from System
-  Settings by the dev server, since browsers don't pass that on).
+- **Times follow your computer**: 12- or 24-hour clock, and the first day of the week where the browser
+  or the dev server can tell. Both can be set in Settings.
 - **English, Spanish and Brazilian Portuguese**, switchable in Settings (defaults to your browser's language).
 
 ## Screenshots
@@ -89,7 +89,7 @@ It works in Chrome, Arc, Edge, Brave and other Chromium browsers.
 2. Start the app (`npm run dev`) and open <http://localhost:5173>.
 3. On the login page, type your Canvas address and press **Connect and load my courses**. A panel at the bottom right
    shows your Canvas pages loading, a few at a time, in background tabs; you are signed in as soon as data arrives.
-4. **Settings → Connection** has the whole setup: the extension, your Canvas address, Sync now, pulling any single page,
+4. **Settings → Account** has the whole setup: the extension, your Canvas address, Sync now, pulling any single page,
    and everything that was captured. The sidebar's **Extension** item, under your courses, says how current the data is
    and has Sync now and a refresh for each kind of data.
 

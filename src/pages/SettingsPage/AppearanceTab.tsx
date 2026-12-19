@@ -1,141 +1,12 @@
-import { useRef, useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { buttonClass, Card, fieldClass } from '../../components/ui';
+import { useState } from 'react';
+import { buttonClass, Card } from '../../components/ui';
 import { useTheme } from '../../context/ThemeContext';
-import { useLeave } from '../../context/LeaveContext';
 import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../../lib/accent';
-import { exportSettings, importSettings, parseSettingsFile, settingsFileName } from '../../lib/settingsTransfer';
-import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
-import { t, LANGUAGES, type Language } from '../../i18n';
-import { useLanguage } from '../../context/LanguageContext';
+import { t } from '../../i18n';
 import { UiIcon } from '../../components/icons';
 import { loadA11y, saveA11y, type A11ySettings } from '../../lib/a11y';
 
-// Settings → Appearance: language, theme, accent, sidebar, trusted sites, and exporting the settings.
-
-export function LanguagePicker() {
-  const { language, setLanguage } = useLanguage();
-  return (
-    <Card title={t('Language')}>
-      <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Saved in this browser. Defaults to your browser’s language.')}
-      </p>
-      <select
-        value={language}
-        onChange={(e) => setLanguage(e.target.value as Language)}
-        aria-label={t('Language')}
-        className={`px-3 py-1.5 ${fieldClass}`}
-      >
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.label}
-          </option>
-        ))}
-      </select>
-    </Card>
-  );
-}
-
-/** The sites the student said not to ask about again before leaving Courseline (context/LeaveContext.tsx). */
-export function TrustedSites() {
-  const { trusted, forget } = useLeave();
-  return (
-    <Card title={t('Leaving Courseline')}>
-      <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Before a link takes you to another site, Canvas included, Courseline asks first. These sites open without asking:')}
-      </p>
-      {trusted.length === 0 ? (
-        <p className="text-sm text-faint">{t('None yet. Tick “Don’t ask again” when Courseline asks to add one.')}</p>
-      ) : (
-        <ul className="divide-y divide-separator">
-          {trusted.map((host) => (
-            <li key={host} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="min-w-0 truncate">{host}</span>
-              <button type="button" onClick={() => forget(host)} className={buttonClass('secondary', 'xs')}>
-                {t('Ask again')}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-/**
- * Saves the settings to a file and loads them back (lib/settingsTransfer.ts), to move them to another browser. Loading
- * replaces them all, so it asks first, then reloads the page so every part of the app reads the new values.
- */
-export function SettingsTransfer() {
-  const input = useRef<HTMLInputElement>(null);
-  const [pending, setPending] = useState<{ name: string; settings: Record<string, string> } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const download = () => {
-    const blob = new Blob([JSON.stringify(exportSettings(), null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = settingsFileName();
-    link.click();
-    URL.revokeObjectURL(link.href);
-  };
-
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    const settings = parseSettingsFile(await file.text());
-    setError(settings ? null : t('{name} is not a Courseline settings file.', { name: file.name }));
-    setPending(settings ? { name: file.name, settings } : null);
-  };
-
-  return (
-    <Card title={t('Export and import settings')}>
-      <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Save your theme, accent color, language, chosen courses, course order, nicknames, colors and icons, and trusted sites to a file, then import it in another browser. Your sign-in is not included.')}
-      </p>
-      {pending ? (
-        <div role="alert" className="rounded-lg bg-surface-2 p-3">
-          <p className="text-sm">{t('Replace your settings with the ones in {name}? The page will reload.', { name: pending.name })}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                importSettings(pending.settings);
-                window.location.reload();
-              }}
-              className={buttonClass('primary')}
-            >
-              {t('Replace settings')}
-            </button>
-            <button type="button" onClick={() => setPending(null)} className={buttonClass()}>
-              {t('Cancel')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={download} className={buttonClass()}>
-            {t('Export settings')}
-          </button>
-          <button type="button" onClick={() => input.current?.click()} className={buttonClass()}>
-            {t('Import settings…')}
-          </button>
-          <input
-            ref={input}
-            type="file"
-            accept="application/json,.json"
-            aria-label={t('Settings file')}
-            className="hidden"
-            onChange={(e) => {
-              void pick(e.target.files?.[0]);
-              e.target.value = ''; // so picking the same file again still fires
-            }}
-          />
-        </div>
-      )}
-      {error && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">{error}</p>}
-    </Card>
-  );
-}
+// Settings → Appearance: how Courseline looks (theme, accent color, accessibility).
 
 export function ThemePicker() {
   const { theme, toggle } = useTheme();
@@ -152,45 +23,6 @@ export function ThemePicker() {
         <UiIcon name={theme === 'dark' ? 'sun' : 'moon'} />
         {theme === 'dark' ? t('Light mode') : t('Dark mode')}
       </button>
-    </Card>
-  );
-}
-
-/**
- * Which sidebar items show (lib/sidebarEntries.ts). Dashboard, Messages and Settings always show, so they are listed
- * as on and cannot be changed. My files and Groups are listed only with a token.
- */
-export function SidebarEntries() {
-  const { source } = useAuth();
-  const choices = useSidebarChoices();
-  const token = source === 'token';
-  const row = (entry: SidebarEntry | null, label: string, note?: string) => (
-    <label key={label} className={`flex items-start gap-3 py-2 ${entry ? '' : 'opacity-60'}`}>
-      <input
-        type="checkbox"
-        checked={entry ? choices[entry] : true}
-        disabled={!entry}
-        onChange={(e) => entry && setSidebarChoice(entry, e.target.checked)}
-        className="mt-0.5 h-4 w-4 accent-accent-600"
-      />
-      <span>
-        <span className="block text-sm font-medium">{label}</span>
-        {note && <span className="block text-xs text-muted">{note}</span>}
-      </span>
-    </label>
-  );
-  return (
-    <Card title={t('Sidebar')}>
-      <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Choose which items show in the sidebar. A hidden item still opens if you go to its page.')}
-      </p>
-      {row(null, t('Dashboard'), t('Always shown.'))}
-      {row('assignments', t('All assignments'))}
-      {row('calendar', t('Calendar'))}
-      {row(null, t('Messages'), t('Always shown.'))}
-      {row('communities', t('Communities'))}
-      {token && row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
-      {token && row('myFiles', t('My files'), t('Your own files in Canvas.'))}
     </Card>
   );
 }

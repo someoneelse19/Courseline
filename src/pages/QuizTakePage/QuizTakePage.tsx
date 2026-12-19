@@ -46,7 +46,7 @@ export function QuizTakePage() {
     </Card>
   );
 
-  if (source !== 'token') return inCanvas(t('Taking a quiz in Courseline needs a Canvas access token. Open it in Canvas, or add a token in Settings → Connection.'));
+  if (source !== 'token') return inCanvas(t('Taking a quiz in Courseline needs a Canvas access token. Open it in Canvas, or add a token in Settings → Account.'));
   if (quiz.error) return <ErrorMessage error={quiz.error} onRetry={quiz.refetch} />;
   if (submissions.error) return <ErrorMessage error={submissions.error} onRetry={submissions.refetch} />;
   if (!q || !submissions.data) return <Spinner />;

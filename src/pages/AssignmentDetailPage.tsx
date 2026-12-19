@@ -112,7 +112,7 @@ export function AssignmentDetailPage() {
   ) : readOnly ? (
     <Card title={t('Submit your work')}>
       <p className="text-sm text-muted">
-        {t('Submitting and replying need a Canvas access token, which you are not using. Use the Canvas button at the top to do it in Canvas, or add a token in Settings → Connection.')}
+        {t('Submitting and replying need a Canvas access token, which you are not using. Use the Canvas button at the top to do it in Canvas, or add a token in Settings → Account.')}
       </p>
     </Card>
   ) : (

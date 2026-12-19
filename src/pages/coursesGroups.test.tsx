@@ -65,6 +65,7 @@ let calls: Call[];
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
+  localStorage.setItem('courseline.welcome', 'done'); // past the first run
   localStorage.setItem('theme', 'light');
   ({ calls } = installFetch((c) => {
     if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'invited_or_pending') return json([{ id: 3, name: 'Chemistry', term: { name: 'Spring' } }]);
@@ -220,7 +221,7 @@ describe('folderTrail', () => {
 });
 
 describe('My files', () => {
-  it('is in the sidebar once switched on in Settings → Appearance', async () => {
+  it('is in the sidebar once switched on in Settings → General', async () => {
     await show('/settings');
     await until('Sidebar', 'My files');
     expect(host.querySelector('a[href="/files"]')).toBeNull();

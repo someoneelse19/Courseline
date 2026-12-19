@@ -42,8 +42,8 @@ export function TokenExpiryBanner() {
       <UiIcon name="warning" className="mt-0.5 h-4 w-4 shrink-0" />
       <p className="min-w-0 flex-1">
         {text}{' '}
-        <Link to="/settings?tab=connection" className="font-medium underline">
-          {t('Settings → Connection')}
+        <Link to="/settings?tab=account" className="font-medium underline">
+          {t('Settings → Account')}
         </Link>
       </p>
       <RemoveButton onClick={() => setClosed(true)} label={t('Dismiss')} />
@@ -51,7 +51,7 @@ export function TokenExpiryBanner() {
   );
 }
 
-/** Settings → Connection: the day the token expires, changeable (or cleared) at any time. */
+/** Settings → Account: the day the token expires, changeable (or cleared) at any time. */
 export function TokenExpirySetting() {
   const day = useTokenExpiry();
   const [draft, setDraft] = useState(day ?? '');

@@ -14,7 +14,7 @@ import { t } from '../../i18n';
 import { LogoutButton } from '../../components/LogoutButton';
 import { TokenExpirySetting } from '../../components/TokenExpiry';
 
-// Settings → Connection: how Courseline gets the Canvas data.
+// Settings → Account, first: how Courseline gets the Canvas data (the sign-in, and the extension's tools).
 
 // How Courseline gets your Canvas data, and everything to set it up: the extension, the Canvas address, a sync, and
 // the alternative of an access token.
@@ -54,7 +54,7 @@ function PullAPage() {
   );
 }
 
-export function ConnectionTab() {
+export function ConnectionCards() {
   const { source, baseUrl, enableExtension } = useAuth();
   const setup = useExtensionSetup();
   const { requestSync } = usePull();

@@ -274,7 +274,7 @@ export function PullProvider({ children }: { children: ReactNode }) {
         depth: opts.depth,
         build: async (depth) => {
           const { host, courses } = await context();
-          if (!host) throw new Error(t('Courseline does not know your Canvas address yet. Save it in Settings → Connection first.'));
+          if (!host) throw new Error(t('Courseline does not know your Canvas address yet. Save it in Settings → Account first.'));
           // With "everything", one pass also opens every page linked from what came back, round after round.
           const linked = async (d: Depth) => (d === 'everything' ? linkedSteps() : []);
           const followsLinks = depth === 'everything';
@@ -304,7 +304,7 @@ export function PullProvider({ children }: { children: ReactNode }) {
         confirm: true,
         build: async () => {
           const { host, pending, names } = await pendingDeep();
-          if (!host) throw new Error(t('Courseline does not know your Canvas address yet. Save it in Settings → Connection first.'));
+          if (!host) throw new Error(t('Courseline does not know your Canvas address yet. Save it in Settings → Account first.'));
           // Then the pages linked from the pages this opens, round after round, until nothing new is found.
           return { steps: planLinks(pending, names), more: () => linkedSteps(), followsLinks: true };
         },

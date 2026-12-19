@@ -1,4 +1,4 @@
-// Settings → Canvas account → Recent history: what the student opened lately, in Canvas (Canvas's own record, the
+// Settings → Account → Recent history: what the student opened lately, in Canvas (Canvas's own record, the
 // last three weeks, which leaves out visits through the API) and in Courseline (its own record of the same kinds of
 // screen, also three weeks, lib/visits.ts), as one list, newest first; a screen opened in both is listed once.
 import { useMemo, useState } from 'react';

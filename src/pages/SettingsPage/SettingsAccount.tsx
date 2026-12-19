@@ -1,6 +1,7 @@
-// Settings → Canvas account: the student's Canvas profile (and, below it, their recent history, notification
-// preferences, notifications by course, and More in Canvas: help, the Canvas app's QR code, ePortfolios). Everything here is Canvas's own data, read and changed with the token; each field is editable only
-// where Canvas says the school allows it, and turns read-only when Canvas refuses a change (401/403).
+// Settings → Account: the student's Canvas profile, their recent history and More in Canvas (help, the Canvas app's QR
+// code, ePortfolios); and Settings → Notifications: notification preferences, by category and by course. Everything here
+// is Canvas's own data, read and changed with the token; each field is editable only where Canvas
+// says the school allows it, and turns read-only when Canvas refuses a change (401/403).
 import { useId, useRef, useState } from 'react';
 import type { CanvasProfileChange } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
@@ -14,22 +15,36 @@ import { NotificationSettings } from './NotificationSettings';
 import { OpenCanvasSettings, refusedByCanvas } from './AccountShared';
 import { CanvasLinks } from './CanvasLinks';
 
-export function AccountTab() {
+/** What needs a token says so instead, in extension mode. */
+function NeedsToken({ title }: { title: string }) {
+  return (
+    <Card title={title}>
+      <p className="text-sm text-muted">{t('Your Canvas profile and notification settings need a Canvas access token.')}</p>
+    </Card>
+  );
+}
+
+/** Settings → Account, under the sign-in (ConnectionCards). */
+export function AccountCards() {
   const { source } = useAuth();
-  if (source !== 'token') {
-    return (
-      <Card title={t('Canvas account')}>
-        <p className="text-sm text-muted">{t('Your Canvas profile and notification settings need a Canvas access token.')}</p>
-      </Card>
-    );
-  }
+  if (source !== 'token') return <NeedsToken title={t('Canvas profile')} />;
   return (
     <>
       <CanvasProfile />
       <RecentHistory />
+      <CanvasLinks />
+    </>
+  );
+}
+
+/** Settings → Notifications: what Canvas sends, by category and by course. */
+export function NotificationCards() {
+  const { source } = useAuth();
+  if (source !== 'token') return <NeedsToken title={t('Notifications')} />;
+  return (
+    <>
       <NotificationSettings />
       <CourseNotifications />
-      <CanvasLinks />
     </>
   );
 }

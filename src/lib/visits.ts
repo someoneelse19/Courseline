@@ -1,7 +1,7 @@
 // Courseline's own record of what the student opened in it, since Canvas's history (GET /users/self/history) leaves
 // out visits through the API: the screens Canvas's record also has (the main screens, each course tab, an assignment,
 // an announcement or discussion, a group), per account, in this browser, kept as long as Canvas keeps its own (three
-// weeks). Shown with Canvas's history in Settings → Canvas account. State, not a setting: never exported.
+// weeks). Shown with Canvas's history in Settings → Account. State, not a setting: never exported.
 
 export interface Visit {
   /** The Courseline address, e.g. /courses/1/assignments/7. */

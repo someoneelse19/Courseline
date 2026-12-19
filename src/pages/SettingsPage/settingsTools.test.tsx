@@ -6,7 +6,7 @@ import { AccessibilitySettings } from './AppearanceTab';
 import { CanvasSyncControls, useCanvasSync } from './CanvasSync';
 import { CourseNotifications } from './CourseNotifications';
 
-// Settings → Courses (in step with Canvas), Canvas account (notifications by course) and Appearance (accessibility).
+// Settings → Courses (in step with Canvas), Notifications (by course) and Appearance (accessibility).
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

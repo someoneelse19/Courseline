@@ -19,21 +19,23 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.skip-extension` | `"1"` after logging out of extension mode, so the token form shows; removed by `enableExtension()`. Never written in the API-token edition | `AuthContext` |
 | `courseline.extension-status-open` | `"1"` / `"0"`: whether the sidebar's extension status is opened (full edition only) | `ExtensionStatus` |
 | `courseline.draft.<host>~<userId>.<courseId>.<assignmentId>` | the unsent text entry (cleaned HTML) of one account; removed when it is submitted or emptied, or on logout if the student chooses (a draft saved as `courseline.draft.<courseId>.<assignmentId>`, before drafts had an owner, moves to the account that opens it) | `SubmissionForm` (`lib/editorHtml.ts`) |
-| `courseline.trusted-sites` | hosts the student said not to ask about again before leaving Courseline (absent = ask for every site); Settings → Appearance → **Leaving Courseline** removes them | `LeaveContext` |
+| `courseline.trusted-sites` | hosts the student said not to ask about again before leaving Courseline (absent = ask for every site); Settings → General → **Leaving Courseline** removes them | `LeaveContext` |
 | `courseline.editor-light-page` | `"1"` while the text-entry editor's **White page** is on (only offered in dark mode) | `RichTextEditor` |
 | `courseline.communities.hidden` | course ids of communities hidden from the feed and the count | `lib/communities.ts` |
 | `courseline.communities.kind` | `{ [courseId]: "class" \| "community" }`: the student's corrections to `looksLikeClass` | `lib/communities.ts` |
-| `courseline.visits.<host>~<userId>` | Courseline's own history: the screens opened in the last three weeks, up to 200 (main screens, course tabs, item pages; `{ path, title, context?, at }`), shown with Canvas's in Settings → Canvas account → Recent history, which can clear it; not exported | `lib/visits.ts` |
+| `courseline.visits.<host>~<userId>` | Courseline's own history: the screens opened in the last three weeks, up to 200 (main screens, course tabs, item pages; `{ path, title, context?, at }`), shown with Canvas's in Settings → Account → Recent history, which can clear it; not exported | `lib/visits.ts` |
 | `courseline.canvasHistory.<host>~<userId>` | Canvas's own history as last synced (`{ entries, newest, reached, resume }`: what is read, up to when, how far back, where the read back goes on), so a later visit reads only what is new; three weeks; not exported | `lib/canvasHistory.ts` |
-| `courseline.token-expiry` | the day the access token expires (`YYYY-MM-DD`), typed at sign-in or in Settings → Connection; the banner warns from a week before. Removed on logout and when switching to the extension; not exported | `lib/tokenExpiry.ts` |
+| `courseline.token-expiry` | the day the access token expires (`YYYY-MM-DD`), typed at sign-in or in Settings → Account; the banner warns from a week before. Removed on logout and when switching to the extension; not exported | `lib/tokenExpiry.ts` |
 | `courseline.sync-course-styles` | `"1"` while Settings → Courses → **Keep in step with Canvas** is on (absent = off): nicknames, colors and the order also go to Canvas | `lib/courseSync.ts` |
 | `courseline.a11y` | `{ contrast?: boolean, dyslexicFont?: boolean }`: Settings → Appearance → **Accessibility** (absent = both off); `index.html` applies it before first paint | `lib/a11y.ts` |
-| `courseline.sidebar` | `{ assignments?, calendar?, communities?, groups?, myFiles?: boolean }`: Settings → Appearance → **Sidebar**, one switch per item that can be hidden (absent = All assignments, Calendar and Communities shown, My files hidden, Groups shown while the student is in a current group). Dashboard, Messages, Settings and the list of courses always show and are not stored (courses are chosen under Settings → Courses). A hidden item leaves the sidebar only; its route still works | `lib/sidebarEntries.ts` |
+| `courseline.sidebar` | `{ assignments?, calendar?, communities?, groups?, myFiles?: boolean }`: Settings → General → **Sidebar**, one switch per item that can be hidden (absent = All assignments, Calendar and Communities shown, My files hidden, Groups shown while the student is in a current group). Dashboard, Messages, Settings and the list of courses always show and are not stored (courses are chosen under Settings → Courses). A hidden item leaves the sidebar only; its route still works | `lib/sidebarEntries.ts` |
+| `courseline.clock` | `{ hourCycle?: "h12" \| "h23", firstDay?: 0-6 }`: Settings → General → **Date and time** (each absent = as the computer has it) | `lib/systemClock.ts` |
+| `courseline.welcome` | `"open"` from when the first run shows until it is finished or skipped, then `"done"`; not exported | `lib/welcome.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
-browsers or devices; to move them, Settings → Appearance → **Export and import settings** writes the preferences
+browsers or devices; to move them, Settings → General → **Export and import settings** writes the preferences
 (`theme`, language, accent, selected courses, course order and styles, trusted sites, editor white page, community keys,
-the sidebar entries, Canvas sync, accessibility and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
+the sidebar entries, Canvas sync, accessibility, the clock and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
 out: the sign-in, drafts, what was seen, and panel state. Add a new preference's key to `KEYS` there. The app used to be called Better Canvas: on load, the inline script in `index.html` moves any
 `better-canvas.*` key to its `courseline.*` name (unless that already exists) and deletes the old one, so nobody is
 signed out by the rename.
@@ -64,18 +66,18 @@ switched on): a nickname set in Settings → Courses also goes to Canvas (`setCa
 replaces Courseline's for the courses listed (`fromCanvas`, `applyStyles`); courses Canvas has no place for keep
 theirs, after the rest. What Canvas refuses shows under the switch.
 
-**Notifications** (Settings → Canvas account, `pages/SettingsPage/NotificationSettings.tsx`): a table, one row per category (grouped
+**Notifications** (Settings → Notifications, `pages/SettingsPage/NotificationSettings.tsx`): a table, one row per category (grouped
 as `groupNotificationCategories` groups them, with a line on when Canvas sends it from `CATEGORY_EXPLANATIONS`) and one
 column per channel, each email address and each push device, with a frequency picker in every cell (Right away, Daily,
 Weekly, Off; a dash where Canvas does not offer the category for that channel). It scrolls sideways on a narrow screen.
 
-**Notifications by course** (Settings → Canvas account, `pages/SettingsPage/CourseNotifications.tsx`): each visible
+**Notifications by course** (Settings → Notifications, `pages/SettingsPage/CourseNotifications.tsx`): each visible
 course Canvas answers for, with a switch: muted, Canvas sends nothing about that course whatever the categories say
 (Canvas's per-course switch: GraphQL `notificationPreferencesEnabled(contextType: Course, courseId)` on the user, one
 alias per course, and `updateNotificationPreferences(contextType: Course, courseId, enabled)`; key
 `courseNotifications:<ids>`). Reading checked on the school's Canvas (Dec 17, 2026); changing a switch not tried there.
 
-**More in Canvas** (Settings → Canvas account, `pages/SettingsPage/CanvasLinks.tsx`): what stays in Canvas, as links.
+**More in Canvas** (Settings → Account, `pages/SettingsPage/CanvasLinks.tsx`): what stays in Canvas, as links.
 *Help*: the school's Help menu where Canvas lets the student read it (`getHelpLinks`; "Ask your instructor a question"
 opens a new message in Courseline, Canvas-only actions such as Report a problem are left out, `lib/helpLinks.ts`),
 otherwise **Help in Canvas** (its menu has them). *QR code for the Canvas app* (`/profile/qr_mobile_login`, which signs

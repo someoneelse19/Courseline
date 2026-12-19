@@ -76,9 +76,9 @@ clears it). In Command Prompt keep the quotes: without them `set X=api && …` s
 
 **What differs on Windows**
 
-- **Times and the calendar's first weekday** come from the browser's language and region, not from Windows's clock
-  settings: only `npm run dev` on macOS reads the computer's 12/24-hour and first-weekday settings
-  (`lib/systemClockServer.ts` returns nothing on other systems).
+- **The calendar's first weekday** comes from the browser's region, not from Windows's settings: only `npm run dev` on
+  macOS reads it (`lib/systemClockServer.ts` returns nothing on other systems). The 12/24-hour clock is worked out in
+  the browser; not tried on Windows. Both can be set in Settings → General → Date and time.
 - **`npm run e2e`** (`extension-edition` only) looks for Chrome in its macOS place; set `CHROME_PATH` to Chrome's path, for
   example `$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"`. Not tried on Windows.
 - **`npm run visual`** looks for Chrome in its usual Windows place too (`C:\Program Files\Google\Chrome\Application`);

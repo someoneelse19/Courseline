@@ -75,7 +75,7 @@ signed), the way Messages shows them; links inside instructor HTML stay links.
 
 Anything that would take the student out of Courseline (to Canvas or any other site) asks first: a small **Leave
 Courseline?** dialog naming the site (Canvas by name), the address, **Stay** / **Continue**, and **Don't ask again for
-<host>** (saved in `courseline.trusted-sites`; Settings → Appearance → **Leaving Courseline** lists them, each with
+<host>** (saved in `courseline.trusted-sites`; Settings → General → **Leaving Courseline** lists them, each with
 **Ask again**). `context/LeaveContext.tsx`.
 
 - **Links** are caught in one place: `LeaveProvider` listens for `click` and `auxclick` (middle click) on the document
