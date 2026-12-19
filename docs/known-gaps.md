@@ -128,9 +128,8 @@ Work that is decided but not done.
    is visible (background tabs may load less), GraphQL operations that carry data the mock does not, and which pages
    need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Connection → Everything
    captured` to see what each page really returned.
-2. **Check the Content-Security-Policy against the PDF viewer and the code viewer** (Monaco). The login page, dashboard,
-   settings and every screen the e2e opens run under it with no violations, but files cannot be opened in extension
-   mode, so the viewers were not exercised. `src/lib/csp.ts` says what to loosen if either breaks.
+2. **Limit the Canvas proxy to known schools, or rate-limit it.** Its `Origin` check stops other websites, not a script that
+   sends that header itself, so anyone can spend the Worker's request allowance. `ALLOWED_ORIGINS` is in `proxy/worker.js`.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
 4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).

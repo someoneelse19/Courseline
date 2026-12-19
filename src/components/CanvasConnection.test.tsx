@@ -49,12 +49,20 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+// Lets messages to and from the fake bridge land, each in a timer of its own. Timers run in order, so counting turns
+// (not milliseconds) is enough however busy the computer is.
+async function settle() {
+  await act(async () => {
+    for (let turn = 0; turn < 25; turn++) await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
 async function mount(variant: 'login' | 'settings') {
   const el = document.createElement('div');
   document.body.append(el);
   const root = createRoot(el);
   await act(async () => root.render(<MemoryRouter><CanvasConnection variant={variant} /></MemoryRouter>));
-  await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+  await settle();
   const type = async (value: string) => {
     const input = el.querySelector('input') as HTMLInputElement;
     await act(async () => {
@@ -65,10 +73,8 @@ async function mount(variant: 'login' | 'settings') {
   const click = async (label: RegExp) => {
     const button = [...el.querySelectorAll('button')].find((b) => label.test(b.textContent ?? ''));
     expect(button, `button ${label}`).toBeTruthy();
-    await act(async () => {
-      button!.click();
-      await new Promise((r) => setTimeout(r, 30));
-    });
+    await act(async () => button!.click());
+    await settle();
   };
   return { el, type, click, text: () => el.textContent ?? '', unmount: () => act(() => root.unmount()) };
 }

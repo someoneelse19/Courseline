@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { isMissingChunk } from '../lib/staleBuild';
+import { buttonClass } from './ui';
 
 // Catches render-time crashes only. API failures are NOT thrown — they come back
 // as `error` from useQuery and are shown with <ErrorMessage>.
@@ -25,6 +27,17 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.error) return this.props.children;
+    if (isMissingChunk(this.state.error)) {
+      return (
+        <div className="m-6 rounded-xl bg-surface p-6">
+          <h2 className="text-lg font-semibold">{t('Reload to continue')}</h2>
+          <p className="mt-1 text-sm text-muted">{t('Courseline was updated while this tab was open, or you are offline.')}</p>
+          <button onClick={() => window.location.reload()} className={`mt-4 ${buttonClass('primary')}`}>
+            {t('Reload')}
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="m-6 rounded-lg border border-red-200 bg-red-50 p-6 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
         <h2 className="text-lg font-semibold">{t('This page crashed')}</h2>

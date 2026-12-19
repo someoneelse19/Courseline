@@ -27,6 +27,10 @@ jobs:
           cache: npm
 
       - run: npm ci
+      # The same checks as ci.yml: a push that fails any of them is not published.
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm test
       - run: npm run build
         env:
           # Canvas sends courseline.app no CORS headers, so API calls go through proxy/worker.js.

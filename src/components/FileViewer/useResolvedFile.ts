@@ -18,6 +18,7 @@ type ViewerState =
 
 function describeFailure(err: unknown): string {
   if (err instanceof CanvasApiError) {
+    if (err.status === 0 && !import.meta.env.DEV) return t('The file could not be downloaded. Check your connection and try again.');
     if (err.status === 0)
       return t('Your browser blocked the download (CORS). Setting VITE_USE_DEV_PROXY=true in .env and restarting npm run dev usually fixes this.');
     if (err.status === 401 || err.status === 403) return t('Canvas denied access to this file (it may be locked or hidden).');

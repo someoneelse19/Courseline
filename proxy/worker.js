@@ -98,14 +98,15 @@ async function handle(request) {
   if (!CANVAS_HEADERS.some((h) => res.headers.has(h))) return plain(502, `${host} did not answer like Canvas (${res.status}).`, origin);
 
   // Follow redirects here, so the browser never has to (file downloads go to Canvas's storage on another host).
-  // The token stays on the Canvas host; the storage address carries its own signature.
+  // The token stays on the Canvas host; the storage address carries its own signature. The User-Agent goes along: the
+  // storage answers 403 without one, and then no file opens (seen Dec 19, 2026).
   for (let hop = 0; hop < MAX_REDIRECTS && res.status >= 300 && res.status < 400 && res.headers.get('Location'); hop++) {
     target = new URL(res.headers.get('Location'), target);
     if (target.protocol !== 'https:') return plain(502, 'Canvas redirected to an insecure address.', origin);
     const sameHost = target.hostname === host;
     const nextHeaders = new Headers();
     if (sameHost) for (const [k, v] of headers) nextHeaders.set(k, v);
-    else if (headers.get('accept')) nextHeaders.set('accept', headers.get('accept'));
+    else for (const name of ['accept', 'user-agent']) if (headers.get(name)) nextHeaders.set(name, headers.get(name));
     // A redirect after a write turns into a GET (what browsers do for 301/302/303).
     res = await fetch(target, { method: 'GET', headers: nextHeaders, redirect: 'manual' });
   }

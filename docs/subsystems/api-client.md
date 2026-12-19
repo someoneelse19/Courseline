@@ -38,7 +38,8 @@
   origins (`ALLOWED_ORIGINS`), only `/api/…` and `…/files/…` paths, and only hosts whose first answer carries Canvas's
   own headers (`x-request-context-id` and friends), else 502. It follows redirects itself, sending the token to the
   Canvas host only, drops cookies both ways, and logs nothing (Workers Logs are off). It passes the browser's
-  `User-Agent` on: Canvas's CDN answers requests without one with an error page, not Canvas (seen Dec 19, 2026). Deploy: Cloudflare dashboard (worker
+  `User-Agent` on, to the file storage after a redirect too: both refuse requests without one (Canvas's CDN with an error
+  page, the storage with a 403, so no file opened; seen Dec 19, 2026). `proxy/worker.test.js` tests it. Deploy: Cloudflare dashboard (worker
   `courseline-proxy`, custom domain `api.courseline.app`) or `npx wrangler deploy` in `proxy/`. Builds without
   `VITE_CANVAS_PROXY_URL` (local, other hosts) talk to Canvas directly.
 - **Token mode only.** In extension mode nothing goes through this client: `createExtensionApi` answers from the

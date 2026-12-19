@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { contentSecurityPolicy } from './src/lib/csp';
+import { contentSecurityPolicy, inlineScripts } from './src/lib/csp';
 import { readSystemClock } from './src/lib/systemClockServer';
 import edition from './edition.json';
 
@@ -82,12 +83,15 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       pdfjsAssets(),
       {
-        // The policy goes in as the first thing in <head> so it covers everything after it.
+        // The policy goes in as the first thing in <head> so it covers everything after it. 'post': the page as it is
+        // served, so the hashes of its inline scripts are those of the text the browser gets.
         name: 'courseline-csp',
         transformIndexHtml: {
-          order: 'pre',
-          handler: (html, ctx) =>
-            html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(!!ctx.server)}" />`),
+          order: 'post',
+          handler: (html, ctx) => {
+            const hashes = inlineScripts(html).map((code) => `sha256-${createHash('sha256').update(code).digest('base64')}`);
+            return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(!!ctx.server, hashes)}" />`);
+          },
         },
       },
       {
@@ -112,6 +116,6 @@ export default defineConfig(({ mode }) => {
     // 500 KB warning does not apply to them.
     build: { chunkSizeWarningLimit: 1400 },
     // `npm test`: unit + component tests run in a simulated browser (jsdom), with fetch faked per test.
-    test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}', 'extension/**/*.test.js'] },
+    test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}', 'extension/**/*.test.js', 'proxy/**/*.test.js'] },
   };
 });

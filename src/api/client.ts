@@ -173,7 +173,9 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     } catch {
       // fetch() rejects (with no useful message) on offline, DNS failure AND CORS blocks.
       throw new CanvasApiError(
-        'Could not reach Canvas. Check the base URL and your connection. If the console mentions CORS, enable VITE_USE_DEV_PROXY (see README).',
+        import.meta.env.DEV
+          ? 'Could not reach Canvas. Check the base URL and your connection. If the console mentions CORS, enable VITE_USE_DEV_PROXY (see README).'
+          : 'Could not reach Canvas. Check the Canvas address and your connection, then try again.',
         0,
         'network',
       );

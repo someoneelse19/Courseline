@@ -10,6 +10,9 @@ import { buttonClass, fieldClass } from './ui';
 const input =
   `mt-1 w-full px-3 py-2 ${fieldClass}`;
 
+// The hosted proxy every request goes through on courseline.app (proxy/worker.js): whoever signs in should know.
+const relay = import.meta.env.VITE_CANVAS_PROXY_URL?.replace(/^https?:\/\/|\/+$/g, '');
+
 /** Sign in with a Canvas access token. Used on the login page and in Settings → Connection. */
 export function TokenForm() {
   const { login, status } = useAuth();
@@ -58,6 +61,11 @@ export function TokenForm() {
         <UiIcon name="warning" className="mt-px h-3.5 w-3.5" />
         {t('The token is saved encrypted in this browser. Only use this on a device you trust, and revoke it in Canvas when done.')}
       </p>
+      {relay && (
+        <p className="text-xs text-muted">
+          {t('Canvas does not accept requests straight from this site, so your token and your Canvas data pass through Courseline’s own server ({host}), which keeps no copy.', { host: relay })}
+        </p>
+      )}
     </form>
   );
 }
