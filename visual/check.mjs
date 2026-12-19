@@ -34,6 +34,7 @@ const SCREENS = [
   ['courses', '/courses'],
   ['course-home', '/courses/1'],
   ['course-assignments', '/courses/1/assignments'],
+  ['course-by-unit', '/courses/1/assignments?view=units'],
   ['assignment', '/courses/1/assignments/5'],
   ['course-grades', '/courses/1/grades'],
   ['course-files', '/courses/1/files'],
@@ -43,7 +44,9 @@ const SCREENS = [
   ['assignments', '/assignments'],
   ['calendar', '/calendar'],
   ['messages', '/messages'],
+  ['groups', '/groups'],
   ['settings', '/settings'],
+  ['settings-account', '/settings?tab=account'],
 ];
 const VARIANTS = [
   { name: 'light', theme: 'light', width: 1280, height: 800, mobile: false },

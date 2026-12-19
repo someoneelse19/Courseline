@@ -223,6 +223,14 @@
      (.force-light), where the colors are readable and, in the editor, are what the student picked. */
   .dark .canvas-html:where(:not(.force-light *)) [style*="color"] { color: inherit !important; }
   .dark .canvas-html:where(:not(.force-light *)) [style*="background"] { background: transparent !important; }
+  /* The reading view (components/Reader.tsx): its text follows the size chosen there; the block being read aloud is marked. */
+  .reader .canvas-html { font-size: 1em; line-height: 1.7; }
+  .reader[data-spacing='wide'] .canvas-html { line-height: 2.2; letter-spacing: 0.04em; word-spacing: 0.16em; }
+  .reader .canvas-html h1 { font-size: 1.5em; }
+  .reader .canvas-html h2 { font-size: 1.3em; }
+  .reader .canvas-html h3 { font-size: 1.15em; }
+  .reader .reading-now { @apply rounded-sm bg-amber-200/70 dark:bg-amber-400/25; box-shadow: 0 0 0 0.25em rgb(253 230 138 / 0.5); }
+  .dark .reader:where(:not(.force-light *)) .reading-now { box-shadow: 0 0 0 0.25em rgb(251 191 36 / 0.15); }
   /* Accessibility (lib/a11y.ts): longer lines of Canvas text with the dyslexia-friendly font; links underlined in high
      contrast, embeds too. */
   :root[data-font='dyslexic'] .canvas-html { line-height: 1.8; }

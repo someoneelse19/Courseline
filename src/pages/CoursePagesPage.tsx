@@ -4,6 +4,7 @@ import type { CourseFile, Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
 import { NewPage } from '../components/NewPage';
 import { PageTools } from '../components/PageTools';
+import { ReaderButton } from '../components/Reader';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
@@ -223,6 +224,9 @@ export function CoursePagesPage() {
             {s.kind === 'page' ? (
               s.page.body ? (
                 <>
+                  <div className="mb-2 flex justify-end">
+                    <ReaderButton title={s.title} html={s.page.body} />
+                  </div>
                   {token && <PageTools where="course" id={courseId} page={s.page} />}
                   <HtmlContent html={s.page.body} onPageLink={onPageLink} />
                   <LinkedAssignments html={s.page.body} />
