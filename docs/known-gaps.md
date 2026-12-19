@@ -129,8 +129,10 @@ Work that is decided but not done.
    is visible (background tabs may load less), GraphQL operations that carry data the mock does not, and which pages
    need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Account → Everything
    captured` to see what each page really returned.
-2. **Limit the Canvas proxy to known schools, or rate-limit it.** Its `Origin` check stops other websites, not a script that
-   sends that header itself, so anyone can spend the Worker's request allowance. `ALLOWED_ORIGINS` is in `proxy/worker.js`.
+2. **Limit the Canvas proxy to known schools.** Its `Origin` check stops other websites, not a script that sends that
+   header itself. Cloudflare's rate limit (see [The API client](subsystems/api-client.md)) stops a flood from one address,
+   not a slow or spread-out one, which can still use up the Worker's daily request allowance. A list of allowed Canvas
+   hosts in `proxy/worker.js` would leave little to abuse.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
 4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).

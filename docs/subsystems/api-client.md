@@ -39,7 +39,11 @@
   own headers (`x-request-context-id` and friends), else 502. It follows redirects itself, sending the token to the
   Canvas host only, drops cookies both ways, and logs nothing (Workers Logs are off). It passes the browser's
   `User-Agent` on, to the file storage after a redirect too: both refuse requests without one (Canvas's CDN with an error
-  page, the storage with a 403, so no file opened; seen Dec 19, 2026). `proxy/worker.test.js` tests it. Deploy: Cloudflare dashboard (worker
+  page, the storage with a 403, so no file opened; seen Dec 19, 2026). `proxy/worker.test.js` tests it.
+  **Rate limit:** a Cloudflare rule (dashboard → courseline.app → Security rules; not in this repo) blocks an IP address
+  for 10 s after 150 requests in 10 s. Going quickly through every course peaks at about 55, twice that with preflights
+  (measured Dec 19, 2026). The block (429) has no CORS headers, so the app shows "Could not reach Canvas". Everyone on one
+  network can share an address: raise the number if a class uses the app together. Deploy: Cloudflare dashboard (worker
   `courseline-proxy`, custom domain `api.courseline.app`) or `npx wrangler deploy` in `proxy/`. Builds without
   `VITE_CANVAS_PROXY_URL` (local, other hosts) talk to Canvas directly.
 - **Token mode only.** In extension mode nothing goes through this client: `createExtensionApi` answers from the
