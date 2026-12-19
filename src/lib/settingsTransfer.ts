@@ -22,6 +22,7 @@ const KEYS = [
   'courseline.sidebar',
   'courseline.sync-course-styles',
   'courseline.a11y',
+  'courseline.clock',
 ];
 /** Per-course settings: the order and collapsed sections of a course's Pages list. */
 const PATTERNS = [/^courseline\.pages\.\d+$/];

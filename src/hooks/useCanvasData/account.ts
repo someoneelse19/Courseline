@@ -7,7 +7,7 @@ import { searchCourseContent, smartSearchResult, type CourseSearchResult } from 
 
 // --- account-search: Canvas profile, notification preferences, ePortfolios, course search (token mode) ---
 
-/** The student's Canvas profile and what the school lets them change (Settings → Canvas account). */
+/** The student's Canvas profile and what the school lets them change (Settings → Account). */
 export function useCanvasAccount() {
   const api = useApi();
   return useQuery('canvasAccount', () => api.getCanvasAccount());

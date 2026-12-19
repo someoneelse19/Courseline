@@ -13,7 +13,7 @@ const input =
 // The hosted proxy every request goes through on courseline.app (proxy/worker.js): whoever signs in should know.
 const relay = import.meta.env.VITE_CANVAS_PROXY_URL?.replace(/^https?:\/\/|\/+$/g, '');
 
-/** Sign in with a Canvas access token. Used on the login page and in Settings → Connection. */
+/** Sign in with a Canvas access token. Used on the login page and in Settings → Account. */
 export function TokenForm() {
   const { login, status } = useAuth();
   const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_CANVAS_BASE_URL ?? '');

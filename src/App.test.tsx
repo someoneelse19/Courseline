@@ -14,6 +14,7 @@ import { resetHiddenCommunities } from './lib/communities';
 import { resetSeen } from './lib/seen';
 import { resetReadHere } from './lib/canvasRead';
 import { resetFeedbackSeen } from './lib/feedback';
+import { resetWelcome } from './lib/welcome';
 
 // Smoke test for the screens: every route renders against a small fake Canvas, through the real providers,
 // cache and lazy-loaded pages. It checks the screens come up with their data, not how they look.
@@ -32,6 +33,7 @@ beforeEach(() => {
   resetReadHere();
   resetFeedbackSeen();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
+  localStorage.setItem('courseline.welcome', 'done'); // past the first run
   localStorage.setItem('theme', 'light');
   const announcements = fakeAnnouncements();
   ({ calls } = installFetch((c) => {
@@ -90,7 +92,11 @@ describe('screens', () => {
     ['/courses/1/assignments/5/submission', ['Instructions', 'rubric.pdf', 'Nice work']], // the old full-submission address lands on the assignment
     ['/calendar', ['Calendar', 'Today']],
     ['/communities', ['Communities', 'No communities.']],
-    ['/settings', ['Appearance', 'Accent color']],
+    ['/settings', ['General', 'Date and time', 'Sidebar', 'Export and import settings', 'Getting started']],
+    ['/settings?tab=appearance', ['Theme', 'Accent color', 'Accessibility']],
+    ['/settings?tab=notifications', ['Notifications']],
+    ['/settings?tab=account', ['How Courseline gets your data', 'token for https://school.test']],
+    ['/settings?tab=connection', ['How Courseline gets your data']], // its old name, still linked to by the extension
     ['/settings?tab=courses', ['Choose your courses', '1 of 1 selected', 'Course order, names, colors and icons']],
     ['/nowhere', ['Page not found']],
   ])('%s', async (at, texts) => {
@@ -481,13 +487,13 @@ describe('language', () => {
 
   it('switching language in Settings translates the page and is remembered', async () => {
     await show('/settings');
-    await until('Accent color');
+    await until('Date and time');
     const picker = host.querySelector<HTMLSelectElement>('select[aria-label="Language"]')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(picker, 'es');
       picker.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await until('Color de acento');
+    await until('Fecha y hora');
     expect(localStorage.getItem('courseline.language')).toBe('es');
   });
 });
@@ -508,5 +514,72 @@ describe('data loading', () => {
     expect(host.querySelector('aside a[href="/courses/1/grades"]')?.textContent).toBe('Current grade: 85.0%');
     await act(async () => link.click());
     await until('Current grade: 85.0% (B)', 'Welcome to Bio');
+  }, 15_000);
+});
+
+describe('first run', () => {
+  const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(label))!;
+  const click = (label: string) => act(async () => button(label).click());
+  const dialog = () => document.querySelector('[role="dialog"]');
+  beforeEach(() => {
+    localStorage.removeItem('courseline.welcome');
+    resetWelcome();
+  });
+  afterEach(() => resetWelcome());
+
+  it('shows around the sidebar, then leads to the courses', async () => {
+    await show('/');
+    await until('Hi, Sam. How do you want to start?');
+    await click('Show me around');
+    const seen: string[] = [];
+    for (let i = 0; i < 10 && !button('Set up my courses'); i++) {
+      seen.push(dialog()!.querySelector('h2')!.textContent!);
+      await click('Next');
+    }
+    expect(seen).toEqual(['Dashboard', 'All assignments', 'Calendar', 'Messages', 'Your courses']);
+    expect(dialog()!.querySelector('h2')!.textContent).toBe('Settings');
+    await click('Set up my courses');
+    await until('Set up Courseline: step 1 of 3', '1 of 1 selected');
+  }, 15_000);
+
+  it('offers the import, then courses, icons and colors, and the look to someone who knows the way', async () => {
+    await show('/');
+    await until('I know my way around');
+    await click('I know my way around');
+    await until('Bring your settings from another browser', 'Import settings…');
+    await click('Set up my courses');
+    await until('step 1 of 3', 'Choose your courses');
+    await click('Next');
+    await until('step 2 of 3', 'Course order, names, colors and icons');
+    await click('Next');
+    await until('step 3 of 3', 'Accent color', 'Date and time');
+    expect(localStorage.getItem('courseline.welcome')).toBe('open'); // a reload here would bring it back
+    await click('Finish');
+    expect(dialog()).toBeNull();
+    expect(localStorage.getItem('courseline.welcome')).toBe('done');
+  }, 15_000);
+
+  it('leaves out of the tour what is hidden from the sidebar', async () => {
+    localStorage.setItem('courseline.sidebar', JSON.stringify({ calendar: false }));
+    await show('/');
+    await until('Show me around');
+    await click('Show me around');
+    expect(dialog()!.textContent).toContain('1 of 5');
+  }, 15_000);
+
+  it('does not greet someone who was already using Courseline', async () => {
+    localStorage.setItem('courseline.selected-courses', '[1]');
+    await show('/');
+    await until('Welcome, Sam', 'Biology');
+    expect(dialog()).toBeNull();
+    expect(localStorage.getItem('courseline.welcome')).toBe('done');
+  }, 15_000);
+
+  it('opens again from Settings', async () => {
+    localStorage.setItem('courseline.welcome', 'done');
+    await show('/settings');
+    await until('Getting started');
+    await click('Show me around');
+    await until('1 of 6');
   }, 15_000);
 });

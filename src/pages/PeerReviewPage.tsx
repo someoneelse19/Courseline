@@ -66,7 +66,7 @@ export function PeerReviewPage() {
 
       {!token ? (
         <Card>
-          <p className="text-sm text-muted">{t('Peer reviews need a Canvas access token, which you are not using. Review in Canvas, or add a token in Settings → Connection.')}</p>
+          <p className="text-sm text-muted">{t('Peer reviews need a Canvas access token, which you are not using. Review in Canvas, or add a token in Settings → Account.')}</p>
         </Card>
       ) : tasks.data && !task ? (
         <Card>

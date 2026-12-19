@@ -31,9 +31,9 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/messages/new` | `MessagesPage` | New message. `?context_id=course_<id>&user_id=<id>&user_name=…` (or `course`, `to`, `name`) fills in the course and person (`composeTarget`). |
 | `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
 | `/conversations` | redirect → `/messages` (`/messages/new` when the query has `user_id`; the query is kept) | Canvas's own Inbox and "message the teacher" links (`ComposeRedirect`). |
-| `/settings` | `SettingsPage` | `?tab=courses`, `?tab=account` (Canvas account), `?tab=connection` open those tabs. |
-| `/groups` | `GroupsPage` | The student's groups (token mode); groups of ended courses under "Past groups". Sidebar link only with a token, while the student is in a current group (unless switched off in Settings → Appearance → Sidebar); a course's groups are always in its People tab. |
+| `/settings` | `SettingsPage` | Opens on General; `?tab=appearance`, `courses`, `notifications` and `account` open those tabs (`?tab=connection`, an old name, opens Account). |
+| `/groups` | `GroupsPage` | The student's groups (token mode); groups of ended courses under "Past groups". Sidebar link only with a token, while the student is in a current group (unless switched off in Settings → General → Sidebar); a course's groups are always in its People tab. |
 | `/groups/:groupId` | `GroupPage` | One group on one page: announcements, discussions, pages, files, people, each only when the group's menu has it. |
-| `/files` | `MyFilesPage` | The student's own files (token mode); `?folder=<id>` opens a subfolder. Sidebar link only with a token, once switched on in Settings → Appearance → Sidebar. |
+| `/files` | `MyFilesPage` | The student's own files (token mode); `?folder=<id>` opens a subfolder. Sidebar link only with a token, once switched on in Settings → General → Sidebar. |
 | `/courses/:courseId/people?view=groups` | `CoursePeoplePage` | The People tab's Groups view (token mode). |
 | `*` | "Page not found" | |

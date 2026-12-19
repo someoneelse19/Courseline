@@ -37,6 +37,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
+  localStorage.setItem('courseline.welcome', 'done'); // past the first run
   localStorage.setItem('theme', 'light');
   ({ calls } = installFetch((c) => {
     const p = path(c);

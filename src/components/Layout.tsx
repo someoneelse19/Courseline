@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Spinner } from './ui';
+import { Welcome } from './Welcome';
 import { useRecordScreen } from '../hooks/useRecordVisit';
 
 /**
@@ -16,7 +17,7 @@ import { useRecordScreen } from '../hooks/useRecordVisit';
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
-  useRecordScreen(); // the main screens go in Courseline's history (Settings → Canvas account)
+  useRecordScreen(); // the main screens go in Courseline's history (Settings → Account)
 
   // Messages fills the whole area like a chat app (its own panes scroll), so it gets no page padding.
   const fullBleed = pathname === '/messages' || pathname.startsWith('/messages/');
@@ -44,6 +45,7 @@ export function Layout() {
           </ErrorBoundary>
         </main>
       </div>
+      <Welcome onMenu={setMenuOpen} />
     </div>
   );
 }

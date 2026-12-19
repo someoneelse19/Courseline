@@ -75,7 +75,7 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 `npm run visual` takes screenshots of the main screens (the dashboard, the course list, a course's Pages tab, its
 assignments, one assignment, its grades, files, people and announcements, all assignments, the calendar, Messages,
 Settings and a quiz being taken), each in light, dark and phone size, on a fake Canvas: the smoke test's (`src/test/fakeCanvas.ts`) plus what
-the screens look empty without (`visual/fakeBrowser.ts`: an assignment due that week, a lecture, a conversation, a quiz with an attempt open), on a
+the screens look empty without (`visual/fakeBrowser.ts`, which also skips the first run unless the address has `?welcome`: an assignment due that week, a lecture, a conversation, a quiz with an attempt open), on a
 fixed "today" (Monday, Oct 5, 2026, Madrid time). It takes about two minutes and needs Google Chrome (`CHROME_PATH`
 for another Chrome or Chromium). It starts a Vite server of its own (port 5196 or the next free one, with its own module
 cache and without `.env`), so a running `npm run dev` is left alone, and Chrome can reach nothing but that server.
@@ -219,10 +219,12 @@ first paint, mirror it in the inline script in `index.html`.
 
 ## Add a settings section
 
-In the tab's file in `pages/SettingsPage/` (`AppearanceTab.tsx`, `CoursesTab.tsx`, `SettingsAccount.tsx`,
-`ConnectionTab.tsx`), write a `function MySection()` returning a `<Card title="...">` and add it to the right tab in
-`SettingsPage.tsx` (or add a tab to `TABS` and the `Tab` type; its label is passed through `t()` there, so add it to the
-dictionaries). A section about the browser extension goes behind `!API_ONLY` (as the Browser extension card is), so the
+In the tab's file in `pages/SettingsPage/` (`GeneralTab.tsx`, `AppearanceTab.tsx`, `CoursesTab.tsx`,
+`SettingsAccount.tsx` for Notifications and Account, `ConnectionCards.tsx`), write a `function MySection()` returning a
+`<Card title="...">` and add it to its tab's `cards` in `TABS` (`SettingsPage.tsx`), or add a tab there (its label is
+passed through `t()`, so add it to the dictionaries). General is how Courseline behaves, Appearance how it looks, Courses
+what it shows, Notifications what Canvas sends, Account the sign-in and the Canvas profile. A setting every new student
+needs can also go in the first-run setup (`components/Welcome/Setup.tsx`). A section about the browser extension goes behind `!API_ONLY` (as the Browser extension card is), so the
 API-token edition does not show it.
 
 ## Add or change a translatable string
@@ -230,7 +232,7 @@ API-token edition does not show it.
 Wrap user-visible text in `t('English text')` (`import { t } from '../i18n'`; use `{name}` placeholders and pass values as the
 second argument, never string concatenation, so word order can differ). Then add the same English text as a key in
 `i18n/es.ts` and `i18n/pt.ts` (the tests fail if the two dictionaries differ). Separate strings for singular and plural. Error messages from `api/client.ts` and Canvas's own content are not
-translated. Dates follow the app language through `lib/format.ts`; the 12/24-hour clock and first weekday follow the computer (`lib/systemClock.ts`), so pass any format with `hour` through `withClock()`.
+translated. Dates follow the app language through `lib/format.ts`; the 12/24-hour clock and first weekday follow the computer or the choice in Settings (`lib/systemClock.ts`), so pass any format with `hour` through `withClock()`.
 
 To add a language: add it to `Language`, `LANGUAGES`, `dictionaries` and `LOCALES` in `i18n/index.ts` (and to the browser-language check in `detectLanguage`), and create its dictionary file.
 
@@ -241,10 +243,10 @@ Use the helpers in `lib/format.ts` (`formatDue`, `formatDay`, `formatAgo`) or, f
 `lib/systemClock.ts` whenever they include `hour`:
 `d.toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' }))`. Without it, Chrome on a Mac
 shows "3:06 PM" even when the computer uses the 24-hour clock. A calendar's first column is `weekStartDay(fallback)`.
-The settings are read once per page load (and `format.ts` caches its formatter per language), so a change in System
-Settings shows after a reload. The computer's settings reach the page only through the dev server on macOS
-(`<meta name="courseline-clock">`); in a build, and on other systems, the browser's region decides. In tests, add the meta
-tag and call `resetClock()` (see `lib/systemClock.test.ts`).
+The computer's settings are read once per page load, so a change in System Settings shows after a reload; a choice in
+Settings → General → Date and time applies at once. Where each comes from:
+[Dates, times and the computer's clock](subsystems/dates-and-clock.md). In tests, add the meta tag and call
+`resetClock()` (see `lib/systemClock.test.ts`).
 
 ## Change the sidebar or header
 
@@ -260,7 +262,7 @@ pre-fills the form (with `VITE_CANVAS_API_TOKEN`, skips it) and is the dev proxy
 changing it. **With `VITE_USE_DEV_PROXY=true`, every Canvas request goes to `VITE_CANVAS_BASE_URL`, token included,
 whatever address was typed at sign-in** (the sign-in form warns when they differ): turn the proxy off, or point it at the same Canvas, before signing in to a
 test or mock Canvas. The proxy target is read in `vite.config.ts`; the proxy prefix `/canvas-proxy` is set in
-`AuthContext.tsx`. In extension mode the address is saved in Settings → Connection or the extension's popup (both go
+`AuthContext.tsx`. In extension mode the address is saved in Settings → Account or the extension's popup (both go
 through `applyCanvasAddress` in `extension/lib/canvasAddress.js`); changing it clears the old address's captured data.
 
 ## Change how Canvas HTML is cleaned
@@ -294,13 +296,13 @@ Watch `pdfjs-dist` (its API changes between major versions; the legacy build pat
 does not exist in a build, so file previews at CORS-restricted schools would need a real backend proxy. The edition
 depends on the branch: `extension-edition` builds the full app, `main` (`edition.json` says `"apiOnly": true`) builds the API-token
 edition, and `COURSELINE_EDITION=api` makes any build API-only. Two things only the dev server adds are missing from a
-build: the computer's clock settings (`<meta name="courseline-clock">`, so the browser's region decides) and the dev
+build: the computer's clock settings (`<meta name="courseline-clock">`, so the 12/24-hour clock is measured and the region decides the first weekday) and the dev
 entries in the CSP's `connect-src` (`ws://localhost:*`, `ws://127.0.0.1:*`, `http://localhost:*`; see `src/lib/csp.ts`).
 
 ## Keep a feature out of the API-token edition
 
 Anything that looks for, talks to or describes the browser extension goes behind `API_ONLY` from `src/edition.ts`, as
-in `{!API_ONLY && <ExtensionStatus />}` (`Sidebar.tsx`; also `App.tsx`, `SettingsPage/ConnectionTab.tsx`, `LoginPage.tsx`,
+in `{!API_ONLY && <ExtensionStatus />}` (`Sidebar.tsx`; also `App.tsx`, `SettingsPage/ConnectionCards.tsx`, `LoginPage.tsx`,
 `PullContext.tsx`). The build replaces the constant, so on `main` the code behind it is left out of the bundle.
 `extensionInstalled()` in `src/extension/bridge.ts` already returns `false` there, so code that only runs once it is true
 needs nothing more. Features that work with a token (Messages, the viewer, grades) need no guard. Test the API-only side
@@ -310,7 +312,7 @@ with the switch mocked (see "Add or change a test").
 
 On `main`, `npm run dev` already is the API-token edition. On `extension-edition`, run `COURSELINE_EDITION=api npm run dev`, or `COURSELINE_EDITION=api npm run build && npm run preview`
 (`vite.config.ts` reads the variable from the environment or from `.env`). Check that the sign-in page offers only the
-token form, Settings → Connection has no extension cards, the sidebar has no sync status, and the page has no
+token form, Settings → Account has no extension cards, the sidebar has no sync status, and the page has no
 `<meta name="courseline-app">`, so an installed extension ignores it (after a build, `grep -c courseline-app
 dist/index.html` prints `0`). Without the variable, the dev server on `extension-edition` is the full app again.
 

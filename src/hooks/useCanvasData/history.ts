@@ -25,7 +25,7 @@ function entry(owner: string) {
 const IDLE: CanvasHistorySync = { record: EMPTY_RECORD, syncing: false, error: null };
 
 /**
- * Canvas's history for Settings → Canvas account: the saved record at once, then brought up to date while a screen
+ * Canvas's history for Settings → Account: the saved record at once, then brought up to date while a screen
  * shows it (only what is new, once the first full read is done); it stops after the page in flight once none does.
  * Token mode only; without a token, nothing.
  */

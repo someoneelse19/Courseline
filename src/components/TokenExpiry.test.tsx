@@ -37,7 +37,7 @@ describe('TokenExpiryBanner', () => {
     saveTokenExpiry(dayFromToday(3));
     show(<TokenExpiryBanner />);
     expect(host.querySelector('[role=status]')!.textContent).toContain('expires in 3 days');
-    expect(host.querySelector('a')!.getAttribute('href')).toBe('/settings?tab=connection');
+    expect(host.querySelector('a')!.getAttribute('href')).toBe('/settings?tab=account');
     act(() => (host.querySelector('button') as HTMLButtonElement).click());
     expect(host.textContent).toBe('');
   });

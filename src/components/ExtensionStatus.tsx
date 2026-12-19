@@ -230,7 +230,7 @@ export function ExtensionStatus() {
           {issues.length > 0 && <ValueIssues issues={issues} names={names} />}
 
           <p className="text-muted">{t('Grades are Canvas’s own total when its Grades page shows one; otherwise Courseline works them out from the scores it has seen.')}</p>
-          <Link to="/settings?tab=connection" className="inline-block text-accent-700 underline dark:text-accent-300">
+          <Link to="/settings?tab=account" className="inline-block text-accent-700 underline dark:text-accent-300">
             {t('Connection settings')}
           </Link>
         </div>

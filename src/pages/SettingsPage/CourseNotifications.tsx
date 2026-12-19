@@ -5,7 +5,7 @@ import { useQueryStore } from '../../context/DataContext';
 import { courseNotificationsKey, useCourseNotifications, useVisibleCourses } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
 
-// Settings → Canvas account: muting one course's notifications (Canvas's per-course switch on its Notifications page,
+// Settings → Notifications: muting one course's notifications (Canvas's per-course switch on its Notifications page,
 // GraphQL updateNotificationPreferences). Token mode, as the rest of the tab.
 
 /**

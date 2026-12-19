@@ -113,23 +113,23 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         }`}
       >
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          <NavLink to="/" end className={({ isActive }) => item(isActive)}>
+          <NavLink to="/" end data-tour="dashboard" className={({ isActive }) => item(isActive)}>
             {navIcons.dashboard}
             <span className="truncate">{t('Dashboard')}</span>
           </NavLink>
           {choices.assignments && (
-            <NavLink to="/assignments" className={({ isActive }) => item(isActive)}>
+            <NavLink to="/assignments" data-tour="assignments" className={({ isActive }) => item(isActive)}>
               {navIcons.assignments}
               <span className="truncate">{t('All assignments')}</span>
             </NavLink>
           )}
           {choices.calendar && (
-            <NavLink to="/calendar" className={({ isActive }) => item(isActive)}>
+            <NavLink to="/calendar" data-tour="calendar" className={({ isActive }) => item(isActive)}>
               {navIcons.calendar}
               <span className="truncate">{t('Calendar')}</span>
             </NavLink>
           )}
-          <NavLink to="/messages" className={({ isActive }) => item(isActive)}>
+          <NavLink to="/messages" data-tour="messages" className={({ isActive }) => item(isActive)}>
             {navIcons.messages}
             <span className="truncate">{t('Messages')}</span>
             {!!unread && <CountBadge n={unread} label={t('{n} unread', { n: unread })} />}
@@ -155,27 +155,29 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             </NavLink>
           )}
 
-          <h3 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Courses')}</h3>
-          {error ? (
-            <p className="px-3 text-xs text-red-600 dark:text-red-400">{t('Couldn’t load courses.')}</p>
-          ) : !courses ? (
-            <Spinner label="" />
-          ) : courses.length === 0 ? (
-            <p className="px-3 text-xs text-muted">
-              {t('None selected.')} <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
-            </p>
-          ) : (
-            courses.map((c) => (
-              <CourseRow key={c.id} course={c} active={currentCourseId === String(c.id)} />
-            ))
-          )}
+          <div data-tour="courses" className="space-y-1">
+            <h3 className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Courses')}</h3>
+            {error ? (
+              <p className="px-3 text-xs text-red-600 dark:text-red-400">{t('Couldn’t load courses.')}</p>
+            ) : !courses ? (
+              <Spinner label="" />
+            ) : courses.length === 0 ? (
+              <p className="px-3 text-xs text-muted">
+                {t('None selected.')} <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
+              </p>
+            ) : (
+              courses.map((c) => (
+                <CourseRow key={c.id} course={c} active={currentCourseId === String(c.id)} />
+              ))
+            )}
+          </div>
 
           {/* Extension mode only: how current the captured data is (collapsed to a status dot). */}
           {!API_ONLY && <ExtensionStatus />}
         </nav>
 
         <div className="border-t border-edge p-3">
-          <NavLink to="/settings" className={({ isActive }) => item(isActive)}>
+          <NavLink to="/settings" data-tour="settings" className={({ isActive }) => item(isActive)}>
             {navIcons.settings}
             <span className="truncate">{t('Settings')}</span>
           </NavLink>

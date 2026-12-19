@@ -61,9 +61,9 @@
   newest conversations of the inbox and of the sent folder (up to 100 threads). Opening a conversation does not mark it
   read in Canvas (`markConversationRead` does nothing there), recipients come only from captured class lists, and
   attachments open Canvas's Inbox instead of the in-app viewer (their file links are removed before saving).
-- Settings → Canvas account: notification preferences cover the email addresses and push, by category (immediately / daily / weekly / never), one column per channel. Muting one course's notifications goes through Canvas's internal GraphQL (no REST endpoint exists); reading it is verified on the school's Canvas, changing it is not. Pronouns are a free text field; Canvas refuses any not on the school's list, which students cannot read.
+- Settings → Notifications: notification preferences cover the email addresses and push, by category (immediately / daily / weekly / never), one column per channel. Muting one course's notifications goes through Canvas's internal GraphQL (no REST endpoint exists); reading it is verified on the school's Canvas, changing it is not. Pronouns are a free text field; Canvas refuses any not on the school's list, which students cannot read.
 - Course search (account-search): Canvas Smart Search is a beta most schools leave off, so usually the word search answers; it matches the words as typed in titles and text (case and accents ignored; no stemming or typo tolerance), searches files by name only (not their contents), and skips modules, quizzes and group content.
-- ePortfolios (account-search): only a link to Canvas's own list (Settings → Canvas account → More in Canvas, shown even when the student has none); Courseline does not show or edit their pages (the student API has no way to write entries).
+- ePortfolios (account-search): only a link to Canvas's own list (Settings → Account → More in Canvas, shown even when the student has none); Courseline does not show or edit their pages (the student API has no way to write entries).
 - The API-token edition (`main`) has no extension: no sign-in without a token, no Sync now, no captured data.
 - Cache is in memory only: a page reload refetches everything.
 - Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this
@@ -77,8 +77,9 @@
   .ods and .csv show their values without it). Cell comments, icon sets, formula-based conditional rules and groups of
   shapes are not drawn; radar, bubble, stock, surface and the 2016 chart kinds (waterfall, histogram, map…) show a
   "can't be previewed" note in every Office format. Very large decks/documents render fully in the browser (memory).
-- The computer's 12/24-hour clock and first weekday are read only by `npm run dev` on macOS; anywhere else, times and
-  calendar weeks follow the browser's region.
+- The computer's first weekday is read only by `npm run dev` on macOS; elsewhere the region decides, and in Firefox the
+  region decides the 12/24-hour clock too (see [Dates and the clock](subsystems/dates-and-clock.md)). Both can be set in
+  Settings → General → Date and time.
 - Three languages: English, Spanish and Brazilian Portuguese (`src/i18n/`), chosen in Settings or taken from the
   browser. A string missing from `es.ts` or `pt.ts` shows in English, and Canvas content stays in the language it was
   written in.
@@ -128,7 +129,7 @@ Work that is decided but not done.
    test covers the extension, the app and the whole sync loop in a real Chrome, but the Canvas it talks to is
    `e2e/mock-canvas.mjs`. Things only the real Canvas can show: pages that load part of their data only when the tab
    is visible (background tabs may load less), GraphQL operations that carry data the mock does not, and which pages
-   need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Connection → Everything
+   need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Account → Everything
    captured` to see what each page really returned.
 2. **Deploy the Canvas proxy's host check.** `proxy/worker.js` sends requests only to Canvas at Instructure, checked in
    DNS first (`isCanvasHost`; see [The API client](subsystems/api-client.md)). Merging does not deploy it: until it is
@@ -158,7 +159,7 @@ Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses th
   element under the pointer.
 - **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`).
 - **Dragging sections on the Pages tab**, with a mouse and on touch, including the scrolling at the window's edges.
-- **Settings → Appearance → Sidebar:** hide and show entries, reload, and check that Dashboard, Messages and the course
+- **Settings → General → Sidebar:** hide and show entries, reload, and check that Dashboard, Messages and the course
   list cannot be hidden.
 
 ### Try on the school's Canvas
@@ -170,7 +171,7 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 | Item | What to check | Why it is still open |
 |---|---|---|
 | Taking a classic quiz (`pages/QuizTakePage/`) | One attempt, ideally on a practice quiz or ungraded survey: `validation_token` on the open attempt (resuming needs it), the time left and the hand-in when it runs out, a file-upload question, the results on the assignment page afterwards | Starting an attempt uses one of the student's real attempts. Clicked through only on the fake Canvas (`npm run visual -- --serve`, `/courses/1/quizzes/70/take`) |
-| Recent history | Settings → Canvas account → Recent history against Canvas's own Recent History page | Canvas's site is not signed in; Courseline read back to Nov 26 (54 entries, 26 rows) |
+| Recent history | Settings → Account → Recent history against Canvas's own Recent History page | Canvas's site is not signed in; Courseline read back to Nov 26 (54 entries, 26 rows) |
 | Changing a notification setting | One frequency, on email and on push, then seen in Canvas | Changes the real account |
 | Muting one course's notifications | Flip one course, then flip it back | Reading works (all five courses "On"); writing not tried |
 | Swipe actions in Messages | Mark read / unread, star, archive and delete, once each, on a conversation the owner picks | Changes real messages |

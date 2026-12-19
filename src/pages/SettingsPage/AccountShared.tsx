@@ -1,4 +1,4 @@
-// Small pieces the Settings → Canvas account tab and its notification table share: the refusal check and the
+// Small pieces the Settings → Account and Notifications tabs share: the refusal check and the
 // "Open in Canvas" link.
 import { CanvasApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';

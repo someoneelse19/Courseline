@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// The sidebar items the student can hide in Settings → Appearance → Sidebar. Dashboard, Messages and Settings always
+// The sidebar items the student can hide in Settings → General → Sidebar. Dashboard, Messages and Settings always
 // show, so they are not here. My files is hidden unless switched on, and Groups shows once the student is in a group
 // (a current one, splitGroups) unless switched off; both need a token. The rest show unless switched off. Saved in
 // this browser and exported with the other settings (settingsTransfer's KEYS).
