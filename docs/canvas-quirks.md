@@ -35,6 +35,10 @@ Collected from the code comments and field experience. These explain code that o
 | `/users/self/upcoming_events` mixes calendar events in with assignments. | `getUpcoming` keeps type `assignment` only |
 | `/calendar_events` takes at most **10 `context_codes[]`** per request; with none it answers only the user's own calendar. | `getCalendarEvents` asks in groups of 10 |
 | A planner item's `html_url` is a path (`/courses/1/pages/x`), and an item is done when its override says `marked_complete` (or, without one, when it is submitted). Notes are created with `details` but come back with `description`. | `TodoCard`, `lib/dashboard.ts` |
+| The planner (`/planner/items`) has no work without a due date, no scores and no lock dates, and says `graded: true` with no `posted_at` for a grade not posted yet. A graded discussion or quiz comes with the discussion's or quiz's own id as `plannable_id`, not its assignment's. | `lib/plannerWork.ts`; the courses it can't tell about are read from their own lists |
+| `POST /groups` ignores a course: it always makes a group of the whole school. The one that makes a group inside a course takes Canvas's own session, not a token. | `createGroup`; New group links to the course's groups page in Canvas for those |
+| Course pacing has no API for students; the dates it gives are the assignments' own due dates. | `lib/pace.ts` |
+| Asking for the inbox settings where the school has them off is a GraphQL error, not an empty answer. | `getInboxSettings` |
 | `include[]=read_status` on a submission **marks it read** while answering (and the multi-assignment submissions list does not take it). | `getSubmissionReadStates` reads the state through GraphQL instead |
 | `PUT …/submissions/:userId/read` and `PUT …/discussion_topics/:id/read` answer 204 with no body. | `client.send` accepts an empty body |
 | Submission comments and rubric scores come only when asked for, with `include[]=submission_comments` / `rubric_assessment` on `submissions/self`; `include[]=submission` on the assignment does not carry them. | `getMySubmission` |

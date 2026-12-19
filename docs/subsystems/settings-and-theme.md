@@ -30,12 +30,13 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.a11y` | `{ contrast?: boolean, dyslexicFont?: boolean }`: Settings → Appearance → **Accessibility** (absent = both off); `index.html` applies it before first paint | `lib/a11y.ts` |
 | `courseline.sidebar` | `{ assignments?, calendar?, communities?, groups?, myFiles?: boolean }`: Settings → General → **Sidebar**, one switch per item that can be hidden (absent = All assignments, Calendar and Communities shown, My files hidden, Groups shown while the student is in a current group). Dashboard, Messages, Settings and the list of courses always show and are not stored (courses are chosen under Settings → Courses). A hidden item leaves the sidebar only; its route still works | `lib/sidebarEntries.ts` |
 | `courseline.clock` | `{ hourCycle?: "h12" \| "h23", firstDay?: 0-6 }`: Settings → General → **Date and time** (each absent = as the computer has it) | `lib/systemClock.ts` |
+| `courseline.reader` | the reading view's look and voice: `{ size, spacing, paper, rate, voice }` (absent = 125%, as the app) | `lib/reader.ts` |
 | `courseline.welcome` | `"open"` from when the first run shows until it is finished or skipped, then `"done"`; not exported | `lib/welcome.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
 browsers or devices; to move them, Settings → General → **Export and import settings** writes the preferences
 (`theme`, language, accent, selected courses, course order and styles, trusted sites, editor white page, community keys,
-the sidebar entries, Canvas sync, accessibility, the clock and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
+the sidebar entries, Canvas sync, accessibility, the reading view, the clock and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
 out: the sign-in, drafts, what was seen, and panel state. Add a new preference's key to `KEYS` there. The app used to be called Better Canvas: on load, the inline script in `index.html` moves any
 `better-canvas.*` key to its `courseline.*` name (unless that already exists) and deletes the old one, so nobody is
 signed out by the rename.
@@ -76,6 +77,14 @@ course Canvas answers for, with a switch: muted, Canvas sends nothing about that
 (Canvas's per-course switch: GraphQL `notificationPreferencesEnabled(contextType: Course, courseId)` on the user, one
 alias per course, and `updateNotificationPreferences(contextType: Course, courseId, enabled)`; key
 `courseNotifications:<ids>`). Reading checked on the school's Canvas (Dec 17, 2026); changing a switch not tried there.
+
+**The Canvas account's settings** (Settings → Account, token mode; nothing here is tried on the school's Canvas yet).
+*Ways to contact you* (`ContactsCard.tsx`): email addresses and phones, added (Canvas sends something to confirm, which is
+done in Canvas) and removed after a confirm; Canvas refuses to remove the school's own. *Canvas time zone and language*
+(`RegionCard.tsx`): what Canvas uses on its own pages and in its emails; Courseline's language is separate. *Signature and
+automatic reply* (`InboxCard.tsx`): hidden where the school has them off. The signature is also what Messages adds (see
+[Messages](messages.md)). *Access tokens* (`TokensCard.tsx`): each with its last use and expiry, the one Courseline signs
+in with marked (by its first five characters, all Canvas shows), deleted after a confirm; deleting that one signs out.
 
 **More in Canvas** (Settings → Account, `pages/SettingsPage/CanvasLinks.tsx`): what stays in Canvas, as links.
 *Help*: the school's Help menu where Canvas lets the student read it (`getHelpLinks`; "Ask your instructor a question"

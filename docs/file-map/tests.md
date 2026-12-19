@@ -33,6 +33,12 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/epub.test.ts` | Canvas's ePub states read as none, making, ready or failed; one course's copy replaced in the list. |
 | `components/GroupTools.test.tsx` | Joining a self sign-up group and the refresh; asking to join; leaving only after a confirm; nothing in a teacher's group; a refusal; group uploads one by one with a failure named; a group's new discussion opening on the group's address. |
 | `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
+| `components/NewPageAndGroup.test.tsx` | A page made in a course and a group; a group made, then its invitations, and what shows when those fail. |
+| `components/MessageInput.test.tsx`, `lib/mentions.test.ts` | The @ list by keyboard and mouse, Enter picking a name instead of sending; names with spaces, names inside links left alone. |
+| `components/Reader.test.tsx`, `lib/reader.test.ts` | The reading view's settings kept; reading aloud paragraph by paragraph, and only with voices on the computer. |
+| `lib/pace.test.ts` | Work put in its unit (also by page links), work in none, days behind, what is next. |
+| `lib/plannerWork.test.ts`, `pages/plannerPages.test.tsx` | Planner items as assignments; All assignments and the Calendar reading the planner, falling back to each course's list where it is refused, scores added, undated work on request. |
+| `lib/accountSettings.test.ts`, `pages/SettingsPage/AccountSettings.test.tsx` | Contacts, time zone and language, signature and automatic reply, tokens: what is sent, the confirmation before deleting, and what shows when the school has one off. |
 | `components/ArrangedTopics.test.tsx` | No tools under four topics; searching as the student types, the orders, the note when nothing matches. |
 | `components/TopicEdit.test.tsx` | Nothing without permission; editing the title and text, then the refresh; deleting only after asking; a refusal keeps the topic. |
 | `api/canvas/assignmentExtras.test.ts` | A classmate's work by user or anonymous id, comments on it, rubric assessments sent as `criterion_<id>` rows (POST, PUT to change, anonymous, self), filled-in rubrics read from GraphQL, a unit's mastery paths read and chosen, and a page's body saved, its versions read and one restored (course or group). |

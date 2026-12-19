@@ -78,6 +78,9 @@ and [risk 17](../security.md#risk-register)).
   160 px. `replyToConversation(id, body, files)` uploads each attachment first (three-step upload into the student's
   "conversation attachments" folder), then posts `add_message` with their ids. The message shows at once (Canvas's
   answer, or a local copy) and the lists and thread reload.
+- **Signature.** The one kept in Canvas (Settings → Account → Signature and automatic reply, `useSignature`) goes at the end
+  of a reply or a new message, as Canvas's own inbox does (`withSignature`); a tick under the box leaves it out
+  (`SignatureNote.tsx`). Not added when forwarding. Canvas sends the automatic reply itself.
 - **Answering one message.** **Reply** beside a bubble. Canvas's inbox has no such thing (a message only joins the
   conversation), so the one being answered is sent inside the text, like email: a last line `> Name: text`, at most
   140 characters of it (`withQuote`). `splitQuote` reads it back, so the thread draws it as a quote (`Quote` in

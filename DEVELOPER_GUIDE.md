@@ -69,7 +69,8 @@ What it gives you over Canvas itself:
   and classmates, and attachments with previews.
 - **Announcements and discussions** with their replies as the same kind of conversation: read them, see which are new,
   and reply to the class or to one person.
-- A **calendar** and an **All assignments** list across the selected courses.
+- A **calendar** and an **All assignments** list across the selected courses, and each course's work by unit.
+- A **reading view** (larger text, calmer page, read aloud) on pages, instructions and posts.
 - Dark mode, a **user-chosen accent color**, per-course colors and icons, and English, Spanish and Portuguese.
 - (`extension-edition` only) A **browser extension** as a second way in, for students who cannot get a token.
 

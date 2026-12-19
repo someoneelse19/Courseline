@@ -68,7 +68,16 @@
 - Cache is in memory only: a page reload refetches everything.
 - Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this
   is moot, but status badges are color + text).
-- `AssignmentsPage` ("All assignments") and `CalendarPage` fan out one request per visible course; with many courses the Planner API would be cheaper (one call, server-side aggregation).
+- All assignments and the Calendar read Canvas's planner with a token, which has no work without a due date: that is read
+  from each course only when asked for (**Show work with no due date**, the Calendar's **Undated** card), so Pending does
+  not count it until then.
+- Pages, groups and mentions: **New page** shows in a course only when it already has a page students may edit (Canvas does
+  not say otherwise). A token can only make a group of the whole school, so one inside a course is made in Canvas. Typing
+  @ offers names in the plain reply box; the formatted editor keeps mentions already there but does not offer names.
+- **By unit** on the Assignments tab is worked out from the student's own due dates: Canvas gives students no course pacing
+  API, so a pace plan's own page is not shown.
+- The reading view is Courseline's own, not Microsoft's Immersive Reader (which needs the school's key): no translation,
+  syllables or parts of speech. It reads aloud only with voices installed on the computer.
 - `Settings → Choose your courses`: a class that turns up after a selection was saved is ticked by itself
   (`components/NewCourses.tsx`, token mode). What counts as a class is `looksLikeClass` in `lib/communities.ts`; one it
   does not recognize (no start date, no section code in its name) shows under Communities and is ticked by hand.
@@ -91,7 +100,7 @@
   Canvas" on the Tools tab.
 - Courses and groups (token mode only): a self sign-up group can be joined, switched to or left, and a group that
   takes requests asked to join (`join_level`; unverified on the school's Canvas); a teacher's groups cannot be left,
-  and no group can be created here (students rarely may). In a group the student can start a discussion where Canvas
+  and a group made here is one of the whole school (students rarely may). In a group the student can start a discussion where Canvas
   lets them, upload files, edit the pages members may edit and write to the whole group; no group conferences or
   collaborations. A group's posts are answered on the post's page.
   The People tab's profile card shows a title and bio only where the school lets students read other people's
@@ -176,6 +185,12 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 | Muting one course's notifications | Flip one course, then flip it back | Reading works (all five courses "On"); writing not tried |
 | Swipe actions in Messages | Mark read / unread, star, archive and delete, once each, on a conversation the owner picks | Changes real messages |
 | QR code for the Canvas app | Make one | Creates a real sign-in code |
+| All assignments and the Calendar from the planner | The same work, statuses and scores as each course's Assignments tab | Reading only; tried on the fake Canvas so far |
+| **New page** and **New group** | One of each, and an invitation the owner can undo | Makes real pages and groups, and emails people |
+| @ in a discussion reply | The names offered; then one reply naming someone who agreed to it | Posts to a real class and notifies the person |
+| Signature and automatic reply | Whether the school has them on; save one, then see it in Canvas's inbox | Changes the real account |
+| Time zone, language, email addresses and phones | That they read right; change one and put it back | Changes the real account |
+| Access tokens | The list and which one is marked as Courseline's; delete one nobody uses | Deleting cannot be undone |
 | Media (recorded) comments | Play one on an assignment that has one | None found yet |
 
 Seen working there on Dec 17, 2026: "Missing · closed" on All assignments (two past-due report submissions; a missing
@@ -211,6 +226,4 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
   release fixes.
 - Move the token behind a tiny backend (or OAuth2) so the app can be shared (see the
   [open decisions](security.md#open-decisions-the-owners)).
-- The Planner API (`/planner/items`, which To do already reads) instead of the per-course fan-out in "All assignments" and
-  the calendar.
 - Persist the query cache (so reloads are instant) or adopt TanStack Query.

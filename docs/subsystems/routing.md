@@ -11,7 +11,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/courses` | `CoursesPage` | |
 | `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it and the course wrote one (an empty syllabus stays on Pages); anything else stays on Pages (`courseHome`). |
 | `/courses/:courseId/pages` | redirect → `/courses/:courseId` | Old URL kept working. |
-| `/courses/:courseId/assignments` | `CourseDetailPage` | |
+| `/courses/:courseId/assignments` | `CourseDetailPage` | `?view=units` shows it by unit. |
 | `/courses/:courseId/announcements` | `CourseAnnouncementsPage` | Announcements, newest first. |
 | `/courses/:courseId/announcements/:topicId`, `…/discussions/:topicId` | `AnnouncementPage`, `DiscussionPage` | One post with its replies; also under `/communities/:courseId`. |
 | `/groups/:groupId/announcements/:topicId`, `/groups/:groupId/discussions/:topicId` | `GroupDiscussionPage` (`TopicPage.tsx`, optional `back` prop) | A group's own discussion, read with `getDiscussionTopic({ groupId })`. A course's group discussion (`group_category_id`, no `root_topic_id`) shows a note linking here, to the student's group's copy from `group_topic_children` (`groupCopyOf`, `discussionRoute` in `lib/discussions.ts`). |
