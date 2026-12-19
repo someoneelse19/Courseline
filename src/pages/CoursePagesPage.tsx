@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { CourseFile, Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
+import { NewPage } from '../components/NewPage';
 import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
@@ -11,6 +12,7 @@ import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourseFiles, useMasteryPaths, useModules, usePages } from '../hooks/useCanvasData';
+import { canEditPage } from '../lib/pageEditing';
 import { mayHavePaths } from '../lib/masteryPaths';
 import { moveItem, useDragReorder, type ReorderHandlers, type RowState } from '../hooks/useDragReorder';
 import { UnitItems } from './CourseFilesPage';
@@ -130,6 +132,14 @@ export function CoursePagesPage() {
     },
     [keyOfPage, showPage, store, api, courseId],
   );
+  // A page just written here is shown once the list has it.
+  const [created, setCreated] = useState<string | null>(null);
+  useEffect(() => {
+    const key = created && keyOfPage(created);
+    if (!key) return;
+    setCreated(null);
+    showPage(key);
+  }, [created, keyOfPage, showPage]);
   const onPageLink = (linkCourse: number, slug: string) => {
     if (linkCourse !== courseId) return false; // another course: its own Pages tab opens it (?page=)
     void openSlug(slug);
@@ -166,6 +176,8 @@ export function CoursePagesPage() {
   const partRetry = pages.error ? pages.refetch : modules.refetch;
   if (sections.length === 0) return partError ? <ErrorMessage error={partError} onRetry={partRetry} /> : <EmptyState>{t('No pages or units found for this course.')}</EmptyState>;
 
+  // Canvas does not say whether students write pages here; that a page is theirs to edit says it.
+  const writable = token && (pages.data ?? []).some((p) => canEditPage(p, 'course'));
   const toggle = (key: string) =>
     save({ ...prefs, collapsed: prefs.collapsed.includes(key) ? prefs.collapsed.filter((k) => k !== key) : [...prefs.collapsed, key] });
 
@@ -185,6 +197,11 @@ export function CoursePagesPage() {
       {partError && (
         <div className="mb-4">
           <ErrorMessage error={partError} onRetry={partRetry} />
+        </div>
+      )}
+      {writable && (
+        <div className="mb-4 flex justify-end">
+          <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />
         </div>
       )}
       <div ref={drag.listRef} className="space-y-4">

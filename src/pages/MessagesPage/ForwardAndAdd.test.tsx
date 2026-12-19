@@ -17,6 +17,7 @@ const store = { refreshStartingWith: vi.fn(), load: vi.fn() };
 vi.mock('../../context/DataContext', () => ({ useQueryStore: () => store }));
 const loaded = <T,>(data: T) => ({ data, error: undefined, loading: false, refetch: vi.fn() });
 vi.mock('../../hooks/useCanvasData', () => ({
+  useSignature: () => null,
   useVisibleCourses: () => loaded([{ id: 7, name: 'Physics' }]),
   useConversations: () => loaded([]),
   useCourseStaff: (id: number | null) => loaded(id ? [{ id: 3, name: 'Prof Ruiz', role: 'teacher' }] : []),

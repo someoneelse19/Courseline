@@ -3,7 +3,7 @@
 // catalogue and ePub copies of a course.
 
 import { CanvasApiError, type CanvasClient } from '../client';
-import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, OtherCourse, CatalogueCourse, EpubCourse, EpubExport, OutcomeAttempt } from '../types';
+import type { CourseTab, Course, CourseFile, DiscussionTopic, Page, UserProfile, Collaboration, Conference, OutcomeResult, CourseState, Group, GroupMember, GroupMembership, NewGroupInput, OtherCourse, CatalogueCourse, EpubCourse, EpubExport, OutcomeAttempt } from '../types';
 import { orHidden } from './shared';
 
 /**
@@ -203,6 +203,14 @@ export function coursesApi(client: CanvasClient) {
 
     /** Leaves a group, where Canvas lets the student (self sign-up groups; a teacher's groups cannot be left). */
     leaveGroup: (groupId: number) => client.send<void>('DELETE', `/groups/${groupId}/users/self`),
+
+    /**
+     * A group the student starts. QUIRK: without a group set (which only a teacher has), Canvas makes it a group of the
+     * whole school. A group inside a course comes only from Canvas's own page. The student is its first member, and runs it.
+     */
+    createGroup: (group: NewGroupInput) => client.send<Group>('POST', '/groups', { ...group, is_public: false }),
+    /** Canvas emails each address an invitation to a group the student runs. */
+    inviteToGroup: (groupId: number, emails: string[]) => client.send<unknown>('POST', `/groups/${groupId}/invite`, { invitees: emails }),
 
     /** Uploads a file to a group's files (its top folder; a name already there gets a number added). */
     uploadGroupFile: (groupId: number, file: File) => client.uploadFile(`/groups/${groupId}/files`, file),

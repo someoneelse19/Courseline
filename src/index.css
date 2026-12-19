@@ -208,6 +208,8 @@
   .bubble-mine .canvas-html pre { @apply bg-white/15; }
   .bubble-mine .canvas-html [style*="color"] { color: inherit !important; }
   .bubble-mine .canvas-html [style*="background"] { background: transparent !important; }
+  .canvas-html .mention { @apply font-medium text-accent-700 dark:text-accent-300; }
+  .bubble-mine .canvas-html .mention { @apply text-white underline decoration-white/50; }
   .canvas-html blockquote { @apply border-l-4 border-separator pl-3; }
   .canvas-html pre { @apply overflow-x-auto rounded-md bg-fill p-2; }
   /* The text-entry editor (components/RichTextEditor.tsx): placeholder, selected image and table cells. */

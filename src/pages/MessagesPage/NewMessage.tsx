@@ -4,8 +4,9 @@ import { Composer, useAttachments } from '../../components/Composer';
 import { UiIcon } from '../../components/icons';
 import { iconButtonClass, fieldClass } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
-import { useMyGroups } from '../../hooks/useCanvasData';
-import { composeTarget } from '../../lib/messages';
+import { SignatureNote } from '../../components/SignatureNote';
+import { useMyGroups, useSignature } from '../../hooks/useCanvasData';
+import { composeTarget, withSignature } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMailRefresh } from './mailActions';
 import { CourseSelect, RecipientPicker } from './RecipientPicker';
@@ -28,6 +29,8 @@ export function NewMessage({ search }: { search: string }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const attach = useAttachments();
+  const signature = useSignature();
+  const [sign, setSign] = useState(true);
 
   const toggle = (id: number) => setTo((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
   const toggleGroup = (id: number) => setGroups((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
@@ -40,7 +43,7 @@ export function NewMessage({ search }: { search: string }) {
     try {
       // A group alone, with no course chosen (a group outside any course): the conversation is the group's.
       const contextCode = courseId ? `course_${courseId}` : groups.length === 1 && !to.length ? `group_${groups[0]}` : undefined;
-      const created = await api.createConversation({ recipients: to, ...(groups.length ? { groups } : {}), subject: subject.trim(), body: body.trim(), contextCode, files: attach.files });
+      const created = await api.createConversation({ recipients: to, ...(groups.length ? { groups } : {}), subject: subject.trim(), body: withSignature(body, sign ? signature : null), contextCode, files: attach.files });
       refresh();
       const first = created[0];
       navigate(first ? `/messages/${first.id}` : '/messages', { replace: true });
@@ -75,6 +78,7 @@ export function NewMessage({ search }: { search: string }) {
       </div>
       <div className="border-t border-separator px-4 py-3">
         <Composer text={body} onText={setBody} attach={attach} sending={sending} error={error} canSend={anyone} onSend={() => void send()} label={t('Message')} />
+        <SignatureNote signature={signature} on={sign} onChange={setSign} />
       </div>
     </form>
   );

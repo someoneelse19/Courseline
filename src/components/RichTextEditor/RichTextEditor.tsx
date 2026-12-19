@@ -19,7 +19,7 @@ import { cleanEditorHtml, countWords } from '../../lib/editorHtml';
 import { t } from '../../i18n';
 import { useIsDark } from '../../context/ThemeContext';
 import { UiIcon } from '../icons';
-import { BlockExtras, CanvasImage } from './extensions';
+import { BlockExtras, CanvasImage, CanvasMention } from './extensions';
 import { type MenuId, SHORTCUTS } from './options';
 import { elementPath, htmlToText, prettyHtml } from './editorState';
 import { Menu } from './controls';
@@ -87,6 +87,7 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
       CharacterCount,
       Placeholder.configure({ placeholder: placeholder ?? '' }),
       BlockExtras,
+      CanvasMention,
     ],
     content: value,
     editorProps: {

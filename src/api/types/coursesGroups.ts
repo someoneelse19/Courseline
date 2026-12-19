@@ -70,6 +70,13 @@ export interface Group {
   max_membership?: number | null; // a full self sign-up group takes no one else
 }
 
+/** A group the student starts (POST /groups). */
+export interface NewGroupInput {
+  name: string;
+  description?: string;
+  join_level: 'parent_context_auto_join' | 'parent_context_request' | 'invitation_only';
+}
+
 /** Canvas's own nickname, color and dashboard position of the student's courses, by course id. */
 export interface CanvasCourseStyles {
   nicknames: Record<number, string>;

@@ -2,6 +2,7 @@
 
 import { CanvasApiError, type CanvasClient } from '../client';
 import type { DiscussionCheckpoint, DiscussionTopic, FileAttachment, TopicContext, TopicReply } from '../types';
+import type { Mentionable } from '../../lib/mentions';
 
 /** An entry of a topic's /view, as Canvas sends it. `new_entries` has no `replies`: those name their `parent_id`. */
 interface TopicEntry {
@@ -27,6 +28,12 @@ interface TopicView {
 }
 
 /** The start of a discussion's API paths: `/courses/:id` (a bare id) or `/groups/:id`. */
+const MENTIONABLE = `query CourselineMentionable($topicId: ID!, $term: String) {
+  legacyNode(_id: $topicId, type: Discussion) {
+    ... on Discussion { mentionableUsersConnection(first: 8, searchTerm: $term) { nodes { _id name } } }
+  }
+}`;
+
 export const contextPath = (context: TopicContext) => (typeof context === 'number' ? `/courses/${context}` : `/groups/${context.groupId}`);
 
 const toTopicReply = (e: TopicEntry, author: string | undefined, parent?: number): TopicReply => ({
@@ -138,6 +145,13 @@ export function discussionsApi(client: CanvasClient) {
       }
       const entry = await client.send<TopicEntry & { user_name?: string }>('POST', path, body);
       return toTopicReply(entry, entry.user_name);
+    },
+
+    /** People who can be named with @ in a topic's replies (those who can see it), by part of their name. GraphQL only. */
+    getMentionable: async (topicId: number, term: string): Promise<Mentionable[]> => {
+      type Answer = { legacyNode?: { mentionableUsersConnection?: { nodes?: ({ _id: string; name?: string | null } | null)[] | null } | null } | null };
+      const data = await client.graphql<Answer>(MENTIONABLE, { topicId: String(topicId), term: term || null });
+      return (data.legacyNode?.mentionableUsersConnection?.nodes ?? []).flatMap((u) => (u?.name ? [{ id: Number(u._id), name: u.name }] : []));
     },
 
     /** Marks an announcement or discussion and every reply to it read in Canvas. */

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import type { QuotedMessage } from '../lib/messages';
 import { Quote } from './ChatBubbles';
 import { UiIcon } from './icons';
+import { MessageInput, type MentionSupport } from './MessageInput';
 import { RemoveButton } from './ui';
 
 // The box a message is written in: the attach button, the text (Enter sends) and Send. Used by Messages and by the
@@ -71,39 +72,6 @@ export function AttachedFiles({ files, onRemove, disabled }: { files: File[]; on
   );
 }
 
-/** A textarea that sends on Enter (Shift+Enter for a new line) and grows with its text. */
-function MessageInput({ value, onChange, onSend, disabled, label, focusOn }: { value: string; onChange: (v: string) => void; onSend: () => void; disabled: boolean; label: string; focusOn?: unknown }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (focusOn) ref.current?.focus();
-  }, [focusOn]);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [value]);
-  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault();
-      onSend();
-    }
-  };
-  return (
-    <textarea
-      ref={ref}
-      rows={1}
-      value={value}
-      disabled={disabled}
-      aria-label={label}
-      placeholder={label}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={onKeyDown}
-      className="max-h-40 min-h-[2.5rem] w-full resize-none rounded-2xl border border-control bg-surface px-3.5 py-2 text-sm"
-    />
-  );
-}
-
 /**
  * The whole box, to put inside a <form> whose onSubmit sends (the Send button); `onSend` is for Enter. `attach` (from useAttachments) left out: no files can be added. `canSend`: anything else the caller
  * needs before sending (recipients). `answering`: the message being answered, quoted above with a × to drop it. `focusOn`: the text gets the focus when this changes to something.
@@ -120,6 +88,7 @@ export function Composer({
   label,
   focusOn,
   onFormat,
+  mentions,
 }: {
   text: string;
   onText: (v: string) => void;
@@ -133,6 +102,8 @@ export function Composer({
   focusOn?: unknown;
   /** Offers to write it with formatting instead, in the text editor (RichTextOverlay). */
   onFormat?: () => void;
+  /** Typing @ names someone (discussion replies). */
+  mentions?: MentionSupport;
 }) {
   const problem = error ?? attach?.problem;
   return (
@@ -161,7 +132,7 @@ export function Composer({
             <UiIcon name="pencil" className="h-5 w-5" />
           </button>
         )}
-        <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} />
+        <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
           disabled={sending || !canSend || !text.trim()}

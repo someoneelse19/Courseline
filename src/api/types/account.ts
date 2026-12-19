@@ -87,3 +87,39 @@ export interface SmartSearchResult {
   html_url: string;
   distance?: number;
 }
+
+// --- Settings kept in the student's Canvas account (api/canvas/accountSettings.ts) ---
+
+/** The time zone Canvas shows dates in and the language of its pages and emails. */
+export interface CanvasRegion {
+  /** An IANA name ("Europe/Madrid"); null when Canvas did not say. */
+  timeZone: string | null;
+  /** The language the student chose; null: the school's. */
+  locale: string | null;
+  /** The one Canvas uses now. */
+  effectiveLocale: string | null;
+}
+
+/** An access token the student made (GET /users/self/user_generated_tokens). The token itself is never sent again. */
+export interface CanvasToken {
+  id: CanvasId;
+  purpose?: string | null;
+  /** Its first characters and "...". */
+  visible_token?: string | null;
+  created_at?: string | null;
+  expires_at?: string | null;
+  last_used_at?: string | null;
+  workflow_state?: string;
+}
+
+/** Canvas's inbox settings: the signature and the automatic reply while away. */
+export interface InboxSettings {
+  useSignature: boolean;
+  signature: string | null;
+  useOutOfOffice: boolean;
+  /** ISO date-times: the start of the first day and the end of the last. */
+  outOfOfficeFirstDate: string | null;
+  outOfOfficeLastDate: string | null;
+  outOfOfficeSubject: string | null;
+  outOfOfficeMessage: string | null;
+}

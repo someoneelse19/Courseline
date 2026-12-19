@@ -1,5 +1,5 @@
 // What Canvas's editor writes that Tiptap does not know by itself.
-import { Extension } from '@tiptap/core';
+import { Extension, Node } from '@tiptap/core';
 import { Image as ImageNode } from '@tiptap/extension-image';
 
 // The text-entry editor, with the tools of Canvas's Rich Content Editor: block formats (paragraph, headings 2–4,
@@ -61,4 +61,21 @@ export const CanvasImage = ImageNode.extend({
       'data-equation-content': { default: null },
     };
   },
+});
+
+/** Someone named with @ in a discussion reply (lib/mentions.ts): kept whole, so editing the reply does not lose it. */
+export const CanvasMention = Node.create({
+  name: 'canvasMention',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  addAttributes() {
+    return {
+      id: { default: null, parseHTML: (el) => el.getAttribute('data-mention'), renderHTML: (a) => ({ 'data-mention': a.id }) },
+      name: { default: '', parseHTML: (el) => el.textContent, renderHTML: () => ({}) },
+    };
+  },
+  parseHTML: () => [{ tag: 'span[data-mention]', priority: 100 }],
+  renderHTML: ({ node, HTMLAttributes }) => ['span', { class: 'mceNonEditable mention', ...HTMLAttributes }, node.attrs.name],
+  renderText: ({ node }) => node.attrs.name,
 });

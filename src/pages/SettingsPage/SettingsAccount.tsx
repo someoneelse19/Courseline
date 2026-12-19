@@ -1,4 +1,5 @@
-// Settings → Account: the student's Canvas profile, their recent history and More in Canvas (help, the Canvas app's QR
+// Settings → Account: the student's Canvas profile, ways to contact them, time zone and language, inbox settings and
+// access tokens (a file each beside this one), their recent history and More in Canvas (help, the Canvas app's QR
 // code, ePortfolios); and Settings → Notifications: notification preferences, by category and by course. Everything here
 // is Canvas's own data, read and changed with the token; each field is editable only where Canvas
 // says the school allows it, and turns read-only when Canvas refuses a change (401/403).
@@ -14,6 +15,10 @@ import { CourseNotifications } from './CourseNotifications';
 import { NotificationSettings } from './NotificationSettings';
 import { OpenCanvasSettings, refusedByCanvas } from './AccountShared';
 import { CanvasLinks } from './CanvasLinks';
+import { ContactsCard } from './ContactsCard';
+import { InboxCard } from './InboxCard';
+import { RegionCard } from './RegionCard';
+import { TokensCard } from './TokensCard';
 
 /** What needs a token says so instead, in extension mode. */
 function NeedsToken({ title }: { title: string }) {
@@ -31,6 +36,10 @@ export function AccountCards() {
   return (
     <>
       <CanvasProfile />
+      <ContactsCard />
+      <RegionCard />
+      <InboxCard />
+      <TokensCard />
       <RecentHistory />
       <CanvasLinks />
     </>

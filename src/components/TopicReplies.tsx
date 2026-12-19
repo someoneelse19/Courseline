@@ -4,10 +4,11 @@ import type { DiscussionTopic, TopicContext, TopicReply } from '../api/types';
 import { CanvasApiError } from '../api/client';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { useTopicReplies } from '../hooks/useCanvasData';
+import { useMentionable, useTopicReplies } from '../hooks/useCanvasData';
 import { useFreshReplies } from '../hooks/useReadState';
 import { htmlText } from '../lib/html';
 import { canRate, contextKey, groupCopyOf } from '../lib/discussions';
+import { withMentions, type Mentionable } from '../lib/mentions';
 import { textToHtml, threadDays, type QuotedMessage } from '../lib/messages';
 import { t, tn } from '../i18n';
 import { Attachments } from './Attachments';
@@ -67,10 +68,16 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file per reply
+  // @Name tells that person in Canvas. Not where names are hidden.
+  const [term, setTerm] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Mentionable[]>([]);
+  const people = useMentionable(topic.id, term);
+  const html = () => withMentions(textToHtml(text), picked);
 
   const post = async (html: string) => {
     const sent = await api.postReply(context, topic.id, html, { parentId: to?.id, file: attach.files[0] });
     setText('');
+    setPicked([]);
     attach.clear();
     setFormatting(false);
     onSent(sent);
@@ -80,7 +87,7 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
     setSending(true);
     setError(null);
     try {
-      await post(textToHtml(text));
+      await post(html());
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -106,11 +113,12 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
         answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: onCancelTo }}
         focusOn={to}
         onFormat={() => setFormatting(true)}
+        mentions={topic.anonymous_state ? undefined : { onTerm: setTerm, people, picked, onPick: (p) => setPicked((list) => [...list.filter((x) => x.id !== p.id), p]) }}
       />
       {formatting && (
         <RichTextOverlay
           title={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
-          initial={text.trim() ? textToHtml(text) : ''}
+          initial={text.trim() ? html() : ''}
           ariaLabel={t('Your reply')}
           saveLabel={t('Send')}
           onSave={post}

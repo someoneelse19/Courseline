@@ -31,3 +31,10 @@ export function membershipChoice(group: Group, mine: readonly Group[]): Membersh
 /** Whether a cache key changes when the student joins or leaves group `groupId`: their groups, course group lists, that group. */
 export const changedByMembership = (key: string, groupId: number): boolean =>
   key === 'groups' || key.startsWith('courseGroups:') || key === `group:${groupId}` || key === `groupMembers:${groupId}`;
+
+/** The addresses typed in an invitation (commas, semicolons, spaces or lines between them), each once; what is not one apart. */
+export function parseEmails(text: string): { valid: string[]; invalid: string[] } {
+  const all = [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
+  const isEmail = (s: string) => /^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(s);
+  return { valid: all.filter(isEmail), invalid: all.filter((s) => !isEmail(s)) };
+}

@@ -108,6 +108,8 @@ export function modulesApi(client: CanvasClient) {
 
     // ── Editing a page where the teacher lets students (`context`: `courses/<id>` or `groups/<id>`; `slug` unencoded) ──
 
+    /** A new page. Canvas publishes a student's at once, and refuses one where students do not write pages. */
+    createPage: (context: string, title: string, body: string) => client.send<Page>('POST', `/${context}/pages`, { wiki_page: { title, body } }),
     /** Save a page's new text. Students may change only the body (Canvas keeps the title as it is). */
     updatePage: (context: string, slug: string, body: string) =>
       client.send<Page>('PUT', `/${context}/pages/${encodeURIComponent(slug)}`, { wiki_page: { body } }),

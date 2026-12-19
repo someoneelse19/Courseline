@@ -1,10 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
 import { GroupFileUpload, MembershipButton } from '../components/GroupTools';
 import { NewDiscussion } from '../components/NewDiscussion';
+import { NewGroup } from '../components/NewGroup';
+import { NewPage } from '../components/NewPage';
 import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
@@ -22,8 +24,8 @@ import { t, tn } from '../i18n';
 // on a single page, modelled on a community's: its announcements, discussions, pages, files and people, each only when
 // the group's Canvas menu has it (include[]=tabs) and Canvas lets the student read it. Posts open on their own page at
 // /groups/:groupId/announcements/:topicId and …/discussions/:topicId. Token mode only. The student can start a discussion
-// (where Canvas lets them), add files, edit the pages the group lets members edit (PageTools), write to the whole
-// group, and join or leave a self sign-up group (GroupTools).
+// (where Canvas lets them), add files, write pages and edit the ones the group lets members edit (NewPage, PageTools), write to the whole
+// group, join or leave a self sign-up group (GroupTools), and start a group of the whole school (NewGroup).
 
 /** Whether the group's Canvas menu shows a section (every section, when Canvas did not send the menu). */
 export function groupHas(group: Pick<Group, 'tabs'>, tab: string): boolean {
@@ -58,6 +60,11 @@ export function GroupsPage() {
   return (
     <>
       <PageTitle>{t('Groups')}</PageTitle>
+      {source === 'token' && (
+        <div className="mb-4 flex justify-end">
+          <NewGroup />
+        </div>
+      )}
       {source !== 'token' ? (
         <NeedsToken />
       ) : groups.error ? (
@@ -152,7 +159,7 @@ function GroupSections({ group }: { group: Group }) {
           {(list) => <ArrangedTopics topics={list}>{(shown) => <TopicRows groupId={id} kind="discussions" topics={shown} />}</ArrangedTopics>}
         </Section>
       </div>
-      <Section title={t('Pages')} query={pages} empty={t('No pages yet.')}>
+      <Section title={t('Pages')} query={pages} empty={t('No pages yet.')} action={<NewPage where="group" id={id} />}>
         {(list) => (
           <div className="divide-y divide-separator">
             {list.map((p) => (
@@ -198,6 +205,8 @@ function GroupSections({ group }: { group: Group }) {
 export function GroupPage() {
   const groupId = Number(useParams().groupId);
   const navigate = useNavigate();
+  // Just made, with invitations that did not go out (components/NewGroup.tsx).
+  const uninvited = (useLocation().state as { uninvited?: string[] } | null)?.uninvited;
   const { source, baseUrl } = useAuth();
   const group = useGroup(groupId);
   const courses = useCourses();
@@ -241,6 +250,11 @@ export function GroupPage() {
               )}
             </span>
           </div>
+          {uninvited && (
+            <p role="alert" className="mb-4 rounded-md bg-fill px-3 py-2 text-sm">
+              {t('The group was made, but Canvas did not send the invitations to: {list}', { list: uninvited.join(', ') })}
+            </p>
+          )}
           <GroupSections key={groupId} group={group.data} />
         </>
       )}

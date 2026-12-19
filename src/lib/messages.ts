@@ -150,6 +150,12 @@ export interface QuotedMessage {
 const QUOTE_LINE = /\n\s*\n> ([^\n:]+): ([^\n]*)\s*$/;
 const QUOTE_MAX = 140;
 
+/** A message with the student's Canvas signature under it, as Canvas's inbox writes it; once, when it ends with it already. */
+export function withSignature(text: string, signature: string | null): string {
+  const body = text.trim();
+  return !signature || body.endsWith(signature.trim()) ? body : `${body}\n\n${signature.trim()}`;
+}
+
 /** The text to send for an answer to one message. */
 export function withQuote(text: string, quoted: QuotedMessage): string {
   const line = quoted.text.replace(/\s+/g, ' ').trim();

@@ -1,6 +1,7 @@
 // createCanvasApi: every Canvas endpoint in one object, gathered from the topic files beside this one.
 import { createClient, type ClientConfig } from '../client';
 import { accountApi } from './account';
+import { accountSettingsApi } from './accountSettings';
 import { assignmentsApi } from './assignments';
 import { calendarApi } from './calendar';
 import { coursesApi } from './courses';
@@ -20,6 +21,7 @@ export function createCanvasApi(config: ClientConfig) {
     ...peopleApi(client),
     ...discussionsApi(client),
     ...accountApi(client),
+    ...accountSettingsApi(client),
     ...calendarApi(client),
     ...quizzesApi(client),
   };

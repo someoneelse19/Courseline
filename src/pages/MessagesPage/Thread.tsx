@@ -5,10 +5,11 @@ import { Attachments } from '../../components/Attachments';
 import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
 import { Composer, useAttachments } from '../../components/Composer';
 import { UiIcon } from '../../components/icons';
+import { SignatureNote } from '../../components/SignatureNote';
 import { buttonClass, ErrorMessage, iconButtonClass, Spinner } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
-import { useConversation, useConversations } from '../../hooks/useCanvasData';
-import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, type QuotedMessage, type ConversationAction } from '../../lib/messages';
+import { useConversation, useConversations, useSignature } from '../../hooks/useCanvasData';
+import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, withSignature, type QuotedMessage, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMailRefresh, useConversationAction } from './mailActions';
 import { Avatar } from './ConversationList';
@@ -248,10 +249,13 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const attach = useAttachments();
+  const signature = useSignature();
+  const [sign, setSign] = useState(true);
 
   const send = async () => {
     if (!text.trim() || sending) return;
-    const body = to ? withQuote(text, to) : text.trim();
+    const signed = withSignature(text, sign ? signature : null);
+    const body = to ? withQuote(signed, to) : signed;
     setSending(true);
     setError(null);
     try {
@@ -287,6 +291,7 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
         answering={to && { quoted: to, cancelLabel: t('Cancel reply'), onCancel: onCancelTo }}
         focusOn={to}
       />
+      <SignatureNote signature={signature} on={sign} onChange={setSign} />
     </form>
   );
 }

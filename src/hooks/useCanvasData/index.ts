@@ -9,6 +9,7 @@ export * from './messages';
 export * from './courseTabs';
 export * from './calendar';
 export * from './account';
+export * from './accountSettings';
 export * from './coursesGroups';
 export * from './history';
 export * from './quizzes';

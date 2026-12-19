@@ -1,0 +1,69 @@
+import { act, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mentionable } from '../lib/mentions';
+import { MessageInput } from './MessageInput';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const people: Mentionable[] = [{ id: 5, name: 'Ana Pérez' }, { id: 6, name: 'Andrés Gil' }];
+const onSend = vi.fn();
+const onTerm = vi.fn();
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+
+function Box() {
+  const [text, setText] = useState('');
+  const [picked, setPicked] = useState<Mentionable[]>([]);
+  return (
+    <>
+      <MessageInput value={text} onChange={setText} onSend={onSend} disabled={false} label="Reply" mentions={{ onTerm, people, picked, onPick: (p) => setPicked([...picked, p]) }} />
+      <output>{picked.map((p) => p.id).join(',')}</output>
+    </>
+  );
+}
+beforeEach(async () => {
+  onSend.mockReset();
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root.render(<Box />));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+const box = () => host.querySelector('textarea')!;
+const type = (value: string) =>
+  act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box(), value);
+    box().setSelectionRange(value.length, value.length);
+    box().dispatchEvent(new Event('input', { bubbles: true }));
+  });
+const key = (k: string) => act(async () => void box().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })));
+const options = () => [...host.querySelectorAll('[role=option]')].map((o) => o.textContent);
+
+describe('MessageInput with mentions', () => {
+  it('lists people after an @; arrows and Enter pick one instead of sending', async () => {
+    await type('Thanks @an');
+    expect(onTerm).toHaveBeenLastCalledWith('an');
+    expect(options()).toEqual(['Ana Pérez', 'Andrés Gil']);
+    await key('ArrowDown');
+    expect(host.querySelector('[aria-selected=true]')!.textContent).toBe('Andrés Gil');
+    await key('Enter');
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box().value).toBe('Thanks @Andrés Gil ');
+    expect(host.querySelector('output')!.textContent).toBe('6');
+    expect(options()).toEqual([]);
+    await key('Enter');
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Escape, and Enter then sends', async () => {
+    await type('@an');
+    await key('Escape');
+    expect(options()).toEqual([]);
+    await key('Enter');
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+});

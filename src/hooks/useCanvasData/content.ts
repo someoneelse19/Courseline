@@ -1,10 +1,12 @@
 // Units, pages and their history, course files, announcements and discussions, what is new in a course.
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import type { DiscussionTopic, TopicContext } from '../../api/types';
 import { contextKey } from '../../lib/discussions';
+import { type Mentionable } from '../../lib/mentions';
+import { foldName } from '../../lib/messages';
 import { isNew, markSeen, useSeen } from '../../lib/seen';
 import { useIsNewPost, useUnreadFeedback, useUnreadReplies } from '../useReadState';
 import { startFeedbackRecord } from '../../lib/feedback';
@@ -97,6 +99,27 @@ export function useTopicReplies(context: TopicContext, topic: Pick<DiscussionTop
   const api = useApi();
   const anonymous = !!topic.anonymous_state;
   return useQuery(`topicReplies:${contextKey(context)}:${topic.id}:${topic.last_reply_at ?? ''}${anonymous ? ':anonymous' : ''}`, () => api.getTopicReplies(context, topic.id, { anonymous }));
+}
+
+const NO_ONE: Mentionable[] = [];
+
+/**
+ * Who can be named with @ in a topic's replies, for what is typed after the @ (null: nothing typed, nothing asked).
+ * Asked once the typing pauses; meanwhile the last answer, narrowed to what matches. No one when Canvas can't say.
+ */
+export function useMentionable(topicId: number, term: string | null): Mentionable[] {
+  const api = useApi();
+  const meId = Number(useAuth().user?.id ?? 0);
+  const [asked, setAsked] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setAsked(term === null ? null : foldName(term)), term ? 200 : 0);
+    return () => clearTimeout(timer);
+  }, [term]);
+  const { data } = useQuery(asked === null ? 'mentionable:none' : `mentionable:${topicId}:${asked}`, async () => (asked === null ? NO_ONE : api.getMentionable(topicId, asked).catch(() => NO_ONE)));
+  const last = useRef<Mentionable[]>(NO_ONE);
+  if (data && asked !== null) last.current = data;
+  const people = last.current;
+  return useMemo(() => (term === null ? NO_ONE : people.filter((p) => p.id !== meId && foldName(p.name).includes(foldName(term)))), [people, term, meId]);
 }
 
 // --- discussions: one topic on its own, starting one, checkpoints ---

@@ -9,12 +9,15 @@ const ALLOWED_TAGS = [
   'h2', 'h3', 'h4', 'blockquote', 'hr', 'ul', 'ol', 'li', 'a', 'img',
   'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
 ];
-const ALLOWED_ATTR = ['href', 'target', 'rel', 'title', 'alt', 'src', 'width', 'height', 'class', 'dir', 'style', 'colspan', 'rowspan', 'data-equation-content'];
+const ALLOWED_ATTR = ['href', 'target', 'rel', 'title', 'alt', 'src', 'width', 'height', 'class', 'dir', 'style', 'colspan', 'rowspan', 'data-equation-content', 'data-mention'];
 
 /** Inline styles the editor writes: text and highlight color, font size, alignment, indentation, list markers. */
 const ALLOWED_STYLES = ['color', 'background-color', 'font-size', 'text-align', 'padding-left', 'list-style-type'];
 /** Classes Canvas gives meaning to: an equation (LaTeX in an image) and an uploaded file's link. */
 const ALLOWED_CLASSES = ['equation_image', 'instructure_file_link'];
+
+/** On the name of someone mentioned in a discussion reply (lib/mentions.ts). */
+const MENTION_CLASSES = ['mceNonEditable', 'mention'];
 
 /** Values a style may not hold (anything that loads or runs something). */
 const UNSAFE_STYLE_VALUE = /url\s*\(|expression\s*\(|javascript:|@import|[<>]/i;
@@ -30,8 +33,11 @@ export function cleanEditorHtml(html: string): string {
     if (kept.length) el.setAttribute('style', kept.join('; '));
     else el.removeAttribute('style');
   }
+  for (const el of fragment.querySelectorAll('[data-mention]')) {
+    if (el.tagName !== 'SPAN' || !/^\d+$/.test(el.getAttribute('data-mention')!)) el.removeAttribute('data-mention');
+  }
   for (const el of fragment.querySelectorAll('[class]')) {
-    const kept = [...el.classList].filter((c) => ALLOWED_CLASSES.includes(c));
+    const kept = [...el.classList].filter((c) => ALLOWED_CLASSES.includes(c) || (MENTION_CLASSES.includes(c) && el.hasAttribute('data-mention')));
     if (kept.length) el.setAttribute('class', kept.join(' '));
     else el.removeAttribute('class');
   }
