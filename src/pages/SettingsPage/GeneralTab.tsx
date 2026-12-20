@@ -5,7 +5,7 @@ import { useLeave } from '../../context/LeaveContext';
 import { buttonClass, Card, fieldClass } from '../../components/ui';
 import { getLocale, t, LANGUAGES, type Language } from '../../i18n';
 import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
-import { loadClockChoice, saveClockChoice, withClock, type ClockChoice } from '../../lib/systemClock';
+import { clockIsGuessed, loadClockChoice, saveClockChoice, withClock, type ClockChoice } from '../../lib/systemClock';
 import { openWelcome } from '../../lib/welcome';
 
 // Settings → General: how Courseline behaves (language, date and time, sidebar, leaving for other sites) and the tour.
@@ -50,7 +50,7 @@ export function ClockSettings() {
         <label className="text-sm font-medium">
           {t('Clock')}
           <select value={choice.hourCycle ?? ''} onChange={(e) => change({ hourCycle: (e.target.value || undefined) as ClockChoice['hourCycle'] })} className={field}>
-            <option value="">{t('Same as this device')}</option>
+            <option value="">{t('Automatic')}</option>
             <option value="h12">{t('12-hour (3:06 PM)')}</option>
             <option value="h23">{t('24-hour (15:06)')}</option>
           </select>
@@ -58,7 +58,7 @@ export function ClockSettings() {
         <label className="text-sm font-medium">
           {t('Weeks start on')}
           <select value={choice.firstDay ?? ''} onChange={(e) => change({ firstDay: e.target.value === '' ? undefined : Number(e.target.value) })} className={field}>
-            <option value="">{t('Same as this device')}</option>
+            <option value="">{t('Automatic')}</option>
             {[1, 6, 0].map((day) => (
               <option key={day} value={day}>
                 {weekday(day)}
@@ -70,6 +70,9 @@ export function ClockSettings() {
       <p className="mt-3 text-sm text-muted">
         {t('Times look like this: {time}', { time: new Date().toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' })) })}
       </p>
+      {clockIsGuessed() && (
+        <p className="mt-1 text-sm text-muted">{t('This browser does not tell Courseline which clock your device uses, so this goes by your time zone and region. If it is wrong, pick one above.')}</p>
+      )}
     </Card>
   );
 }
