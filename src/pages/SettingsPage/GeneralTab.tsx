@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useLeave } from '../../context/LeaveContext';
 import { buttonClass, Card, fieldClass } from '../../components/ui';
 import { getLocale, t, LANGUAGES, type Language } from '../../i18n';
+import { keepsData, setKeepsData } from '../../lib/savedData';
 import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
 import { clockIsGuessed, loadClockChoice, saveClockChoice, withClock, type ClockChoice } from '../../lib/systemClock';
 import { openWelcome } from '../../lib/welcome';
@@ -112,6 +113,34 @@ export function SidebarEntries() {
       {row('communities', t('Communities'))}
       {token && row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
       {token && row('myFiles', t('My files'), t('Your own files in Canvas.'))}
+    </Card>
+  );
+}
+
+/** Whether a copy of what Canvas sent stays in this browser between visits (lib/savedData.ts). Token mode only. */
+export function KeepData() {
+  const { source } = useAuth();
+  const [on, setOn] = useState(keepsData);
+  if (source !== 'token') return null;
+  return (
+    <Card title={t('Faster start')}>
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            setKeepsData(e.target.checked);
+            setOn(e.target.checked);
+          }}
+          className="mt-0.5 h-4 w-4 accent-accent-600"
+        />
+        <span>
+          <span className="block text-sm font-medium">{t('Keep a copy of your courses in this browser')}</span>
+          <span className="block text-sm text-muted">
+            {t('Screens open with what they showed last time while the latest loads. The copy is encrypted, never holds your messages, and is deleted after a week or when you log out.')}
+          </span>
+        </span>
+      </label>
     </Card>
   );
 }

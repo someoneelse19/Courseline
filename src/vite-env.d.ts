@@ -6,6 +6,10 @@ interface ImportMetaEnv {
   readonly VITE_USE_DEV_PROXY?: string;
   /** The hosted Canvas proxy (proxy/worker.js), e.g. https://api.courseline.app. Set for the courseline.app build. */
   readonly VITE_CANVAS_PROXY_URL?: string;
+  /** Where crash reports go (reports/worker.js). Unset: the crash screen only offers to copy the details. */
+  readonly VITE_REPORTS_URL?: string;
+  /** The commit the build was made from, for crash reports. */
+  readonly VITE_COMMIT?: string;
   readonly VITE_MS_CLIENT_ID?: string;
   readonly VITE_MS_TENANT_ID?: string;
 }

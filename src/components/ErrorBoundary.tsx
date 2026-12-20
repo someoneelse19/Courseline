@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { isMissingChunk } from '../lib/staleBuild';
+import { SendCrashReport } from './SendCrashReport';
 import { buttonClass } from './ui';
 
 // Catches render-time crashes only. API failures are NOT thrown — they come back
@@ -21,7 +22,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // TODO: send to an error tracker (Sentry etc.)
+    // Nothing is sent by itself: the student can send a report from the screen (SendCrashReport).
     console.error('UI crashed:', error, info.componentStack);
   }
 
@@ -48,6 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
         >
           {t('Try again')}
         </button>
+        <SendCrashReport error={this.state.error} />
       </div>
     );
   }

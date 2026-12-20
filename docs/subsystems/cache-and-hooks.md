@@ -17,6 +17,13 @@
   visible, forms keep their state). Everything is marked first so that a reload reading another key through `ensure`
   gets that key fresh, not its old copy. A key told to refresh while its request is running is loaded again once that
   request ends. `refreshStartingWith(...prefixes)` and `refreshMatching(test)` do the same for some keys only.
+- **Between visits** (token mode, `lib/savedData.ts`): what arrives for courses, work, grades, pages, announcements,
+  discussion lists and the calendar (`isKept`) is also written to IndexedDB, sealed with the token's keys, about 1.5 s
+  later. When a screen asks for a key with no data, the copy is read and shown while the request runs (`restore`); it
+  counts as old (`fetchedAt: 0`), so it never saves a request and `ensure` never returns it. A new key is not kept
+  unless it is added to `KEPT`; keep messages, people and quiz questions out. A value JSON would change (a Set, a Map, a
+  Date) is skipped, and `isCut` survives. Seen on the school's Canvas, Dec 20, 2026: All assignments was drawn 0.9 s
+  after a reload, against 2.2 to 4.7 s without the copy.
 - **After submitting**, `useAfterSubmit` (`hooks/useAfterSubmit.ts`) refreshes every key the new submission changes
   (`changedBySubmit`: the submission and its history, the assignment, the course's and the cross-course assignment
   lists, the grades groups, the planner's items and scores, missing work and the modules), so no list says "To do" for the
@@ -42,7 +49,7 @@
   (`courseNotifications:none` without a token),
   `classmateSubmission:<cid>:<aid>:<user-id|anonymous-id>`, `quizResult:<cid>:<quizId>:<attempt>`
   (each `…:none` when off), `conversations:inbox`, `conversations:sent`, `conversation:<id>`, `conversations:unread`,
-  `conversations:<scope>|<filter>` (other folders and filtered lists, `conversationsKey`), `canvasAccount`, `canvasRegion`, `canvasContacts`, `canvasTokens`, `inboxSettings` (`inboxSettings:none` without a token), `mentionable:<topicId>:<text>` (`mentionable:none` while no @ is being typed), `avatars`,
+  `commentThreads` (the Submission comments folder), `conversations:<scope>|<filter>` (other folders and filtered lists, `conversationsKey`), `canvasAccount`, `canvasRegion`, `canvasContacts`, `canvasTokens`, `inboxSettings` (`inboxSettings:none` without a token), `mentionable:<topicId>:<text>` (`mentionable:none` while no @ is being typed), `avatars`,
   `emailChannels`, `notificationPrefs:<channelId>`, `people:<id>`, `people:<id>:everyone`, `people-search:<id>:<term>`
   (`people-search:none` under two characters), `recipients:<id>` (`recipients:none` before a course is chosen),
   `calendarEvents:<codes>:<start>:<end>`, `plannerItems:<start>:<end>`, `plannerItems:work:<id,id,…>:<start>:<end>`, `plannerNotes:<start>:<end>`, `activity`,

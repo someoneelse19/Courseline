@@ -4,6 +4,7 @@ import { hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
+import { deleteSavedData } from '../lib/savedData';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, type Credentials, type SealedCredentials } from '../lib/tokenVault';
 
@@ -139,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetSaved();
     saveTokenExpiry(null); // the reminder belongs to the token
     forgetCookieKey();
+    void deleteSavedData();
     // Signing out of extension mode means "let me use a token": remember it so the form shows.
     if (extensionInstalled()) {
       try {
@@ -174,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetSaved();
     saveTokenExpiry(null);
     forgetCookieKey();
+    void deleteSavedData();
     setUnsealing(false);
     setError(null);
     setCreds(null);
@@ -263,6 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next = { baseUrl: normalizeBaseUrl(baseUrl), token: token.trim() };
     generation.current++;
     forgetSaved(); // whatever was saved before belongs to the old sign-in
+    void deleteSavedData();
     save(next); // sealed, in the background; storage unavailable: session-only login still works
     setUnsealing(false);
     setError(null);

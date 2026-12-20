@@ -9,7 +9,7 @@ import type { ListChoice } from './ConversationList';
 // to. Each part is its own choice, as before, so the menu stays open while several are picked.
 
 /** A folder's name in the menu and on the button. */
-export const viewLabel = (v: MailView) => ({ all: t('All'), unread: t('Unread'), starred: t('Starred'), archived: t('Archived'), sent: t('Sent') })[v];
+export const viewLabel = (v: MailView) => ({ all: t('All'), unread: t('Unread'), starred: t('Starred'), archived: t('Archived'), sent: t('Sent'), comments: t('Submission comments') })[v];
 
 const itemClass = (on: boolean) =>
   `flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm ${on ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-950 dark:text-accent-300' : 'text-label hover:bg-fill'}`;

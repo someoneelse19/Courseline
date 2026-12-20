@@ -15,6 +15,7 @@ import { FileViewerProvider } from './context/FileViewerContext';
 import { LeaveProvider } from './context/LeaveContext';
 import { CoursesPage } from './pages/CoursesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { draftOwner } from './lib/editorHtml';
 import { LoginPage } from './pages/LoginPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 
@@ -74,7 +75,7 @@ function ComposeRedirect() {
 }
 
 export default function App() {
-  const { status, dataVersion, source, baseUrl } = useAuth();
+  const { status, dataVersion, source, baseUrl, user } = useAuth();
   const { pathname } = useLocation();
 
   if (/^\/privacy\/?$/.test(pathname)) return <PrivacyPage />; // readable before signing in
@@ -92,7 +93,7 @@ export default function App() {
     // DataProvider lives inside the auth gate so logout wipes the cache, and is rebuilt when the way data arrives
     // changes (extension <-> token, or another Canvas). New captured data does NOT rebuild it: RefreshOnNewData
     // reloads what is on screen in place, so forms and scroll positions survive.
-    <DataProvider key={`${source}:${baseUrl}`}>
+    <DataProvider key={`${source}:${baseUrl}`} owner={source === 'token' && user ? draftOwner(baseUrl, user.id) : null}>
       <RefreshOnNewData version={dataVersion} />
       <CourseFilterProvider>
       <CourseStyleProvider>

@@ -27,6 +27,23 @@ const conversation = (n: number) => ({
   participants: [{ id: 42, name: 'Sam Student' }, { id: 5, name: 'Ana Pérez' }],
 });
 
+/** Submission comments, two pages; the last submission is a classmate's that the student reviewed. */
+const submission = (id: number, over: object) => ({
+  _id: String(id),
+  userId: '42',
+  unreadCommentCount: 0,
+  assignment: { _id: String(id * 10), name: `Essay ${id}`, course: { _id: '7', name: 'History' } },
+  commentsConnection: { nodes: [{ comment: `Comment ${id}`, createdAt: `2026-12-0${id}T09:00:00Z`, author: { _id: '5', name: 'Ana  Pérez' } }] },
+  ...over,
+});
+const commentPage = ({ userId, after }: { userId?: string; after: string | null }) => ({
+  legacyNode: userId !== '42' ? null : {
+    viewableSubmissionsConnection: after
+      ? { nodes: [submission(3, { unreadCommentCount: 1 }), submission(4, { userId: '77' })], pageInfo: { hasNextPage: false, endCursor: 'b' } }
+      : { nodes: [submission(1, {}), null, submission(2, { commentsConnection: { nodes: [{ comment: null, mediaCommentId: 'm', createdAt: '2026-12-02T09:00:00Z', author: null }] } })], pageInfo: { hasNextPage: true, endCursor: 'a' } },
+  },
+});
+
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
@@ -54,6 +71,10 @@ beforeEach(() => {
       const items = Array.from({ length: 50 }, (_, i) => conversation((page - 1) * 50 + i + 1)).filter((x) => !(gone && x.id === 3));
       const link = `<https://school.test/api/v1/conversations?scope=inbox&page=${page + 1}&per_page=50>; rel="next"`;
       return json(items, page < 3 ? { headers: { Link: link, 'Content-Type': 'application/json' } } : {});
+    }
+    if (p === '/api/graphql') {
+      const { query, variables } = JSON.parse(String(c.init?.body)) as { query: string; variables: { userId?: string; after: string | null } };
+      return query.includes('CourselineSubmissionComments') ? json({ data: commentPage(variables) }) : undefined;
     }
     if (p === '/api/v1/conversations/2')
       return json({
@@ -188,5 +209,18 @@ describe('Messages', () => {
     await until(() => deletes() === 1, 'told Canvas');
     await until(says('Not deleted'), 'said it was refused');
     await until(() => listed('Subject 3'), 'put it back');
+  }, 15_000);
+
+  it('lists the submissions with comments, newest first, each leading to its assignment', async () => {
+    await show('/messages');
+    await until(says('Subject 50'), 'showed the list');
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-controls="messages-filter-menu"]')!.click());
+    await act(async () => button('Submission comments')!.click());
+    await until(says('Essay 1'), 'showed the comments');
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a[href^="/courses/7/assignments/"]')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/courses/7/assignments/30', '/courses/7/assignments/20', '/courses/7/assignments/10']);
+    expect(links[0].querySelector('[aria-label="Unread"]')).not.toBeNull();
+    expect(links[1].textContent).toContain('Anonymous: Recorded comment');
+    expect(links[2].textContent).toContain('Pérez: Comment 1');
   }, 15_000);
 });

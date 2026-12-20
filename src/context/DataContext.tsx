@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { openSavedData, type SavedData } from '../lib/savedData';
 
 // A tiny keyed cache for API data: { 'courses': {...}, 'assignments:123': {...} }.
 // Pages never fetch directly — they call useQuery() (hooks/useQuery.ts), so
@@ -21,6 +22,9 @@ export class QueryStore {
   private inflight = new Map<string, Promise<unknown>>();
   private fetchers = new Map<string, () => Promise<unknown>>(); // the latest fetcher per key, for refreshAll
   private dirty = new Set<string>(); // keys that were told to refresh while a request was already running
+
+  /** `saved`: the copies kept from the last visit (lib/savedData.ts), shown while the first request runs. */
+  constructor(private saved: SavedData | null = null) {}
 
   get(key: string): Entry | undefined {
     return this.entries.get(key);
@@ -48,7 +52,21 @@ export class QueryStore {
 
   /** Store data that arrived inside another response (a list that carries full items), unless fresher data is there. */
   prime(key: string, data: unknown): void {
-    if (!this.isFresh(key) && !this.inflight.has(key)) this.set(key, { data, loading: false, fetchedAt: Date.now() });
+    if (!this.isFresh(key) && !this.inflight.has(key)) this.arrived(key, data);
+  }
+
+  /** New data from Canvas for `key`. */
+  private arrived(key: string, data: unknown) {
+    this.set(key, { data, loading: false, fetchedAt: Date.now() });
+    this.saved?.write(key, data);
+  }
+
+  /** The last visit's copy of `key`, shown until its request answers. It counts as old, so it is never taken for fresh. */
+  private restore(key: string): void {
+    void this.saved?.read(key).then((data) => {
+      const entry = this.entries.get(key);
+      if (data !== undefined && entry && entry.data === undefined) this.set(key, { ...entry, data, fetchedAt: 0 });
+    });
   }
 
   private isFresh(key: string): boolean {
@@ -86,7 +104,10 @@ export class QueryStore {
   /** Replace `key`'s data at once (an optimistic change), keeping it fresh; nothing happens when it has none. */
   update<T>(key: string, change: (data: T) => T): void {
     const entry = this.entries.get(key);
-    if (entry?.data !== undefined) this.set(key, { ...entry, data: change(entry.data as T) });
+    if (entry?.data === undefined) return;
+    const data = change(entry.data as T);
+    this.set(key, { ...entry, data });
+    this.saved?.write(key, data);
   }
 
   /** Every key loaded so far that starts with `prefix`. */
@@ -116,10 +137,11 @@ export class QueryStore {
 
     // Keep stale `data` visible while refetching; only `loading` flips.
     this.set(key, { ...this.entries.get(key), loading: true, error: undefined });
+    if (this.entries.get(key)!.data === undefined) this.restore(key);
     const request = fetcher()
       .then(
         (data) => {
-          this.set(key, { data, loading: false, fetchedAt: Date.now() });
+          this.arrived(key, data);
           return data;
         },
         (error: Error) => {
@@ -138,9 +160,14 @@ export class QueryStore {
 
 const DataContext = createContext<QueryStore | null>(null);
 
-/** Mount only while logged in, so logging out discards all cached data. */
-export function DataProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(() => new QueryStore());
+/**
+ * Mount only while logged in, so logging out discards all cached data. With an `owner` (host~user, draftOwner), what
+ * Canvas sends is also kept for the next visit (lib/savedData.ts). Read once: give it a `key` that changes with them.
+ */
+export function DataProvider({ owner = null, children }: { owner?: string | null; children: ReactNode }) {
+  const [saved] = useState(() => (owner ? openSavedData(owner) : null));
+  const [store] = useState(() => new QueryStore(saved));
+  useEffect(() => saved?.start(), [saved]);
   return <DataContext.Provider value={store}>{children}</DataContext.Provider>;
 }
 

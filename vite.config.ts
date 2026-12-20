@@ -116,6 +116,6 @@ export default defineConfig(({ mode }) => {
     // 500 KB warning does not apply to them.
     build: { chunkSizeWarningLimit: 1400 },
     // `npm test`: unit + component tests run in a simulated browser (jsdom), with fetch faked per test.
-    test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}', 'extension/**/*.test.js', 'proxy/**/*.test.js'] },
+    test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}', 'extension/**/*.test.js', 'proxy/**/*.test.js', 'reports/**/*.test.js', 'site/**/*.test.js'] },
   };
 });

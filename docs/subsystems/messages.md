@@ -80,9 +80,11 @@ and [risk 17](../security.md#risk-register)).
   (`MessagesPage/mailActions.ts`) empties the unread folder and clears every loaded list's and thread's unread mark at
   once (`listAllRead`), sets the badge to 0, then sends `markAllConversationsRead`
   (`POST /conversations/mark_all_as_read`) and reloads the lists.
-- **Not built.** *Submission comments mailbox:* the REST API has no such scope (a conversation's
-  `submissions` field is marked obsolete: "Submissions are no longer linked to conversations"); Canvas's own Inbox reads
-  it through internal GraphQL; skipped.
+- **Submission comments** (token mode; a folder in the filter menu, `CommentList.tsx`). Not conversations: the student's
+  submissions that have comments, newest first, as in Canvas's inbox, which reads them the same way
+  (`getCommentThreads`, GraphQL `viewableSubmissionsConnection`; REST has no such list). A row shows the newest comment
+  and opens the assignment, where they are all read and answered. At most 250 submissions; the course and person
+  filters and the search work on what is loaded. Seen on the school's Canvas, Dec 20, 2026.
 - **Reply.** Enter sends, Shift+Enter adds a line (ignored while an input method is composing); the box grows to
   160 px. `replyToConversation(id, body, files)` uploads each attachment first (three-step upload into the student's
   "conversation attachments" folder), then posts `add_message` with their ids. The message shows at once (Canvas's

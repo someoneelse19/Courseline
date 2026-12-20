@@ -5,10 +5,10 @@
 // mouse, keyboard and screen reader. Token only: without one the row is a plain link.
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Conversation } from '../../api/types';
+import type { Conversation, MailScope } from '../../api/types';
 import { UiIcon } from '../../components/icons';
 import { SWIPE, type RowSide } from '../../lib/swipeMotion';
-import { applyAction, belongsIn, type ConversationAction, type MailView } from '../../lib/messages';
+import { applyAction, belongsIn, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useConversationAction } from './mailActions';
 import { RowMenu } from './RowMenu';
@@ -18,7 +18,7 @@ import { useRowSwipe } from './useRowSwipe';
 export function SwipeRow({
   conversation: c,
   name,
-  view,
+  scope,
   active,
   open,
   onOpen,
@@ -29,8 +29,8 @@ export function SwipeRow({
   conversation: Conversation;
   /** What the list calls it. */
   name: string;
-  /** The folder the list shows. */
-  view: MailView;
+  /** The Canvas folder the list shows (All is the inbox's). */
+  scope: MailScope;
   /** It is the conversation shown in the thread pane (leaving it is then the way back to the list). */
   active: boolean;
   open: RowSide | null;
@@ -62,7 +62,7 @@ export function SwipeRow({
   };
 
   // Archiving takes it off some lists (All, the inbox's) and not others (Sent, Starred).
-  const leaves = !belongsIn(applyAction(c, archive)!, view === 'all' ? 'inbox' : view);
+  const leaves = !belongsIn(applyAction(c, archive)!, scope);
   const { slideOut } = useRowSwipe({ box, content, left, right }, { open, onOpen, onGrab, enabled, leaves, onFull: (side) => run(side === 'left' ? archive : read) });
   const archiveNow = () => (leaves ? slideOut('edge', () => run(archive)) : run(archive));
   const deleteNow = () => slideOut('inner', () => run('delete'));

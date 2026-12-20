@@ -65,7 +65,7 @@
 - Course search (account-search): Canvas Smart Search is a beta most schools leave off, so usually the word search answers; it matches the words as typed in titles and text (case and accents ignored; no stemming or typo tolerance), searches files by name only (not their contents), and skips modules, quizzes and group content.
 - ePortfolios (account-search): only a link to Canvas's own list (Settings → Account → More in Canvas, shown even when the student has none); Courseline does not show or edit their pages (the student API has no way to write entries).
 - The API-token edition (`main`) has no extension: no sign-in without a token, no Sync now, no captured data.
-- Cache is in memory only: a page reload refetches everything.
+- A reload shows the last visit's copy of courses, work, grades, pages and the calendar at once (`lib/savedData.ts`), but still asks Canvas for all of it again. Messages, people and files have no copy.
 - Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this
   is moot, but status badges are color + text).
 - All assignments and the Calendar read Canvas's planner with a token, which has no work without a due date: that is read
@@ -140,9 +140,14 @@ Work that is decided but not done.
    is visible (background tabs may load less), GraphQL operations that carry data the mock does not, and which pages
    need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Account → Everything
    captured` to see what each page really returned.
-2. **The Canvas proxy is deployed by hand.** A change to `proxy/worker.js` is live only once it is deployed (the
-   Cloudflare dashboard, or `npx wrangler deploy`). The host check (`isCanvasHost`) went live on Dec 20, 2026. A Canvas
-   that a school runs on its own servers does not work through it.
+2. **The three Cloudflare Workers are deployed by hand.** A change to `proxy/`, `reports/` or `site/` `worker.js` is live
+   only once it is deployed (the Cloudflare dashboard, or `npx wrangler deploy` in that folder).
+   courseline.app goes through Cloudflare since Dec 20, 2026 (its A records are proxied). GitHub Pages renews its own
+   certificate for the domain (the current one ends Mar 18, 2027) and may fail to behind a proxy. The zone's encryption
+   mode is automatic: if it has moved to "Full (strict)" by then, an expired certificate shows a 526 error. The way out is
+   the mode "Full", or the A records on "DNS only" until GitHub has renewed.
+   The proxy's host check (`isCanvasHost`) went live on Dec 20, 2026. A Canvas that a school runs on its own servers does
+   not work through it.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
 4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).
@@ -222,11 +227,7 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
   Chrome); today it runs only by hand.
 - Annotating a document, and recording audio or video, for a submission: both still link to Canvas. Try what the
   school's Canvas offers for them first.
-- An error tracker (the TODO in `components/ErrorBoundary.tsx`), and Canvas's server-side `bucket` filter for
-  assignments (the TODO in `api/canvas/assignments.ts`).
-- `npm audit` reports 3 moderate warnings (echarts, uuid, pptx-preview) that `npm audit fix` cannot fix without a forced
-  upgrade. CI fails only on high ones (`--audit-level=high`), so nothing is blocked; look again when those packages
-  release fixes.
+- Canvas's server-side `bucket` filter for assignments (the TODO in `api/canvas/assignments.ts`).
 - Move the token behind a tiny backend (or OAuth2) so the app can be shared (see the
   [open decisions](security.md#open-decisions-the-owners)).
-- Persist the query cache (so reloads are instant) or adopt TanStack Query.
+- Adopt TanStack Query in place of `DataContext`.

@@ -98,3 +98,18 @@ export interface NewMessage {
   contextCode?: string; // "course_123": which course the message is about
   files?: File[]; // attached: uploaded to the student's "conversation attachments" folder first
 }
+
+/** One of the student's submissions with comments, as the inbox's "Submission comments" lists it: its newest comment. */
+export interface CommentThread {
+  submissionId: number;
+  courseId: number;
+  courseName: string;
+  assignmentId: number;
+  assignmentName: string;
+  unread: boolean;
+  /** Who wrote the newest comment; null when Canvas does not say (an anonymous peer review). */
+  authorId: number | null;
+  author: string | null;
+  text: string;
+  at: string;
+}

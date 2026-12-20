@@ -199,6 +199,32 @@ export async function open(sealed: SealedCredentials): Promise<Credentials | nul
   }
 }
 
+/** Any text, sealed as the token is (both keys), kept as bytes: lib/savedData.ts. */
+export interface SealedText {
+  iv: Uint8Array;
+  iv2: Uint8Array;
+  data: ArrayBuffer;
+}
+
+/**
+ * Seals `text` under the keys the token was sealed with. `context` is the additional data: it opens only with the same.
+ * Never makes a key (it rejects without one), so a save that comes late cannot bring back a key that signing out deleted.
+ */
+export async function sealText(text: string, context: string): Promise<SealedText> {
+  const [outer, inner] = await Promise.all([getKey(false), cookieKey(false)]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iv2 = crypto.getRandomValues(new Uint8Array(12));
+  const once = await crypto.subtle.encrypt(gcm(iv2, context), inner, enc.encode(text));
+  return { iv, iv2, data: await crypto.subtle.encrypt(gcm(iv, context), outer, once) };
+}
+
+/** The text back; rejects when a key is gone or the value was changed. */
+export async function openText(sealed: SealedText, context: string): Promise<string> {
+  const [outer, inner] = await Promise.all([getKey(false), cookieKey(false)]);
+  const once = await crypto.subtle.decrypt(gcm(sealed.iv, context), outer, sealed.data);
+  return dec.decode(await crypto.subtle.decrypt(gcm(sealed.iv2, context), inner, once));
+}
+
 /** What a saved value is: sealed, or a plain one from before encryption (opened once, then saved sealed). */
 export function parseStored(raw: string | null): { sealed: SealedCredentials } | { plain: Credentials } | null {
   if (!raw) return null;

@@ -33,7 +33,7 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
   const inbox = useConversations('inbox');
   const sent = useConversations('sent');
   const people = useMemo(() => correspondents([...(inbox.data ?? []), ...(sent.data ?? [])], meId), [inbox.data, sent.data, meId]);
-  const views = MAIL_VIEWS.filter((v) => source === 'token' || (v !== 'starred' && v !== 'archived'));
+  const views = MAIL_VIEWS.filter((v) => source === 'token' || (v !== 'starred' && v !== 'archived' && v !== 'comments'));
   return (
     <div className="space-y-2 border-b border-separator px-4 py-2">
       <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ function MarkAllRead() {
 export function ConversationList({ openId, choice }: { openId: number | null; choice: ListChoice }) {
   const filter = useMemo(() => mailFilter(choice.courseId, choice.personId), [choice.courseId, choice.personId]);
   const all = choice.view === 'all';
-  const mainScope = choice.view === 'all' ? 'inbox' : choice.view;
+  const mainScope = choice.view === 'all' || choice.view === 'comments' ? 'inbox' : choice.view; // comments: CommentList
   const main = useConversations(mainScope, filter);
   const sent = useConversations('sent', filter, all);
   const loadOlder = useLoadOlderConversations();
@@ -130,7 +130,7 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
             <SwipeRow
               conversation={c}
               name={chatName(c, people)}
-              view={choice.view}
+              scope={mainScope}
               active={active}
               open={swiped?.id === c.id ? swiped.side : null}
               onOpen={(side) => (side ? setSwiped({ id: c.id, side }) : setSwiped((was) => (was?.id === c.id ? null : was)))}

@@ -1,0 +1,15 @@
+# The crash reports Worker (see worker.js). Deployed at https://reports.courseline.app.
+# To deploy from the command line instead of the Cloudflare dashboard: npx wrangler deploy (from this folder).
+name = "courseline-reports"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "reports.courseline.app", custom_domain = true }]
+
+[[kv_namespaces]]
+binding = "REPORTS"
+id = "7bef70a8289e41d38a677889953b1593"
+
+# No request logs: they would hold the sender's address.
+[observability]
+enabled = false
