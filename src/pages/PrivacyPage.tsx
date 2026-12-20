@@ -36,9 +36,13 @@ export function PrivacyPage() {
         </Section>
         <Section title={t('What stays in this browser')}>
           <p>{t('Your settings, what you have already seen, and unsent drafts are kept in this browser. Logging out leaves them there, and asks about drafts. Clearing this site’s data in your browser deletes everything.')}</p>
+          <p>{t('So that it opens faster, an encrypted copy of your courses, grades, pages, announcements, discussion lists and calendar is also kept for up to a week. Logging out deletes it, and you can turn it off in Settings → General.')}</p>
         </Section>
         <Section title={t('Other companies involved')}>
-          <p>{t('Courseline has no ads, analytics or tracking. The site is hosted on GitHub Pages. Opening a code file loads the editor from the jsDelivr CDN, and videos or images that teachers embed load from where they are hosted. Those services see your IP address, as any website does.')}</p>
+          <p>{t('Courseline has no ads, analytics or tracking. The site is hosted on GitHub Pages and delivered by Cloudflare. Opening a code file loads the editor from the jsDelivr CDN, and videos or images that teachers embed load from where they are hosted. Those services see your IP address, as any website does.')}</p>
+        </Section>
+        <Section title={t('If something crashes')}>
+          <p>{t('Nothing is sent by itself. The crash screen lets you send a report, and shows it first: what failed, on which kind of screen, the version, your browser and language. It is kept for 90 days on Cloudflare, without your name, school or address.')}</p>
         </Section>
         <Section title={t('How to stay safe, and how to stop')}>
           <ul className="list-disc space-y-1 pl-5">

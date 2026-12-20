@@ -1,0 +1,12 @@
+# The Worker in front of the site (see worker.js). The app itself is on GitHub Pages (.github/workflows/deploy.yml).
+# To deploy from the command line instead of the Cloudflare dashboard: npx wrangler deploy (from this folder).
+# Needs courseline.app's A records proxied (orange cloud), and the route set to "fail open" in the dashboard (it cannot
+# be said here).
+name = "courseline-site"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "courseline.app/*", zone_name = "courseline.app" }]
+
+[observability]
+enabled = false

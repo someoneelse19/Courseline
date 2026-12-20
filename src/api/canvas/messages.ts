@@ -2,10 +2,30 @@
 
 import { type CanvasClient } from '../client';
 import { withMore, type CutList } from '../cutList';
-import type { Conversation, MailScope, NewMessage, Recipient, ConversationChange } from '../types';
+import type { CommentThread, Conversation, MailScope, NewMessage, Recipient, ConversationChange } from '../types';
 
 /** Conversations per page of a folder. */
 const PAGE = 50;
+
+/** The student's submissions with comments, as Canvas's own inbox lists them, each with its newest comment. GraphQL only. */
+const SUBMISSION_COMMENTS = `query CourselineSubmissionComments($userId: ID!, $after: String) {
+  legacyNode(_id: $userId, type: User) {
+    ... on User {
+      viewableSubmissionsConnection(first: 50, after: $after) {
+        nodes {
+          _id
+          userId
+          unreadCommentCount
+          assignment { _id name course { _id name } }
+          commentsConnection(first: 1, sortOrder: desc, filter: { allComments: true }) { nodes { comment createdAt mediaCommentId author { _id name } } }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+/** Pages of 50 submissions read at most. */
+const COMMENT_PAGES = 5;
 
 export function messagesApi(client: CanvasClient) {
   /** Message attachments go to the student's own "conversation attachments" folder, one at a time, as Canvas does. */
@@ -115,6 +135,49 @@ export function messagesApi(client: CanvasClient) {
         1,
       );
       return items.map((u) => ({ id: u.id, name: u.name, role: 'student' }));
+    },
+
+    /**
+     * The inbox's "Submission comments": the student's own submissions that have comments, newest comment first, over
+     * every course. Only the newest comment of each; the assignment page shows them all. At most 250 (`more` beyond).
+     */
+    getCommentThreads: async (userId: number): Promise<CutList<CommentThread>> => {
+      type Node = {
+        _id: string;
+        userId?: string | null;
+        unreadCommentCount?: number | null;
+        assignment?: { _id: string; name?: string | null; course?: { _id: string; name?: string | null } | null } | null;
+        commentsConnection?: { nodes?: ({ comment?: string | null; createdAt: string; mediaCommentId?: string | null; author?: { _id: string; name?: string | null } | null } | null)[] | null } | null;
+      };
+      type Page = { legacyNode?: { viewableSubmissionsConnection?: { nodes: (Node | null)[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } | null } | null };
+      const threads: CommentThread[] = [];
+      let after: string | null = null;
+      let more = true;
+      for (let page = 0; more && page < COMMENT_PAGES; page++) {
+        // partial: a submission of a course that is closed to the student may come with an error; the rest still count.
+        const data: Page = await client.graphql<Page>(SUBMISSION_COMMENTS, { userId: String(userId), after }, { partial: true });
+        const conn = data.legacyNode?.viewableSubmissionsConnection;
+        for (const n of conn?.nodes ?? []) {
+          const last = n?.commentsConnection?.nodes?.[0];
+          // Someone else's submission is one the student reviewed: not theirs.
+          if (!n || !last || !n.assignment?.course || (n.userId && Number(n.userId) !== userId)) continue;
+          threads.push({
+            submissionId: Number(n._id),
+            courseId: Number(n.assignment.course._id),
+            courseName: n.assignment.course.name ?? '',
+            assignmentId: Number(n.assignment._id),
+            assignmentName: n.assignment.name ?? '',
+            unread: (n.unreadCommentCount ?? 0) > 0,
+            authorId: last.author ? Number(last.author._id) : null,
+            author: last.author?.name?.trim() || null,
+            text: last.comment ?? '',
+            at: last.createdAt,
+          });
+        }
+        after = conn?.pageInfo.endCursor ?? null;
+        more = !!conn?.pageInfo.hasNextPage && after !== null;
+      }
+      return withMore(threads.sort((a, b) => b.at.localeCompare(a.at)), more);
     },
 
     /** Who the student can write to about a course: its teachers, TAs and classmates (the course's class list). */

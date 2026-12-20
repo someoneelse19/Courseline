@@ -21,6 +21,7 @@ export const SETTINGS: SettingEntry[] = [
   { tab: 'general', title: 'Weeks start on', card: 'Date and time', words: ['Calendar', 'first day Monday Sunday'] },
   { tab: 'general', title: 'Sidebar', words: ['All assignments', 'Calendar', 'Communities', 'Groups', 'My files', 'menu hide show'] },
   { tab: 'general', title: 'Leaving Courseline', words: ['links sites trusted ask'] },
+  { tab: 'general', title: 'Faster start', words: ['Keep a copy of your courses in this browser', 'offline cache speed storage'], only: 'token' },
   { tab: 'general', title: 'Export and import settings', words: ['backup file move another browser'] },
   { tab: 'general', title: 'Getting started', words: ['Show me around', 'Go through the setup', 'tour help welcome'], only: 'token' },
   { tab: 'appearance', title: 'Theme', words: ['Dark mode', 'Light mode', 'night'] },

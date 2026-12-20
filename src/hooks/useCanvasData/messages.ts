@@ -1,7 +1,7 @@
 // Inbox (conversations) and a course's people.
 
 import { useCallback } from 'react';
-import { useApi } from '../../context/AuthContext';
+import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore, type QueryStore } from '../../context/DataContext';
 import type { MailScope } from '../../api/types';
 import { useQuery } from '../useQuery';
@@ -30,6 +30,14 @@ export function useConversations(scope: MailScope, filter: readonly string[] = [
   const key = conversationsKey(scope, filter);
   // Disabled (a folder that is not shown): one shared empty key, no request.
   return useQuery(enabled ? key : 'conversations-off', async () => (enabled ? api.getConversations(scope, filter, pagesOf(store, key)) : []));
+}
+
+/** The inbox's "Submission comments" (token mode, as its folder is). */
+export function useCommentThreads() {
+  const api = useApi();
+  const { user } = useAuth();
+  const id = user ? Number(user.id) : null;
+  return useQuery(id !== null ? 'commentThreads' : 'commentThreads:none', async () => (id !== null ? api.getCommentThreads(id) : []));
 }
 
 /** One more page of each of these folders (keys from conversationsKey); what is shown stays until it arrives. */

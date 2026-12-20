@@ -286,10 +286,11 @@ export function pickRecipients<T extends Recipient>(people: readonly T[], query:
 
 /**
  * Which list Messages shows. `all` is the inbox and the sent folder together (`mergeFolders`); the others are Canvas's
- * own folders (`scope=`), read with a token only.
+ * own folders (`scope=`), read with a token only. `comments` is the inbox's "Submission comments": not conversations but
+ * the student's submissions with comments (`CommentList.tsx`).
  */
-export type MailView = 'all' | 'unread' | 'starred' | 'archived' | 'sent';
-export const MAIL_VIEWS: readonly MailView[] = ['all', 'unread', 'starred', 'archived', 'sent'];
+export type MailView = 'all' | 'unread' | 'starred' | 'archived' | 'sent' | 'comments';
+export const MAIL_VIEWS: readonly MailView[] = ['all', 'unread', 'starred', 'archived', 'sent', 'comments'];
 
 /** What the student can do to a conversation from its thread (and, by swiping, from the list: `read` is only there). */
 export type ConversationAction = 'star' | 'unstar' | 'archive' | 'unarchive' | 'read' | 'unread' | 'delete';

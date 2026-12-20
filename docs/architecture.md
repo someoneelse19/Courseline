@@ -36,7 +36,7 @@ Rules that keep this working:
 
 - **Nothing outside `src/api/` calls Canvas with `fetch`.** Pages call hooks. (The file viewer's `fetch(fileUrl)` calls, and `lib/officePictures.ts` reading a preview's pictures, read *local* `blob:` copies, not Canvas.) In extension mode the app sends no API requests to Canvas: `src/extension/bridge.ts` asks the extension by `window.postMessage`.
 - **API failures are returned, not thrown**: `useQuery` gives you `error`; render it with `<ErrorMessage>`. The
-  `ErrorBoundary` only catches render crashes.
+  `ErrorBoundary` only catches render crashes; from it the student can send a report (`lib/crashReport.ts`).
 - **Cache keys must include every input** to the fetcher (`assignments:${courseId}`), otherwise two different requests
   share one cache slot.
 

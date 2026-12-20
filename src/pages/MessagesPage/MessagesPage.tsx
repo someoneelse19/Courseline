@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { refreshMail } from '../../extension/bridge';
 import { t } from '../../i18n';
 import { ConversationList, ListControls, type ListChoice } from './ConversationList';
+import { CommentList } from './CommentList';
 import { Thread } from './Thread';
 import { NewMessage } from './NewMessage';
 
@@ -80,7 +81,7 @@ export function MessagesPage() {
         </div>
         <MailStatus status={mail} retry={reloadMail} />
         <ListControls choice={choice} onChoice={setChoice} />
-        <ConversationList openId={openId} choice={choice} />
+        {choice.view === 'comments' ? <CommentList choice={choice} /> : <ConversationList openId={openId} choice={choice} />}
       </section>
 
       <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface`}>

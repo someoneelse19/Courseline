@@ -60,6 +60,10 @@
   "overrides": {
     "monaco-editor": {
       "dompurify": "$dompurify"
+    },
+    "pptx-preview": {
+      "echarts": "^6.1.0",
+      "uuid": "^11.1.1"
     }
   }
 }

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isMissingChunk } from '../lib/staleBuild';
 import { ErrorBoundary } from './ErrorBoundary';
+import { SendCrashReport } from './SendCrashReport';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -39,6 +40,18 @@ describe('ErrorBoundary', () => {
     show('boom');
     expect(host.textContent).toContain('boom');
     expect(host.querySelector('button')!.textContent).toBe('Try again');
+  });
+
+  it('sends a report only when asked, after showing what it says', async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    act(() => root.render(<SendCrashReport error={new Error('boom')} url="https://reports.test/" />));
+    expect(host.querySelector('pre')!.textContent).toContain('Error: boom');
+    expect(fetch).not.toHaveBeenCalled();
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Send report')!.click());
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(host.textContent).toContain('Report sent. Thank you.');
+    vi.unstubAllGlobals();
   });
 
   it("knows each browser's words for a missing file", () => {

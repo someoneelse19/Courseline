@@ -267,6 +267,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     markRepliesRead: needsToken,
     postReply: needsToken,
     getMentionable: needsToken,
+    getCommentThreads: needsToken,
     // discussions: starting one, editing replies, likes, checkpoints, subscriptions, groups
     getDiscussionTopic: needsToken,
     canStartDiscussion: needsToken,
