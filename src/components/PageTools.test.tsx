@@ -7,7 +7,7 @@ import { PageTools } from './PageTools';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const api = { updatePage: vi.fn(), revertPage: vi.fn() };
+const api = { updatePage: vi.fn(), revertPage: vi.fn(), deletePage: vi.fn() };
 vi.mock('../context/AuthContext', () => ({ useApi: () => api }));
 const refreshMatching = vi.fn();
 vi.mock('../context/DataContext', () => ({ useQueryStore: () => ({ refreshMatching }) }));
@@ -39,6 +39,7 @@ beforeEach(() => {
   root = createRoot(host);
   api.updatePage.mockReset().mockResolvedValue({});
   api.revertPage.mockReset().mockResolvedValue({});
+  api.deletePage.mockReset().mockResolvedValue({});
   refreshMatching.mockReset();
 });
 afterEach(() => {
@@ -53,6 +54,17 @@ describe('PageTools', () => {
   it('shows nothing on a page only teachers edit', async () => {
     await show(page({ editing_roles: 'teachers' }));
     expect(host.textContent).toBe('');
+  });
+
+  it("deletes a group's page after asking, and never offers it in a course", async () => {
+    await show(page());
+    expect(host.textContent).not.toContain('Delete page');
+    await show(page({ editing_roles: 'members' }), 'group');
+    await click('Delete page');
+    expect(api.deletePage).not.toHaveBeenCalled();
+    await click('Delete');
+    expect(api.deletePage).toHaveBeenCalledWith('groups/1', 'lab-notes');
+    expect(refreshMatching).toHaveBeenCalled();
   });
 
   it("edits the page's text and saves only the body, then refreshes the page", async () => {

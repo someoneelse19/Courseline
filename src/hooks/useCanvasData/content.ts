@@ -112,7 +112,7 @@ export function useMentionable(topicId: number, term: string | null): Mentionabl
   const meId = Number(useAuth().user?.id ?? 0);
   const [asked, setAsked] = useState<string | null>(null);
   useEffect(() => {
-    const timer = setTimeout(() => setAsked(term === null ? null : foldName(term)), term ? 200 : 0);
+    const timer = setTimeout(() => setAsked(term === null ? null : term.trim().toLowerCase()), term ? 200 : 0);
     return () => clearTimeout(timer);
   }, [term]);
   const { data } = useQuery(asked === null ? 'mentionable:none' : `mentionable:${topicId}:${asked}`, async () => (asked === null ? NO_ONE : api.getMentionable(topicId, asked).catch(() => NO_ONE)));

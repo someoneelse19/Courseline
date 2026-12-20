@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CanvasApiError } from '../api/client';
 import type { NewGroupInput } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -46,7 +47,8 @@ export function NewGroup() {
       const uninvited = invited.valid.length > 0 && (await api.inviteToGroup(group.id, invited.valid).then(() => false, () => true));
       navigate(`/groups/${group.id}`, { state: uninvited ? { uninvited: invited.valid } : undefined });
     } catch (e) {
-      setError((e as Error).message);
+      const refused = e instanceof CanvasApiError && (e.status === 401 || e.status === 403);
+      setError(refused ? t('Your school does not let students make groups like this. A teacher may allow them inside a course: see below.') : (e as Error).message);
       setBusy(false);
     }
   };

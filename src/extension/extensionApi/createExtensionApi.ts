@@ -368,6 +368,7 @@ export function createExtensionApi(fullSnapshot: Snapshot, onIssue: IssueSink = 
     getFileQuota: needsToken,
     createPage: needsToken,
     updatePage: needsToken,
+    deletePage: needsToken,
     getPageRevisions: needsToken,
     getPageRevision: needsToken,
     revertPage: needsToken,

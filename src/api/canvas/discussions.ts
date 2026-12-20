@@ -151,7 +151,10 @@ export function discussionsApi(client: CanvasClient) {
     getMentionable: async (topicId: number, term: string): Promise<Mentionable[]> => {
       type Answer = { legacyNode?: { mentionableUsersConnection?: { nodes?: ({ _id: string; name?: string | null } | null)[] | null } | null } | null };
       const data = await client.graphql<Answer>(MENTIONABLE, { topicId: String(topicId), term: term || null });
-      return (data.legacyNode?.mentionableUsersConnection?.nodes ?? []).flatMap((u) => (u?.name ? [{ id: Number(u._id), name: u.name }] : []));
+      return (data.legacyNode?.mentionableUsersConnection?.nodes ?? []).flatMap((u) => {
+        const name = u?.name?.replace(/\s+/g, ' ').trim(); // Canvas keeps stray spaces typed into names ("Ana Pérez ")
+        return u && name ? [{ id: Number(u._id), name }] : [];
+      });
     },
 
     /** Marks an announcement or discussion and every reply to it read in Canvas. */

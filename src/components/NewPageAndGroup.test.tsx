@@ -23,6 +23,7 @@ let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 let roles = 'teachers,students';
 let inviteWorks = true;
+let groupsAllowed = true;
 let made: object[] = [];
 
 Element.prototype.scrollIntoView = () => {}; // jsdom has none
@@ -30,6 +31,7 @@ Element.prototype.scrollIntoView = () => {}; // jsdom has none
 beforeEach(() => {
   roles = 'teachers,students';
   inviteWorks = true;
+  groupsAllowed = true;
   made = [];
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
@@ -46,7 +48,7 @@ beforeEach(() => {
       return json(made[0]);
     }
     if (p === '/api/v1/courses/1/pages') return json([{ page_id: 1, url: 'notes', title: 'Notes', body: '<p>Hi</p>', editing_roles: roles }, ...made]);
-    if (p === '/api/v1/groups' && method(c) === 'POST') return json({ id: 70, ...body(c) });
+    if (p === '/api/v1/groups' && method(c) === 'POST') return groupsAllowed ? json({ id: 70, ...body(c) }) : json({ status: 'unauthorized', errors: [{ message: 'user not authorized to perform that action' }] }, { status: 403 });
     if (p === '/api/v1/groups/70/invite') return inviteWorks ? json([]) : json({ message: 'no' }, { status: 400 });
     if (p === '/api/v1/groups/70') return json({ id: 70, name: 'Chess club', tabs: [] });
     if (p === '/api/v1/users/self/groups') return json([]);
@@ -134,6 +136,11 @@ describe('New group', () => {
     inviteWorks = false;
     await make();
     await until('Chess club', 'did not send the invitations to: ana@school.test, luis@school.test');
+  });
+  it('explains it when the school does not allow it', async () => {
+    groupsAllowed = false;
+    await make();
+    await until('Your school does not let students make groups like this');
   });
   it('links to Canvas for a group inside a course', async () => {
     await show('/groups');

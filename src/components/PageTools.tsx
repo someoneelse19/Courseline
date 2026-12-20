@@ -13,6 +13,7 @@ import { t } from '../i18n';
 
 // Edit and History for a page the teacher lets students edit (Canvas's editing_roles): the page's text in the rich
 // text editor (only the body changes; Canvas keeps the title), and its saved versions, each one to read and restore.
+// In a group, where Canvas lets every member, Delete too.
 // Shown above the page's text in a course's Pages tab and on a group's page. Token mode (the caller decides).
 
 export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: number; page: Page }) {
@@ -20,6 +21,9 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
   const store = useQueryStore();
   const [editing, setEditing] = useState(false);
   const [history, setHistory] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
   const slug = page.url ?? '';
   if (!slug || !canEditPage(page, where)) return null;
   const context = pageContext(where, id);
@@ -31,6 +35,18 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
     refresh();
   };
 
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.deletePage(context, slug);
+      refresh();
+    } catch (err) {
+      setError(err as Error);
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <button type="button" onClick={() => setEditing(true)} className={buttonClass('secondary', 'sm')}>
@@ -39,6 +55,23 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
       <button type="button" onClick={() => setHistory(true)} className={buttonClass('ghost', 'sm')}>
         {t('History')}
       </button>
+      {where === 'group' && !asking && (
+        <button type="button" onClick={() => setAsking(true)} className={buttonClass('ghost', 'sm')}>
+          {t('Delete page')}
+        </button>
+      )}
+      {asking && (
+        <div role="group" aria-label={t('Delete page')} className="flex w-full flex-wrap items-center gap-2 rounded-md bg-fill p-3 text-sm">
+          <span className="w-full">{t('Delete this page for everyone in the group?')}</span>
+          <button type="button" disabled={busy} onClick={() => void remove()} className={`${buttonClass('secondary', 'sm')} text-red-700 dark:text-red-400`}>
+            {t('Delete')}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('ghost', 'sm')}>
+            {t('Cancel')}
+          </button>
+          {error && <ErrorMessage error={error} />}
+        </div>
+      )}
       {editing && (
         <RichTextOverlay
           title={t('Edit {title}', { title: page.title ?? slug })}

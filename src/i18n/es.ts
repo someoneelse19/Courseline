@@ -1578,4 +1578,9 @@ export const es: Record<string, string> = {
   'Voice': 'Voz',
   'Speed': 'Velocidad',
   'To read aloud, install a voice in your computer’s settings.': 'Para leer en voz alta, instala una voz en la configuración de tu computadora.',
+
+  // Pages and groups
+  'Delete page': 'Eliminar página',
+  'Delete this page for everyone in the group?': '¿Eliminar esta página para todo el grupo?',
+  'Your school does not let students make groups like this. A teacher may allow them inside a course: see below.': 'Tu universidad no permite que los estudiantes creen grupos así. Puede que un profesor los permita dentro de un curso: mira abajo.',
 };

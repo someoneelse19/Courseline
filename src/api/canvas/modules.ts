@@ -113,6 +113,8 @@ export function modulesApi(client: CanvasClient) {
     /** Save a page's new text. Students may change only the body (Canvas keeps the title as it is). */
     updatePage: (context: string, slug: string, body: string) =>
       client.send<Page>('PUT', `/${context}/pages/${encodeURIComponent(slug)}`, { wiki_page: { body } }),
+    /** Deletes a page. In a group every member may; in a course only its teachers. */
+    deletePage: (context: string, slug: string) => client.send<Page>('DELETE', `/${context}/pages/${encodeURIComponent(slug)}`),
     /** A page's saved versions, newest first (Canvas shows them only to people who may edit the page). */
     getPageRevisions: (context: string, slug: string) => client.getAll<PageRevision>(`/${context}/pages/${encodeURIComponent(slug)}/revisions`),
     /** One saved version, with its body. */
