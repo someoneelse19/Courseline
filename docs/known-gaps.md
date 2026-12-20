@@ -145,8 +145,9 @@ Work that is decided but not done.
    courseline.app goes through Cloudflare since Dec 20, 2026 (its A records are proxied). GitHub Pages renews its own
    certificate for the domain (the current one ends Mar 18, 2027) and may fail to behind a proxy. The zone's encryption
    mode is automatic: if it has moved to "Full (strict)" by then, an expired certificate shows a 526 error. The way out is
-   the mode "Full", or the A records on "DNS only" until GitHub has renewed. The host check (`isCanvasHost`) went live on Dec 20, 2026. A Canvas
-   that a school runs on its own servers does not work through it.
+   the mode "Full", or the A records on "DNS only" until GitHub has renewed.
+   The proxy's host check (`isCanvasHost`) went live on Dec 20, 2026. A Canvas that a school runs on its own servers does
+   not work through it.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
 4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).
