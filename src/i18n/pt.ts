@@ -1610,4 +1610,8 @@ export const pt: Record<string, string> = {
   'email address phone number': 'endereço de e-mail número de telefone celular',
   'out of office vacation': 'fora do escritório férias ausente',
   'revoke keys security': 'revogar chaves segurança',
+
+  // Privacy: questions
+  'Ask on the project’s page on GitHub. It is public: never post your token, grades or messages there.': 'Pergunte na página do projeto no GitHub. Ela é pública: nunca publique lá seu token, suas notas ou suas mensagens.',
+  'Courseline on GitHub': 'Courseline no GitHub',
 };

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { t } from '../i18n';
-import { cardClass } from '../components/ui';
+import { cardClass, ExternalLabel, linkClass } from '../components/ui';
 
 // /privacy, open to anyone, signed in or not (App.tsx shows it before the sign-in check). Keep it true: a change to what
 // is stored, what passes through proxy/worker.js or which outside hosts are used (lib/csp.ts) changes this page too.
@@ -46,6 +46,14 @@ export function PrivacyPage() {
             <li>{t('Do not sign in on a shared computer.')}</li>
             <li>{t('To stop, log out here, then delete the token in Canvas → Account → Settings → Approved Integrations. It stops working at once.')}</li>
           </ul>
+        </Section>
+        <Section title={t('Questions')}>
+          <p>
+            {t('Ask on the project’s page on GitHub. It is public: never post your token, grades or messages there.')}{' '}
+            <a href="https://github.com/someoneelse19/Courseline/issues" target="_blank" rel="noreferrer" className={linkClass}>
+              <ExternalLabel>{t('Courseline on GitHub')}</ExternalLabel>
+            </a>
+          </p>
         </Section>
         <Link to="/" className="inline-block text-accent-700 underline dark:text-accent-300">
           {t('Back to Courseline')}

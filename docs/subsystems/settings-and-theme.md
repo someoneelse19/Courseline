@@ -78,7 +78,7 @@ course Canvas answers for, with a switch: muted, Canvas sends nothing about that
 alias per course, and `updateNotificationPreferences(contextType: Course, courseId, enabled)`; key
 `courseNotifications:<ids>`). Reading checked on the school's Canvas (Dec 17, 2026); changing a switch not tried there.
 
-**The Canvas account's settings** (Settings → Account, token mode; nothing here is tried on the school's Canvas yet).
+**The Canvas account's settings** (Settings → Account, token mode).
 *Ways to contact you* (`ContactsCard.tsx`): email addresses and phones, added (Canvas sends something to confirm, which is
 done in Canvas) and removed after a confirm; Canvas refuses to remove the school's own. *Canvas time zone and language*
 (`RegionCard.tsx`): what Canvas uses on its own pages and in its emails; Courseline's language is separate. *Signature and

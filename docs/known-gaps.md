@@ -140,10 +140,9 @@ Work that is decided but not done.
    is visible (background tabs may load less), GraphQL operations that carry data the mock does not, and which pages
    need to be opened to fill which screen. Use `extension/TESTING.md`, then `Settings → Account → Everything
    captured` to see what each page really returned.
-2. **Deploy the Canvas proxy's host check.** `proxy/worker.js` sends requests only to Canvas at Instructure, checked in
-   DNS first (`isCanvasHost`; see [The API client](subsystems/api-client.md)). Merging does not deploy it: until it is
-   deployed by hand, the live Worker still forwards to any host. A Canvas that a school runs on its own servers will
-   not work through it.
+2. **The Canvas proxy is deployed by hand.** A change to `proxy/worker.js` is live only once it is deployed (the
+   Cloudflare dashboard, or `npx wrangler deploy`). The host check (`isCanvasHost`) went live on Dec 20, 2026. A Canvas
+   that a school runs on its own servers does not work through it.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
 4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).
@@ -185,13 +184,15 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 | Muting one course's notifications | Flip one course, then flip it back | Reading works (all five courses "On"); writing not tried |
 | Swipe actions in Messages | Mark read / unread, star, archive and delete, once each, on a conversation the owner picks | Changes real messages |
 | QR code for the Canvas app | Make one | Creates a real sign-in code |
-| All assignments and the Calendar from the planner | The same work, statuses and scores as each course's Assignments tab | Reading only; tried on the fake Canvas so far |
-| **New page** and **New group** | One of each, and an invitation the owner can undo | Makes real pages and groups, and emails people |
-| @ in a discussion reply | The names offered; then one reply naming someone who agreed to it | Posts to a real class and notifies the person |
-| Signature and automatic reply | Whether the school has them on; save one, then see it in Canvas's inbox | Changes the real account |
-| Time zone, language, email addresses and phones | That they read right; change one and put it back | Changes the real account |
-| Access tokens | The list and which one is marked as Courseline's; delete one nobody uses | Deleting cannot be undone |
+| Adding and removing an email address or phone | Add one, confirm it in Canvas, remove it | Canvas writes to the address; the list itself reads right |
+| Deleting an access token | Delete one nobody uses | Cannot be undone; the list, and which one is marked as Courseline's, are right |
 | Media (recorded) comments | Play one on an assignment that has one | None found yet |
+
+Seen working there on Dec 20, 2026: All assignments from the planner (43 dated assignments, the same dates, statuses and
+scores as the five courses' own lists); the time zone, the signature and the automatic reply saved and read back; the
+access token list; a page made and deleted in a group; a discussion, a reply with an @mention (Canvas kept it as one) and
+both deleted; **By unit** and the reading view. This school refuses a new group made with a token (403), so New group
+says so. Its one classic quiz is closed with its attempt used, so taking a quiz is still untried.
 
 Seen working there on Dec 17, 2026: "Missing · closed" on All assignments (two past-due report submissions; a missing
 peer review still open shows plain "Missing"). Not testable at this school: an outcome's past results (no course uses

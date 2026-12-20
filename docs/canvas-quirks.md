@@ -38,6 +38,8 @@ Collected from the code comments and field experience. These explain code that o
 | The planner (`/planner/items`) has no work without a due date, no scores and no lock dates, and says `graded: true` with no `posted_at` for a grade not posted yet. A graded discussion or quiz comes with the discussion's or quiz's own id as `plannable_id`, not its assignment's. | `lib/plannerWork.ts`; the courses it can't tell about are read from their own lists |
 | `POST /groups` ignores a course: it always makes a group of the whole school. The one that makes a group inside a course takes Canvas's own session, not a token. | `createGroup`; New group links to the course's groups page in Canvas for those |
 | Course pacing has no API for students; the dates it gives are the assignments' own due dates. | `lib/pace.ts` |
+| Names can carry stray spaces ("Ana Pérez "), so compare and insert them trimmed. | `getMentionable` |
+| A topic's author can no longer delete it once it has a reply; with its replies deleted, they can again. | `permissions.delete` decides whether Delete shows |
 | Asking for the inbox settings where the school has them off is a GraphQL error, not an empty answer. | `getInboxSettings` |
 | `include[]=read_status` on a submission **marks it read** while answering (and the multi-assignment submissions list does not take it). | `getSubmissionReadStates` reads the state through GraphQL instead |
 | `PUT …/submissions/:userId/read` and `PUT …/discussion_topics/:id/read` answer 204 with no body. | `client.send` accepts an empty body |

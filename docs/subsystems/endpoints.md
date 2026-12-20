@@ -37,6 +37,7 @@ write that works (through the extension).
 | `getFile` | `GET /files/:id` (gives the pre-signed `url`) | file viewer |
 | `downloadFile` | fetches that signed URL's bytes | file viewer |
 | `markModuleItemRead` | `POST /courses/:id/modules/:mid/items/:iid/mark_read` | opening a file from a module row |
+| `deletePage` | `DELETE /groups/:id/pages/:slug` (every member of a group may); `needsToken` in extension mode | a group's page, **Delete page** |
 | `updatePage` | `PUT /courses/:id/pages/:slug` (or `/groups/:id/…`) with `wiki_page[body]`; `needsToken` in extension mode | Pages tab, Edit page |
 | `createPage(context, title, body)` | `POST /courses/:id/pages` (or `/groups/:id/pages`) with `wiki_page[title]` and `[body]`; `needsToken` in extension mode | **New page** on the Pages tab and in a group |
 | `getPageRevisions` / `getPageRevision` | `GET …/pages/:slug/revisions`, `…/revisions/:id`; `needsToken` in extension mode | Pages tab, History |
