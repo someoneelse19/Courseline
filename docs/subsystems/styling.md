@@ -26,7 +26,14 @@
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below): `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
-- Responsive: mobile-first; the sidebar is a drawer below `md`.
+- Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
+  height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
+- **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch
+  screen (`pointer: coarse`) every field you type into or pick from is 16 px, because iOS zooms the page in when a field
+  with smaller text is tapped; a double tap does not zoom (pinching still does); and `html`, `body` and `Layout`'s
+  `<main>` never scroll sideways. Something too wide scrolls inside its own box (a tab bar, `.canvas-html`), or loses
+  columns on a phone: the grades and people tables move the status and the role under the name below `sm`.
+  `npm run visual -- --phone` lists what is wider than a 320 or 390 px phone and any field under 16 px.
 - **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
   a field or panel does not start scrolling the page behind it.

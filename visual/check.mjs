@@ -8,6 +8,9 @@
 //                                          exits with 1 when one changed
 //   npm run visual -- --only=grades,calendar   only the screens whose name has one of these in it
 //   npm run visual -- --serve              only serve the app on the fake Canvas, to click through it in a browser
+//   npm run visual -- --phone              no screenshots: on each screen at 320 and 390 px wide, lists what is wider
+//                                          than the phone (sideways scrolling) and the text fields under 16 px (iOS
+//                                          zooms the page in on those when they are tapped); exits with 1 if any
 //
 // The app runs in a Vite dev server of its own (port 5196 or the next free one, never the usual 5173, and its own cache
 // folder) with the fake Canvas of visual/fakeBrowser.ts. Google Chrome draws it headless; another Chrome or Chromium:
@@ -149,7 +152,7 @@ async function startChrome(origin) {
     close: async () => {
       proc.kill();
       await exited;
-      rmSync(profile, { recursive: true, force: true });
+      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };
 }
@@ -216,7 +219,7 @@ async function settle(send) {
 }
 
 /** Opens one screen in a new tab and photographs it. Also returns what the page logged as errors. */
-async function shoot(cdp, origin, variant, path) {
+async function shoot(cdp, origin, variant, path, probe) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => cdp.send(method, params, sessionId);
@@ -246,6 +249,10 @@ async function shoot(cdp, origin, variant, path) {
     await send('Page.navigate', { url: origin + path });
     await Promise.race([loaded, sleep(SETTLE_MS)]);
     const settled = await settle(send);
+    if (probe) {
+      const { result } = await send('Runtime.evaluate', { expression: probe, returnByValue: true });
+      return { found: result?.value, settled, errors };
+    }
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
     return { png: Buffer.from(data, 'base64'), settled, errors };
   } finally {
@@ -253,6 +260,47 @@ async function shoot(cdp, origin, variant, path) {
     await cdp.send('Target.closeTarget', { targetId });
   }
 }
+
+/**
+ * Run in a screen for --phone: the outermost elements that reach past the sides of the window (and are not inside
+ * something that scrolls or clips sideways), the sideways scroll areas, and the text fields smaller than 16 px.
+ */
+const PHONE_PROBE = `(() => {
+  const vw = document.documentElement.clientWidth;
+  const name = (el) => {
+    const cls = typeof el.className === 'string' ? el.className.trim().split(/\\s+/).slice(0, 8).join('.') : '';
+    const text = (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40);
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + (text ? ' "' + text + '"' : '');
+  };
+  const clipsSideways = (el) => getComputedStyle(el).overflowX !== 'visible';
+  const wide = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || (r.right <= vw + 1 && r.left >= -1)) continue;
+    if (getComputedStyle(el).position === 'fixed' && (r.right <= 0 || r.left >= vw)) continue;
+    let up = el.parentElement, inside = false;
+    for (; up && up !== document.body; up = up.parentElement) {
+      if (clipsSideways(up)) { inside = true; break; }
+      const p = up.getBoundingClientRect();
+      if (p.right > vw + 1 || p.left < -1) { inside = true; break; }
+    }
+    if (!inside) wide.push(name(el) + ' (' + Math.round(r.left) + ' to ' + Math.round(r.right) + ')');
+  }
+  const strips = [];
+  for (const el of document.querySelectorAll('body *')) {
+    const o = getComputedStyle(el).overflowX;
+    if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1 && el.clientHeight > 0) strips.push(name(el) + ' (' + el.clientWidth + ' shows ' + el.scrollWidth + ')');
+  }
+  const small = [];
+  const fields = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]):not([type=button]):not([type=submit]), textarea, select, [contenteditable=""], [contenteditable=true]';
+  for (const el of document.querySelectorAll(fields)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || el.readOnly || el.disabled) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < 16) small.push(name(el) + ' (' + size + ' px)');
+  }
+  return { page: document.documentElement.scrollWidth > vw ? document.documentElement.scrollWidth : 0, wide, strips, small };
+})()`;
 
 // --- PNG, just what Chrome's screenshots use (8-bit RGB or RGBA, not interlaced) ----------------------------------
 
@@ -355,7 +403,33 @@ function compare(before, after) {
 // --- The run ----------------------------------------------------------------------------------------------------
 
 const { server, origin } = await startServer();
-if (flag('serve')) {
+if (flag('phone')) {
+  let failed = false;
+  const chrome = await startChrome(origin);
+  try {
+    const cdp = await connect(chrome.ws);
+    await shoot(cdp, origin, VARIANTS[0], '/', 'true');
+    for (const width of [320, 390]) {
+      const variant = { name: `phone-${width}`, theme: 'light', width, height: 700, mobile: true };
+      for (const [name, path] of screens) {
+        const { found, settled } = await shoot(cdp, origin, variant, path, PHONE_PROBE);
+        const lines = [
+          ...(found.page ? [`the page is ${found.page} px wide`] : []),
+          ...found.wide.map((w) => `wider than the phone: ${w}`),
+          ...found.small.map((w) => `field under 16 px: ${w}`),
+        ];
+        if (lines.length) failed = true;
+        const strips = flag('strips') ? found.strips.map((w) => `scrolls sideways: ${w}`) : [];
+        console.log(`  ${name} at ${width}${settled ? '' : ' (still loading)'}: ${lines.length ? '' : 'fine'}${[...lines, ...strips].map((l) => `\n    ${l}`).join('')}`);
+      }
+    }
+    cdp.close();
+  } finally {
+    await chrome.close();
+    await server.close();
+  }
+  process.exit(failed ? 1 : 0);
+} else if (flag('serve')) {
   console.log(`The app on the fake Canvas: ${origin}/ (Ctrl+C to stop)`);
 } else {
   let failed = false;

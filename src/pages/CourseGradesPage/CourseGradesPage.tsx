@@ -297,7 +297,8 @@ export function CourseGradesPage() {
               <tr>
                 <th className="px-3 py-2 font-medium">{t('Assignment')}</th>
                 <th className="hidden px-3 py-2 font-medium md:table-cell">{t('Due')}</th>
-                <th className="px-3 py-2 font-medium">{t('Status')}</th>
+                {/* On a phone the status goes under the assignment's name instead, so the table fits without scrolling sideways. */}
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">{t('Status')}</th>
                 <th className="px-3 py-2 text-right font-medium">{lettersOnly ? t('Grade') : t('Score')}</th>
                 {!lettersOnly && <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>}
                 {hasStats && <th className="hidden px-3 py-2 text-right font-medium lg:table-cell">{t('Class median')}</th>}
@@ -387,13 +388,14 @@ export function CourseGradesPage() {
                           ) : (
                             <span className="font-medium">{i.name}</span>
                           )}
+                          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs sm:hidden ${st.className}`}>{st.label}</span>
                           {kind && a && <NewLabels courseId={courseId} assignment={a} kind={kind} />}
                           {isDropped && <span className={chipClass}>{t('dropped')}</span>}
                           {i.omitted && <span className={chipClass}>{t('not in final grade')}</span>}
                           </div>
                         </td>
                         <td className={cell('hidden whitespace-nowrap px-3 py-2 text-muted md:table-cell')}>{i.dueAt ? formatDay(i.dueAt) : '—'}</td>
-                        <td className={cell('px-3 py-2')}>
+                        <td className={cell('hidden px-3 py-2 sm:table-cell')}>
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${st.className}`}>{st.label}</span>
                         </td>
                         {lettersOnly ? (
@@ -427,7 +429,7 @@ export function CourseGradesPage() {
                               value={chosenLetter(i.id)}
                               disabled={i.excused || i.omitted || i.points <= 0}
                               onChange={(e) => setLetter(i.id, i.points, e.target.value)}
-                              className={`${input} w-20 disabled:opacity-40`}
+                              className={`${input} w-16 disabled:opacity-40 sm:w-20`}
                             >
                               <option value="">—</option>
                               {(scheme ?? []).map((r) => (
@@ -447,7 +449,7 @@ export function CourseGradesPage() {
                             value={overrides[i.id] ?? ''}
                             disabled={i.excused || i.omitted}
                             onChange={(e) => setScore(i.id, e.target.value)}
-                            className={`${input} w-20 text-right tabular-nums disabled:opacity-40`}
+                            className={`${input} w-16 text-right tabular-nums disabled:opacity-40 sm:w-20`}
                           />}
                         </td>
                       </tr>

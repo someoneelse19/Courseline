@@ -60,7 +60,7 @@ export function OverlayPanel({
   return (
     <div
       className={`flex flex-col overflow-hidden rounded-xl border border-edge bg-surface shadow-xl ${
-        tall ? 'h-[90vh]' : 'max-h-[90vh]'
+        tall ? 'h-[90dvh]' : 'max-h-[90dvh]'
       }`}
     >
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">

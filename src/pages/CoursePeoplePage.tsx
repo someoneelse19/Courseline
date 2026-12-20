@@ -216,7 +216,8 @@ function PeopleList() {
             <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="py-2 pr-3 font-medium">{t('Name')}</th>
-                <th className="px-3 py-2 font-medium">{t('Role')}</th>
+                {/* On a phone the role goes under the name instead, so the table fits without scrolling sideways. */}
+                <th className="hidden px-3 py-2 font-medium sm:table-cell">{t('Role')}</th>
                 {hasId && <th className="hidden px-3 py-2 font-medium sm:table-cell">{t('Student ID')}</th>}
                 {hasEmail && <th className="hidden px-3 py-2 font-medium md:table-cell">{t('Email')}</th>}
                 <th className="py-2 pl-3" />
@@ -238,10 +239,11 @@ function PeopleList() {
                           {p.name}
                           {p.self && <span className="ml-1.5 text-xs font-normal text-muted">({t('you')})</span>}
                         </button>
+                        <span className="block text-xs text-muted sm:hidden">{roleLabel(p.role)}</span>
                       </span>
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-muted">{roleLabel(p.role)}</td>
+                  <td className="hidden px-3 py-2 text-muted sm:table-cell">{roleLabel(p.role)}</td>
                   {hasId && <td className="hidden px-3 py-2 tabular-nums text-muted sm:table-cell">{p.student_id ?? '—'}</td>}
                   {hasEmail && (
                     <td className="hidden px-3 py-2 md:table-cell">

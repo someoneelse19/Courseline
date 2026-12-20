@@ -83,7 +83,7 @@ export default function App() {
   if (status === 'unauthenticated') return <LoginPage />;
   if (status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <Spinner label={t('Signing in…')} />
       </div>
     );

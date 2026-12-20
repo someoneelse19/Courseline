@@ -237,3 +237,28 @@
   :root[data-contrast='more'] .canvas-html a { @apply underline; }
 }
 
+
+/*
+ * Phones and tablets (a touch screen as the main pointer). Outside every @layer on purpose, so these win over the
+ * text-sm and text-xs that fields carry.
+ * - iOS zooms the whole page in when a field whose text is smaller than 16 px is tapped (and leaves it zoomed): every
+ *   field you type into or pick from is 16 px here, whatever the screen's width. `npm run visual -- --phone` checks it.
+ * - A double tap does not zoom either (pinching still does, for anyone who needs it), and taps answer at once.
+ * - Nothing makes the page itself scroll sideways: what is too wide scrolls inside its own box (a table, the tab bars).
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
+  textarea,
+  select,
+  [contenteditable='true'],
+  [contenteditable=''] {
+    font-size: 16px;
+  }
+}
+html {
+  touch-action: manipulation;
+}
+html,
+body {
+  overflow-x: clip;
+}

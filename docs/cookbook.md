@@ -88,6 +88,9 @@ To see what a change did to the screens:
    when a screen changed.
 3. Look at the screenshots and the pictures. When the changes are the ones you meant, run `--update` again.
 
+`npm run visual -- --phone` takes no screenshots: it opens each screen at 320 and 390 px wide and lists what reaches past
+the sides of the phone (the page would scroll sideways) and the fields with text under 16 px (iOS zooms in when one is
+tapped), and exits with 1 if it found any; `--strips` also lists the boxes that scroll sideways on purpose (tab bars).
 `--only=grades,calendar` takes only the screens whose names contain one of those (with `--update`, it replaces only
 those in the baseline); `--serve` only serves the app on the fake Canvas, to click through it in a browser. The baseline
 is not committed: screenshots depend on the computer's fonts and Chrome version, so compare on the computer that took

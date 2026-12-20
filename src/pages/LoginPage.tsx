@@ -13,7 +13,7 @@ export function LoginPage() {
   const installed = extensionInstalled();
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center p-4">
       <div className={`w-full max-w-md space-y-4 p-6 ${cardClass}`}>
         <h1 className="text-2xl font-bold">Courseline</h1>
 
