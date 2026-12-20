@@ -63,6 +63,10 @@ describe('mergeFolders', () => {
     expect(merged[2].participants).toHaveLength(2);
   });
 
+  it('leaves out what was archived, which Canvas keeps in the sent folder', () => {
+    expect(mergeFolders([c(1, '2026-10-01', 'a')], [c(1, '2026-10-01', 'a', 'archived'), c(2, '2026-10-05', 'b', 'archived')]).map((x) => x.id)).toEqual([1]);
+  });
+
   it('ends at the oldest conversation of a folder read only in part, and says there is more', () => {
     // The inbox's first page reaches back to Oct 4; the sent folder is whole. Its Oct 2 conversation would show
     // before inbox conversations from Oct 3 that are still to load, so it waits for them.

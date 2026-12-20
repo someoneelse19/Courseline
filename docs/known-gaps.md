@@ -165,7 +165,9 @@ Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses th
   long), a thread (your own bubbles show the times; swiping someone else's answers it) and an announcement's replies.
   If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
   element under the pointer.
-- **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`).
+- **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`). The Messages rows' springs and thresholds
+  (`SWIPE` in `lib/swipeMotion.ts`) were checked with generated touches in Chrome only; how they feel, and the frame
+  rate in a long list, need a real phone.
 - **Dragging sections on the Pages tab**, with a mouse and on touch, including the scrolling at the window's edges.
 - **Settings → General → Sidebar:** hide and show entries, reload, and check that Dashboard, Messages and the course
   list cannot be hidden.

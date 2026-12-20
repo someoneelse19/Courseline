@@ -5,7 +5,8 @@ extension, reading and sending go through the extension (see [Messages in extens
 and [risk 17](../security.md#risk-register)).
 
 - **List.** `useConversations('inbox')` and `useConversations('sent')`, merged by `mergeFolders`: each conversation
-  once, newest activity first, unread if either copy says so. If the sent folder fails, the inbox alone is shown. In the
+  once, newest activity first, unread if either copy says so, and none that is archived (Canvas keeps those in the sent
+  folder). If the sent folder fails, the inbox alone is shown. In the
   sent folder Canvas puts your own newest message in `last_authored_message(_at)`; `getConversations('sent')` moves it
   into `last_message(_at)`. A conversation is named by its subject (`chatName`; who it is with when it has none), with
   the other people (`otherPeople`, `peopleLabel`) underneath. Its initials circle (list and thread header) is filled
@@ -44,19 +45,27 @@ and [risk 17](../security.md#risk-register)).
   sent folder keep `conversations:inbox` / `conversations:sent`; every other list is `conversations:<scope>|<filter>`
   (`conversationsKey` in `hooks/useCanvasData/messages.ts`), so `conversations:unread` stays the badge's.
 - **Thread actions** (token mode only). Star / Unstar, Mark as unread, Archive / Move to inbox, Delete (an inline
-  confirm; Canvas deletes the student's copy only). `useConversationAction` changes every loaded `conversations:` list
+  confirm, then a moment to undo it, see below; Canvas deletes the student's copy only). `useConversationAction` changes every loaded `conversations:` list
   at once (`listAfterAction`: dropped from a folder it no longer belongs to), moves the badge (`unreadDelta`) and the
   open thread's copy (`QueryStore.update`), then sends `updateConversation` / `deleteConversation` and reloads the lists
   (`QueryStore.refreshStartingWith('conversations:')`). Mark as unread leaves the thread first and never reloads it:
-  `GET /conversations/:id` would mark it read again. Archive, Move to inbox and Delete go back to the list once Canvas
+  `GET /conversations/:id` would mark it read again. Archive and Move to inbox go back to the list once Canvas
   agrees.
 - **Swipes** (as in Apple's Messages; `hooks/useSwipe.ts`: a finger or pen on a touch screen, two fingers on a
   trackpad; a mouse drag is not a swipe). In the list (`SwipeRow.tsx`, token mode): a row swiped right shows **Read** /
-  **Unread** and **Star** / **Unstar**, and a long swipe right changes read at once; swiped left it shows **Archive** /
-  **Inbox** and **Delete**, which asks once more (**Delete?**). They are the thread's actions (`useConversationAction`,
-  plus `read`, which only the list offers); one row is open at a time, and a tap on an open row closes it. In a thread
+  **Unread** and **Star** / **Unstar**, and a long swipe right changes read at once; swiped left it shows **Delete**
+  and **Archive** / **Inbox**, and a long swipe left archives (or moves back to the inbox). They are the thread's actions (`useConversationAction`,
+  plus `read`, which only the list offers); one row is open at a time, and a tap on it, a press anywhere else or a
+  scroll closes it. The same four are in the row's menu (`RowMenu.tsx`: right click, the keyboard's menu key, or the
+  **⋯** shown on hover and focus), since swiping must never be the only way. How a row moves is
+  [below](#how-a-row-moves). In a thread
   (`ChatBubbles`, also the replies to announcements and discussions): swiped left, every message's time shows at the
   right edge, the student's own bubbles moving aside; someone else's bubble swiped right answers it, as **Reply** does.
+- **Delete and undo** (`undoDelete.tsx`). Canvas cannot bring a deleted conversation back, so it is told 5 seconds after
+  a delete, from the list or the thread; until then the lists leave the conversation out (`useBeingDeleted`) and
+  "Conversation deleted" offers **Undo** (it waits while pointed at or focused). Leaving Messages, closing the page (the
+  request is sent with `keepalive`) or deleting another conversation sends it at once. If Canvas refuses, the
+  conversation comes back and the message says why. The unread badge follows once Canvas is told.
 - **Forward** (token mode; `ForwardForm` in `MessagesPage/ForwardAndAdd.tsx`, in the thread's place). A course (the
   conversation's own to start with), the people (`RecipientPicker`, as in New message) and a message; the thread's
   messages go along as Canvas's forwarded messages (`createConversation` with `forwardedMessageIds`, sent as
@@ -106,3 +115,24 @@ and [risk 17](../security.md#risk-register)).
   latest messages" when the extension wants a click. Sending goes through `sendMessage` (attachments as base64,
   `filesForExtension`), which waits up to a minute plus 30 s per file. A thread with fewer captured messages than its
   `message_count` says only the newest have come through.
+
+## How a row moves
+
+After Apple's *Designing Fluid Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and the
+tuning values (`SWIPE`), `MessagesPage/useRowSwipe.ts` the movement, `hooks/useSwipe.ts` the gesture.
+
+- **One offset, written a frame at a time** to the row's `transform`, never through React state or a CSS transition:
+  neither can start at the finger's speed or be caught halfway. A touch on a moving row stops it there and goes on.
+- **Tracking.** A touch is a swipe or a scroll once it has moved 10 px, decided once. The row starts moving from that
+  point, so it does not jump, and then follows the finger exactly.
+- **Letting go.** The row goes to the resting place nearest to where it would coast (`project`). Faster than 300 px/s it
+  goes the way it was flicked; flicked back, it always closes, and never opens the other side.
+- **The long swipe left** arms Archive at half the row's width (at least 40 px past the open buttons, for the narrow
+  desktop list): its button spreads over Delete and Android gives a tick. Dragged back, it disarms. Letting go armed
+  archives, and so does a fast swipe of at least 40% of the width in one go; a light flick never does. If the system
+  takes the touch away, nothing is done. Delete is only ever a tap. Either way the row slides out and its gap closes,
+  except where an archived conversation stays listed (Sent, Starred): there it just closes.
+- **The right side** holds back past its buttons, and 40 px further a swipe changes read.
+- **On a trackpad** a swipe left stops at its buttons: the page cannot tell the fingers from the momentum after them,
+  so a light flick would archive. The speed at the end counts as 0 for the same reason.
+- **Reduced motion:** quicker springs with no bounce, and a removed row's gap closes at once.

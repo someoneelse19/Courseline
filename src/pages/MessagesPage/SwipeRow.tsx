@@ -1,122 +1,156 @@
-// A conversation in the list that swipes like a row in Apple's Messages (useSwipe: a finger, or two on a trackpad).
-// Swiped right: Read / Unread and Star behind it, and a long swipe right changes read at once. Swiped left: Archive
-// and Delete (Delete asks once more). One row is open at a time; a tap on an open row closes it. Token only: without
-// one the row is a plain link, and the thread's own buttons do the same things for keyboard and mouse.
+// A conversation in the list that swipes like a row in Apple's Messages (useRowSwipe: a finger, or two on a trackpad).
+// Swiped right: Read / Unread and Star behind it, and a long swipe right changes read at once. Swiped left: Delete
+// (which can be undone for a moment, undoDelete.tsx) and Archive, and a long swipe left archives. One row is open at a
+// time; a tap on an open row closes it. The same actions are in a menu (right click, or the row's ⋯ button), for
+// mouse, keyboard and screen reader. Token only: without one the row is a plain link.
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Conversation } from '../../api/types';
 import { UiIcon } from '../../components/icons';
-import { rubberBand, useSwipe } from '../../hooks/useSwipe';
-import type { ConversationAction } from '../../lib/messages';
+import { SWIPE, type RowSide } from '../../lib/swipeMotion';
+import { applyAction, belongsIn, type ConversationAction, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useConversationAction } from './mailActions';
-
-export type RowSide = 'left' | 'right';
-
-/** One action button's width, in px; two sit on each side. */
-const ACTION = 76;
-const OPEN = ACTION * 2;
-/** A swipe right this far does the first action (read / unread) without stopping. */
-const FULL = OPEN + 90;
-
-/**
- * Where a row settles when the swipe ends at `x` (its offset in px): `full` does the right side's first action, a side
- * stays open, null closes it.
- */
-export function rowSwipeEnd(x: number): 'full' | RowSide | null {
-  if (x >= FULL) return 'full';
-  if (x > OPEN / 2) return 'right';
-  if (x < -OPEN / 2) return 'left';
-  return null;
-}
+import { RowMenu } from './RowMenu';
+import { useDeleteWithUndo } from './undoDelete';
+import { useRowSwipe } from './useRowSwipe';
 
 export function SwipeRow({
   conversation: c,
+  name,
+  view,
   active,
   open,
   onOpen,
+  onGrab,
   enabled,
   children,
 }: {
   conversation: Conversation;
+  /** What the list calls it. */
+  name: string;
+  /** The folder the list shows. */
+  view: MailView;
   /** It is the conversation shown in the thread pane (leaving it is then the way back to the list). */
   active: boolean;
   open: RowSide | null;
   onOpen: (side: RowSide | null) => void;
+  /** It starts to be swiped. */
+  onGrab: () => void;
   enabled: boolean;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const left = useRef<HTMLDivElement>(null);
+  const right = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
   const act = useConversationAction();
+  const deleteWithUndo = useDeleteWithUndo();
   const navigate = useNavigate();
-  const [drag, setDrag] = useState<number | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const rest = open === 'right' ? OPEN : open === 'left' ? -OPEN : 0;
-  const x = drag ?? rest;
-  const unread = c.workflow_state === 'unread';
-  const archived = c.workflow_state === 'archived';
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const read: ConversationAction = c.workflow_state === 'unread' ? 'read' : 'unread';
+  const star: ConversationAction = c.starred ? 'unstar' : 'star';
+  const archive: ConversationAction = c.workflow_state === 'archived' ? 'unarchive' : 'archive';
 
   const run = (action: ConversationAction) => {
     onOpen(null);
-    setConfirmDelete(false);
-    if (active && (action === 'archive' || action === 'unarchive' || action === 'delete' || action === 'unread')) navigate('/messages');
+    if (active && action !== 'star' && action !== 'unstar' && action !== 'read') navigate('/messages');
+    if (action === 'delete') return deleteWithUndo(c);
     // The lists show the change at once and reload either way; a refusal shows there.
     act(c, action).catch(() => {});
   };
 
-  useSwipe(
-    ref,
-    {
-      onStart: () => setConfirmDelete(false),
-      onMove: (dx) => setDrag(rubberBand(rest + dx, FULL + 30)),
-      onEnd: (dx) => {
-        setDrag(null);
-        const end = rowSwipeEnd(rubberBand(rest + dx, FULL + 30));
-        if (end === 'full') run(unread ? 'read' : 'unread');
-        else onOpen(end);
-      },
-    },
-    enabled,
-  );
+  // Archiving takes it off some lists (All, the inbox's) and not others (Sent, Starred).
+  const leaves = !belongsIn(applyAction(c, archive)!, view === 'all' ? 'inbox' : view);
+  const { slideOut } = useRowSwipe({ box, content, left, right }, { open, onOpen, onGrab, enabled, leaves, onFull: (side) => run(side === 'left' ? archive : read) });
+  const archiveNow = () => (leaves ? slideOut('edge', () => run(archive)) : run(archive));
+  const deleteNow = () => slideOut('inner', () => run('delete'));
 
   if (!enabled) return <>{children}</>;
-  const button = (label: string, icon: Parameters<typeof UiIcon>[0]['name'], tone: string, onClick: () => void) => (
+
+  /** One button behind the row: as wide as the row, which covers what is not uncovered yet (useRowSwipe's `paint`). */
+  const button = (side: RowSide, label: string, icon: Parameters<typeof UiIcon>[0]['name'], tone: string, onClick: () => void) => (
     <button
       type="button"
-      tabIndex={open ? 0 : -1}
+      tabIndex={open === side ? 0 : -1}
       onClick={onClick}
-      className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-white ${tone}`}
-      style={{ width: ACTION }}
+      className={`absolute inset-y-0 w-full text-[11px] font-medium text-white ${side === 'left' ? 'left-0 text-left' : 'right-0 text-right'} ${tone}`}
+      // Beside the row until it is first painted.
+      style={{ transform: `translateX(${side === 'left' ? 100 : -100}%)` }}
     >
-      <UiIcon name={icon} className={`h-5 w-5 ${icon === 'star' ? 'fill-current' : ''}`} />
-      {label}
+      <span className="inline-flex h-full flex-col items-center justify-center gap-1 text-center align-top" style={{ width: SWIPE.button }}>
+        <UiIcon name={icon} className={`h-5 w-5 ${icon === 'star' ? 'fill-current' : ''}`} />
+        {label}
+      </span>
     </button>
   );
 
   return (
-    <div ref={ref} className="relative touch-pan-y overflow-hidden">
-      {/* Behind the row: what a swipe right shows (left edge), and a swipe left (right edge). */}
-      <div aria-hidden={open !== 'right'} className="absolute inset-y-0 left-0 flex" style={{ visibility: x > 0 ? 'visible' : 'hidden' }}>
-        {button(unread ? t('Read') : t('Unread'), 'mailUnread', 'bg-accent-600', () => run(unread ? 'read' : 'unread'))}
-        {button(c.starred ? t('Unstar') : t('Star'), 'star', 'bg-amber-500', () => run(c.starred ? 'unstar' : 'star'))}
-      </div>
-      <div aria-hidden={open !== 'left'} className="absolute inset-y-0 right-0 flex" style={{ visibility: x < 0 ? 'visible' : 'hidden' }}>
-        {button(archived ? t('Inbox') : t('Archive'), 'archive', 'bg-neutral-500', () => run(archived ? 'unarchive' : 'archive'))}
-        {button(confirmDelete ? t('Delete?') : t('Delete'), 'trash', 'bg-red-600', () => (confirmDelete ? run('delete') : setConfirmDelete(true)))}
-      </div>
+    <>
       <div
-        className={`relative bg-surface-2 ${drag === null ? 'transition-transform duration-200 ease-out' : ''}`}
-        style={{ transform: x ? `translateX(${x}px)` : undefined }}
-        // An open row closes on a tap instead of opening the conversation.
-        onClickCapture={(e) => {
-          if (!open) return;
+        ref={box}
+        className="group/row relative touch-pan-y overflow-hidden"
+        onContextMenu={(e) => {
           e.preventDefault();
-          e.stopPropagation();
-          onOpen(null);
+          // The keyboard's menu key gives no place: under the row's own button then.
+          const at = e.currentTarget.getBoundingClientRect();
+          setMenuAt(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: at.right - 12, y: at.top + 32 });
         }}
       >
-        {children}
+        {/* Behind the row: the button nearer the middle first, then the one at the edge, which a long swipe spreads over it. */}
+        <div ref={right} aria-hidden={open !== 'right'} style={{ visibility: 'hidden' }}>
+          {button('right', c.starred ? t('Unstar') : t('Star'), 'star', 'bg-amber-500', () => run(star))}
+          {button('right', read === 'read' ? t('Read') : t('Unread'), 'mailUnread', 'bg-accent-600', () => run(read))}
+        </div>
+        <div ref={left} aria-hidden={open !== 'left'} style={{ visibility: 'hidden' }}>
+          {button('left', t('Delete'), 'trash', 'bg-red-600', deleteNow)}
+          {button('left', archive === 'unarchive' ? t('Inbox') : t('Archive'), 'archive', 'bg-neutral-500', archiveNow)}
+        </div>
+        <div
+          ref={content}
+          className="relative bg-surface-2"
+          // An open row closes on a tap instead of opening the conversation.
+          onClickCapture={(e) => {
+            if (!open) return;
+            e.preventDefault();
+            e.stopPropagation();
+            onOpen(null);
+          }}
+        >
+          {children}
+          <button
+            ref={more}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menuAt !== null}
+            aria-label={t('Actions for {name}', { name })}
+            onClick={() => {
+              const at = more.current!.getBoundingClientRect();
+              setMenuAt({ x: at.right, y: at.bottom + 4 });
+            }}
+            className={`absolute right-2 top-2 flex w-12 justify-center rounded-md bg-surface py-1 text-muted shadow-sm hover:text-label focus-visible:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 ${menuAt ? 'opacity-100' : 'opacity-0 [@media(hover:none)]:pointer-events-none'}`}
+          >
+            <UiIcon name="more" className="h-4 w-4" />
+          </button>
+        </div>
       </div>
-    </div>
+      {menuAt && (
+        <RowMenu
+          at={menuAt}
+          label={t('Actions for {name}', { name })}
+          onClose={(refocus) => {
+            setMenuAt(null);
+            if (refocus) more.current?.focus();
+          }}
+          items={[
+            { label: read === 'read' ? t('Mark as read') : t('Mark as unread'), icon: 'mailUnread', onClick: () => run(read) },
+            { label: c.starred ? t('Unstar') : t('Star'), icon: 'star', onClick: () => run(star) },
+            { label: archive === 'unarchive' ? t('Move to inbox') : t('Archive'), icon: 'archive', onClick: archiveNow },
+            { label: t('Delete'), icon: 'trash', onClick: deleteNow },
+          ]}
+        />
+      )}
+    </>
   );
 }

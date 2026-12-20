@@ -206,8 +206,9 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
    * Write to Canvas (JSON body). Canvas accepts nested JSON like {comment:{text_comment}} for its form-style params.
    * A FormData body goes as it is, for the few endpoints that take a file in the request itself.
    */
-  async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown, options: { keepalive?: boolean } = {}): Promise<T> {
     const res = await fetchUrl(`${apiRoot}${path}`, {
+      ...options,
       method,
       headers: body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),

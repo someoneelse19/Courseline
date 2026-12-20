@@ -12,6 +12,7 @@ import { useConversation, useConversations, useSignature } from '../../hooks/use
 import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, withSignature, type QuotedMessage, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMailRefresh, useConversationAction } from './mailActions';
+import { useDeleteWithUndo } from './undoDelete';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 
@@ -173,21 +174,26 @@ export function Thread({ id }: { id: number }) {
  */
 function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversation: Conversation; onForward: () => void; onAddPeople?: () => void }) {
   const act = useConversationAction();
+  const deleteWithUndo = useDeleteWithUndo();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const archived = c.workflow_state === 'archived';
   const run = async (action: ConversationAction) => {
+    if (action === 'delete') {
+      navigate('/messages');
+      return deleteWithUndo(c);
+    }
     setBusy(true);
     setError(null);
     setConfirming(false);
-    // Marking unread leaves the thread first (while it is open it would be marked read again); archiving and deleting
-    // leave it once Canvas has agreed.
+    // Marking unread leaves the thread first (while it is open it would be marked read again); archiving
+    // leaves it once Canvas has agreed.
     if (action === 'unread') navigate('/messages');
     try {
       await act(c, action);
-      if (action === 'archive' || action === 'unarchive' || action === 'delete') navigate('/messages');
+      if (action === 'archive' || action === 'unarchive') navigate('/messages');
     } catch (e) {
       setError((e as Error).message);
     } finally {

@@ -49,8 +49,11 @@ export function messagesApi(client: CanvasClient) {
     /** Star / unstar, archive / unarchive (back to read) or mark unread (PUT /conversations/:id). */
     updateConversation: (id: number, change: ConversationChange) => client.send<Conversation>('PUT', `/conversations/${id}`, { conversation: change }),
 
-    /** Delete a conversation for the student only (Canvas keeps it for everyone else). */
-    deleteConversation: (id: number) => client.send<Conversation>('DELETE', `/conversations/${id}`),
+    /**
+     * Delete a conversation for the student only (Canvas keeps it for everyone else). `keepalive`: it may be sent as
+     * the page closes (a deletion that could still be undone until then).
+     */
+    deleteConversation: (id: number) => client.send<Conversation>('DELETE', `/conversations/${id}`, undefined, { keepalive: true }),
 
     /** Unread conversations in the inbox (Canvas sends the number as a string). */
     getUnreadCount: async () => Number((await client.get<{ unread_count: string | number }>('/conversations/unread_count')).unread_count) || 0,

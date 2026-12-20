@@ -10,7 +10,9 @@ import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote,
 import { t } from '../../i18n';
 import { useMarkAllRead } from './mailActions';
 import { ListFilter } from './ListFilter';
-import { SwipeRow, type RowSide } from './SwipeRow';
+import type { RowSide } from '../../lib/swipeMotion';
+import { SwipeRow } from './SwipeRow';
+import { useBeingDeleted } from './undoDelete';
 
 // Messages: the list of conversations on the left, with its search and filter menu.
 
@@ -105,19 +107,36 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
     () => (!all ? main.data : main.data && sent.data ? mergeFolders(main.data, sent.data) : main.data && sent.error ? main.data : undefined),
     [all, main.data, sent.data, sent.error],
   );
-  const shown = useMemo(() => (data ? searchConversations(data, choice.query) : undefined), [data, choice.query]);
+  const deleted = useBeingDeleted();
+  const shown = useMemo(() => (data ? searchConversations(data, choice.query).filter((c) => !deleted.has(Number(c.id))) : undefined), [data, choice.query, deleted]);
+  /** Closes the row swiped open, unless it is this one. */
+  const closeOthers = (id?: Conversation['id']) => setSwiped((was) => (was && was.id !== id ? null : was));
   if (main.error) return <div className="p-4"><ErrorMessage error={main.error} onRetry={main.refetch} /></div>;
   if (!shown) return <Spinner />;
   if (shown.length === 0) return <p className="p-4 text-sm text-muted">{choice.query.trim() || filter.length ? t('No conversations match.') : t('No messages.')}</p>;
   return (
-    <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
+    <ul
+      className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto"
+      onScroll={() => closeOthers()}
+      // Pressing anywhere but on the open row closes it.
+      onPointerDownCapture={(e) => swiped && !(e.target as Element).closest(`[data-conversation="${swiped.id}"]`) && setSwiped(null)}
+    >
       {shown.map((c) => {
         const unread = c.workflow_state === 'unread';
         const active = c.id === openId;
         const people = otherPeople(c, meId, user?.name);
         return (
-          <li key={c.id}>
-            <SwipeRow conversation={c} active={active} open={swiped?.id === c.id ? swiped.side : null} onOpen={(side) => setSwiped(side ? { id: c.id, side } : null)} enabled={source === 'token'}>
+          <li key={c.id} data-conversation={c.id}>
+            <SwipeRow
+              conversation={c}
+              name={chatName(c, people)}
+              view={choice.view}
+              active={active}
+              open={swiped?.id === c.id ? swiped.side : null}
+              onOpen={(side) => (side ? setSwiped({ id: c.id, side }) : setSwiped((was) => (was?.id === c.id ? null : was)))}
+              onGrab={() => closeOthers(c.id)}
+              enabled={source === 'token'}
+            >
             <Link
               to={`/messages/${c.id}`}
               aria-current={active ? 'page' : undefined}

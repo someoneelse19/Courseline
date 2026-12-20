@@ -2,7 +2,6 @@ import { act, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rubberBand, swipeAxis, useSwipe } from './useSwipe';
-import { rowSwipeEnd } from '../pages/MessagesPage/SwipeRow';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -18,15 +17,6 @@ describe('swipe decisions', () => {
     expect(rubberBand(-200, 64)).toBeLessThan(-64);
     expect(rubberBand(-200, 64)).toBeGreaterThan(-200);
   });
-
-  it('settles a conversation row: open on either side, closed, or a long swipe right that acts at once', () => {
-    expect(rowSwipeEnd(20)).toBeNull();
-    expect(rowSwipeEnd(-20)).toBeNull();
-    expect(rowSwipeEnd(100)).toBe('right');
-    expect(rowSwipeEnd(-100)).toBe('left');
-    expect(rowSwipeEnd(-400)).toBe('left'); // never deletes without a tap
-    expect(rowSwipeEnd(260)).toBe('full');
-  });
 });
 
 describe('useSwipe', () => {
@@ -34,15 +24,24 @@ describe('useSwipe', () => {
   let root: ReturnType<typeof createRoot>;
   const moves: number[] = [];
   const ends: number[] = [];
+  const log: string[] = [];
   function Box() {
     const ref = useRef<HTMLDivElement>(null);
-    useSwipe(ref, { onMove: (dx) => moves.push(dx), onEnd: (dx) => ends.push(dx) });
+    useSwipe(ref, {
+      onMove: (dx) => moves.push(dx),
+      onEnd: (dx, velocity, cancelled) => {
+        ends.push(dx);
+        log.push(cancelled ? 'cancelled' : `end ${Math.round(velocity)}`);
+      },
+      onNoSwipe: () => log.push('no swipe'),
+    });
     return <div ref={ref} id="box" />;
   }
   beforeEach(() => {
     vi.useFakeTimers();
     moves.length = 0;
     ends.length = 0;
+    log.length = 0;
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -107,5 +106,30 @@ describe('useSwipe', () => {
     act(() => root.unmount());
     expect(document.documentElement.style.overscrollBehaviorX).toBe('');
     root = createRoot(host); // for afterEach
+  });
+
+  it('gives a finger its speed at the end, and nothing for one that scrolled or was taken away', async () => {
+    await act(async () => root.render(<Box />));
+    const box = host.querySelector('#box')!;
+    const finger = (type: string, clientX: number, clientY: number, at: number) => {
+      const e = new MouseEvent(type, { clientX, clientY, bubbles: true, cancelable: true });
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, timeStamp: { value: at } });
+      box.dispatchEvent(e);
+    };
+    finger('pointerdown', 200, 10, 1000);
+    finger('pointermove', 180, 10, 1020);
+    finger('pointermove', 160, 10, 1040);
+    finger('pointerup', 160, 10, 1040);
+    expect(ends).toEqual([-40]);
+    finger('pointerdown', 200, 10, 2000); // dragged, then held still before letting go
+    finger('pointermove', 140, 10, 2050);
+    finger('pointerup', 140, 10, 2400);
+    finger('pointerdown', 200, 10, 3000);
+    finger('pointermove', 200, 40, 3020);
+    finger('pointerdown', 200, 10, 4000);
+    finger('pointermove', 100, 10, 4020);
+    finger('pointercancel', 0, 0, 4030);
+    expect(log).toEqual(['end -1000', 'end 0', 'no swipe', 'cancelled']);
+    expect(ends).toEqual([-40, -60, 0]);
   });
 });

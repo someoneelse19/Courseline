@@ -2,18 +2,28 @@
 // (horizontal wheel events). Vertical movement is left to the page, so lists and threads still scroll. A mouse drag is
 // not a swipe (it would fight clicks and text selection).
 import { useEffect, useRef, type RefObject } from 'react';
+import { velocityOf, type Sample } from '../lib/swipeMotion';
 
 export interface SwipeHandlers {
+  /** A finger is down, before it is known to be a swipe. Return true when it caught something moving: then it is no tap. */
+  onDown?: (target: EventTarget | null) => boolean | void;
+  /** That finger turned out to scroll, or left without swiping. */
+  onNoSwipe?: () => void;
   /** A swipe begins; `target` is what it started on (a bubble, a row…). Return false to ignore this one. */
-  onStart?: (target: EventTarget | null) => boolean | void;
+  onStart?: (target: EventTarget | null, by: 'touch' | 'trackpad') => boolean | void;
   /** How far it has gone: negative to the left, positive to the right, in px. */
   onMove: (dx: number) => void;
-  /** It ended at `dx`. */
-  onEnd: (dx: number) => void;
+  /**
+   * It ended at `dx`, moving at `velocity` px/s (0 on a trackpad, whose own momentum is already in `dx`). `cancelled`:
+   * the system took the touch, and `dx` is 0.
+   */
+  onEnd: (dx: number, velocity: number, cancelled: boolean) => void;
 }
 
 /** Movement before a touch counts as a swipe or a scroll, in px. */
-const SLOP = 10;
+export const SLOP = 10;
+/** How soon after a swipe its own click comes, in ms. */
+const CLICK_AFTER = 400;
 /** Quiet time that ends a trackpad swipe, in ms (the trackpad's momentum keeps it going until then). */
 const WHEEL_END = 140;
 
@@ -51,23 +61,29 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
-    let touch: { id: number; x: number; y: number; on: boolean | null } | null = null;
+    let touch: { id: number; x: number; y: number; on: boolean | null; path: Sample[] } | null = null;
     let swiped = false;
+    let left = 0; // when the finger did
     let wheel: { dx: number; timer: number; on: boolean | null } | null = null;
 
     const down = (e: PointerEvent) => {
+      if (touch) return;
       swiped = false;
-      if (e.pointerType === 'mouse' || touch) return;
-      touch = { id: e.pointerId, x: e.clientX, y: e.clientY, on: null };
+      if (e.pointerType === 'mouse') return;
+      touch = { id: e.pointerId, x: e.clientX, y: e.clientY, on: null, path: [{ t: e.timeStamp, x: e.clientX }] };
+      swiped = latest.current.onDown?.(e.target) === true;
     };
     const move = (e: PointerEvent) => {
       if (!touch || e.pointerId !== touch.id) return;
       const dx = e.clientX - touch.x;
+      touch.path.push({ t: e.timeStamp, x: e.clientX });
+      if (touch.path.length > 60) touch.path.shift();
       if (touch.on === null) {
         const axis = swipeAxis(dx, e.clientY - touch.y);
         if (axis === null) return;
-        if (!axis || latest.current.onStart?.(e.target) === false) {
+        if (!axis || latest.current.onStart?.(e.target, 'touch') === false) {
           touch = null;
+          latest.current.onNoSwipe?.();
           return;
         }
         touch.on = true;
@@ -82,13 +98,19 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     };
     const up = (e: PointerEvent) => {
       if (!touch || e.pointerId !== touch.id) return;
-      if (touch.on) latest.current.onEnd(e.type === 'pointercancel' ? 0 : e.clientX - touch.x);
+      const { on, x, path } = touch;
       touch = null;
+      left = e.timeStamp;
+      if (!on) latest.current.onNoSwipe?.();
+      else if (e.type === 'pointercancel') latest.current.onEnd(0, 0, true);
+      else latest.current.onEnd(e.clientX - x, velocityOf([...path, { t: e.timeStamp, x: e.clientX }]), false);
     };
-    // A finished swipe is not also a tap on the link or button it started on.
+    // A finished swipe is not also a tap on the link or button it started on. That click comes right after it; a later
+    // one is the keyboard's or a screen reader's, which press nothing first.
     const click = (e: MouseEvent) => {
       if (!swiped) return;
       swiped = false;
+      if (e.timeStamp - left > CLICK_AFTER) return;
       e.preventDefault();
       e.stopPropagation();
     };
@@ -100,7 +122,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     const endWheel = () => {
       const done = wheel;
       wheel = null;
-      if (done?.on) latest.current.onEnd(done.dx);
+      if (done?.on) latest.current.onEnd(done.dx, 0, false);
     };
     const onWheel = (e: WheelEvent) => {
       if (!wheel) wheel = { dx: 0, timer: 0, on: null };
@@ -114,7 +136,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
           if (e.cancelable) e.preventDefault();
           return;
         }
-        if (sideways < upDown || !e.cancelable || latest.current.onStart?.(e.target) === false) {
+        if (sideways < upDown || !e.cancelable || latest.current.onStart?.(e.target, 'trackpad') === false) {
           wheel.on = false;
           return;
         }

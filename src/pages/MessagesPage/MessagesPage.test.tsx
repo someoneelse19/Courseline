@@ -31,9 +31,12 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 let unread = '0';
+let gone = false; // conversation 3 was deleted
+let refuse = false; // ...or Canvas will not delete it
 
 beforeEach(() => {
   unread = '0';
+  gone = refuse = false;
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
@@ -48,7 +51,7 @@ beforeEach(() => {
     if (p === '/api/v1/conversations') {
       if (c.url.searchParams.get('scope') === 'sent') return json([]);
       const page = Number(c.url.searchParams.get('page') ?? 1);
-      const items = Array.from({ length: 50 }, (_, i) => conversation((page - 1) * 50 + i + 1));
+      const items = Array.from({ length: 50 }, (_, i) => conversation((page - 1) * 50 + i + 1)).filter((x) => !(gone && x.id === 3));
       const link = `<https://school.test/api/v1/conversations?scope=inbox&page=${page + 1}&per_page=50>; rel="next"`;
       return json(items, page < 3 ? { headers: { Link: link, 'Content-Type': 'application/json' } } : {});
     }
@@ -59,6 +62,7 @@ beforeEach(() => {
         participants: [...conversation(2).participants, { id: 9, name: 'Prof Ruiz' }],
         messages: [{ id: 950, author_id: 5, body: 'Look at this', created_at: '2026-12-12T09:00:00Z', forwarded_messages: [{ id: 940, author_id: 9, body: 'The exam is on Friday', created_at: '2026-12-11T09:00:00Z' }] }],
       });
+    if (p === '/api/v1/conversations/3' && c.init?.method === 'DELETE') return refuse ? json({ message: 'no' }, { status: 500 }) : ((gone = true), json({}));
     if (p === '/api/v1/conversations/1' && c.init?.method === 'PUT') return json({ ...conversation(1), starred: true });
     if (p === '/api/v1/conversations/1')
       return json({ ...conversation(1), messages: [{ id: 900, author_id: 5, body: 'See you in the lab', created_at: '2026-12-13T09:00:00Z', attachments: [] }] });
@@ -143,5 +147,46 @@ describe('Messages', () => {
     expect(host.textContent).toContain('Forwarded from Prof Ruiz');
     expect(button('Forward')).toBeDefined();
     expect(button('Add people')).toBeUndefined();
+  }, 15_000);
+
+  const deletes = () => calls.filter((c) => c.init?.method === 'DELETE').length;
+  const listed = (subject: string) => [...host.querySelectorAll('a[href^="/messages/"] span')].some((s) => s.textContent === subject);
+  /** Deletes conversation 3 from its row's menu. */
+  const deleteThird = async () => {
+    await until(() => listed('Subject 3'), 'showed the list');
+    await act(async () => button('Actions for Subject 3')!.click());
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent === 'Delete')!;
+    await act(async () => item.click());
+    await until(says('Conversation deleted'), 'said it was deleted');
+  };
+
+  it("deletes from a row's menu, which Undo takes back before Canvas hears of it", async () => {
+    await show('/messages');
+    await deleteThird();
+    expect(listed('Subject 3')).toBe(false);
+    await act(async () => button('Undo')!.click());
+    expect(listed('Subject 3')).toBe(true);
+    expect(says('Conversation deleted')()).toBe(false);
+    expect(deletes()).toBe(0);
+  }, 15_000);
+
+  it('tells Canvas once the time to undo is over', async () => {
+    await show('/messages');
+    await deleteThird();
+    expect(deletes()).toBe(0);
+    await act(() => new Promise((r) => setTimeout(r, 5100)));
+    await until(() => deletes() === 1, 'told Canvas');
+    await until(() => !says('Conversation deleted')(), 'took the message away');
+    expect(listed('Subject 3')).toBe(false);
+  }, 20_000);
+
+  it('deletes at once when the page closes, and says so when Canvas refuses', async () => {
+    refuse = true;
+    await show('/messages');
+    await deleteThird();
+    await act(async () => void window.dispatchEvent(new Event('pagehide')));
+    await until(() => deletes() === 1, 'told Canvas');
+    await until(says('Not deleted'), 'said it was refused');
+    await until(() => listed('Subject 3'), 'put it back');
   }, 15_000);
 });

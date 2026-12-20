@@ -71,7 +71,8 @@ export function chatName(c: Pick<Conversation, 'subject'>, people: readonly Conv
 
 /**
  * One list, like a texting app: the inbox and the sent folder together, each conversation once, newest activity
- * first. Where it is in both, the newer of its two last messages wins, and it is unread if the inbox says so.
+ * first. Archived ones are left out, though Canvas keeps them in the sent folder: archiving takes a conversation away.
+ * Where it is in both, the newer of its two last messages wins, and it is unread if the inbox says so.
  * A folder read only in part (isCut) ends the list at its oldest conversation read: past it the other folder's would
  * show where older ones of its own are still to load. The list is then marked `more` too.
  */
@@ -94,7 +95,7 @@ export function mergeFolders(inbox: readonly Conversation[], sent: readonly Conv
       participants: had.participants.length >= c.participants.length ? had.participants : c.participants,
     });
   }
-  const merged = [...byId.values()].sort((a, b) => String(b.last_message_at ?? '').localeCompare(String(a.last_message_at ?? '')));
+  const merged = [...byId.values()].filter((c) => c.workflow_state !== 'archived').sort((a, b) => String(b.last_message_at ?? '').localeCompare(String(a.last_message_at ?? '')));
   const cut = [inbox, sent].filter(isCut);
   if (!cut.length) return merged;
   const oldest = (list: readonly Conversation[]) => list.reduce((min, c) => (c.last_message_at && (!min || c.last_message_at < min) ? c.last_message_at : min), '');

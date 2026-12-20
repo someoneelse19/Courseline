@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { armedSide, OPEN, project, resist, rowRelease, springStep, SWIPE, unresist, velocityOf } from './swipeMotion';
+
+/** A phone's row, let go; what is not said is a swipe from closed, by a finger. */
+const letGo = (x: number, v = 0, more: Partial<Parameters<typeof rowRelease>[0]> = {}) => rowRelease({ x, v, from: 0, width: 390, armed: null, canFull: true, ...more });
+
+describe('where a released row goes', () => {
+  it('opens on a short quick flick, and closes after a longer slow drag', () => {
+    expect(letGo(-20, -600)).toBe('left');
+    expect(letGo(20, 600)).toBe('right');
+    expect(letGo(-60)).toBeNull();
+    expect(letGo(-100)).toBe('left');
+    expect(letGo(100)).toBe('right');
+  });
+
+  it('closes on a flick back, from fully open and even from armed, and never opens the other side', () => {
+    expect(letGo(-140, 500, { from: -OPEN })).toBeNull();
+    expect(letGo(-250, 500, { armed: 'left' })).toBeNull();
+    expect(letGo(30, 2000, { from: -OPEN })).toBeNull();
+  });
+
+  it('does the first action when let go armed, or on a long fast swipe', () => {
+    expect(letGo(-210, 0, { armed: 'left' })).toBe('fullLeft');
+    expect(letGo(-170, -900)).toBe('fullLeft');
+    expect(letGo(190, 0, { armed: 'right' })).toBe('fullRight');
+  });
+
+  it('only opens on a light flick, even of an open row, and on a trackpad', () => {
+    expect(letGo(-40, -3000)).toBe('left');
+    expect(letGo(-165, -2000, { from: -OPEN })).toBe('left'); // it was open already
+    expect(letGo(-170, -200)).toBe('left'); // far, but not fast
+    expect(letGo(-170, -900, { canFull: false })).toBe('left');
+  });
+});
+
+describe('arming', () => {
+  it('arms past half the width, and holds on until a little before it', () => {
+    expect(armedSide(-190, 390, null, true)).toBeNull();
+    expect(armedSide(-195, 390, null, true)).toBe('left');
+    expect(armedSide(-180, 390, 'left', true)).toBe('left');
+    expect(armedSide(-170, 390, 'left', true)).toBeNull();
+    expect(armedSide(-300, 390, null, false)).toBeNull(); // a trackpad, whose momentum would do it
+  });
+
+  it('leaves room past the open buttons on a narrow row', () => {
+    expect(armedSide(-165, 320, null, true)).toBeNull();
+    expect(armedSide(-OPEN - SWIPE.armRight, 320, null, true)).toBe('left');
+  });
+});
+
+describe('motion', () => {
+  it('springs to its target without passing it, at any frame rate', () => {
+    for (const dt of [1 / 120, 1 / 60, 0.032]) {
+      for (const spring of [SWIPE.settle, SWIPE.reduced]) {
+        const s = { x: -OPEN, v: 0 };
+        let time = 0;
+        while (!springStep(s, 0, dt, spring)) {
+          expect(s.x).toBeLessThan(1);
+          time += dt;
+          expect(time).toBeLessThan(1);
+        }
+      }
+    }
+  });
+
+  it('goes on at the speed it was let go with', () => {
+    const s = { x: -50, v: -1000 };
+    springStep(s, -OPEN, 0.008, SWIPE.settle);
+    expect(s.x).toBeLessThan(-57);
+  });
+
+  it('holds back more and more past a limit, and is grabbed where it is', () => {
+    expect(resist(10, 390)).toBeCloseTo(5.4, 1);
+    expect(resist(200, 390)).toBeLessThan(2 * resist(100, 390));
+    expect(resist(1e6, 390)).toBeLessThan(390);
+    expect(unresist(resist(120, 390), 390)).toBeCloseTo(120);
+  });
+
+  it('projects a flick, and reads its speed from the last moments only', () => {
+    expect(project(0, 1000)).toBeCloseTo(499);
+    expect(velocityOf([{ t: 0, x: 0 }, { t: 300, x: 500 }, { t: 350, x: 525 }, { t: 400, x: 550 }])).toBeCloseTo(500);
+    expect(velocityOf([{ t: 0, x: 0 }, { t: 400, x: 80 }])).toBe(0);
+  });
+});

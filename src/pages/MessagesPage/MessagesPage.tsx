@@ -7,6 +7,7 @@ import { t } from '../../i18n';
 import { ConversationList, ListControls, type ListChoice } from './ConversationList';
 import { Thread } from './Thread';
 import { NewMessage } from './NewMessage';
+import { DeleteWithUndo } from './undoDelete';
 
 // Messages, made to feel like texting: every conversation (received or sent) in one list on the left, the open one as a thread of bubbles on the right
 // (yours on the right), and a reply box that sends on Enter. Canvas conversations also have a subject: it heads the
@@ -69,24 +70,26 @@ export function MessagesPage() {
   const [choice, setChoice] = useState<ListChoice>({ view: 'all', courseId: null, personId: null, query: '' });
 
   return (
-    <div className="flex min-h-0 flex-1">
-      {/* The list: always on wide screens, alone on a phone until a conversation is opened. */}
-      <section aria-label={t('Conversations')} className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 md:w-80 md:shrink-0`}>
-        <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3">
-          <h1 className="text-lg font-semibold">{t('Messages')}</h1>
-          <Link to="/messages/new" className={buttonClass('primary')}>
-            {t('New message')}
-          </Link>
-        </div>
-        <MailStatus status={mail} retry={reloadMail} />
-        <ListControls choice={choice} onChoice={setChoice} />
-        <ConversationList openId={openId} choice={choice} />
-      </section>
+    <DeleteWithUndo>
+      <div className="flex min-h-0 flex-1">
+        {/* The list: always on wide screens, alone on a phone until a conversation is opened. */}
+        <section aria-label={t('Conversations')} className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 md:w-80 md:shrink-0`}>
+          <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3">
+            <h1 className="text-lg font-semibold">{t('Messages')}</h1>
+            <Link to="/messages/new" className={buttonClass('primary')}>
+              {t('New message')}
+            </Link>
+          </div>
+          <MailStatus status={mail} retry={reloadMail} />
+          <ListControls choice={choice} onChoice={setChoice} />
+          <ConversationList openId={openId} choice={choice} />
+        </section>
 
-      <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface`}>
-        {composing ? <NewMessage search={search} /> : openId ? <Thread key={openId} id={openId} /> : <EmptyPane />}
-      </section>
-    </div>
+        <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface`}>
+          {composing ? <NewMessage search={search} /> : openId ? <Thread key={openId} id={openId} /> : <EmptyPane />}
+        </section>
+      </div>
+    </DeleteWithUndo>
   );
 }
 
