@@ -1,8 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '../i18n';
 import { formatDue } from './format';
 import { timeOf } from './messages';
-import { CLOCK_KEY, hourCycleFromWidth, loadClockChoice, parseClock, resetClock, saveClockChoice, weekStartDay, withClock } from './systemClock';
+import { CLOCK_KEY, clockIsGuessed, hourCycleFromWidth, loadClockChoice, parseClock, resetClock, saveClockChoice, weekStartDay, withClock, zoneUses24h } from './systemClock';
 import { localeTag } from './systemClockServer';
 
 function setMeta(content: string) {
@@ -73,6 +73,29 @@ describe('system clock', () => {
     expect(hourCycleFromWidth(NaN)).toBeUndefined(); // no layout
     expect(hourCycleFromWidth(0)).toBeUndefined();
     expect(hourCycleFromWidth(40)).toBeUndefined();
+  });
+
+  it('guesses 24-hour time in Europe for a browser that does not tell (Safari), and says it is a guess', () => {
+    const zone = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+    const real = new Intl.DateTimeFormat('en-US', { hour: 'numeric' }).resolvedOptions();
+    zone.mockReturnValue({ ...real, timeZone: 'Europe/Madrid' });
+    resetClock(); // no tag; jsdom's browser is en-US and draws nothing to measure
+    expect(timeOf(at1506)).toBe('15:06');
+    expect(clockIsGuessed()).toBe(true);
+    zone.mockReturnValue({ ...real, timeZone: 'America/New_York' });
+    resetClock();
+    expect(withClock({ hour: 'numeric' }).hourCycle).toBe('h12');
+    saveClockChoice({ hourCycle: 'h12' });
+    expect(clockIsGuessed()).toBe(false);
+    zone.mockRestore();
+    setMeta('{"locale":"en-US"}'); // the dev server told: no guess, wherever it is
+    expect(timeOf(at1506)).toBe('3:06 PM');
+    expect(clockIsGuessed()).toBe(false);
+  });
+
+  it('knows which time zones the guess is for', () => {
+    for (const zone of ['Europe/Madrid', 'Europe/Lisbon', 'Atlantic/Canary']) expect(zoneUses24h(zone), zone).toBe(true);
+    for (const zone of ['Europe/Athens', 'America/New_York', 'Asia/Kolkata', 'UTC', undefined]) expect(zoneUses24h(zone), zone).toBe(false);
   });
 
   it('leaves options without an hour alone and drops malformed settings', () => {

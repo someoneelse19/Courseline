@@ -16,9 +16,14 @@ Each setting comes from the first of these that has it:
 3. **The browser's own time field**, for the 12/24-hour clock, when there is no tag (the hosted site):
    `measuredHourCycle()` draws an `<input type="time">` out of sight (`.clock-probe` in `index.css`), because the browser
    draws that the way the computer is set, and tells from its width whether it has AM/PM (`hourCycleFromWidth`: about 5
-   characters or 8 and more). Checked in Chrome on a Mac set to 24-hour time (Dec 19, 2026); Safari and phones are not
-   checked. Firefox is left out (it draws other things inside the field). Nothing like it exists for the first weekday.
-4. **The region**: the tag's `locale`, else `navigator.language`, through `Intl`.
+   characters or 8 and more). It works in Chrome on a Mac (Dec 19, 2026). Not used in Safari, which draws the region's
+   clock whatever the Mac is set to (Dec 20, 2026: the time field in any page language, `Intl` and the rest all said
+   12-hour on a Mac set to 24-hour), nor in Firefox (it draws other things inside the field). Nothing like it exists for
+   the first weekday.
+4. **The time zone**, for the clock in browsers that do not tell: 24-hour in Europe (`zoneUses24h`; not Greece, Cyprus or
+   Albania), so a browser in US English in Spain gets 24-hour. This and the region are guesses: `clockIsGuessed()` is
+   true, and Settings says so under the picker.
+5. **The region**: the tag's `locale`, else `navigator.language`, through `Intl`.
 
 What the computer says is read once per page load and cached (`resetClock()` for tests), so a change in System Settings
 shows after a reload.

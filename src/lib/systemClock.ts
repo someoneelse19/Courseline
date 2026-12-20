@@ -1,8 +1,8 @@
 // Times and calendars follow the computer's settings: 12- or 24-hour clock and the first day of the week, unless the
 // student picks their own in Settings → General → Date and time. The dev server reads the computer's from macOS and puts
 // them in <meta name="courseline-clock"> (see systemClockServer.ts). Anywhere else (the hosted site) the clock is read
-// off the browser's own time field (measuredHourCycle), and what is still unknown comes from the browser's region. The
-// words (month and weekday names) still follow the app language.
+// off the browser's own time field (measuredHourCycle) or, where that says nothing, guessed from the time zone and the
+// browser's region. The words (month and weekday names) still follow the app language.
 
 export interface SystemClock {
   /** The region's locale, e.g. "en-US": its defaults apply where the settings below are not set. */
@@ -62,10 +62,12 @@ export function hourCycleFromWidth(characters: number): 'h12' | 'h23' | undefine
 /**
  * The computer's 12/24-hour switch, which no API tells a page: Chrome says "h12" for English (US) even on a Mac set to
  * 24-hour time, but draws <input type="time"> the way the computer is set. So draw one out of sight, in a monospace font
- * (.clock-probe in index.css), and see whether it has room for AM/PM. Browsers without the ::-webkit- time field parts
- * (Firefox) draw other things inside the field, so there the region decides.
+ * (.clock-probe in index.css), and see whether it has room for AM/PM. Not in Safari, which draws the region's clock whatever
+ * the computer says (checked on a Mac, Dec 20, 2026; nothing else in it tells either), nor in Firefox, which draws other
+ * things inside the field (it has no ::-webkit- time field parts).
  */
 function measuredHourCycle(): 'h12' | 'h23' | undefined {
+  if (typeof navigator !== 'undefined' && navigator.vendor.startsWith('Apple')) return undefined;
   if (typeof document === 'undefined' || typeof CSS === 'undefined' || !CSS.supports?.('selector(::-webkit-datetime-edit)')) return undefined;
   const box = document.createElement('div');
   box.className = 'clock-probe';
@@ -83,7 +85,15 @@ function measuredHourCycle(): 'h12' | 'h23' | undefined {
   return hourCycleFromWidth(characters);
 }
 
-let cached: { hourCycle: 'h12' | 'h23'; firstDay: number | undefined } | undefined;
+/**
+ * Whether people in a time zone use the 24-hour clock although their browser may be in US English: Europe (but Greece,
+ * Cyprus and Albania) with Spain's and Portugal's islands. A guess, only for browsers that do not tell.
+ */
+export const zoneUses24h = (timeZone: string | undefined) =>
+  /^(Europe\/(?!Athens|Nicosia|Tirane)|Atlantic\/(Canary|Madeira|Azores)|Africa\/Ceuta)/.test(timeZone ?? '');
+
+/** `guessed`: no one told which clock the computer uses (nor did the student pick one), so it may be wrong. */
+let cached: { hourCycle: 'h12' | 'h23'; firstDay: number | undefined; guessed: boolean } | undefined;
 
 function regionLocale(clock: SystemClock): string {
   return clock.locale ?? (typeof navigator === 'undefined' ? 'en-US' : navigator.language);
@@ -96,6 +106,8 @@ function resolve() {
   const region = regionLocale(clock);
   // A tag without an hourCycle means the Mac has no switch set: its region decides, as measuring would say.
   let hourCycle = choice.hourCycle ?? clock.hourCycle ?? (clock.locale ? undefined : measuredHourCycle());
+  const guessed = !hourCycle && !clock.locale;
+  if (guessed && zoneUses24h(Intl.DateTimeFormat().resolvedOptions().timeZone)) hourCycle = 'h23';
   if (!hourCycle) {
     // `hourCycle` is missing from the ES2020 types but every current browser reports it.
     const regional = (new Intl.DateTimeFormat(region, { hour: 'numeric' }).resolvedOptions() as { hourCycle?: string }).hourCycle;
@@ -111,12 +123,15 @@ function resolve() {
       /* old browser: the caller falls back */
     }
   }
-  cached = { hourCycle, firstDay };
+  cached = { hourCycle, firstDay, guessed };
   return cached;
 }
 
 /** The 12/24-hour clock in use. */
 export const currentHourCycle = () => resolve().hourCycle;
+
+/** Whether that clock is only a guess (Safari, Firefox): Settings then says so. */
+export const clockIsGuessed = () => resolve().guessed;
 
 /** Date options with that clock (only matters when they show the hour). */
 export const withClock = (options: Intl.DateTimeFormatOptions): Intl.DateTimeFormatOptions =>

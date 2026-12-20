@@ -222,7 +222,8 @@ first paint, mirror it in the inline script in `index.html`.
 In the tab's file in `pages/SettingsPage/` (`GeneralTab.tsx`, `AppearanceTab.tsx`, `CoursesTab.tsx`,
 `SettingsAccount.tsx` for Notifications and Account, `ConnectionCards.tsx`), write a `function MySection()` returning a
 `<Card title="...">` and add it to its tab's `cards` in `TABS` (`SettingsPage.tsx`), or add a tab there (its label is
-passed through `t()`, so add it to the dictionaries). General is how Courseline behaves, Appearance how it looks, Courses
+passed through `t()`, so add it to the dictionaries). Add a line to `settingsIndex.ts` too, so **Search settings** finds
+it; `settingsIndex.test.tsx` fails for a card without one. General is how Courseline behaves, Appearance how it looks, Courses
 what it shows, Notifications what Canvas sends, Account the sign-in and the Canvas profile. A setting every new student
 needs can also go in the first-run setup (`components/Welcome/Setup.tsx`). A section about the browser extension goes behind `!API_ONLY` (as the Browser extension card is), so the
 API-token edition does not show it.

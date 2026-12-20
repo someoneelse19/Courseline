@@ -75,9 +75,9 @@
   .ods and .csv show their values without it). Cell comments, icon sets, formula-based conditional rules and groups of
   shapes are not drawn; radar, bubble, stock, surface and the 2016 chart kinds (waterfall, histogram, map…) show a
   "can't be previewed" note in every Office format. Very large decks/documents render fully in the browser (memory).
-- The computer's first weekday is read only by `npm run dev` on macOS; elsewhere the region decides, and in Firefox the
-  region decides the 12/24-hour clock too (see [Dates and the clock](subsystems/dates-and-clock.md)). Both can be set in
-  Settings → General → Date and time.
+- The computer's first weekday is read only by `npm run dev` on macOS; elsewhere the region decides. Safari and Firefox do
+  not tell a page which clock the computer uses, so there the time zone and the region decide (see
+  [Dates and the clock](subsystems/dates-and-clock.md)). Both can be set in Settings → General → Date and time.
 - Three languages: English, Spanish and Brazilian Portuguese (`src/i18n/`), chosen in Settings or taken from the
   browser. A string missing from `es.ts` or `pt.ts` shows in English, and Canvas content stays in the language it was
   written in.
