@@ -105,9 +105,6 @@ export function messagesApi(client: CanvasClient) {
     /** Adds people to a group conversation (not a private one); Canvas answers with it and its "added" message. */
     addRecipients: (id: number, recipients: number[]) => client.send<Conversation>('POST', `/conversations/${id}/add_recipients`, { recipients: recipients.map(String) }),
 
-    /** Marks every conversation read. */
-    markAllConversationsRead: () => client.send<void>('POST', '/conversations/mark_all_as_read'),
-
     /** A course's teachers and TAs, for New message: always few, so read in full. */
     getCourseStaff: async (courseId: number): Promise<Recipient[]> => {
       const users = await client.getAll<{ id: number; name: string; enrollments?: Array<{ type: string }> }>(`/courses/${courseId}/users`, {

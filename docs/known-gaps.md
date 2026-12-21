@@ -50,13 +50,13 @@
   the topics loaded. Checkpoint progress counts the replies the student can see, so it is a guide; Canvas's own
   grading decides.
 - The calendar shows due assignments, Canvas calendar events (the student's groups' too; undated ones apart) and To Do
-  notes (events and notes with a token only), by month, week or agenda. Sign-up slots can be reserved and cancelled
+  notes (events and notes with a token only), by day, week, month or year. Sign-up slots can be reserved and cancelled
   (for the student's group where the sheet books groups), personal events added, edited and deleted (all-day and
   repeating ones too; editing one event of a series changes only that one), and the .ics feed copied. Sign-up sheets
   that ask for a comment on booking are left to Canvas (its **Open in Canvas** link).
 - Messages: search covers only the conversations loaded (the REST API has no message search); no submission-comments
   mailbox (not in the REST API). Forwarding (with `forwarded_message_ids`, which Canvas's API documentation leaves
-  out), adding people (group conversations only), mark all as read, writing to a whole group, starring, archiving,
+  out), adding people (group conversations only), writing to a whole group, starring, archiving,
   marking unread and deleting work with a token only, and Starred and Archived are not offered in extension mode. In extension mode the extension reads the 50
   newest conversations of the inbox and of the sent folder (up to 100 threads). Opening a conversation does not mark it
   read in Canvas (`markConversationRead` does nothing there), recipients come only from captured class lists, and
@@ -76,8 +76,6 @@
   @ offers names in the plain reply box; the formatted editor keeps mentions already there but does not offer names.
 - **By unit** on the Assignments tab is worked out from the student's own due dates: Canvas gives students no course pacing
   API, so a pace plan's own page is not shown.
-- The reading view is Courseline's own, not Microsoft's Immersive Reader (which needs the school's key): no translation,
-  syllables or parts of speech. It reads aloud only with voices installed on the computer.
 - `Settings → Choose your courses`: a class that turns up after a selection was saved is ticked by itself
   (`components/NewCourses.tsx`, token mode). What counts as a class is `looksLikeClass` in `lib/communities.ts`; one it
   does not recognize (no start date, no section code in its name) shows under Communities and is ticked by hand.
@@ -201,7 +199,7 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 Seen working there on Dec 20, 2026: All assignments from the planner (43 dated assignments, the same dates, statuses and
 scores as the five courses' own lists); the time zone, the signature and the automatic reply saved and read back; the
 access token list; a page made and deleted in a group; a discussion, a reply with an @mention (Canvas kept it as one) and
-both deleted; **By unit** and the reading view. This school refuses a new group made with a token (403), so New group
+both deleted; **By unit**. This school refuses a new group made with a token (403), so New group
 says so. Its one classic quiz is closed with its attempt used, so taking a quiz is still untried.
 
 Seen working there on Dec 17, 2026: "Missing · closed" on All assignments (two past-due report submissions; a missing

@@ -47,12 +47,10 @@ const commentPage = ({ userId, after }: { userId?: string; after: string | null 
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
-let unread = '0';
 let gone = false; // conversation 3 was deleted
 let refuse = false; // ...or Canvas will not delete it
 
 beforeEach(() => {
-  unread = '0';
   gone = refuse = false;
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
@@ -63,8 +61,7 @@ beforeEach(() => {
     const p = path(c);
     if (p === '/api/v1/users/self/profile') return json({ id: 42, name: 'Sam Student' });
     if (p === '/api/v1/courses') return json([]);
-    if (p === '/api/v1/conversations/unread_count') return json({ unread_count: unread });
-    if (p === '/api/v1/conversations/mark_all_as_read') return (unread = '0'), json({});
+    if (p === '/api/v1/conversations/unread_count') return json({ unread_count: '0' });
     if (p === '/api/v1/conversations') {
       if (c.url.searchParams.get('scope') === 'sent') return json([]);
       const page = Number(c.url.searchParams.get('page') ?? 1);
@@ -151,15 +148,6 @@ describe('Messages', () => {
     await until(() => calls.some((c) => path(c) === '/api/v1/conversations/1' && c.init?.method === 'PUT'), 'told Canvas');
     await until(() => inboxPages().length > before, 'reloaded the list');
     expect(inboxPages().slice(before)).toEqual([1]); // one page, as shown, not the whole mailbox
-  }, 15_000);
-
-  it('marks every conversation read, and the button goes once none is unread', async () => {
-    unread = '3';
-    await show('/messages');
-    await until(() => !!button('Mark all as read'), 'offered Mark all as read');
-    await act(async () => button('Mark all as read')!.click());
-    await until(() => calls.some((c) => path(c) === '/api/v1/conversations/mark_all_as_read' && c.init?.method === 'POST'), 'told Canvas');
-    await until(() => !button('Mark all as read'), 'dropped the button');
   }, 15_000);
 
   it('shows a forwarded message under the one it came with; a private conversation offers no Add people', async () => {

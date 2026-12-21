@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isCut, withMore } from '../api/cutList';
-import { attachmentKind, chatName, composeTarget, contactedIds, forwardSubject, listAllRead, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
+import { attachmentKind, chatName, composeTarget, contactedIds, forwardSubject, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
 import type { Conversation } from '../api/types';
 import { actionChange, correspondents, listAfterAction, mailFilter, matchesMailFilter, searchConversations, unreadDelta } from './messages';
 
@@ -192,21 +192,11 @@ describe('withQuote and splitQuote', () => {
   });
 });
 
-describe('forwarding and marking all read', () => {
+describe('forwarding', () => {
   it('puts "Fwd:" before a subject once', () => {
     expect(forwardSubject('Lab')).toBe('Fwd: Lab');
     expect(forwardSubject('Fwd: Lab')).toBe('Fwd: Lab');
     expect(forwardSubject('FW: Lab')).toBe('FW: Lab');
     expect(forwardSubject(null)).toBe('Fwd:');
-  });
-
-  it('empties the unread folder and clears the unread marks elsewhere', () => {
-    const list = [
-      { id: 1, workflow_state: 'unread' },
-      { id: 2, workflow_state: 'read' },
-      { id: 3, workflow_state: 'archived' },
-    ] as Conversation[];
-    expect(listAllRead(list, 'unread')).toEqual([]);
-    expect(listAllRead(list, 'inbox').map((c) => c.workflow_state)).toEqual(['read', 'read', 'archived']);
   });
 });

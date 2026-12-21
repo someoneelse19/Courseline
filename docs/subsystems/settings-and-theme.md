@@ -31,14 +31,15 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.sidebar` | `{ assignments?, calendar?, communities?, groups?, myFiles?: boolean }`: Settings → General → **Sidebar**, one switch per item that can be hidden (absent = All assignments, Calendar and Communities shown, My files hidden, Groups shown while the student is in a current group). Dashboard, Messages, Settings and the list of courses always show and are not stored (courses are chosen under Settings → Courses). A hidden item leaves the sidebar only; its route still works | `lib/sidebarEntries.ts` |
 | `courseline.clock` | `{ hourCycle?: "h12" \| "h23", firstDay?: 0-6 }`: Settings → General → **Date and time** (each absent = as the computer has it) | `lib/systemClock.ts` |
 | `courseline.swipes` | `{ speed, openAt, longAt, longLeft, replyAt, pause, settle, bounce }`: Settings → General → **Trackpad swipes** (absent = the defaults) | `lib/swipeSettings.ts` |
+| `courseline.calendar.hidden` | the calendars unticked in the Calendar's list: context codes (`course_1`, `user_42`, `group_7`) and `notes` (absent = all shown) | `lib/calendarFilter.ts` |
+| `courseline.calendar.list` | `on` / `off`: the list of calendars beside the calendar (absent = open on a window at least 1024px wide); not exported | `lib/calendarFilter.ts` |
 | `courseline.keep-data` | `"off"` when Settings → General → **Faster start** is off (absent = on): no copy of Canvas's data is kept between visits (IndexedDB `courseline-data`) | `lib/savedData.ts` |
-| `courseline.reader` | the reading view's look and voice: `{ size, spacing, paper, rate, voice }` (absent = 125%, as the app) | `lib/reader.ts` |
 | `courseline.welcome` | `"open"` from when the first run shows until it is finished or skipped, then `"done"`; not exported | `lib/welcome.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
 browsers or devices; to move them, Settings → General → **Export and import settings** writes the preferences
 (`theme`, language, accent, selected courses, course order and styles, trusted sites, editor white page, community keys,
-the sidebar entries, Canvas sync, accessibility, the reading view, the clock, the trackpad swipes, keeping a copy of the data and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
+the sidebar entries, Canvas sync, accessibility, the clock, the trackpad swipes, the hidden calendars, keeping a copy of the data and `courseline.pages.*`) to a JSON file and reads one back (`lib/settingsTransfer.ts`). The other keys above are left
 out: the sign-in, drafts, what was seen, and panel state. Add a new preference's key to `KEYS` there. The app used to be called Better Canvas: on load, the inline script in `index.html` moves any
 `better-canvas.*` key to its `courseline.*` name (unless that already exists) and deletes the old one, so nobody is
 signed out by the rename.

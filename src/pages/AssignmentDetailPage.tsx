@@ -5,7 +5,6 @@ import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/Ass
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
-import { ReaderButton } from '../components/Reader';
 import { QuizResultsSummary } from '../components/QuizResultsView';
 import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
@@ -205,7 +204,7 @@ export function AssignmentDetailPage() {
             </Card>
           )}
 
-          <Card title={t('Instructions')} action={<ReaderButton title={a.name} html={a.description} />}>
+          <Card title={t('Instructions')}>
             {a.description ? (
               <HtmlContent html={a.description} />
             ) : a.description_removed ? (

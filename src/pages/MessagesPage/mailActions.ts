@@ -2,7 +2,7 @@ import type { Conversation, MailScope } from '../../api/types';
 import { isCut, withMore } from '../../api/cutList';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
-import { actionChange, applyAction, listAfterAction, listAllRead, unreadDelta, type ConversationAction } from '../../lib/messages';
+import { actionChange, applyAction, listAfterAction, unreadDelta, type ConversationAction } from '../../lib/messages';
 
 // Messages: what a change the app makes does to the cached lists and threads.
 
@@ -41,28 +41,6 @@ export function useConversationAction() {
       await (change ? api.updateConversation(id, change) : api.deleteConversation(id));
     } finally {
       refresh(action === 'unread' || action === 'delete' ? undefined : id);
-    }
-  };
-}
-
-/**
- * Mark all as read: every loaded list and the unread badge change at once, then Canvas is told and the lists reload
- * (also when Canvas refuses, so they show what it has).
- */
-export function useMarkAllRead() {
-  const store = useQueryStore();
-  const api = useApi();
-  const refresh = useMailRefresh();
-  return async () => {
-    for (const key of store.keysStartingWith('conversations:')) {
-      if (key === 'conversations:unread') store.update<number>(key, () => 0);
-      else store.update<Conversation[]>(key, (list) => withMore(listAllRead(list, key.slice('conversations:'.length).split('|')[0] as MailScope), isCut(list)));
-    }
-    for (const key of store.keysStartingWith('conversation:')) store.update<Conversation>(key, (c) => (c.workflow_state === 'unread' ? { ...c, workflow_state: 'read' } : c));
-    try {
-      await api.markAllConversationsRead();
-    } finally {
-      refresh();
     }
   };
 }

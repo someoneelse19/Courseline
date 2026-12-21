@@ -9,7 +9,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 |---|---|---|
 | `/` | `DashboardPage` | |
 | `/courses` | `CoursesPage` | |
-| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it and the course wrote one (an empty syllabus stays on Pages); anything else stays on Pages (`courseHome`). |
+| `/courses/:courseId` | `CoursePagesPage` | Default tab ("Pages"). Inside `CourseLayout`. modules-links: arriving here from outside the course (no `?page=`), `CourseLayout` follows the course's Canvas home (`default_view`): `assignments` → `/assignments`, `syllabus` → `/syllabus` when the course menu has it and the course wrote one (an empty syllabus stays on Pages); anything else stays on Pages (`courseHome`). Coming back to the Pages tab through history stays there. |
 | `/courses/:courseId/pages` | redirect → `/courses/:courseId` | Old URL kept working. |
 | `/courses/:courseId/assignments` | `CourseDetailPage` | `?view=units` shows it by unit. |
 | `/courses/:courseId/announcements` | `CourseAnnouncementsPage` | Announcements, newest first. |
@@ -26,7 +26,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/courses/:courseId/assignments/:assignmentId/submission` | redirect → the assignment | The full submission opens in an overlay there now; old links kept working. |
 | `/assignments` | `AssignmentsPage` | |
 | `/courses/:courseId/export` | redirect to the course | the removed AI export tab's old address |
-| `/calendar` | `CalendarPage` | |
+| `/calendar` | `CalendarPage` | `?view=day\|week\|year` (none: month), `?date=YYYY-MM-DD` (none: today) |
 | `/messages` | `MessagesPage` | Conversation list (and an empty pane on wide screens). Full-bleed: `Layout` adds no padding. See [Messages](messages.md). |
 | `/messages/new` | `MessagesPage` | New message. `?context_id=course_<id>&user_id=<id>&user_name=…` (or `course`, `to`, `name`) fills in the course and person (`composeTarget`). |
 | `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
@@ -37,3 +37,13 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/files` | `MyFilesPage` | The student's own files (token mode); `?folder=<id>` opens a subfolder. Sidebar link only with a token, once switched on in Settings → General → Sidebar. |
 | `/courses/:courseId/people?view=groups` | `CoursePeoplePage` | The People tab's Groups view (token mode). |
 | `*` | "Page not found" | |
+
+## Going back
+
+`BackLink` (`components/ui.tsx`) goes to the screen the student came from, not to a fixed one: the same step as the
+browser's back button (`navigate(-1)`), labelled with that screen's name. Its `to` and text are the fallback for a screen
+opened directly, and the text is also used when the student did come from there. A page cannot read the browser's history,
+so `TrailProvider` (`context/TrailContext.tsx`) keeps its own list of the tab's screens (`lib/trail.ts`: React Router's
+key and the address of each entry, in sessionStorage, the newest 50). For a back button of another shape, use
+`useBack(fallback)` and put its `to` and `onClick` on a `<Link>`. Choices on a screen (a tab, a view) replace the address,
+so Back never steps through them.

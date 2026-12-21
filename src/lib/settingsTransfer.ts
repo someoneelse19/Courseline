@@ -22,10 +22,10 @@ const KEYS = [
   'courseline.sidebar',
   'courseline.sync-course-styles',
   'courseline.a11y',
-  'courseline.reader',
   'courseline.clock',
   'courseline.keep-data', // lib/savedData.ts
   'courseline.swipes', // lib/swipeSettings.ts
+  'courseline.calendar.hidden', // lib/calendarFilter.ts
 ];
 /** Per-course settings: the order and collapsed sections of a course's Pages list. */
 const PATTERNS = [/^courseline\.pages\.\d+$/];

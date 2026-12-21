@@ -7,6 +7,7 @@ import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/exten
 import { deleteSavedData } from '../lib/savedData';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, type Credentials, type SealedCredentials } from '../lib/tokenVault';
+import { forgetTrail } from '../lib/trail';
 
 // ⚠️ SECURITY: the token is saved in localStorage encrypted (lib/tokenVault.ts: AES-GCM under a key in IndexedDB and a
 // secret in a cookie, which Chrome encrypts with the OS key store), so a copy of the storage does not reveal it. A script running on this origin (an
@@ -141,6 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveTokenExpiry(null); // the reminder belongs to the token
     forgetCookieKey();
     void deleteSavedData();
+    forgetTrail();
     // Signing out of extension mode means "let me use a token": remember it so the form shows.
     if (extensionInstalled()) {
       try {

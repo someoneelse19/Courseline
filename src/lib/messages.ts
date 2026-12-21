@@ -230,11 +230,6 @@ export const forwardSubject = (subject: string | null | undefined): string => {
   return /^fwd?:/i.test(s) ? s : `Fwd: ${s}`.trim();
 };
 
-/** A loaded folder once every conversation is read: the unread folder empties, the others lose their unread marks. */
-export function listAllRead<C extends Conversation>(list: readonly C[], scope: MailScope): C[] {
-  return scope === 'unread' ? [] : list.map((c) => (c.workflow_state === 'unread' ? { ...c, workflow_state: 'read' } : c));
-}
-
 /** Everyone the student has been in a conversation with, most recent first (by the conversation's last message). */
 export function contactedIds(conversations: readonly Pick<Conversation, 'participants' | 'last_message_at'>[], meId: number | null): number[] {
   const latest = new Map<number, string>();

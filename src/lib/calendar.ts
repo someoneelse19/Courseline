@@ -19,10 +19,9 @@ export function monthGrid(year: number, month: number, weekStart: number): Date[
   return Array.from({ length: cells }, (_, i) => new Date(year, month, 1 - offset + i));
 }
 
-/** The calendar's views: a month grid, one week in columns, or the next AGENDA_DAYS as a list. */
-export type CalendarView = 'month' | 'week' | 'agenda';
-export const CALENDAR_VIEWS: readonly CalendarView[] = ['month', 'week', 'agenda'];
-export const AGENDA_DAYS = 14;
+/** The calendar's views, as in Apple's Calendar. */
+export type CalendarView = 'day' | 'week' | 'month' | 'year';
+export const CALENDAR_VIEWS: readonly CalendarView[] = ['day', 'week', 'month', 'year'];
 
 /** A "YYYY-MM-DD" key as a local date (noon, so no time zone moves it to another day). */
 export const keyDate = (key: string): Date => new Date(`${key}T12:00:00`);
@@ -38,18 +37,6 @@ export function weekOf(key: string, weekStart: number): Date[] {
   const d = keyDate(key);
   const offset = (d.getDay() - weekStart + 7) % 7;
   return Array.from({ length: 7 }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset + i));
-}
-
-/** `n` days starting on `key`. */
-export function daysFrom(key: string, n: number): Date[] {
-  const d = keyDate(key);
-  return Array.from({ length: n }, (_, i) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i));
-}
-
-/** The first of these days and the day after the last ("YYYY-MM-DD"), for asking Canvas about them. */
-export function rangeOf(days: readonly Date[]): { start: string; end: string } {
-  const last = days[days.length - 1];
-  return { start: dateKey(days[0]), end: dateKey(new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)) };
 }
 
 // --- calendar-dashboard: Canvas calendar events -------------------------------------------------------------------
@@ -75,6 +62,14 @@ export function eventDays(e: { start_at: string | null; end_at: string | null; a
     d.setDate(d.getDate() + 1);
   }
   return days;
+}
+
+/** The last day of an event that lasts whole days, from one midnight to another a day or more later; null for others. */
+export function lastWholeDay(e: { start_at: string | null; end_at: string | null }): string | null {
+  if (!e.start_at || !e.end_at) return null;
+  const [start, end] = [new Date(e.start_at), new Date(e.end_at)];
+  const midnight = (d: Date) => d.getHours() === 0 && d.getMinutes() === 0;
+  return midnight(start) && midnight(end) && dateKey(end) > dateKey(start) ? addDays(dateKey(end), -1) : null;
 }
 
 /** Items under each day they fall on. */

@@ -5,10 +5,9 @@ import type { Conversation } from '../../api/types';
 import { UiIcon } from '../../components/icons';
 import { ErrorMessage, Spinner, fieldClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useUnreadCount, useVisibleCourses } from '../../hooks/useCanvasData';
+import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
-import { useMarkAllRead } from './mailActions';
 import { ListFilter } from './ListFilter';
 import type { RowSide } from '../../lib/swipeMotion';
 import { SwipeRow } from './SwipeRow';
@@ -47,41 +46,6 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
         />
         <ListFilter choice={choice} onChoice={onChoice} views={views} courses={courses ?? []} people={people} />
       </div>
-      {source === 'token' && <MarkAllRead />}
-    </div>
-  );
-}
-
-/** Mark all as read, while the inbox has unread conversations (token mode). */
-function MarkAllRead() {
-  const unread = useUnreadCount().data ?? 0;
-  const markAll = useMarkAllRead();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  if (unread === 0 && !error) return null;
-  const run = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await markAll();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-xs">
-      {unread > 0 && (
-        <button type="button" onClick={() => void run()} disabled={busy} className="font-medium text-accent-700 hover:underline disabled:opacity-60 dark:text-accent-300">
-          {busy ? t('Marking…') : t('Mark all as read')}
-        </button>
-      )}
-      {error && (
-        <span role="alert" className="text-red-700 dark:text-red-300">
-          {error}
-        </span>
-      )}
     </div>
   );
 }
@@ -140,8 +104,9 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
             <Link
               to={`/messages/${c.id}`}
               aria-current={active ? 'page' : undefined}
-              className={`flex gap-3 px-4 py-3 ${active ? 'bg-accent-50 dark:bg-accent-950' : 'hover:bg-fill'}`}
+              className={`${rowClass} ${active ? 'bg-accent-50 dark:bg-accent-950' : 'hover:bg-fill'}`}
             >
+              {unread && <UnreadDot />}
               <Avatar name={chatName(c, people)} contextCode={c.context_code} />
               <span className="min-w-0 flex-1">
                 {/* Named like a group chat: the subject, with who it is with underneath. */}
@@ -153,7 +118,6 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
                 <span className="flex items-center gap-2">
                   <span className="truncate text-xs text-muted">{splitQuote(c.last_message ?? '').text}</span>
                   {c.starred && <span title={t('Starred')} className="ml-auto shrink-0 text-amber-500"><UiIcon name="star" className="h-3 w-3 fill-current" /></span>}
-                  {unread && <span aria-label={t('Unread')} className={`${c.starred ? '' : 'ml-auto '}h-2 w-2 shrink-0 rounded-full bg-accent-600`} />}
                 </span>
               </span>
             </Link>
@@ -197,6 +161,14 @@ const courseOfContext = (code: string | undefined): number | null => {
   const m = /^course_(\d+)$/.exec(code ?? '');
   return m ? Number(m[1]) : null;
 };
+
+/** A row of the list: the left margin holds the unread dot (UnreadDot), so names line up read or not. */
+export const rowClass = 'relative flex gap-3 py-3 pl-6 pr-4';
+
+/** The unread mark in a row's left margin, halfway down it, as in Apple's Messages. */
+export function UnreadDot() {
+  return <span role="img" aria-label={t('Unread')} className="absolute left-2 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400" />;
+}
 
 /** Initials in a circle, filled with the color of the course the conversation is about (gray when it has none). */
 export function Avatar({ name, contextCode }: { name: string; contextCode?: string }) {

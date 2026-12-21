@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom';
 import { HtmlContent } from '../components/HtmlContent';
-import { ReaderButton } from '../components/Reader';
 import { SyllabusSummary } from '../components/SyllabusSummary';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -23,12 +22,9 @@ export function CourseSyllabusPage() {
       <Card
         title={t('Syllabus')}
         action={
-          <span className="flex flex-wrap items-center gap-3">
-            {!emptySyllabus(body) && <ReaderButton title={t('Syllabus')} html={body} />}
-            <a href={`${baseUrl ?? ''}/courses/${courseId}/assignments/syllabus`} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
-              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-            </a>
-          </span>
+          <a href={`${baseUrl ?? ''}/courses/${courseId}/assignments/syllabus`} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
+            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+          </a>
         }
       >
         {syllabus.error ? (

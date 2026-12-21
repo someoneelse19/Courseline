@@ -38,9 +38,9 @@ and [risk 17](../security.md#risk-register)).
   **Courses** section (All courses, or one) and a **People** section (Everyone, or one person). The button says the
   folder and what is narrowed to; the menu closes on a click outside or Escape. The course and the person narrow the
   folder on Canvas's side (`filter[]=course_<id>` / `user_<id>`, `filter_mode=and` when both); the people offered are
-  everyone in the loaded inbox and sent folder (`correspondents`). The mark-all-as-read line sits under the search box
-  (token only, while anything is unread). The search box looks only through the loaded conversations (subject, last
-  message, names, course; every word, accents ignored: `searchConversations`); Canvas's REST API has no message search.
+  everyone in the loaded inbox and sent folder (`correspondents`). An unread row has its dot in the left
+  margin, before the picture (`UnreadDot`), as in Apple's Messages. The search box looks only through the loaded
+  conversations (subject, last message, names, course; every word, accents ignored: `searchConversations`); Canvas's REST API has no message search.
   The choice lives in `MessagesPage` state, so it stays while conversations are opened. Keys: the unfiltered inbox and
   sent folder keep `conversations:inbox` / `conversations:sent`; every other list is `conversations:<scope>|<filter>`
   (`conversationsKey` in `hooks/useCanvasData/messages.ts`), so `conversations:unread` stays the badge's.
@@ -78,10 +78,6 @@ and [risk 17](../security.md#risk-register)).
 - **Add people** (token mode, group conversations only: Canvas's `private` is false). `AddPeopleForm`: a course and
   the people not already in the conversation; `addRecipients` (`POST /conversations/:id/add_recipients`), then the
   thread reloads with Canvas's "added" message. They see the whole conversation.
-- **Mark all as read** (token mode, while the unread badge counts something). `useMarkAllRead`
-  (`MessagesPage/mailActions.ts`) empties the unread folder and clears every loaded list's and thread's unread mark at
-  once (`listAllRead`), sets the badge to 0, then sends `markAllConversationsRead`
-  (`POST /conversations/mark_all_as_read`) and reloads the lists.
 - **Submission comments** (token mode; a folder in the filter menu, `CommentList.tsx`). Not conversations: the student's
   submissions that have comments, newest first, as in Canvas's inbox, which reads them the same way
   (`getCommentThreads`, GraphQL `viewableSubmissionsConnection`; REST has no such list). A row shows the newest comment
