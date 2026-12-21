@@ -1,5 +1,6 @@
 import { t } from '../../i18n';
 import { foldText } from '../../lib/courseSearch';
+import { hasTrackpad } from '../../lib/swipeSettings';
 
 // What "Search settings" looks through. A new card or setting gets a line here (settingsIndex.test.tsx checks that every
 // `card` is really the title of a card in its tab). Strings are English keys, looked up with t() when searching.
@@ -13,6 +14,8 @@ export interface SettingEntry {
   words?: string[];
   /** Only there with a token, or with the extension. */
   only?: 'token' | 'extension';
+  /** Not on a phone or tablet. */
+  desktop?: boolean;
 }
 
 export const SETTINGS: SettingEntry[] = [
@@ -20,6 +23,7 @@ export const SETTINGS: SettingEntry[] = [
   { tab: 'general', title: 'Clock', card: 'Date and time', words: ['12-hour (3:06 PM)', '24-hour (15:06)', 'time hour format'] },
   { tab: 'general', title: 'Weeks start on', card: 'Date and time', words: ['Calendar', 'first day Monday Sunday'] },
   { tab: 'general', title: 'Sidebar', words: ['All assignments', 'Calendar', 'Communities', 'Groups', 'My files', 'menu hide show'] },
+  { tab: 'general', title: 'Trackpad swipes', words: ['Swipe speed', 'Distance to open a row', 'Distance to reply', 'Bounce', 'gestures calibrate sensitivity two fingers mouse'], desktop: true },
   { tab: 'general', title: 'Leaving Courseline', words: ['links sites trusted ask'] },
   { tab: 'general', title: 'Faster start', words: ['Keep a copy of your courses in this browser', 'offline cache speed storage'], only: 'token' },
   { tab: 'general', title: 'Export and import settings', words: ['backup file move another browser'] },
@@ -53,7 +57,7 @@ export function searchSettings(query: string, source: 'token' | 'extension', tab
   if (!words.length) return [];
   // The app's own name is in several titles: typing "course" means the courses.
   const has = (text: string) => words.every((w) => text.replace(/courseline/g, '').includes(w));
-  const hits = SETTINGS.filter((s) => !s.only || s.only === source)
+  const hits = SETTINGS.filter((s) => (!s.only || s.only === source) && (!s.desktop || hasTrackpad()))
     .map((s) => {
       const title = foldText(t(s.title));
       const rest = [s.card ?? '', ...(s.words ?? [])].filter(Boolean).map((w) => t(w));

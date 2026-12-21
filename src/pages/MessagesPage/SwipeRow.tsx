@@ -7,13 +7,14 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Conversation, MailScope } from '../../api/types';
 import { UiIcon } from '../../components/icons';
-import { SWIPE, type RowSide } from '../../lib/swipeMotion';
+import { SwipeButton } from '../../components/SwipeButton';
+import { useRowSwipe } from '../../hooks/useRowSwipe';
+import type { RowSide } from '../../lib/swipeMotion';
 import { applyAction, belongsIn, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useConversationAction } from './mailActions';
 import { RowMenu } from './RowMenu';
 import { useDeleteWithUndo } from './undoDelete';
-import { useRowSwipe } from './useRowSwipe';
 
 export function SwipeRow({
   conversation: c,
@@ -69,21 +70,10 @@ export function SwipeRow({
 
   if (!enabled) return <>{children}</>;
 
-  /** One button behind the row: as wide as the row, which covers what is not uncovered yet (useRowSwipe's `paint`). */
   const button = (side: RowSide, label: string, icon: Parameters<typeof UiIcon>[0]['name'], tone: string, onClick: () => void) => (
-    <button
-      type="button"
-      tabIndex={open === side ? 0 : -1}
-      onClick={onClick}
-      className={`absolute inset-y-0 w-full text-[11px] font-medium text-white ${side === 'left' ? 'left-0 text-left' : 'right-0 text-right'} ${tone}`}
-      // Beside the row until it is first painted.
-      style={{ transform: `translateX(${side === 'left' ? 100 : -100}%)` }}
-    >
-      <span className="inline-flex h-full flex-col items-center justify-center gap-1 text-center align-top" style={{ width: SWIPE.button }}>
-        <UiIcon name={icon} className={`h-5 w-5 ${icon === 'star' ? 'fill-current' : ''}`} />
-        {label}
-      </span>
-    </button>
+    <SwipeButton side={side} open={open} tone={tone} onClick={onClick} icon={<UiIcon name={icon} className={`h-5 w-5 ${icon === 'star' ? 'fill-current' : ''}`} />}>
+      {label}
+    </SwipeButton>
   );
 
   return (
@@ -109,7 +99,8 @@ export function SwipeRow({
         </div>
         <div
           ref={content}
-          className="relative bg-surface-2"
+          // A finger held on it, or slow, is still a swipe: iOS would lift the link out or offer to open it.
+          className="relative select-none bg-surface-2 [-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none]"
           // An open row closes on a tap instead of opening the conversation.
           onClickCapture={(e) => {
             if (!open) return;

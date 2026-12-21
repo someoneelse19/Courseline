@@ -42,6 +42,15 @@ describe('arming', () => {
     expect(armedSide(-300, 390, null, false)).toBeNull(); // a trackpad, whose momentum would do it
   });
 
+  it("takes a trackpad's own distances", () => {
+    expect(armedSide(-OPEN - 30, 390, null, true, 30)).toBe('left');
+    expect(armedSide(-OPEN - 22, 390, 'left', true, 30)).toBe('left');
+    expect(armedSide(-OPEN - 22, 390, null, true, 30)).toBeNull();
+    expect(armedSide(OPEN + 40, 390, null, true, 60)).toBeNull();
+    expect(letGo(-40, 0, { openAt: 30 })).toBe('left');
+    expect(letGo(-100, 0, { openAt: 120 })).toBeNull();
+  });
+
   it('leaves room past the open buttons on a narrow row', () => {
     expect(armedSide(-165, 320, null, true)).toBeNull();
     expect(armedSide(-OPEN - SWIPE.armRight, 320, null, true)).toBe('left');

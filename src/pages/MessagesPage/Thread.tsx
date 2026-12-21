@@ -133,7 +133,7 @@ export function Thread({ id }: { id: number }) {
         <AddPeopleForm conversation={data} onClose={() => setPane(null)} />
       ) : (
         <>
-          <div ref={transcript} className="min-h-0 flex-1 touch-pan-y space-y-4 overflow-y-auto px-4 py-4">
+          <div ref={transcript} className="min-h-0 flex-1 touch-pan-y space-y-4 overflow-x-hidden overflow-y-auto px-4 py-4">
             {data.message_count > messages.length && (
               <p className="text-center text-xs text-muted">
                 {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}

@@ -60,7 +60,9 @@ and [risk 17](../security.md#risk-register)).
   **⋯** shown on hover and focus), since swiping must never be the only way. How a row moves is
   [below](#how-a-row-moves). In a thread
   (`ChatBubbles`, also the replies to announcements and discussions): swiped left, every message's time shows at the
-  right edge, the student's own bubbles moving aside; someone else's bubble swiped right answers it, as **Reply** does.
+  right edge, the student's own bubbles moving aside (`hooks/useBubbleSwipe.ts`); any bubble swiped right answers it, as
+  **Reply** does: its arrow turns the accent color once letting go would. The answer is drawn at once (`flushSync`),
+  since iOS opens the keyboard only for a focus made while the touch is handled.
 - **Delete and undo** (`undoDelete.tsx`). Canvas cannot bring a deleted conversation back, so it is told 5 seconds after
   a delete, from the list or the thread; until then the lists leave the conversation out (`useBeingDeleted`) and
   "Conversation deleted" offers **Undo** (it waits while pointed at or focused). Leaving Messages, closing the page (the
@@ -121,7 +123,7 @@ and [risk 17](../security.md#risk-register)).
 ## How a row moves
 
 After Apple's *Designing Fluid Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and the
-tuning values (`SWIPE`), `MessagesPage/useRowSwipe.ts` the movement, `hooks/useSwipe.ts` the gesture.
+tuning values (`SWIPE`), `hooks/useRowSwipe.ts` the movement, `hooks/useSwipe.ts` the gesture.
 
 - **One offset, written a frame at a time** to the row's `transform`, never through React state or a CSS transition:
   neither can start at the finger's speed or be caught halfway. A touch on a moving row stops it there and goes on.
@@ -136,5 +138,7 @@ tuning values (`SWIPE`), `MessagesPage/useRowSwipe.ts` the movement, `hooks/useS
   except where an archived conversation stays listed (Sent, Starred): there it just closes.
 - **The right side** holds back past its buttons, and 40 px further a swipe changes read.
 - **On a trackpad** a swipe left stops at its buttons: the page cannot tell the fingers from the momentum after them,
-  so a light flick would archive. The speed at the end counts as 0 for the same reason.
+  so a light flick would archive. The speed at the end counts as 0 for the same reason. Trackpads differ, so its
+  distances, speed, spring and the wait that ends a swipe are the student's to set (Settings → General → **Trackpad
+  swipes**, `lib/swipeSettings.ts`), as is letting a long swipe left archive. A finger always uses `SWIPE`.
 - **Reduced motion:** quicker springs with no bounce, and a removed row's gap closes at once.

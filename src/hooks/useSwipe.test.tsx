@@ -35,7 +35,11 @@ describe('useSwipe', () => {
       },
       onNoSwipe: () => log.push('no swipe'),
     });
-    return <div ref={ref} id="box" />;
+    return (
+      <div ref={ref} id="box">
+        <input id="field" />
+      </div>
+    );
   }
   beforeEach(() => {
     vi.useFakeTimers();
@@ -131,5 +135,28 @@ describe('useSwipe', () => {
     finger('pointercancel', 0, 0, 4030);
     expect(log).toEqual(['end -1000', 'end 0', 'no swipe', 'cancelled']);
     expect(ends).toEqual([-40, -60, 0]);
+  });
+
+  it("keeps the page from scrolling under a swipe, and leaves the phone's edge and a text field alone", async () => {
+    await act(async () => root.render(<Box />));
+    const send = (on: string, type: string, clientX: number) => {
+      const e = new MouseEvent(type, { clientX, clientY: 10, bubbles: true, cancelable: true });
+      Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' } });
+      host.querySelector(on)!.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    send('#box', 'pointerdown', 100);
+    expect(send('#box', 'touchmove', 100)).toBe(false); // may still be a scroll
+    send('#box', 'pointermove', 140);
+    expect(send('#box', 'touchmove', 140)).toBe(true);
+    send('#box', 'pointerup', 140);
+    expect(send('#box', 'touchmove', 140)).toBe(false);
+    moves.length = 0;
+    send('#box', 'pointerdown', 5); // the way back a page
+    send('#box', 'pointermove', 60);
+    send('#box', 'pointerup', 60);
+    send('#field', 'pointerdown', 100);
+    send('#field', 'pointermove', 160);
+    expect(moves).toEqual([]);
   });
 });

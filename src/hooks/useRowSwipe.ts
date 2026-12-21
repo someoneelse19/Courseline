@@ -3,8 +3,9 @@
 // transition: neither can be caught halfway, and a catch goes on from where the row is. The decisions are in
 // lib/swipeMotion.ts.
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { SLOP, useSwipe } from '../../hooks/useSwipe';
-import { armedSide, OPEN, resist, rowRelease, springStep, SWIPE, unresist, type RowSide, type Spring } from '../../lib/swipeMotion';
+import { armedSide, OPEN, resist, rowRelease, springOf, springStep, SWIPE, unresist, type RowSide, type Spring } from '../lib/swipeMotion';
+import { swipeSettings } from '../lib/swipeSettings';
+import { SLOP, useSwipe } from './useSwipe';
 
 export interface RowParts {
   /** The box everything is in; it takes the swipes. */
@@ -22,7 +23,7 @@ const ICONS_IN = 40;
 /** The row's height closing after it slid out, in ms. */
 const COLLAPSE = 250;
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Puts the row and the buttons behind it where an offset `x` has them; `fill`: 1 with the edge button spread over the other, -1 the other over it. */
 function paint({ content, left, right }: RowParts, x: number, width: number, fill: number) {
@@ -56,9 +57,9 @@ function paint({ content, left, right }: RowParts, x: number, width: number, fil
  * `open`: the side the row rests open on. `onOpen`: a swipe left it open (or closed). `onFull`: a side's first action,
  * done by a long swipe. `leaves`: the left one takes the row off this list, so it first slides out and the gap closes;
  * `onFull('left')` comes after that. `onGrab`: a swipe of this row begins. The `slideOut` it returns does the same for a
- * button: 'edge' or 'inner' spreads over the other, and `then` is what it does.
+ * button: 'edge' or 'inner' spreads over the other, and `then` is what it does. `onEnd`: how far a swipe took it, in px.
  */
-export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onGrab, enabled }: { open: RowSide | null; leaves: boolean; onOpen: (side: RowSide | null) => void; onFull: (side: RowSide) => void; onGrab: () => void; enabled: boolean }) {
+export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onGrab, onEnd, enabled }: { open: RowSide | null; leaves: boolean; onEnd?: (px: number) => void; onOpen: (side: RowSide | null) => void; onFull: (side: RowSide) => void; onGrab: () => void; enabled: boolean }) {
   const latest = useRef({ onOpen, onFull });
   latest.current = { onOpen, onFull };
   const partsRef = useRef(parts);
@@ -82,16 +83,18 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     last: 0,
   }).current;
 
+  // A trackpad's momentum would carry a light flick all the way, so on one a swipe left stops at its buttons, unless the
+  // student turned the long swipe on.
+  const canFull = useCallback(() => row.by === 'touch' || swipeSettings().longLeft, [row]);
   /** Where the row shows for a pull: exactly there inside its limits, held back past them. */
   const shownAt = useCallback(
     (pull: number) => {
-      // A trackpad's momentum would carry a light flick all the way, so on one a swipe left stops at its buttons.
-      const min = row.by === 'touch' ? -row.width : -OPEN;
+      const min = canFull() ? -row.width : -OPEN;
       if (pull > OPEN) return OPEN + resist(pull - OPEN, row.width);
       if (pull < min) return min - resist(min - pull, row.width);
       return pull;
     },
-    [row],
+    [row, canFull],
   );
 
   const leave = useCallback(() => {
@@ -116,7 +119,9 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       if (row.mode === 'drag') row.at.x = shownAt(row.pull);
       else if (row.mode === 'settle' || row.mode === 'leave') {
         const before = row.at.x;
-        const settled = springStep(row.at, row.target, dt, reduced ? SWIPE.reduced : SWIPE.settle);
+        const { settle, bounce } = swipeSettings();
+        const spring = row.by === 'touch' || row.mode === 'leave' ? SWIPE.settle : springOf(settle, bounce);
+        const settled = springStep(row.at, row.target, dt, reduced ? SWIPE.reduced : spring);
         // A hard flick shut stops at closed: going past it would show the other side's buttons.
         const shut = row.target === 0 && before * row.at.x < 0;
         if (settled || shut) {
@@ -185,7 +190,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
   const grab = () => {
     measure();
     const x = row.at.x;
-    const min = row.by === 'touch' ? -row.width : -OPEN;
+    const min = canFull() ? -row.width : -OPEN;
     row.pull = x > OPEN ? OPEN + unresist(x - OPEN, row.width) : x < min ? min - unresist(Math.min(min - x, row.width * 0.9), row.width) : x;
     row.from = row.pull;
     row.slop = null;
@@ -201,7 +206,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     row.at.x = x;
     row.at.v = v;
     // The system taking the touch away (a call, a notification) is not the student letting go: nothing is done.
-    const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, canFull: row.by === 'touch' });
+    const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, canFull: canFull(), openAt: row.by === 'touch' ? undefined : swipeSettings().openAt });
     if (end === 'fullLeft' && (leaves || row.then)) return leaveNow();
     const full = end === 'fullLeft' || end === 'fullRight';
     if (full) latest.current.onFull(end === 'fullLeft' ? 'left' : 'right');
@@ -233,7 +238,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
         // The row starts from where the finger was when this became a swipe, so it does not jump the first few px.
         row.slop ??= row.by === 'touch' ? Math.max(-SLOP, Math.min(SLOP, dx)) : 0;
         row.pull = row.from + dx - row.slop;
-        const armed = armedSide(shownAt(row.pull), row.width, row.armed, row.by === 'touch');
+        const armed = armedSide(shownAt(row.pull), row.width, row.armed, canFull(), row.by === 'touch' ? undefined : swipeSettings().longAt);
         if (armed !== row.armed) {
           row.armed = armed;
           if (!armed) row.then = null; // dragged back: what it was sliding out for is off
@@ -242,7 +247,10 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
         }
         run();
       },
-      onEnd: (_, velocity, cancelled) => release(velocity, cancelled),
+      onEnd: (_, velocity, cancelled) => {
+        onEnd?.(Math.abs(Math.round(row.pull - row.from)));
+        release(velocity, cancelled);
+      },
     },
     enabled,
   );
