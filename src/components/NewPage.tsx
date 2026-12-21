@@ -5,6 +5,7 @@ import { useQueryStore } from '../context/DataContext';
 import { changedByPageEdit, pageContext } from '../lib/pageEditing';
 import { t } from '../i18n';
 import { RichTextOverlay } from './RichTextOverlay';
+import { UiIcon } from './icons';
 import { buttonClass, fieldClass } from './ui';
 
 /**
@@ -25,8 +26,9 @@ export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; i
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass('secondary', 'sm')}>
-        {t('New page')}
+      <button type="button" onClick={() => setOpen(true)} aria-label={t('New page')} title={t('New page')} className={buttonClass('secondary', 'sm')}>
+        <UiIcon name="plus" className="h-4 w-4 md:hidden" />
+        <span className="max-md:hidden">{t('New page')}</span>
       </button>
       {open && (
         <RichTextOverlay

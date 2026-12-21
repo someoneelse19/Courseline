@@ -280,7 +280,8 @@ const PHONE_PROBE = `(() => {
     if (getComputedStyle(el).position === 'fixed' && (r.right <= 0 || r.left >= vw)) continue;
     let up = el.parentElement, inside = false;
     for (; up && up !== document.body; up = up.parentElement) {
-      if (clipsSideways(up)) { inside = true; break; }
+      // <main> cuts off what is too wide on a phone: that is what to look for, not a strip that scrolls.
+      if (up.tagName !== 'MAIN' && clipsSideways(up)) { inside = true; break; }
       const p = up.getBoundingClientRect();
       if (p.right > vw + 1 || p.left < -1) { inside = true; break; }
     }

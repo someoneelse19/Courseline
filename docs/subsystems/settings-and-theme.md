@@ -33,6 +33,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.swipes` | `{ speed, openAt, longAt, longLeft, replyAt, pause, settle, bounce }`: Settings → General → **Trackpad swipes** (absent = the defaults) | `lib/swipeSettings.ts` |
 | `courseline.calendar.hidden` | the calendars unticked in the Calendar's list: context codes (`course_1`, `user_42`, `group_7`) and `notes` (absent = all shown) | `lib/calendarFilter.ts` |
 | `courseline.calendar.list` | `on` / `off`: the list of calendars beside the calendar (absent = open on a window at least 1024px wide); not exported | `lib/calendarFilter.ts` |
+| `courseline.calendar.phone` | `{ month, day, done }`: the phone calendar's month and day views, and whether submitted work shows | `components/PhoneCalendar/options.ts` |
 | `courseline.keep-data` | `"off"` when Settings → General → **Faster start** is off (absent = on): no copy of Canvas's data is kept between visits (IndexedDB `courseline-data`) | `lib/savedData.ts` |
 | `courseline.welcome` | `"open"` from when the first run shows until it is finished or skipped, then `"done"`; not exported | `lib/welcome.ts` |
 
