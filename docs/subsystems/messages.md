@@ -143,10 +143,12 @@ Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and
 - **An open row closes, no more.** A swipe that began on an open row stops at closed, however far it goes: the other
   side's buttons take another swipe.
 - **On a trackpad** the browser sends the glide macOS adds after a flick (about a second of it) as more of the same
-  events. `lib/trackpadGlide.ts` tells when the fingers left, by the gap before the glide, after which it still goes
-  no further, and its even fading, two events after its first (about 40 ms); while an event is suspect the row waits, so
-  it stays where the fingers left it. The swipe ends there, and the glide moves nothing. It must not go by how often
-  events come: on a 120 Hz screen the glide comes as often as the fingers do. A flick (2000 px/s and more, `trackpadPull`) covers hundreds of px, so it only opens or closes: the
+  events. `lib/trackpadGlide.ts` tells when the fingers left: fingers are
+  jagged from one event to the next and the glide is even (10, 10, 10, 9, 9), which shows after 4 to 7 events, 30 to 60 ms;
+  on a 60 Hz screen a gap before it tells sooner. While an event is suspect the row waits. The swipe ends there, with the
+  fingers' speed and the place they left the row, and the glide moves nothing; fingers that go on after all take the row
+  back. It must not go by how often events come: on a 120 Hz screen the glide comes as often as the fingers do, with no
+  gap (the owner's Mac, Dec 21, 2026; its swipes are in `trackpadGlide.test.ts`). A flick (2000 px/s and more, `trackpadPull`) covers hundreds of px, so it only opens or closes: the
   row glides there with its spring and goes no further until the fingers slow down. Slower than that the row is under the
   fingers all the way, and the long swipe counts as a finger's does. In the recording of Messages no swipe that did an
   action was faster. Both were checked with recordings of real MacBook swipes (github.com/xiel/wheel-gestures).

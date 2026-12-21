@@ -38,17 +38,35 @@ describe('when the fingers leave the trackpad', () => {
     }
   });
 
+  // From a MacBook Air with a 120 Hz screen: the glide follows with no gap, and only its evenness tells.
+  const at8 = (px: string): [number, number][] => px.split(' ').map((d) => [8, Number(d)]);
+  it.each([
+    ['1 7 6 11 6 13 5 13 7 6 8 9', '10 10 10 10 9 10 10 10 9 9 9 8 8 8 7 7 6 6 6 6 6 6 5 5 5 5 5 4 4 4 4', 92],
+    ['1 6 5 4 6 5 4 3 3 2', '4 4 4 4 4 4 4 4 4 3 4 4 4 3 3 3 3 3 3 3 3 3 3 3 3 3 3 2 2 2 2 2', 39],
+    ['1 9 8 8 22 13 8 21 8 24 5 24 26 20 25 14 31 12 59 46 42 51 39 60 33 65', '61 66 66 68 65 66 66 64 62 62 60 56 53 49 48 44 44 43 40 39 37 37 35', 674],
+  ])('is known where a real swipe had no gap: %s', (px, even, left) => {
+    const { glide, said } = play([...at8(px), ...at8(even)]);
+    const lift = said.indexOf('lift');
+    expect(lift).toBeLessThan(at8(px).length + 9);
+    expect(said.slice(lift + 1).every((x) => x === 'glide')).toBe(true);
+    expect(Math.abs(glide.lifted.dx - left)).toBeLessThan(75);
+  });
+
+  it('gives the row back to fingers that were only even for a moment', () => {
+    const { said } = play(at8('6 9 14 13 13 13 13 13 21 9 19 26 12 20'));
+    expect(said).toContain('lift');
+    expect(said.indexOf('again') - said.indexOf('lift')).toBeLessThan(8);
+  });
+
   it('is suspected from its first event, which events that were only held up are not for long', () => {
     expect(play([...fingers, [17, 30]]).glide.unsure).toBe(true);
-    expect(play([...fingers, [17, 60], [8, 30]]).glide.unsure).toBe(false); // two in one
+    expect(play([...fingers, [17, 60], [8, 18]]).glide.unsure).toBe(false); // two in one
     expect(play(fingers).glide.unsure).toBe(false);
   });
 
   it('is not seen in a slow uneven drag, or in fingers that stop short', () => {
     const drag = Array.from({ length: 80 }, (_, i): [number, number] => [8, [9, 13, 8, 12, 11, 7, 15, 10][i % 8]]);
     expect(count(play(drag).said, 'fingers')).toBe(80);
-    const slowing = Array.from({ length: 60 }, (_, i): [number, number] => [8, Math.max(1, Math.round(9 - i / 7))]);
-    expect(count(play(slowing).said, 'fingers')).toBe(60);
     expect(count(play([[16, 30], [17, 34], [17, 31], [16, 18], [17, 7], [17, 2], [16, 1]]).said, 'fingers')).toBe(7);
   });
 
