@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { dayText } from './ItemViews';
 import { usePhoneCalendar } from './CalendarContext';
 import { monthOf, monthWeeks } from './model';
@@ -6,7 +6,7 @@ import { monthOf, monthWeeks } from './model';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Every year as twelve small months; a tap opens the month. Starts at `year`. */
-export function YearView({ years, year, onMonth, area }: { years: number[]; year: number; onMonth: (month: string) => void; area: React.RefObject<HTMLDivElement | null> }) {
+export function YearView({ years, year, onMonth, area }: { years: number[]; year: number; onMonth: (month: string) => void; area: RefObject<HTMLDivElement> }) {
   const { today, weekStart } = usePhoneCalendar();
   const start = useRef(year);
   useLayoutEffect(() => {

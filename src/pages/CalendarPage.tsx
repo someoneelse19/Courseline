@@ -5,6 +5,8 @@ import { NewNote } from '../components/TodoCard';
 import { AssignmentList } from '../components/AssignmentList';
 import { buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, PageTitle, pillClass, RemoveButton, Spinner } from '../components/ui';
 import { HtmlContent } from '../components/HtmlContent';
+import { PhoneCalendar } from '../components/PhoneCalendar';
+import { usePhone } from '../hooks/usePhone';
 import { useApi, useAuth } from '../context/AuthContext';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useAppointmentGroups, useCalendarEvents, useCourseColors, useCourses, useDatedWork, useMyGroups, usePlannerNotes, useUndatedEvents, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
@@ -27,10 +29,12 @@ const NO_WORK: PlannedAssignment[] = [];
 
 export function CalendarPage() {
   const courses = useVisibleCourses();
+  const phone = usePhone();
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
   if (courses.data.length === 0) return <EmptyState>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyState>;
+  if (phone) return <PhoneCalendar courses={courses.data} />;
 
   return (
     <>

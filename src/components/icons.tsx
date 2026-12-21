@@ -307,6 +307,24 @@ const uiShapes = {
   // messages area: thread actions.
   forward: <path d="m15 17 5-5-5-5M20 12H9a5 5 0 0 0-5 5v2" />,
   reply: <path d="m9 17-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2" />,
+  // The phone calendar's views and lists.
+  viewCompact: <path strokeWidth={3} d="M5 7h.01M12 7h.01M19 7h.01M5 12h.01M12 12h.01M19 12h.01M5 17h.01M12 17h.01M19 17h.01" />,
+  viewStacked: <path d="M4 5h16M4 9h9M4 15h16M4 19h12" />,
+  viewDetails: (
+    <>
+      <rect x="4" y="4" width="16" height="6.500" rx="1.500" />
+      <rect x="4" y="13.500" width="16" height="6.500" rx="1.500" />
+    </>
+  ),
+  viewDay: <rect x="6" y="4" width="12" height="16" rx="2" />,
+  viewDays: (
+    <>
+      <rect x="3" y="4" width="7.500" height="16" rx="1.500" />
+      <rect x="13.500" y="4" width="7.500" height="16" rx="1.500" />
+    </>
+  ),
+  checklist: <path d="m3 6 1.500 1.500L7 5M3 12l1.500 1.500L7 11M3 18l1.500 1.500L7 17M11 6h10M11 12h10M11 18h10" />,
+  tray: <path d="M3 13v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5l-3-8H6zM3 13h5a4 4 0 0 0 8 0h5" />,
   // A quiz question marked to come back to; a timed quiz's clock.
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   clock: (

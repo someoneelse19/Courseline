@@ -24,7 +24,8 @@ export function Layout() {
   useRecordScreen(); // the main screens go in Courseline's history (Settings → Account)
 
   const main = useRef<HTMLElement>(null);
-  useScrollMemory(main, usePhone());
+  const phone = usePhone();
+  useScrollMemory(main, phone);
 
   const fileOpen = !!useFilePage(); // a file open as a screen, over this one (phones)
 
@@ -32,8 +33,9 @@ export function Layout() {
     if (main.current) main.current.inert = fileOpen;
   }, [fileOpen]);
 
-  // Messages fills the whole area like a chat app (its own panes scroll), so it gets no page padding.
-  const fullBleed = pathname === '/messages' || pathname.startsWith('/messages/');
+  // Messages fills the whole area like a chat app (its own panes scroll), so it gets no page padding; on a phone, the
+  // calendar too.
+  const fullBleed = pathname === '/messages' || pathname.startsWith('/messages/') || (phone && pathname === '/calendar');
 
   // Close the mobile drawer after navigating.
   useEffect(() => setMenuOpen(false), [pathname]);

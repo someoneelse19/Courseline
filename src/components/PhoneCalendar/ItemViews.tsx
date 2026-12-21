@@ -41,7 +41,7 @@ export function WeekBar({ placed: p, plain }: { placed: Placed; plain?: boolean 
   return (
     <span
       style={{ ...place, ...(item.kind === 'event' ? tint(item.color, item.bar ? 32 : 18) : {}) }}
-      className={`my-px flex min-w-0 items-center gap-0.5 overflow-hidden px-0.5 text-[10px] leading-none ${ends} ${item.kind === 'note' ? 'border border-dashed border-control' : ''} ${done ? 'opacity-50' : ''} ${isLateItem(item) ? 'text-red-700 dark:text-red-400' : ''}`}
+      className={`my-px flex min-w-0 items-center gap-0.5 overflow-hidden px-0.5 text-[10px] leading-[13px] ${ends} ${item.kind === 'note' ? 'border border-dashed border-control' : ''} ${done ? 'opacity-50' : ''} ${isLateItem(item) ? 'text-red-700 dark:text-red-400' : ''}`}
     >
       {item.kind === 'work' ? <WorkMark item={item} className="h-2 w-2 border-[1px]" /> : item.kind === 'event' && !item.bar && <span className="h-full w-0.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />}
       <span className="overflow-hidden whitespace-nowrap">{item.title}</span>
@@ -51,7 +51,8 @@ export function WeekBar({ placed: p, plain }: { placed: Placed; plain?: boolean 
 
 /** When an item is, on one day of it: its hour, when it is due, or all day. */
 export function whenText(item: CalItem): string {
-  if (item.kind === 'event') return eventTime(item.event);
+  if (item.bar && item.days.length > 0) return t('All day');
+  if (item.kind === 'event') return item.event.start_at || item.event.all_day ? eventTime(item.event) : '';
   if (item.kind === 'work') return item.start ? t('Due {time}', { time: clockText(item.start) }) : '';
   return t('Note');
 }
@@ -59,7 +60,7 @@ export function whenText(item: CalItem): string {
 /** An item in a list: its color, its name and course, and when on the right. */
 export function ItemRow({ item, day }: { item: CalItem; day?: string }) {
   const { open, sources, today } = usePhoneCalendar();
-  const [from, to] = item.kind === 'event' && !item.event.all_day && item.start ? [clockText(item.start), item.end && item.end !== item.start ? clockText(item.end) : null] : [whenText(item), null];
+  const [from, to] = item.kind === 'event' && !item.bar && item.start ? [clockText(item.start), item.end && item.end !== item.start ? clockText(item.end) : null] : [whenText(item), null];
   const done = isDoneItem(item);
   const late = isLateItem(item);
   const status = done ? t('Submitted') : late ? t('Missing') : null;
