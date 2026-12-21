@@ -1260,8 +1260,6 @@ export const es: Record<string, string> = {
   'Delete “{title}”? Its replies go too, and Canvas cannot bring it back.': '¿Eliminar «{title}»? Sus respuestas también se eliminan y Canvas no puede recuperarlo.',
   'Deleting…': 'Eliminando…',
   'Save changes': 'Guardar cambios',
-  'Marking…': 'Marcando…',
-  'Mark all as read': 'Marcar todo como leído',
   'Forward “{subject}”': 'Reenviar «{subject}»',
   'No subject': 'Sin asunto',
   'Add a message': 'Añade un mensaje',

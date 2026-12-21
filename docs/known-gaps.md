@@ -56,7 +56,7 @@
   that ask for a comment on booking are left to Canvas (its **Open in Canvas** link).
 - Messages: search covers only the conversations loaded (the REST API has no message search); no submission-comments
   mailbox (not in the REST API). Forwarding (with `forwarded_message_ids`, which Canvas's API documentation leaves
-  out), adding people (group conversations only), mark all as read, writing to a whole group, starring, archiving,
+  out), adding people (group conversations only), writing to a whole group, starring, archiving,
   marking unread and deleting work with a token only, and Starred and Archived are not offered in extension mode. In extension mode the extension reads the 50
   newest conversations of the inbox and of the sent folder (up to 100 threads). Opening a conversation does not mark it
   read in Canvas (`markConversationRead` does nothing there), recipients come only from captured class lists, and

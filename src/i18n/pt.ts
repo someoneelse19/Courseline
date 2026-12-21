@@ -1260,8 +1260,6 @@ export const pt: Record<string, string> = {
   'Delete “{title}”? Its replies go too, and Canvas cannot bring it back.': 'Excluir “{title}”? As respostas também são excluídas, e o Canvas não consegue recuperá-lo.',
   'Deleting…': 'Excluindo…',
   'Save changes': 'Salvar alterações',
-  'Marking…': 'Marcando…',
-  'Mark all as read': 'Marcar tudo como lido',
   'Forward “{subject}”': 'Encaminhar “{subject}”',
   'No subject': 'Sem assunto',
   'Add a message': 'Adicione uma mensagem',
