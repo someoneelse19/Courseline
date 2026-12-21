@@ -71,6 +71,19 @@
   }
 }
 
+/* A panel coming up from the bottom of a phone (components/Sheet.tsx). */
+@utility animate-sheet {
+  animation: sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @layer base {
   /* Tailwind 4 no longer gives buttons a pointer cursor or grays out placeholders; keep the previous look. */
   button:not(:disabled),
