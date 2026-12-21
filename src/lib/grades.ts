@@ -242,19 +242,29 @@ export interface ClassPercentile {
 }
 
 /**
- * Estimates your percentile in the class. Canvas publishes each assignment's lowest, quartiles, median and highest
- * score, not each student's total, so the class's grade at each of those points is approximated the way
- * medianComparison does it: your graded work re-scored at that point of every assignment (as if students kept the
- * same rank on every assignment, which spreads the class out more than it really is). Your grade over the same work is
- * then placed between those grades. The quartiles are used only when every assignment has them.
+ * The scores to re-work the grade with, to see where the class stands: `at(id)` for the graded work that has class
+ * statistics. Graded work without them keeps your own score, as if the class had done the same on it: that neither
+ * raises nor lowers you against the class, and it puts the class's figures on the same scale as your real grade.
  */
-export function classPercentile(groups: GradeGroup[], items: GradeItem[], weighted: boolean, stats: Map<number, QuantileStats>): ClassPercentile {
+function classScores(items: GradeItem[], has: (id: number) => boolean, at: (id: number) => number): Record<number, number | null> {
+  const overrides: Record<number, number | null> = {};
+  for (const i of items) overrides[i.id] = !isGradedItem(i) ? null : has(i.id) ? at(i.id) : i.score;
+  return overrides;
+}
+
+/**
+ * Estimates your percentile in the class. Canvas publishes each assignment's lowest, quartiles, median and highest
+ * score, not each student's total, so the class's grade at each of those points is approximated: your graded work
+ * re-scored at that point of every assignment (as if students kept the same rank on every assignment, which spreads the
+ * class out more than it really is; see classScores for work without statistics). Your grade is then placed between
+ * those grades. The quartiles are used only when every assignment that has statistics has them.
+ */
+export function classPercentile(groups: GradeGroup[], items: GradeItem[], weighted: boolean, stats: Map<number, QuantileStats>, periods?: PeriodWeighting): ClassPercentile {
   const gradedItems = items.filter(isGradedItem);
   const covered = gradedItems.filter((i) => stats.has(i.id));
   const out = { covered: covered.length, graded: gradedItems.length };
   if (!covered.length) return { percentile: null, ...out };
-  const only = new Set(covered.map((i) => i.id));
-  const you = computeGrade(groups, items, { weighted, onlyGraded: only }).current;
+  const you = computeGrade(groups, items, { weighted, periods }).current;
   if (you == null) return { percentile: null, ...out };
 
   const quartiles = covered.every((i) => stats.get(i.id)!.lower_q != null && stats.get(i.id)!.upper_q != null);
@@ -264,9 +274,8 @@ export function classPercentile(groups: GradeGroup[], items: GradeItem[], weight
   // The class's grade at each level; kept in order (drop rules can make the maths step back a little).
   const curve: Array<[number, number]> = [];
   for (const [p, key] of levels) {
-    const overrides: Record<number, number | null> = {};
-    for (const i of items) overrides[i.id] = only.has(i.id) ? (stats.get(i.id)![key] as number) : null;
-    const grade = computeGrade(groups, items, { weighted, overrides }).current;
+    const overrides = classScores(items, (id) => stats.has(id), (id) => stats.get(id)![key] as number);
+    const grade = computeGrade(groups, items, { weighted, overrides, periods }).current;
     if (grade == null) return { percentile: null, ...out };
     curve.push([p, Math.max(grade, curve.at(-1)?.[1] ?? -Infinity)]);
   }
@@ -313,7 +322,7 @@ export interface FullStats extends QuantileStats {
 }
 
 export interface ClassGradeEstimate {
-  /** Your current grade over the work that has statistics (like for like with the class figures). */
+  /** Your current grade, over all your graded work. */
   you: number | null;
   low: number | null;
   mean: number | null;
@@ -326,20 +335,16 @@ export interface ClassGradeEstimate {
 
 /**
  * The class's course grade estimated at its low, mean, median and high, plus your percentile: your graded work
- * re-scored at that statistic of every assignment (see medianComparison for why this is only an approximation).
+ * re-scored at that statistic of every assignment (see classPercentile for why this is only an approximation).
  */
-export function classGradeEstimate(groups: GradeGroup[], items: GradeItem[], weighted: boolean, stats: Map<number, FullStats>): ClassGradeEstimate {
-  const { percentile, covered, graded } = classPercentile(groups, items, weighted, stats);
+export function classGradeEstimate(groups: GradeGroup[], items: GradeItem[], weighted: boolean, stats: Map<number, FullStats>, periods?: PeriodWeighting): ClassGradeEstimate {
+  const { percentile, covered, graded } = classPercentile(groups, items, weighted, stats, periods);
   const none = { you: null, low: null, mean: null, median: null, high: null, percentile, covered, graded };
   if (!covered) return none;
-  const only = new Set(items.filter((i) => isGradedItem(i) && stats.has(i.id)).map((i) => i.id));
-  const at = (key: 'min' | 'mean' | 'median' | 'max') => {
-    const overrides: Record<number, number | null> = {};
-    for (const i of items) overrides[i.id] = only.has(i.id) ? stats.get(i.id)![key] : null;
-    return computeGrade(groups, items, { weighted, overrides }).current;
-  };
+  const at = (key: 'min' | 'mean' | 'median' | 'max') =>
+    computeGrade(groups, items, { weighted, overrides: classScores(items, (id) => stats.has(id), (id) => stats.get(id)![key]), periods }).current;
   return {
-    you: computeGrade(groups, items, { weighted, onlyGraded: only }).current,
+    you: computeGrade(groups, items, { weighted, periods }).current,
     low: at('min'),
     mean: at('mean'),
     median: at('median'),

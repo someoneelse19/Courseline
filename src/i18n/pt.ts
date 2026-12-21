@@ -484,7 +484,7 @@ export const pt: Record<string, string> = {
   'Your school’s Canvas does not show students other people’s student IDs or emails, so only yours is listed.': 'O Canvas da sua instituição não mostra aos estudantes os IDs nem os e-mails das outras pessoas, então só o seu aparece.',
   'Your school’s Canvas does not show students other people’s student IDs or emails.': 'O Canvas da sua instituição não mostra aos estudantes os IDs nem os e-mails das outras pessoas.',
   'You are {delta} points vs the median': 'Você está {delta} pontos em relação à mediana',
-  'Based on {n} of {total} graded assignments that show class statistics': 'Baseado em {n} de {total} tarefas avaliadas com estatísticas da turma',
+  'Based on {n} of {total} graded assignments that show class statistics. On the rest, the class is counted as scoring the same as you.': 'Com base em {n} de {total} tarefas avaliadas que mostram estatísticas da turma. Nas demais, conta-se que a turma tirou o mesmo que você.',
   'Each graded assignment scored at its class median': 'Cada tarefa avaliada com a mediana da turma',
   'Assignment {id}': 'Tarefa {id}',
   'Assignment group': 'Grupo de tarefas',
