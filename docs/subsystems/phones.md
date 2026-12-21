@@ -36,7 +36,7 @@ of the width is there: that is why `Header` is `sticky top-0` with a solid backg
 
 `FileViewerContext` puts the open file in the history entry's `state.file`, so Back closes it, and `FilePage` draws it over
 `<main>` under the course's name and tabs. `PagePanel` has the bars: back, name and download; zoom and page; the sheets
-of a workbook. `usePinchZoom` stretches the document while two fingers move and draws it at the new zoom once they lift;
+of a workbook. `usePinchZoom` stretches the document while two fingers move and draws it at the new zoom once they lift (the number in the bar follows them all along);
 the page's own zoom is off there, so the bars keep their size.
 
 ## The calendar (`components/PhoneCalendar/`)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { MAX_ZOOM, MIN_ZOOM } from './zoom';
 
 /** What was under the fingers: an element, how far into it (0 to 1 each way), and where on the screen it has to end up. */
@@ -15,12 +15,37 @@ const PAGES = '[data-pdf-page], .docx-wrapper > section, .pptx-preview-slide-wra
 /** The zoom a pinch ends at: the old one times how far the fingers moved apart, within `min` and the largest zoom. */
 export const pinchedZoom = (from: number, spread: number, min: number) => Math.min(MAX_ZOOM, Math.max(Math.min(min, from), from * spread));
 
+/** The zoom while two fingers are down, or null: only what shows the number listens, so the document is not drawn again. */
+export interface LiveZoom {
+  get: () => number | null;
+  subscribe: (changed: () => void) => () => void;
+}
+
+function liveZoom(): LiveZoom & { set: (zoom: number | null) => void } {
+  let now: number | null = null;
+  const all = new Set<() => void>();
+  return {
+    get: () => now,
+    subscribe: (changed) => {
+      all.add(changed);
+      return () => void all.delete(changed);
+    },
+    set: (zoom) => {
+      if (zoom === now) return;
+      now = zoom;
+      all.forEach((changed) => changed());
+    },
+  };
+}
+
 /**
  * Two fingers zoom the document and nothing else: the page's own pinch is turned off over `body`, so the toolbar keeps
  * its size and place. While the fingers move, the document is only stretched (a transform); once they lift it is drawn
  * at the new zoom, with what was between the fingers still there. `min`: the smallest a pinch goes; `ready`: `body` is there.
+ * Gives the zoom as it changes under the fingers.
  */
-export function usePinchZoom(body: RefObject<HTMLElement | null>, zoom: number, setZoom: (z: number) => void, min = MIN_ZOOM, ready = true): void {
+export function usePinchZoom(body: RefObject<HTMLElement | null>, zoom: number, setZoom: (z: number) => void, min = MIN_ZOOM, ready = true): LiveZoom {
+  const [live] = useState(liveZoom);
   const held = useRef<Held | null>(null);
   const now = useRef({ zoom, setZoom, min });
   now.current = { zoom, setZoom, min };
@@ -59,7 +84,9 @@ export function usePinchZoom(body: RefObject<HTMLElement | null>, zoom: number, 
       if (!pinch || e.touches.length !== 2) return;
       e.preventDefault();
       const { zoom: from, min: least } = now.current;
-      pinch.scale = pinchedZoom(from, spreadOf(e.touches) / pinch.spread, least) / from;
+      const to = pinchedZoom(from, spreadOf(e.touches) / pinch.spread, least);
+      live.set(to);
+      pinch.scale = to / from;
       const { x, y } = middle(e.touches);
       pinch.atX = x;
       pinch.atY = y;
@@ -76,6 +103,7 @@ export function usePinchZoom(body: RefObject<HTMLElement | null>, zoom: number, 
       content.style.transform = content.style.transformOrigin = content.style.willChange = '';
       if (Math.abs(scale - 1) < 0.01) settle();
       else now.current.setZoom(now.current.zoom * scale);
+      live.set(null);
     };
     const own = (e: Event) => e.preventDefault(); // Safari's own pinch
     root.addEventListener('touchstart', start, { passive: false });
@@ -84,11 +112,13 @@ export function usePinchZoom(body: RefObject<HTMLElement | null>, zoom: number, 
     root.addEventListener('touchcancel', end);
     root.addEventListener('gesturestart', own);
     return () => {
+      live.set(null);
       root.removeEventListener('touchstart', start);
       root.removeEventListener('touchmove', move);
       root.removeEventListener('touchend', end);
       root.removeEventListener('touchcancel', end);
       root.removeEventListener('gesturestart', own);
     };
-  }, [body, settle, ready]);
+  }, [body, settle, ready, live]);
+  return live;
 }
