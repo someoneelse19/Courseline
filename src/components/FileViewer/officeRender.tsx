@@ -80,5 +80,5 @@ export function OfficeStatus({ status, what }: { status: { state: string; messag
 }
 
 export const frameBase = 'overflow-auto rounded-lg border border-separator';
-export const officeFrame = `${frameBase} h-full bg-fill-strong p-3 max-md:p-2 max-md:[&_.docx-wrapper]:p-0! [&>div]:[zoom:var(--z)]`;
+export const officeFrame = `${frameBase} h-full bg-fill-strong p-3 max-md:p-2 max-md:[&_.docx-wrapper]:p-0! max-md:[&_.docx-wrapper]:bg-transparent! max-md:[&_.docx-wrapper>section:last-child]:mb-0! [&>div]:[zoom:var(--z)]`;
 export const zoomVar = (zoom: number) => ({ ['--z' as string]: zoom }) as React.CSSProperties;
