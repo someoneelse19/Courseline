@@ -298,6 +298,53 @@ describe('calendar views', () => {
     expect(document.activeElement).toBe(item);
   }, 15_000);
 
+  it('keeps a form with something typed in it: a press outside does nothing, and Escape asks', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    await show();
+    await until('Study group');
+    const pressOutside = () =>
+      act(async () => {
+        host.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        [...host.querySelectorAll<HTMLButtonElement>('[data-item]')].find((b) => b.textContent?.startsWith('Study group'))!.click();
+      });
+    const escape = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+
+    await click('New event');
+    await type('Event title', 'Dentist');
+    await pressOutside();
+    await escape();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(popover()!.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Dentist');
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    confirm.mockReturnValue(true);
+    await escape();
+    expect(popover()).toBeNull();
+
+    // An empty form closes at once.
+    await click('New event');
+    await act(async () => void host.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+    expect(popover()).toBeNull();
+    expect(confirm).toHaveBeenCalledTimes(2);
+  }, 15_000);
+
+  it('asks before leaving an event being edited in the day’s side panel', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => false));
+    await show('/calendar?view=day');
+    await until('Study group');
+    await openItem('Study group');
+    await click('Edit');
+    await click('Next day'); // nothing typed yet, but nothing to lose either
+    await click('Today');
+    await openItem('Study group');
+    await click('Edit');
+    await type('Event title', 'Study group (moved)');
+    await openItem('Team meeting');
+    await click('Next day');
+    expect(window.confirm).toHaveBeenCalledTimes(2);
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Study group (moved)');
+  }, 15_000);
+
   it('hides a calendar unticked in the list, and remembers it', async () => {
     await show();
     await until('Study group', 'My events');
