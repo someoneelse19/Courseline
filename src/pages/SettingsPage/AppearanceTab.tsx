@@ -91,8 +91,10 @@ export function AccessibilitySettings() {
   );
   return (
     <Card title={t('Accessibility')}>
-      {option('contrast', t('High contrast'), t('Darker text, lines you can see and a thicker focus ring, in light and dark mode.'))}
-      {option('dyslexicFont', t('Dyslexia-friendly font'), t('OpenDyslexic, with a little more space between letters, words and lines.'))}
+      <div className="-my-2">
+        {option('contrast', t('High contrast'), t('Darker text, lines you can see and a thicker focus ring, in light and dark mode.'))}
+        {option('dyslexicFont', t('Dyslexia-friendly font'), t('OpenDyslexic, with a little more space between letters, words and lines.'))}
+      </div>
     </Card>
   );
 }

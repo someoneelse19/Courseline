@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useLeave } from '../../context/LeaveContext';
-import { buttonClass, Card, fieldClass } from '../../components/ui';
+import { buttonClass, Card, fieldClass, rowsClass } from '../../components/ui';
 import { getLocale, t, LANGUAGES, type Language } from '../../i18n';
 import { keepsData, setKeepsData } from '../../lib/savedData';
 import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
@@ -106,13 +106,15 @@ export function SidebarEntries() {
       <p className="-mt-1 mb-3 text-sm text-muted">
         {t('Choose which items show in the sidebar. A hidden item still opens if you go to its page.')}
       </p>
-      {row(null, t('Dashboard'), t('Always shown.'))}
-      {row('assignments', t('All assignments'))}
-      {row('calendar', t('Calendar'))}
-      {row(null, t('Messages'), t('Always shown.'))}
-      {row('communities', t('Communities'))}
-      {token && row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
-      {token && row('myFiles', t('My files'), t('Your own files in Canvas.'))}
+      <div className="-my-2">
+        {row(null, t('Dashboard'), t('Always shown.'))}
+        {row('assignments', t('All assignments'))}
+        {row('calendar', t('Calendar'))}
+        {row(null, t('Messages'), t('Always shown.'))}
+        {row('communities', t('Communities'))}
+        {token && row('groups', t('Groups'), t('Shown once you are in a group. A course’s groups are always in its People tab.'))}
+        {token && row('myFiles', t('My files'), t('Your own files in Canvas.'))}
+      </div>
     </Card>
   );
 }
@@ -156,7 +158,7 @@ export function TrustedSites() {
       {trusted.length === 0 ? (
         <p className="text-sm text-faint">{t('None yet. Tick “Don’t ask again” when Courseline asks to add one.')}</p>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2)}>
           {trusted.map((host) => (
             <li key={host} className="flex items-center justify-between gap-3 py-2 text-sm">
               <span className="min-w-0 truncate">{host}</span>

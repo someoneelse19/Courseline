@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { t } from '../../i18n';
+import { useTyped } from './useTyped';
 
 const GAP = 8;
 
 /**
  * A small panel beside `at` (what was clicked): to its right, else its left, else over it, and always inside the window.
- * Closes on Escape, or a press outside it, and gives the focus back to where it was.
+ * Closes on Escape, or a press outside it, and gives the focus back to where it was. Once something is typed in a form
+ * in it, a press outside does nothing, and Escape asks first.
  */
 export function Popover({ at, label, onClose, children }: { at: DOMRect; label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -25,22 +28,38 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
     return () => sizes.disconnect();
   }, [at]);
 
+  const { onInput, typed } = useTyped();
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = ref.current!;
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
-    const press = (e: PointerEvent) => !el.contains(e.target as Node) && close.current();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && (!typed() || window.confirm(t('Discard what you typed?')))) close.current();
+    };
+    const outside = (e: Event) => !el.contains(e.target as Node);
+    const press = (e: PointerEvent) => {
+      if (outside(e) && !typed()) close.current();
+    };
+    // While something is typed, a click outside does not reach the calendar either: it would open another item here.
+    const hold = (e: MouseEvent) => {
+      if (!outside(e) || !typed()) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     document.addEventListener('keydown', key);
     document.addEventListener('pointerdown', press, true);
+    document.addEventListener('click', hold, true);
+    document.addEventListener('dblclick', hold, true);
     return () => {
       document.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', press, true);
+      document.removeEventListener('click', hold, true);
+      document.removeEventListener('dblclick', hold, true);
       if (el.contains(document.activeElement) || document.activeElement === document.body) before?.focus?.({ preventScroll: true });
     };
-  }, []);
+  }, [typed]);
 
   return createPortal(
     <div
@@ -48,6 +67,7 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
       role="dialog"
       aria-label={label}
       tabIndex={-1}
+      onInput={onInput}
       style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
       className="fixed z-40 max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-separator bg-surface p-4 text-label shadow-xl outline-none"
     >

@@ -11,7 +11,7 @@ import { useCourseCatalogue } from '../hooks/useCanvasData';
 import { useSettled } from '../hooks/useSettled';
 import { formatDay } from '../lib/format';
 import { t } from '../i18n';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, linkClass, Spinner } from './ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, linkClass, rowsClass, Spinner } from './ui';
 
 /** "Sep 1, 2026 – Jan 31, 2027", "From Sep 1, 2026", or nothing. */
 function datesText(c: CatalogueCourse): string {
@@ -75,7 +75,7 @@ export function CourseCatalogue({ enrolled }: { enrolled: ReadonlySet<number> })
         <EmptyState>{search ? t('Nothing matches.') : t('The catalogue has no courses.')}</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(2.5)}>
             {found.data.courses.map((c) => (
               <CatalogueRow key={c.id} course={c} mine={enrolled.has(c.id)} />
             ))}

@@ -7,7 +7,7 @@ import { startFeedbackRecord } from '../lib/feedback';
 import { useUnreadFeedback } from '../hooks/useReadState';
 import { assignmentTone, isFaded, isSubmittedUndated, sortAssignments, TONE_CLASSES } from '../lib/assignmentState';
 import { formatDay, formatDue, formatPoints, isPast } from '../lib/format';
-import { EmptyState, NewPill } from './ui';
+import { EmptyState, NewPill, rowsClass } from './ui';
 import { t } from '../i18n';
 
 /** The badge for an assignment. Its color is the same scheme as the calendar (lib/assignmentState.ts). */
@@ -63,7 +63,7 @@ export function AssignmentList({
   const sorted = sortAssignments(assignments, Date.now(), { missingFirst });
 
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(3)}>
       {sorted.map((a) => {
         const st = assignmentStatus(a);
         const isUnread = unread(a);

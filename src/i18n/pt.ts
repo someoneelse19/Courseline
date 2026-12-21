@@ -1143,6 +1143,7 @@ export const pt: Record<string, string> = {
   '{n} more': 'mais {n}',
   '1 item': '1 item',
   '{n} items': '{n} itens',
+  'Discard what you typed?': 'Descartar o que você escreveu?',
   'What to add': 'O que adicionar',
   'Event': 'Evento',
   'No event selected': 'Nenhum evento selecionado',

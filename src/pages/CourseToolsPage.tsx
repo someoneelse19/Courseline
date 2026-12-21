@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult, Quiz } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
 import { ToolCard } from '../components/ToolCard';
-import { Card, EmptyState, ErrorMessage, linkClass, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, linkClass, rowsClass, Spinner } from '../components/ui';
 import { OutcomeHistory } from '../components/OutcomeHistory';
 import { useAuth } from '../context/AuthContext';
 import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
@@ -76,7 +76,7 @@ function Outcomes({ courseId, list }: { courseId: number; list: OutcomeResult[] 
   const [open, setOpen] = useState<number | null>(null);
   if (!list.length) return <EmptyState>{t('This course has no outcomes.')}</EmptyState>;
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(2)}>
       {list.map((o) => (
         <li key={o.id} className="py-2">
           <div className="flex items-center gap-3">

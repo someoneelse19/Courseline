@@ -26,6 +26,9 @@
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below), and the calendar on a phone: `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
+- **Even padding in a card:** what is seen sits the same distance from all four edges (`p-4`). Rows have padding of
+  their own, so a list inside a card takes `rowsClass(2 | 2.5 | 3)` (the rows' `py-`), which takes it off at the list's
+  ends; a ghost button that ends a card takes `ghostEndClass`, so its text lines up with the text above.
 - Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch

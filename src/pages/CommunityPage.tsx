@@ -5,7 +5,7 @@ import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
 import { CourseIcon, UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -41,7 +41,7 @@ function News({ courseId }: { courseId: number }) {
         <EmptyState>{t('No posts yet.')}</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(3)}>
             {(all ? posts : posts.slice(0, NEWS_FIRST)).map((p) => (
               <Topic key={p.id} courseId={courseId} to={`/communities/${courseId}/announcements/${p.id}`} topic={p} fresh={!!fresh?.has(`${courseId}:${p.id}`)} />
             ))}
@@ -98,7 +98,7 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
       {shown.length === 0 ? (
         <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState>
       ) : (
-        <div className="divide-y divide-separator">
+        <div className={rowsClass(2)}>
           {shown.map((g) => (
             // Keyed on the search too, so a search opens what it found and clearing it restores the defaults.
             <details key={`${g.key}:${needle}`} open={g.open} className="py-2">
@@ -218,7 +218,7 @@ export function CommunityPage() {
           {groups.length > 0 && <Resources courseId={courseId} groups={groups} />}
           {topics.length > 0 && (
             <Card title={t('Discussions')}>
-              <ul className="divide-y divide-separator">
+              <ul className={rowsClass(3)}>
                 {topics.map((topic) => (
                   <Topic key={topic.id} courseId={courseId} to={`/communities/${courseId}/discussions/${topic.id}`} topic={topic} />
                 ))}

@@ -5,7 +5,7 @@ import { CourseCard } from '../components/CourseCard';
 import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
@@ -131,7 +131,7 @@ function OtherCourses({ state, title, needle }: { state: CourseState; title: str
       ) : shown.length === 0 ? (
         <EmptyState>{needle ? t('Nothing matches.') : state === 'completed' ? t('No past courses.') : t('No future courses.')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {shown.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
               <span className="min-w-0 flex-1">

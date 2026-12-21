@@ -7,7 +7,7 @@ import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { NewDiscussion } from '../components/NewDiscussion';
 import { TopicReplies } from '../components/TopicReplies';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, rowsClass, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { usePhone } from '../hooks/usePhone';
 import { useAuth } from '../context/AuthContext';
@@ -107,7 +107,7 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
 
 function Section({ courseId, tab, empty, query, fresh }: { courseId: number; tab: 'announcements' | 'discussions'; empty: string; query: ReturnType<typeof useAnnouncements>; fresh?: ReadonlySet<number> }) {
   const rows = (list: DiscussionTopic[]) => (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(3)}>
       {list.map((topic) => (
         <Topic key={topic.id} courseId={courseId} to={`/courses/${courseId}/${tab}/${topic.id}`} topic={topic} fresh={fresh?.has(topic.id)} />
       ))}

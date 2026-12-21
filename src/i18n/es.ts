@@ -1143,6 +1143,7 @@ export const es: Record<string, string> = {
   '{n} more': '{n} más',
   '1 item': '1 elemento',
   '{n} items': '{n} elementos',
+  'Discard what you typed?': '¿Descartar lo que has escrito?',
   'What to add': 'Qué añadir',
   'Event': 'Evento',
   'No event selected': 'Ningún evento seleccionado',

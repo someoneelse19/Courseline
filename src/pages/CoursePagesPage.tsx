@@ -299,7 +299,7 @@ const itemCount = (m: Module) => (m.items ?? []).filter((it) => it.type !== 'Sub
 function UnitWithPaths({ module, courseId, fileById }: { module: Module; courseId: number; fileById: Map<number, CourseFile> }) {
   const items = module.items ?? [];
   const paths = useMasteryPaths(courseId, Number(module.id), mayHavePaths(items));
-  return <UnitItems items={items} courseId={courseId} fileById={fileById} paths={paths.data} />;
+  return <UnitItems items={items} courseId={courseId} fileById={fileById} paths={paths.data} className="-mb-2.5" />;
 }
 
 function SectionCard({

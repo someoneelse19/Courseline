@@ -46,7 +46,7 @@ export function CoursePace({ courseId, assignments }: { courseId: number; assign
           )}
         </p>
       </div>
-      <div className="divide-y divide-separator border-t border-separator">
+      <div className="-mb-3 divide-y divide-separator border-t border-separator">
         {pace.units.map((u) => (
           <Unit key={u.id ?? 'other'} unit={u} courseId={courseId} />
         ))}

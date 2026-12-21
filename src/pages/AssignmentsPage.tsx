@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner, tabClass } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, tabClass } from '../components/ui';
 import { TabBar } from '../components/TabBar';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useAuth } from '../context/AuthContext';
@@ -60,7 +60,7 @@ function AllAssignments({ courses }: { courses: Course[] }) {
   ];
   return (
     <>
-      <TabBar role="tablist" className="mb-2">
+      <TabBar role="tablist" className="mb-6 max-md:mb-3">
         {tabs.map((tb) => (
           <button
             key={tb.id}
@@ -84,7 +84,7 @@ function AllAssignments({ courses }: { courses: Course[] }) {
       {withUndated && undated.error && <ErrorMessage error={undated.error} onRetry={undated.refetch} />}
       {withUndated && !undated.data && !undated.error && <Spinner />}
       {!withUndated && tab !== 'missing' && (
-        <button type="button" onClick={() => setAsked(true)} className={`mt-3 ${buttonClass('ghost', 'sm')}`}>
+        <button type="button" onClick={() => setAsked(true)} className={`mt-6 ${ghostEndClass}`}>
           {t('Show work with no due date')}
         </button>
       )}
