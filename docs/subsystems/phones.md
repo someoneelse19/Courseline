@@ -20,9 +20,14 @@ Tests turn the screen with `test/phoneScreen.ts`. A `Sheet` with something typed
 
 ## The keyboard and the home screen
 
-On iOS the keyboard covers the page without making it smaller, so `lib/viewport.ts` measures `visualViewport` and sets
-`--app-height`; `.app-shell`, overlays and sheets use it. `--safe-bottom` is the room for the home bar, 0 while the
-keyboard is up.
+On iOS the keyboard covers the page without making it smaller, and to show the field iOS moves the visible part of the
+page down (`visualViewport.offsetTop`) without scrolling it: `position: fixed` stays behind, off the screen, and
+`window.scrollTo` changes nothing. So `lib/viewport.ts` puts the app's frame where the visible part is: `--app-top` and
+`--app-height`, used by `.app-shell`, overlays and sheets. Anything new that is fixed to the top of a phone needs both.
+`--safe-bottom` is the room for the home bar, 0 while the keyboard is up.
+
+No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
+(`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open.
 
 Opened from the home screen, iOS fades the top of the page unless something fixed or sticky, opaque and at least 90%
 of the width is there: that is why `Header` is `sticky top-0` with a solid background. Do not make it translucent.

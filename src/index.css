@@ -295,16 +295,23 @@ html {
 html[data-keyboard] {
   --safe-bottom: 0px;
 }
-/* The app's frame (components/Layout.tsx): the whole window, or what the keyboard leaves of it. */
+/* The app's frame (components/Layout.tsx): the whole window, or the part of it the keyboard leaves (lib/viewport.ts). */
 .app-shell {
+  position: relative;
+  top: var(--app-top, 0px);
   height: var(--app-height, 100dvh);
 }
 @media (width < 48rem) {
-  /* Out of the page's flow, so iOS has nothing to slide away when a field is tapped. */
+  /* Out of the page's flow, so the page itself has nothing to scroll. */
   .app-shell {
     position: fixed;
-    inset: 0 0 auto;
+    inset: var(--app-top, 0px) 0 auto;
   }
+}
+/* While typing, a finger on something that does not scroll (the header) would move the visible part of the page. What
+   scrolls inside the frame still does: this stops at the nearest scroll area. */
+html[data-keyboard] .app-shell {
+  touch-action: none;
 }
 html,
 body {

@@ -1,41 +1,58 @@
 // The part of the screen the app may use, as CSS variables on <html> (read in index.css, `.app-shell` and `--safe-bottom`).
 //
-// iOS does not make the page shorter when the keyboard opens: it slides the whole page up behind it, which takes the
-// header and the top of a conversation off the screen. The visual viewport does say what is left over, so the app's
-// frame is made exactly that tall and the page is put back in place. While pinched in (a zoomed page also has a small
-// visual viewport) nothing is touched.
+// iOS makes neither the page nor `position: fixed` shorter when the keyboard opens. It moves the part of the page that is
+// visible (the visual viewport) down, until the field shows: `offsetTop` grows, while the page has not scrolled, so
+// scrolling it back does nothing. What is fixed to the top stays with the page, off the screen. So the app's frame is
+// put where the visual viewport is: as far down, and as tall. While pinched in (which also makes it small) nothing is
+// touched.
 
 /** Less than this much shorter is the browser's own bars coming and going, not a keyboard. */
 const KEYBOARD_FROM = 120;
+/** A home-screen app has been seen to report a negative height after switching apps: less than this is not believed. */
+const LEAST = 100;
+/** How long after a field gets or loses the focus the keyboard may still be moving, in ms. Its events can come late. */
+const MOVING = 700;
 
 export interface VisibleArea {
+  /** How far down the page the frame starts, in px, or null for its top. */
+  top: number | null;
   /** The frame's height in px, or null to leave it to the browser (100dvh). */
   height: number | null;
   keyboard: boolean;
 }
 
-/** What is left of a window `inner` px tall when the visual viewport is `visible` px tall at `scale`. */
-export function visibleArea(inner: number, visible: number, scale: number): VisibleArea {
-  if (Math.abs(scale - 1) > 0.02) return { height: null, keyboard: false };
-  const keyboard = inner - visible > KEYBOARD_FROM;
-  return { height: keyboard ? Math.round(visible) : null, keyboard };
+/** Where the frame goes in a page `full` px tall, from the visual viewport. */
+export function visibleArea(full: number, view: { height: number; offsetTop: number; scale: number }): VisibleArea {
+  if (Math.abs(view.scale - 1) > 0.02 || view.height < LEAST) return { top: null, height: null, keyboard: false };
+  const keyboard = full - view.height > KEYBOARD_FROM;
+  const top = view.offsetTop > 1 ? Math.round(view.offsetTop) : null;
+  return { top, height: keyboard || top !== null ? Math.round(view.height) : null, keyboard };
 }
 
 const isField = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 /** Keeps the variables up to date for as long as the app runs. */
-export function watchViewport(): void {
+export function watchViewport(): () => void {
   const view = window.visualViewport;
-  if (!view) return;
+  if (!view) return () => undefined;
   const root = document.documentElement;
   let open = false;
+  let tallest = { width: 0, height: 0 };
+  const set = (name: string, px: number | null) => {
+    const value = px === null ? '' : `${px}px`;
+    if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
+  };
   const update = () => {
-    const { height, keyboard } = visibleArea(window.innerHeight, view.height, view.scale);
-    if (height === null) root.style.removeProperty('--app-height');
-    else root.style.setProperty('--app-height', `${height}px`);
+    // Accounts differ on whether `innerHeight`, or the page itself, shrinks with the keyboard. If either does, what tells
+    // is that it was taller before the field was tapped, at this width (turning the phone starts again).
+    const now = Math.max(window.innerHeight, root.clientHeight);
+    const typing = isField(document.activeElement);
+    if (!typing || tallest.width !== window.innerWidth) tallest = { width: window.innerWidth, height: now };
+    else tallest.height = Math.max(tallest.height, now);
+    const { top, height, keyboard } = visibleArea(tallest.height, view);
+    set('--app-height', height);
+    set('--app-top', top);
     root.toggleAttribute('data-keyboard', keyboard);
-    // iOS has slid the page up to show the field: put it back, now that the frame fits above the keyboard.
-    if (keyboard && (window.scrollY !== 0 || view.offsetTop !== 0)) window.scrollTo(0, 0);
     if (keyboard && !open) {
       const field = document.activeElement;
       // Once the frame has its new height; a field already in view stays where it is.
@@ -43,7 +60,27 @@ export function watchViewport(): void {
     }
     open = keyboard;
   };
-  view.addEventListener('resize', update);
+  let until = 0;
+  let frame = 0;
+  const follow = () => {
+    update();
+    frame = performance.now() < until ? requestAnimationFrame(follow) : 0;
+  };
+  const moving = () => {
+    until = performance.now() + MOVING;
+    update();
+    if (!frame) frame = requestAnimationFrame(follow);
+  };
+  view.addEventListener('resize', moving);
   view.addEventListener('scroll', update);
+  document.addEventListener('focusin', moving);
+  document.addEventListener('focusout', moving);
   update();
+  return () => {
+    cancelAnimationFrame(frame);
+    view.removeEventListener('resize', moving);
+    view.removeEventListener('scroll', update);
+    document.removeEventListener('focusin', moving);
+    document.removeEventListener('focusout', moving);
+  };
 }
