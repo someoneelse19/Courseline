@@ -114,7 +114,7 @@ describe('useSwipe', () => {
     const glide = Array.from({ length: 30 }, (_, i) => wheel(i ? 16.7 : 25, 60 * 0.93 ** i));
     expect(ends).toEqual([-97]);
     expect(log[0]).toMatch(/^end -\d{4}$/);
-    expect(moves.length).toBe(9); // two of the glide's before it was known for one
+    expect(moves.length).toBe(7); // the fingers' alone: the glide's first two wait until it is known for one
     expect(glide.every(Boolean)).toBe(true); // Chrome never gets it, to go back a page with
     act(() => vi.advanceTimersByTime(500));
     expect(ends).toEqual([-97]);
