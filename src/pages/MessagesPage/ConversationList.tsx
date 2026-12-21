@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { isCut } from '../../api/cutList';
 import type { Conversation } from '../../api/types';
 import { UiIcon } from '../../components/icons';
+import { PullDown } from '../../components/PullDown';
 import { ErrorMessage, Spinner, fieldClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
+import { usePhone } from '../../hooks/usePhone';
 import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
 import { ListFilter } from './ListFilter';
@@ -23,8 +25,8 @@ export interface ListChoice {
   query: string;
 }
 
-/** A search box and the filter menu (folders, course, person), over the list. */
-export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
+/** The filter menu (folders, course, person): beside the search box, or in the title row on a phone. */
+export function ListFilterMenu({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
   const { source, user } = useAuth();
   const meId = user ? Number(user.id) : null;
   const { data: courses } = useVisibleCourses();
@@ -33,8 +35,14 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
   const sent = useConversations('sent');
   const people = useMemo(() => correspondents([...(inbox.data ?? []), ...(sent.data ?? [])], meId), [inbox.data, sent.data, meId]);
   const views = MAIL_VIEWS.filter((v) => source === 'token' || (v !== 'starred' && v !== 'archived' && v !== 'comments'));
+  return <ListFilter choice={choice} onChoice={onChoice} views={views} courses={courses ?? []} people={people} />;
+}
+
+/** The search box and the filter menu, over the list. On a phone only the search, once the list is pulled down. */
+export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
+  const phone = usePhone();
   return (
-    <div className="space-y-2 border-b border-separator px-4 py-2">
+    <PullDown className="border-b border-separator px-4 py-2">
       <div className="flex items-center gap-2">
         <input
           type="search"
@@ -44,9 +52,9 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
           aria-label={t('Search messages')}
           className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
         />
-        <ListFilter choice={choice} onChoice={onChoice} views={views} courses={courses ?? []} people={people} />
+        {!phone && <ListFilterMenu choice={choice} onChoice={onChoice} />}
       </div>
-    </div>
+    </PullDown>
   );
 }
 
@@ -80,7 +88,7 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
   if (shown.length === 0) return <p className="p-4 text-sm text-muted">{choice.query.trim() || filter.length ? t('No conversations match.') : t('No messages.')}</p>;
   return (
     <ul
-      className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto"
+      className="relative isolate min-h-0 flex-1 divide-y divide-separator overflow-y-auto pb-[var(--safe-bottom)]"
       onScroll={() => closeOthers()}
       // Pressing anywhere but on the open row closes it.
       onPointerDownCapture={(e) => swiped && !(e.target as Element).closest(`[data-conversation="${swiped.id}"]`) && setSwiped(null)}

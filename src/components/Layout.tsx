@@ -26,11 +26,11 @@ export function Layout() {
   useEffect(() => setMenuOpen(false), [pathname]);
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="app-shell flex flex-col">
       <Header onMenu={() => setMenuOpen((o) => !o)} />
       <div className="relative flex flex-1 overflow-hidden">
         <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-        <main className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'overflow-x-hidden overflow-y-auto p-4 md:p-6'}`}>
+        <main className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'relative isolate overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6'}`}>
           {/* School-wide announcements (calendar-dashboard); on padded screens the padding already spaces them. */}
           <div className={fullBleed ? '' : '-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6'}>
             <TokenExpiryBanner />

@@ -68,7 +68,7 @@ export function RowMenu({
             onClose(true);
             it.onClick();
           }}
-          className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-fill focus:bg-fill focus:outline-none"
+          className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left hover:bg-fill focus:bg-fill max-md:py-2.5 focus:outline-none"
         >
           <UiIcon name={it.icon} className="h-4 w-4 text-muted" />
           {it.label}

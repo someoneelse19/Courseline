@@ -112,7 +112,7 @@ function Review({ courseId, assignment: a, who, sub, done, inCanvas }: { courseI
   const freeForm = !!a.rubric_settings?.free_form_criterion_comments;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <Card title={t('Their work')}>
           <ClassmateWork sub={sub} inCanvas={inCanvas} />

@@ -57,6 +57,20 @@
   background-image: linear-gradient(var(--ui-fill), var(--ui-fill));
 }
 
+/* A search field coming out from under the top of a phone's page (components/PullDown.tsx). */
+@utility animate-pulldown {
+  animation: pulldown 0.2s ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes pulldown {
+  from {
+    opacity: 0;
+    translate: 0 -0.75rem;
+  }
+}
+
 @layer base {
   /* Tailwind 4 no longer gives buttons a pointer cursor or grays out placeholders; keep the previous look. */
   button:not(:disabled),
@@ -249,6 +263,22 @@
 }
 html {
   touch-action: manipulation;
+  /* What the home indicator covers at the bottom of an iPhone; nothing while the keyboard is up (lib/viewport.ts). */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html[data-keyboard] {
+  --safe-bottom: 0px;
+}
+/* The app's frame (components/Layout.tsx): the whole window, or what the keyboard leaves of it. */
+.app-shell {
+  height: var(--app-height, 100dvh);
+}
+@media (width < 48rem) {
+  /* Out of the page's flow, so iOS has nothing to slide away when a field is tapped. */
+  .app-shell {
+    position: fixed;
+    inset: 0 0 auto;
+  }
 }
 html,
 body {

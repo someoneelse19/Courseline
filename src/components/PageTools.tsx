@@ -123,7 +123,7 @@ function PageHistory({ context, slug, title, onRestored, onClose }: { context: s
         ) : list.length === 0 ? (
           <EmptyState>{t('Canvas has no earlier versions of this page.')}</EmptyState>
         ) : (
-          <div className="grid gap-4 md:grid-cols-[15rem_1fr]">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[15rem_1fr]">
             <ol className="space-y-1" aria-label={t('Versions')}>
               {list.map((r) => {
                 const on = Number(r.revision_id) === shown;

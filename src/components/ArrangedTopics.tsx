@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { DiscussionTopic } from '../api/types';
 import { t } from '../i18n';
 import { arrangeTopics, topicSearchText, type TopicOrder } from '../lib/discussions';
+import { PullDown } from './PullDown';
 import { EmptyState, fieldClass } from './ui';
 
 /** From how many topics a list offers search and sort. */
@@ -22,14 +23,16 @@ export function ArrangedTopics<T extends DiscussionTopic>({ topics, children }: 
     <>
       {topics.length >= TOOLS_FROM && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('Search discussions')}
-            aria-label={t('Search discussions')}
-            className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
-          />
+          <PullDown className="min-w-0 flex-1 max-md:basis-full">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('Search discussions')}
+              aria-label={t('Search discussions')}
+              className={`w-full px-3 py-1.5 ${fieldClass}`}
+            />
+          </PullDown>
           <select value={order} onChange={(e) => setOrder(e.target.value as TopicOrder)} aria-label={t('Sort discussions')} className={`px-3 py-1.5 ${fieldClass}`}>
             <option value="activity">{t('Recent activity')}</option>
             <option value="newest">{t('Newest first')}</option>

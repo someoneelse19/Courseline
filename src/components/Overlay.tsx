@@ -26,7 +26,7 @@ export function Overlay({ onClose, children, label }: { onClose: () => void; chi
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="w-full max-w-6xl">{children}</div>
@@ -60,7 +60,7 @@ export function OverlayPanel({
   return (
     <div
       className={`flex flex-col overflow-hidden rounded-xl border border-edge bg-surface shadow-xl ${
-        tall ? 'h-[90dvh]' : 'max-h-[90dvh]'
+        tall ? 'h-[90dvh] max-md:h-[calc(var(--app-height,100dvh)-2rem-env(safe-area-inset-top)-var(--safe-bottom))]' : 'max-h-[90dvh] max-md:max-h-[calc(var(--app-height,100dvh)-2rem-env(safe-area-inset-top)-var(--safe-bottom))]'
       }`}
     >
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-separator px-4 py-2">
@@ -70,7 +70,7 @@ export function OverlayPanel({
         {toolbar}
         <button type="button" onClick={onClose} aria-label={t('Close')} className={overlayButton}>
           <UiIcon name="close" className="h-3.5 w-3.5" />
-          {t('Close')}
+          <span className="max-sm:hidden">{t('Close')}</span>
         </button>
       </header>
       <div className={`min-h-0 ${bodyClassName} ${tall ? 'flex-1' : 'overflow-auto'}`}>{children}</div>

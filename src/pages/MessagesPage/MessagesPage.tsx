@@ -4,7 +4,9 @@ import { buttonClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { refreshMail } from '../../extension/bridge';
 import { t } from '../../i18n';
-import { ConversationList, ListControls, type ListChoice } from './ConversationList';
+import { UiIcon } from '../../components/icons';
+import { usePhone } from '../../hooks/usePhone';
+import { ConversationList, ListControls, ListFilterMenu, type ListChoice } from './ConversationList';
 import { CommentList } from './CommentList';
 import { Thread } from './Thread';
 import { NewMessage } from './NewMessage';
@@ -66,6 +68,7 @@ export function MessagesPage() {
   const composing = pathname.endsWith('/messages/new');
   const openId = !composing && params.conversationId ? Number(params.conversationId) : null;
   const [mail, reloadMail] = useExtensionMail();
+  const phone = usePhone();
   const paneOpen = composing || openId !== null;
   // Kept here, so it stays while conversations are opened (the routes share this screen).
   const [choice, setChoice] = useState<ListChoice>({ view: 'all', courseId: null, personId: null, query: '' });
@@ -74,11 +77,13 @@ export function MessagesPage() {
     <DeleteWithUndo>
       <div className="flex min-h-0 flex-1">
         {/* The list: always on wide screens, alone on a phone until a conversation is opened. */}
-        <section aria-label={t('Conversations')} className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 md:w-80 md:shrink-0`}>
+        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 md:w-80 md:shrink-0`}>
           <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3">
-            <h1 className="text-lg font-semibold">{t('Messages')}</h1>
-            <Link to="/messages/new" className={buttonClass('primary')}>
-              {t('New message')}
+            <h1 className="min-w-0 flex-1 text-lg font-semibold max-md:text-xl max-md:font-bold">{t('Messages')}</h1>
+            {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
+            <Link to="/messages/new" title={t('New message')} className={`${buttonClass('primary')} max-md:h-9 max-md:w-9 max-md:rounded-full max-md:p-0`}>
+              <UiIcon name="compose" className="h-5 w-5 md:hidden" />
+              <span className="max-md:sr-only">{t('New message')}</span>
             </Link>
           </div>
           <MailStatus status={mail} retry={reloadMail} />

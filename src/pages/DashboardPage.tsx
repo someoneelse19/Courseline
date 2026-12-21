@@ -36,7 +36,7 @@ export function DashboardPage() {
       ) : (
         <>
           <TodoCard courses={courses.data} />
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {courses.data.map((c) => (
               <CourseCard key={c.id} course={c} />
             ))}

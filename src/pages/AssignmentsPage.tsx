@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner, tabBarClass, tabClass } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner, tabClass } from '../components/ui';
+import { TabBar } from '../components/TabBar';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useAuth } from '../context/AuthContext';
 import { useDatedWork, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
@@ -59,7 +60,7 @@ function AllAssignments({ courses }: { courses: Course[] }) {
   ];
   return (
     <>
-      <div role="tablist" className={`mb-2 ${tabBarClass}`}>
+      <TabBar role="tablist" className="mb-2">
         {tabs.map((tb) => (
           <button
             key={tb.id}
@@ -78,7 +79,7 @@ function AllAssignments({ courses }: { courses: Course[] }) {
             )}
           </button>
         ))}
-      </div>
+      </TabBar>
       <AssignmentList assignments={lists[tab]} courseNames={names} missingFirst={tab === 'pending'} empty={tab === 'missing' ? t('Nothing missing.') : undefined} unread={unread} />
       {withUndated && undated.error && <ErrorMessage error={undated.error} onRetry={undated.refetch} />}
       {withUndated && !undated.data && !undated.error && <Spinner />}

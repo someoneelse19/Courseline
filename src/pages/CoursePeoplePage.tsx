@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
+import { UiIcon } from '../components/icons';
+import { PullDown } from '../components/PullDown';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
@@ -161,13 +163,15 @@ function PeopleList() {
       title={t('People')}
       action={<span className="text-xs text-muted">{t('{n} people', { n: plus(rows.length) })}</span>}
     >
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('Search people…')}
-        aria-label={t('Search people…')}
-        className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
-      />
+      <PullDown>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('Search people…')}
+          aria-label={t('Search people…')}
+          className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
+        />
+      </PullDown>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Role')}>
         <RoleChip label={t('Everyone')} n={plus(rows.length)} active={role === null} onClick={() => setRole(null)} />
         {ROLES.filter((r) => counts.has(r)).map((r) => (
@@ -261,9 +265,11 @@ function PeopleList() {
                       <Link
                         to={`/messages/new?context_id=course_${courseId}&user_id=${p.id}`}
                         aria-label={t('Message {name}', { name: p.name })}
-                        className={buttonClass('secondary', 'xs')}
+                        title={t('Message {name}', { name: p.name })}
+                        className={`${buttonClass('secondary', 'xs')} max-sm:h-8 max-sm:w-8 max-sm:rounded-full max-sm:p-0`}
                       >
-                        {t('Message')}
+                        <UiIcon name="discussion" className="h-4 w-4 sm:hidden" />
+                        <span className="max-sm:sr-only">{t('Message')}</span>
                       </Link>
                     )}
                   </td>

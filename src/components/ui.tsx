@@ -46,13 +46,7 @@ export const fieldClass = 'rounded-md border border-control bg-surface text-sm';
 /** A link inside text or a card: the accent color, underlined on hover. */
 export const linkClass = 'text-accent-600 hover:underline dark:text-accent-400';
 
-/**
- * The row of tabs: its baseline is drawn inside it (not a border the tabs overlap), so on a narrow screen the row scrolls
- * sideways on its own instead of pushing the page wider.
- */
-export const tabBarClass = 'flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--ui-separator)] [scrollbar-width:none]';
-
-/** A tab in a tabBarClass row (a course's tabs, Settings, All assignments, the submission form): the accent underline when selected. */
+/** A tab in a TabBar (components/TabBar.tsx) (a course's tabs, Settings, All assignments, the submission form): the accent underline when selected. */
 export function tabClass(selected: boolean): string {
   return `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
     selected ? 'border-accent-600 text-accent-700 dark:border-accent-400 dark:text-accent-300' : 'border-transparent text-muted hover:text-label'

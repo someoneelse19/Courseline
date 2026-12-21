@@ -42,7 +42,7 @@ export function RegionCard() {
       ) : !data ? (
         <Spinner />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('Time zone')}>
             <select value={zone} disabled={busy} onChange={(e) => void save({ time_zone: e.target.value })} className={`w-full px-2.5 py-1.5 ${fieldClass}`}>
               {!zone && <option value="">{t('Not set')}</option>}

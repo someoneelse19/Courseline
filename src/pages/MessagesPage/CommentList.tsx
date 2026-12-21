@@ -34,7 +34,7 @@ export function CommentList({ choice }: { choice: ListChoice }) {
   if (!shown) return <Spinner />;
   if (!shown.length) return <p className="p-4 text-sm text-muted">{data!.length ? t('No comments match.') : t('No comments on your submissions yet.')}</p>;
   return (
-    <ul className="min-h-0 flex-1 divide-y divide-separator overflow-y-auto">
+    <ul className="relative isolate min-h-0 flex-1 divide-y divide-separator overflow-y-auto pb-[var(--safe-bottom)]">
       {shown.map((c) => {
         const author = c.authorId !== null && c.authorId === Number(user?.id) ? t('You') : (c.author ?? t('Anonymous'));
         return (

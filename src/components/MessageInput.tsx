@@ -125,7 +125,7 @@ export function MessageInput({
         onSelect={(e) => look(e.currentTarget.value, e.currentTarget.selectionStart)}
         onBlur={() => setTyping(null)}
         onKeyDown={onKeyDown}
-        className="max-h-40 min-h-[2.5rem] w-full resize-none rounded-2xl border border-control bg-surface px-3.5 py-2 text-sm"
+        className="block max-h-40 min-h-[2.5rem] w-full resize-none rounded-2xl border border-control bg-surface px-3.5 py-2 text-sm"
       />
     </div>
   );

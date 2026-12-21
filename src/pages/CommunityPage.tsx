@@ -4,6 +4,7 @@ import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
 import { CourseIcon, UiIcon } from '../components/icons';
+import { PullDown } from '../components/PullDown';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
@@ -83,14 +84,16 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
   return (
     <Card title={t('Resources')}>
       {groups.length >= FILTER_FROM && (
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Search resources')}
-          aria-label={t('Search resources')}
-          className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
-        />
+        <PullDown>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Search resources')}
+            aria-label={t('Search resources')}
+            className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
+          />
+        </PullDown>
       )}
       {shown.length === 0 ? (
         <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState>

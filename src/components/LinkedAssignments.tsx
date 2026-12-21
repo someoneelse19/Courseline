@@ -21,7 +21,7 @@ export function LinkedAssignments({ html }: { html: string }) {
   return (
     <div className="mt-4">
       <h3 className="mb-1.5 text-xs font-medium text-muted">{t('Linked assignments')}</h3>
-      <div className="grid gap-1.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {links.map((l) => (
           <AssignmentLinkCard key={`${l.link.kind}:${l.link.courseId}:${l.link.kind === 'assignment' ? l.link.assignmentId : l.link.quizId}`} linked={l} />
         ))}

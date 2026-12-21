@@ -211,7 +211,7 @@ export function CourseGradesPage() {
     <div className="space-y-6">
       {picker}
       {/* The grade over time, with the headline numbers beside it */}
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title={t('Grade over time')} className="flex flex-col lg:col-span-2">
           <p className="-mt-2 mb-2 text-xs text-muted">{t('Your current grade over time: it changes on the day each assignment is graded.')}</p>
           {totalHidden ? (

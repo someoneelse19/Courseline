@@ -4,6 +4,7 @@ import type { Course, CourseState, OtherCourse } from '../api/types';
 import { CourseCard } from '../components/CourseCard';
 import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
+import { PullDown } from '../components/PullDown';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -187,14 +188,16 @@ export function CoursesPage() {
     <>
       <PageTitle>{t('Courses')}</PageTitle>
       {!!data && data.length >= FILTER_FROM && (
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Filter courses')}
-          aria-label={t('Filter courses')}
-          className={`mb-4 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
-        />
+        <PullDown>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Filter courses')}
+            aria-label={t('Filter courses')}
+            className={`mb-4 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
+          />
+        </PullDown>
       )}
       {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
@@ -216,7 +219,7 @@ export function CoursesPage() {
                   {g.key === 'starred' ? t('Favorites') : g.title}
                 </h2>
               )}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {g.courses.map((c) => (
                   <div key={c.id} className="relative">
                     <CourseCard course={c} />

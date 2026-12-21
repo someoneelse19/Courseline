@@ -57,7 +57,7 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), wi
 export function WeekView({ days, items, selected, onSelect }: { days: Date[]; items: DayItems; selected: string; onSelect: (key: string) => void }) {
   const today = dateKey(new Date());
   return (
-    <div className="grid gap-px overflow-hidden rounded-lg border border-separator bg-separator text-xs md:grid-cols-7">
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-separator bg-separator text-xs md:grid-cols-7">
       {days.map((d) => {
         const key = dateKey(d);
         const due = items.assignments.get(key) ?? [];

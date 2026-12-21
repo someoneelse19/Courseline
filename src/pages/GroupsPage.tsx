@@ -76,7 +76,7 @@ export function GroupsPage() {
       ) : (
         <div className="space-y-6">
           {current.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {current.map((g) => (
                 <GroupCard key={g.id} group={g} courseName={g.course_id != null ? courseName.get(g.course_id) : undefined} />
               ))}
@@ -85,7 +85,7 @@ export function GroupsPage() {
           {past.length > 0 && (
             <details open={current.length === 0}>
               <summary className="cursor-pointer text-sm font-semibold text-muted">{t('Past groups ({n})', { n: past.length })}</summary>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {past.map((g) => (
                   <GroupCard key={g.id} group={g} />
                 ))}

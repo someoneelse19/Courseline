@@ -184,7 +184,7 @@ export function AssignmentDetailPage() {
         {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {a.locked_for_user && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
