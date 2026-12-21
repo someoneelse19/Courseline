@@ -42,7 +42,7 @@ export function TrackpadSwipes() {
       <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {slider('speed', t('Swipe speed'), t('How far things move for the same movement of your fingers.'), 'x')}
         {slider('openAt', t('Distance to open a row'), t('A shorter swipe closes it again.'), 'px')}
-        {slider('longAt', t('Distance for a long swipe'), t('How far past the buttons a slow swipe does the first action at once.'), 'px')}
+        {slider('longAt', t('Distance for a long swipe'), t('How far past the buttons a swipe does the first action at once.'), 'px')}
         {slider('replyAt', t('Distance to reply'), t('How far right a message goes before letting go answers it.'), 'px')}
         {slider('pause', t('Wait before letting go'), t('How long your fingers can rest on the trackpad before that counts as letting go. Too short cuts a slow swipe in two.'), 'ms')}
         {slider('settle', t('Time to settle'), t('How long a row takes to slide into place.'), 'ms')}
@@ -51,7 +51,7 @@ export function TrackpadSwipes() {
           <input type="checkbox" checked={settings.longLeft} onChange={(e) => setSwipeSettings({ longLeft: e.target.checked })} className="mt-0.5 h-4 w-4 accent-accent-600" />
           <span>
             <span className="block text-sm font-medium">{t('A long swipe left archives')}</span>
-            <span className="block text-xs text-muted">{t('Off by default. Only a slow, long swipe does it: a quick flick just opens the row.')}</span>
+            <span className="block text-xs text-muted">{t('Off, a swipe left only shows the buttons.')}</span>
           </span>
         </label>
       </div>
@@ -125,14 +125,12 @@ function TryRow({ onDone, onEnd }: { onDone: (said: string) => void; onEnd: (px:
     },
   );
   const button = (side: RowSide, label: string, icon: Parameters<typeof UiIcon>[0]['name'], tone: string) => (
-    <SwipeButton side={side} open={open} tone={tone} onClick={() => act(label)} icon={<UiIcon name={icon} className="h-5 w-5" />}>
-      {label}
-    </SwipeButton>
+    <SwipeButton side={side} open={open} tone={tone} onClick={() => act(label)} icon={<UiIcon name={icon} className="h-6 w-6" />} label={label} />
   );
   return (
     <div>
       <p className="mb-1 text-xs font-medium text-muted">{t('Swipe this row left or right')}</p>
-      <div ref={box} className="relative touch-pan-y overflow-hidden rounded-lg border border-edge">
+      <div ref={box} className="relative touch-pan-y overflow-hidden rounded-lg border border-edge bg-surface-2">
         <div ref={right} aria-hidden={open !== 'right'} style={{ visibility: 'hidden' }}>
           {button('right', t('Star'), 'star', 'bg-amber-500')}
           {button('right', t('Read'), 'mailUnread', 'bg-accent-600')}
@@ -141,7 +139,7 @@ function TryRow({ onDone, onEnd }: { onDone: (said: string) => void; onEnd: (px:
           {button('left', t('Delete'), 'trash', 'bg-red-600')}
           {button('left', t('Archive'), 'archive', 'bg-neutral-500')}
         </div>
-        <div ref={content} className="relative select-none bg-surface-2 px-4 py-4" onClick={() => setOpen(null)}>
+        <div ref={content} className="relative select-none px-4 py-4" onClick={() => setOpen(null)}>
           <p className="truncate text-sm font-semibold">{t('A conversation')}</p>
           <p className="truncate text-xs text-muted">{t('Nothing here is sent to Canvas.')}</p>
         </div>

@@ -2,36 +2,53 @@
 // limit, and where a release sends it. After Apple's "Designing Fluid Interfaces" (WWDC 2018, session 803). Offsets are
 // in px, negative to the left; velocities in px/s. docs/subsystems/messages.md, "How a row moves", has the reasoning.
 
-/** Starting points, to tune on a real phone (never with a mouse). A trackpad's own are in swipeSettings.ts. */
+/**
+ * Measured on a recording of Apple's Messages on a Mac (macOS 27, Dec 21, 2026), except the flick's, which are to tune on
+ * a real phone. A trackpad's own are in swipeSettings.ts.
+ */
 export const SWIPE = {
-  /** One action button's width; two sit on each side. */
-  button: 74,
+  /** The round action buttons: how wide, and the room around each. Two sit on each side. */
+  button: 50,
+  gap: 10,
   /** Friction per ms when projecting where a released row would coast to; nearer 1 coasts further. */
   deceleration: 0.998,
   /** A release faster than this is a flick: the row goes the way it was flicked, wherever it is. */
   flick: 300,
-  /** Past these parts of the row's width the long swipe left is armed, and back before them it is not; the gap stops flicker. */
+  /** Past these parts of the row's width a long swipe is armed, and back before them it is not; the gap stops flicker. */
   arm: 0.5,
   disarm: 0.45,
-  /** A flick counts as a long swipe left only when this much of the width was swiped and it would coast past `coast` of it. */
+  /** On a narrow row (the desktop list) it takes at least this much past the open buttons, in px. */
+  armPast: 30,
+  /** A finger's flick counts as a long swipe only when this much of the width was swiped and it would coast past `coast` of it. */
   travel: 0.4,
   coast: 0.6,
-  /** How far past its open buttons a swipe right marks read / unread, and where it stops doing so. */
-  armRight: 40,
-  disarmRight: 30,
   /** The slope just past a limit: lower holds back more. */
   resistance: 0.55,
-  /** On a trackpad: how far a row gives past its limit, and the speed (px/s) under which a long swipe counts: a flick only opens. */
+  /** On a trackpad: how far things give past their limit, in px; and from what speed (px/s) a swipe is a flick. */
   give: 6,
-  calm: 2000,
-  settle: { damping: 1, response: 0.35 },
+  flung: 2000,
+  settle: { damping: 1, response: 0.5 },
+  /** A button growing in, a little behind the row. */
+  appear: { damping: 0.85, response: 0.35 },
   expand: { damping: 0.8, response: 0.25 },
-  /** Both springs under prefers-reduced-motion. */
+  /** All of them under prefers-reduced-motion. */
   reduced: { damping: 1, response: 0.2 },
 } as const;
 
 /** Both buttons of a side: where an open row rests. */
-export const OPEN = SWIPE.button * 2;
+export const OPEN = 2 * (SWIPE.button + SWIPE.gap) + SWIPE.gap;
+
+/** How big the edge button and the inner one are on their way to being with the row `shown` px open: 0 not there, 1 whole. */
+export function buttonsIn(shown: number): [edge: number, inner: number] {
+  const part = (from: number) => Math.min(1, Math.max(0, (shown - from) / 50));
+  return [part(20), part(45)];
+}
+
+/** The most a button centered `center` px from the row's edge can be scaled to without reaching into what the row shows. */
+export function buttonFit(shown: number, center: number): number {
+  const margin = 12; // the row's own empty edge
+  return Math.max(0, (shown + margin - center) / (SWIPE.button / 2));
+}
 
 export interface Spring {
   x: number;
@@ -68,21 +85,32 @@ export function project(x: number, v: number): number {
   return x + ((v / 1000) * SWIPE.deceleration) / (1 - SWIPE.deceleration);
 }
 
+/**
+ * How far a trackpad has pulled a row that was at `pull`, after `step` px more at `speed` px/s. A flick covers hundreds of
+ * px: past the open buttons it takes the row no further, until the fingers slow down. `flung`: it is one; passed in, the
+ * answer a moment ago.
+ */
+export function trackpadPull(pull: number, step: number, speed: number, flung: boolean): { pull: number; flung: boolean } {
+  const next = pull + step;
+  if (step === 0) return { pull, flung };
+  const fast = Math.abs(speed) >= (flung ? SWIPE.flung / 4 : SWIPE.flung);
+  const held = fast && Math.abs(next) > OPEN && Math.abs(next) > Math.abs(pull);
+  return { pull: held ? Math.sign(next) * Math.max(OPEN, Math.abs(pull)) : next, flung: fast };
+}
+
 /** Which way a row was swiped: 'left' shows what is behind its right edge. */
 export type RowSide = 'left' | 'right';
 
 /**
- * Which side's first action letting go now would do, for a row at `x`; `was` is the answer a moment ago. Narrow rows
- * (the desktop list) arm the left a clear pull past their open buttons, since half their width would be just past them.
- * `canFull`: a long swipe left is possible (on a trackpad only if the student turned it on: its momentum could do it).
- * `longAt`: the distance past the open buttons the student chose for a trackpad, on both sides.
+ * Which side's first action letting go now would do, for a row at `x`; `was` is the answer a moment ago. `canFull`: a long
+ * swipe left is possible (on a trackpad it can be turned off). `longAt`: the distance past the open buttons the student
+ * chose for a trackpad.
  */
 export function armedSide(x: number, width: number, was: RowSide | null, canFull: boolean, longAt?: number): RowSide | null {
-  const gap = SWIPE.armRight - SWIPE.disarmRight;
-  const left = longAt === undefined ? Math.max(width * SWIPE.arm, OPEN + SWIPE.armRight) : OPEN + longAt;
-  if (canFull && -x >= left - (was !== 'left' ? 0 : longAt === undefined ? width * (SWIPE.arm - SWIPE.disarm) : gap)) return 'left';
-  if (x >= OPEN + (longAt ?? SWIPE.armRight) - (was === 'right' ? gap : 0)) return 'right';
-  return null;
+  const side: RowSide = x < 0 ? 'left' : 'right';
+  if (side === 'left' && !canFull) return null;
+  const at = OPEN + (longAt ?? Math.max(SWIPE.armPast, width * SWIPE.arm - OPEN));
+  return Math.abs(x) >= at - (was === side ? width * (SWIPE.arm - SWIPE.disarm) : 0) ? side : null;
 }
 
 /** Where a released row goes: open on a side, closed (null), or a side's first action done at once. */
@@ -91,9 +119,10 @@ export type RowEnd = RowSide | 'fullLeft' | 'fullRight' | null;
 /**
  * Let go at `x` with velocity `v`: momentum says where the row was meant to go. `from` is where this swipe
  * took the row up, so a light flick of an open row does not count its open width as a long swipe. `openAt`: how far it
- * has to have come to stay open.
+ * has to have come to stay open. `flings`: a fast swipe of most of the way does the first action too (a finger's; a
+ * trackpad's covers that distance by itself).
  */
-export function rowRelease({ x, v, from, width, armed, canFull, openAt = OPEN / 2 }: { x: number; v: number; from: number; width: number; armed: RowSide | null; canFull: boolean; openAt?: number }): RowEnd {
+export function rowRelease({ x, v, from, width, armed, flings, openAt = OPEN / 2 }: { x: number; v: number; from: number; width: number; armed: RowSide | null; flings: boolean; openAt?: number }): RowEnd {
   const side: RowSide = (x || v) < 0 ? 'left' : 'right';
   const out = side === 'left' ? -1 : 1;
   if (from * out < -OPEN / 2) return null; // it was open on the other side: closing it does not open this one
@@ -102,7 +131,7 @@ export function rowRelease({ x, v, from, width, armed, canFull, openAt = OPEN / 
   if (armed) return armed === 'left' ? 'fullLeft' : 'fullRight';
   const coast = project(x, v);
   const reach = Math.max(width * SWIPE.travel, OPEN);
-  if (canFull && fast && side === 'left' && -x >= reach && from - x >= reach && -coast > width * SWIPE.coast) return 'fullLeft';
+  if (flings && fast && x * out >= reach && (x - from) * out >= reach && coast * out > width * SWIPE.coast) return side === 'left' ? 'fullLeft' : 'fullRight';
   return fast || coast * out > openAt ? side : null;
 }
 

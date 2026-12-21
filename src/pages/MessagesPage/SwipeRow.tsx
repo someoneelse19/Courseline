@@ -71,9 +71,7 @@ export function SwipeRow({
   if (!enabled) return <>{children}</>;
 
   const button = (side: RowSide, label: string, icon: Parameters<typeof UiIcon>[0]['name'], tone: string, onClick: () => void) => (
-    <SwipeButton side={side} open={open} tone={tone} onClick={onClick} icon={<UiIcon name={icon} className={`h-5 w-5 ${icon === 'star' ? 'fill-current' : ''}`} />}>
-      {label}
-    </SwipeButton>
+    <SwipeButton side={side} open={open} tone={tone} onClick={onClick} icon={<UiIcon name={icon} className={`h-6 w-6 ${icon === 'star' ? 'fill-current' : ''}`} />} label={label} />
   );
 
   return (
@@ -88,7 +86,7 @@ export function SwipeRow({
           setMenuAt(e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : { x: at.right - 12, y: at.top + 32 });
         }}
       >
-        {/* Behind the row: the button nearer the middle first, then the one at the edge, which a long swipe spreads over it. */}
+        {/* Beside the row: the button nearer the middle first, then the one at the edge, which a long swipe stretches. */}
         <div ref={right} aria-hidden={open !== 'right'} style={{ visibility: 'hidden' }}>
           {button('right', c.starred ? t('Unstar') : t('Star'), 'star', 'bg-amber-500', () => run(star))}
           {button('right', read === 'read' ? t('Read') : t('Unread'), 'mailUnread', 'bg-accent-600', () => run(read))}
@@ -100,7 +98,7 @@ export function SwipeRow({
         <div
           ref={content}
           // A finger held on it, or slow, is still a swipe: iOS would lift the link out or offer to open it.
-          className="relative select-none bg-surface-2 [-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none]"
+          className="relative select-none [&[data-moved]_a:not([aria-current])]:bg-transparent [&[data-moved]_a]:rounded-2xl [-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none]"
           // An open row closes on a tap instead of opening the conversation.
           onClickCapture={(e) => {
             if (!open) return;

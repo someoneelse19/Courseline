@@ -118,29 +118,37 @@ and [risk 17](../security.md#risk-register)).
 
 ## How a row moves
 
-After Apple's *Designing Fluid Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and the
-tuning values (`SWIPE`), `hooks/useRowSwipe.ts` the movement, `hooks/useSwipe.ts` the gesture.
+After Apple's Messages on a Mac, measured frame by frame on a recording (macOS 27, Dec 21, 2026), and *Designing Fluid
+Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and the values (`SWIPE`),
+`hooks/useRowSwipe.ts` the movement, `hooks/useSwipe.ts` the gesture.
 
+- **The buttons** (`components/SwipeButton.tsx`) are round, 50 px with 10 px around them, so a row with two rests 130 px
+  open. They stay in place and grow in a little behind the row, the edge one first (`buttonsIn`), never reaching into what
+  the row shows (`buttonFit`). Past its place, the row's extra distance all goes to the edge button, which stretches into
+  a pill; once letting go would do its action, the other button dims and, on the left side, the icon goes to the pill's
+  far end. They have no text (a name for screen readers, and a tooltip). Messages has one button on the right side;
+  Courseline has two (Star).
+- **It settles** with one spring, 0.5 s and no bounce, whichever way it goes.
 - **One offset, written a frame at a time** to the row's `transform`, never through React state or a CSS transition:
   neither can start at the finger's speed or be caught halfway. A touch on a moving row stops it there and goes on.
 - **Tracking.** A touch is a swipe or a scroll once it has moved 10 px, decided once. The row starts moving from that
   point, so it does not jump, and then follows the finger exactly.
 - **Letting go.** The row goes to the resting place nearest to where it would coast (`project`). Faster than 300 px/s it
   goes the way it was flicked; flicked back, it always closes, and never opens the other side.
-- **The long swipe left** arms Archive at half the row's width (at least 40 px past the open buttons, for the narrow
-  desktop list): its button spreads over Delete and Android gives a tick. Dragged back, it disarms. Letting go armed
-  archives, and so does a fast swipe of at least 40% of the width in one go; a light flick never does. If the system
-  takes the touch away, nothing is done. Delete is only ever a tap. Either way the row slides out and its gap closes,
-  except where an archived conversation stays listed (Sent, Starred): there it just closes.
-- **The right side** holds back past its buttons, and 40 px further a swipe changes read.
+- **A long swipe** does the edge button's action (left Archive, right Read / Unread) once it is past half the row's width,
+  and at least 30 px past the open buttons; Android gives a tick. Dragged back, it is off again. A finger's fast swipe of
+  at least 40% of the width in one go does it too; a light flick never does. If the system takes the touch away, nothing is
+  done. Delete is only ever a tap. An archived row slides out and its gap closes, except where an archived conversation
+  stays listed (Sent, Starred): there it just closes, as after a long swipe right.
 - **An open row closes, no more.** A swipe that began on an open row stops at closed, however far it goes: the other
   side's buttons take another swipe.
 - **On a trackpad** the browser sends the glide macOS adds after a flick (about a second of it) as more of the same
   events. `lib/trackpadGlide.ts` tells when the fingers left, by the gap before the glide, its one event per frame and
-  its even fading, within about 0.1 s; the swipe ends there, with their speed, and the glide moves nothing (Dec 21, 2026:
-  before, rows followed it far past their buttons, waited, and sprang back). It was built on recordings of real MacBook
-  swipes (github.com/xiel/wheel-gestures, `src/test/fixtures`). A row gives only a few px past its buttons, its spring
-  never passes its place, and a flick only opens or closes: a long swipe counts when it is slow (`SWIPE.calm`).
+  its even fading, within about 0.1 s; the swipe ends there, with their speed and the place they left the row, and the
+  glide moves nothing. A flick (2000 px/s and more, `trackpadPull`) covers hundreds of px, so it only opens or closes: the
+  row glides there with its spring and goes no further until the fingers slow down. Slower than that the row is under the
+  fingers all the way, and the long swipe counts as a finger's does. In the recording of Messages no swipe that did an
+  action was faster. Both were checked with recordings of real MacBook swipes (github.com/xiel/wheel-gestures).
   Distances, speed, spring and how long fingers may rest are the student's to set (Settings → General → **Trackpad
-  swipes**, `lib/swipeSettings.ts`), as is letting a long swipe left archive. A finger always uses `SWIPE`.
+  swipes**, `lib/swipeSettings.ts`), and the long swipe left can be turned off. A finger always uses `SWIPE`.
 - **Reduced motion:** quicker springs with no bounce, and a removed row's gap closes at once.

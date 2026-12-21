@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { armedSide, calmed, OPEN, project, resist, rowRelease, springStep, SWIPE, unresist, velocityOf } from './swipeMotion';
+import { armedSide, buttonFit, buttonsIn, calmed, OPEN, project, resist, rowRelease, springStep, SWIPE, trackpadPull, unresist, velocityOf } from './swipeMotion';
 
 /** A phone's row, let go; what is not said is a swipe from closed, by a finger. */
-const letGo = (x: number, v = 0, more: Partial<Parameters<typeof rowRelease>[0]> = {}) => rowRelease({ x, v, from: 0, width: 390, armed: null, canFull: true, ...more });
+const letGo = (x: number, v = 0, more: Partial<Parameters<typeof rowRelease>[0]> = {}) => rowRelease({ x, v, from: 0, width: 390, armed: null, flings: true, ...more });
 
 describe('where a released row goes', () => {
   it('opens on a short quick flick, and closes after a longer slow drag', () => {
     expect(letGo(-20, -600)).toBe('left');
     expect(letGo(20, 600)).toBe('right');
-    expect(letGo(-60)).toBeNull();
+    expect(letGo(-50)).toBeNull();
     expect(letGo(-100)).toBe('left');
     expect(letGo(100)).toBe('right');
   });
@@ -22,14 +22,15 @@ describe('where a released row goes', () => {
   it('does the first action when let go armed, or on a long fast swipe', () => {
     expect(letGo(-210, 0, { armed: 'left' })).toBe('fullLeft');
     expect(letGo(-170, -900)).toBe('fullLeft');
-    expect(letGo(190, 0, { armed: 'right' })).toBe('fullRight');
+    expect(letGo(200, 0, { armed: 'right' })).toBe('fullRight');
+    expect(letGo(170, 900)).toBe('fullRight');
   });
 
   it('only opens on a light flick, even of an open row, and on a trackpad', () => {
     expect(letGo(-40, -3000)).toBe('left');
     expect(letGo(-165, -2000, { from: -OPEN })).toBe('left'); // it was open already
     expect(letGo(-170, -200)).toBe('left'); // far, but not fast
-    expect(letGo(-170, -900, { canFull: false })).toBe('left');
+    expect(letGo(-170, -900, { flings: false })).toBe('left');
   });
 });
 
@@ -39,21 +40,35 @@ describe('arming', () => {
     expect(armedSide(-195, 390, null, true)).toBe('left');
     expect(armedSide(-180, 390, 'left', true)).toBe('left');
     expect(armedSide(-170, 390, 'left', true)).toBeNull();
-    expect(armedSide(-300, 390, null, false)).toBeNull(); // a trackpad, whose momentum would do it
+    expect(armedSide(-300, 390, null, false)).toBeNull(); // turned off
+    expect(armedSide(195, 390, null, false)).toBe('right');
   });
 
   it("takes a trackpad's own distances", () => {
     expect(armedSide(-OPEN - 30, 390, null, true, 30)).toBe('left');
-    expect(armedSide(-OPEN - 22, 390, 'left', true, 30)).toBe('left');
-    expect(armedSide(-OPEN - 22, 390, null, true, 30)).toBeNull();
+    expect(armedSide(-OPEN - 20, 390, 'left', true, 30)).toBe('left');
+    expect(armedSide(-OPEN - 20, 390, null, true, 30)).toBeNull();
     expect(armedSide(OPEN + 40, 390, null, true, 60)).toBeNull();
     expect(letGo(-40, 0, { openAt: 30 })).toBe('left');
     expect(letGo(-100, 0, { openAt: 120 })).toBeNull();
   });
 
   it('leaves room past the open buttons on a narrow row', () => {
-    expect(armedSide(-165, 320, null, true)).toBeNull();
-    expect(armedSide(-OPEN - SWIPE.armRight, 320, null, true)).toBe('left');
+    expect(armedSide(-OPEN - 20, 280, null, true)).toBeNull();
+    expect(armedSide(-OPEN - SWIPE.armPast, 280, null, true)).toBe('left');
+  });
+});
+
+describe('the buttons beside a row', () => {
+  it('come in one after the other, whole once the row is open, and never reach into the row', () => {
+    expect(buttonsIn(0)).toEqual([0, 0]);
+    const [edge, inner] = buttonsIn(60);
+    expect(edge).toBeGreaterThan(inner);
+    expect(inner).toBeGreaterThan(0);
+    expect(buttonsIn(OPEN)).toEqual([1, 1]);
+    const innerCenter = SWIPE.gap * 2 + SWIPE.button * 1.5;
+    expect(buttonFit(OPEN, innerCenter)).toBeGreaterThan(1);
+    expect(buttonFit(innerCenter - 20, innerCenter)).toBe(0);
   });
 });
 
@@ -93,6 +108,19 @@ describe('motion', () => {
 });
 
 describe("a trackpad's flick", () => {
+  /** Swipes left in steps of [px, px/s]. */
+  const swipe = (...steps: [number, number][]) => steps.reduce((row, [px, speed]) => trackpadPull(row.pull, -px, -speed, row.flung), { pull: 0, flung: false });
+
+  it('takes a row no further than its buttons, while fingers in control take it all the way', () => {
+    expect(swipe([60, 4000], [90, 5000], [80, 4500], [60, 1500])).toEqual({ pull: -OPEN, flung: true });
+    expect(swipe([60, 1500], [60, 1600], [50, 1200]).pull).toBe(-170);
+  });
+
+  it('goes on once the fingers slow down, from where the row is, and back at any speed', () => {
+    expect(swipe([200, 5000], [10, 400], [10, 900]).pull).toBe(-OPEN - 20);
+    expect(swipe([200, 5000], [-40, -5000]).pull).toBe(-OPEN + 40);
+  });
+
   it('starts the spring no faster than reaches its place without passing it', () => {
     const s = { x: -60, v: calmed(-60, -20000, -OPEN, SWIPE.settle.response) };
     let furthest = 0;

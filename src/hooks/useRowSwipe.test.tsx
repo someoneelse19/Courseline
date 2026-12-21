@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { act, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { SwipeButton } from '../components/SwipeButton';
+import { OPEN, type RowSide } from '../lib/swipeMotion';
+import { setSwipeSettings } from '../lib/swipeSettings';
+import { useRowSwipe } from './useRowSwipe';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const did: string[] = [];
+let host: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+function Row() {
+  const box = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const left = useRef<HTMLDivElement>(null);
+  const right = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<RowSide | null>(null);
+  const onOpen = (side: RowSide | null) => (did.push(side ?? 'closed'), setOpen(side));
+  useRowSwipe({ box, content, left, right }, { open, onOpen, onFull: (side) => did.push(`full ${side}`), onGrab: () => {}, leaves: false, enabled: true });
+  const button = (side: RowSide, label: string) => <SwipeButton side={side} open={open} label={label} icon={null} tone="" onClick={() => {}} />;
+  return (
+    <div ref={box}>
+      <div ref={right}>{button('right', 'Star')}{button('right', 'Read')}</div>
+      <div ref={left}>{button('left', 'Delete')}{button('left', 'Archive')}</div>
+      <div ref={content} id="row">A conversation</div>
+    </div>
+  );
+}
+beforeEach(async () => {
+  did.length = 0;
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  await act(async () => root.render(<Row />));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  setSwipeSettings(null);
+});
+
+const row = () => host.querySelector<HTMLElement>('#row')!;
+const at = () => Number(/translate3d\((-?[\d.]+)/.exec(row().style.transform)?.[1] ?? 0);
+const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+let clock = 0;
+/** Two fingers' events, [ms since the one before, px]: to the right as positive, like the row. */
+async function swipe(events: [number, number][]) {
+  clock += 1000;
+  let seen = [at(), at()];
+  for (const [i, [dt, px]] of events.entries()) {
+    const e = new WheelEvent('wheel', { deltaX: -px, bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'timeStamp', { value: (clock += dt) });
+    act(() => void row().dispatchEvent(e));
+    if (i % 4 === 0) await wait(20);
+    seen = [Math.min(seen[0], at()), Math.max(seen[1], at())];
+  }
+  await wait(200);
+  return seen;
+}
+/** A hard flick as a Mac sends it: about 460 px by the fingers, then the glide it adds. */
+const flick = (way: 1 | -1): [number, number][] => [
+  ...[3, 8, 7, 14, 12, 24, 29, 25, 33].map((px): [number, number] => [8, way * 3 * px]),
+  ...Array.from({ length: 25 }, (_, i): [number, number] => [i ? 16.7 : 25, way * Math.round(180 * 0.95 ** i)]),
+];
+/** Fingers in control, `px` far at about 1000 px/s. */
+const pull = (px: number): [number, number][] => Array.from({ length: Math.abs(px) / 10 }, (_, i) => [10, Math.sign(px) * (i % 2 ? 12 : 8)]);
+
+it('opens on a hard flick, no further than its buttons and with nothing done', async () => {
+  const [least, most] = await swipe(flick(-1));
+  expect(did).toEqual(['left']);
+  expect(least).toBeGreaterThanOrEqual(-OPEN);
+  expect(most).toBeLessThanOrEqual(0);
+});
+
+it('only closes on a hard flick back, never past closed, and does nothing', async () => {
+  for (const way of [-1, 1] as const) {
+    await swipe(flick(way));
+    did.length = 0;
+    const [least, most] = await swipe(flick(way === 1 ? -1 : 1));
+    expect(did).toEqual(['closed']);
+    expect(way === 1 ? least : -most).toBeGreaterThanOrEqual(0);
+  }
+});
+
+it('does the first action where fingers in control take it past the buttons, unless that is off', async () => {
+  await swipe(pull(-200));
+  expect(did).toEqual(['full left', 'closed']);
+  setSwipeSettings({ longLeft: false });
+  await wait(600);
+  await swipe(pull(-200));
+  expect(did.slice(2)).toEqual(['left']);
+});
+
+it('stays open on a shorter pull, its edge button grown in first', async () => {
+  await swipe(pull(-80));
+  expect(did).toEqual(['left']);
+  await wait(900);
+  expect(at()).toBe(-OPEN);
+  expect(host.querySelector<HTMLElement>('[aria-label="Archive"]')!.style.transform).toContain('scale(1)');
+});
