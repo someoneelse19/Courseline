@@ -22,7 +22,6 @@ const KEYS = [
   'courseline.sidebar',
   'courseline.sync-course-styles',
   'courseline.a11y',
-  'courseline.reader',
   'courseline.clock',
   'courseline.keep-data', // lib/savedData.ts
 ];

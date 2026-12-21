@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { DiscussionTopic, TopicContext } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
-import { ReaderButton } from '../components/Reader';
 import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
@@ -133,7 +132,6 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
               <p className="mt-1 text-sm text-muted">{[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <ReaderButton title={topic.title} html={topic.message} />
               {source === 'token' && !groupRoot && <SubscribeButton context={context} topic={topic} />}
               {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => navigate(community ? `/communities/${course}` : back.to, { replace: true })} />}
               {topic.html_url && (

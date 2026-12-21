@@ -45,8 +45,6 @@ the merge). Any build can be made API-only with `COURSELINE_EDITION=api`.
   person. Big courses load the first 500 students; **Load everyone** reads the rest (also with the extension).
 - **Calendar and All assignments** across your chosen courses, colored by course and by status (missing, to do,
   handed in), and each course's assignments by unit, with how far along you are.
-- **Reading view** on pages, instructions and posts: larger text, a calmer page, and reading aloud with the voices on your
-  computer.
 - **Your Canvas account's settings**: signature and automatic reply, time zone and language, email addresses and phones,
   and the access tokens you made.
 - **Dark mode and a custom accent color**, your own color and icon per course, and a setting to pick which courses to

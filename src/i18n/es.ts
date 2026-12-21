@@ -1551,7 +1551,7 @@ export const es: Record<string, string> = {
   'Saved in Canvas.': 'Guardado en Canvas.',
   'Sign with:': 'Firmar con:',
 
-  // The schedule by unit and the reading view
+  // The schedule by unit
   'By date': 'Por fecha',
   'By unit': 'Por unidad',
   'All work': 'Todas las tareas',
@@ -1564,21 +1564,6 @@ export const es: Record<string, string> = {
   'Work done': 'Trabajo hecho',
   'Next:': 'Siguiente:',
   'No due dates': 'Sin fechas de entrega',
-  'Reading view': 'Vista de lectura',
-  'Text size': 'Tamaño del texto',
-  'Smaller text': 'Texto más pequeño',
-  'Larger text': 'Texto más grande',
-  'More space': 'Más espacio',
-  'Paper': 'Papel',
-  'As the app': 'Como la app',
-  'White': 'Blanco',
-  'Cream': 'Crema',
-  'Read aloud': 'Leer en voz alta',
-  'Pause': 'Pausar',
-  'Go on': 'Seguir',
-  'Voice': 'Voz',
-  'Speed': 'Velocidad',
-  'To read aloud, install a voice in your computer’s settings.': 'Para leer en voz alta, instala una voz en la configuración de tu computadora.',
 
   // Pages and groups
   'Delete page': 'Eliminar página',

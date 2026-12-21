@@ -76,8 +76,6 @@
   @ offers names in the plain reply box; the formatted editor keeps mentions already there but does not offer names.
 - **By unit** on the Assignments tab is worked out from the student's own due dates: Canvas gives students no course pacing
   API, so a pace plan's own page is not shown.
-- The reading view is Courseline's own, not Microsoft's Immersive Reader (which needs the school's key): no translation,
-  syllables or parts of speech. It reads aloud only with voices installed on the computer.
 - `Settings → Choose your courses`: a class that turns up after a selection was saved is ticked by itself
   (`components/NewCourses.tsx`, token mode). What counts as a class is `looksLikeClass` in `lib/communities.ts`; one it
   does not recognize (no start date, no section code in its name) shows under Communities and is ticked by hand.
@@ -198,7 +196,7 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 Seen working there on Dec 20, 2026: All assignments from the planner (43 dated assignments, the same dates, statuses and
 scores as the five courses' own lists); the time zone, the signature and the automatic reply saved and read back; the
 access token list; a page made and deleted in a group; a discussion, a reply with an @mention (Canvas kept it as one) and
-both deleted; **By unit** and the reading view. This school refuses a new group made with a token (403), so New group
+both deleted; **By unit**. This school refuses a new group made with a token (403), so New group
 says so. Its one classic quiz is closed with its attempt used, so taking a quiz is still untried.
 
 Seen working there on Dec 17, 2026: "Missing · closed" on All assignments (two past-due report submissions; a missing
