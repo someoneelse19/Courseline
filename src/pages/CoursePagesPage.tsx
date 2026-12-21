@@ -7,11 +7,13 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { SectionRows } from '../components/SectionRows';
+import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourseFiles, useMasteryPaths, useModules, usePages } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { canEditPage } from '../lib/pageEditing';
 import { mayHavePaths } from '../lib/masteryPaths';
 import { moveItem, useDragReorder, type ReorderHandlers, type RowState } from '../hooks/useDragReorder';
@@ -105,32 +107,38 @@ export function CoursePagesPage() {
     },
     [sections],
   );
+  // On a phone the sections are a list, and one opens as a screen of its own (?open=, so Back closes it).
+  const phone = usePhone();
+  const [params, setParams] = useSearchParams();
+  const openKey = phone ? params.get('open') : null;
   const showPage = useCallback(
-    (key: string) => {
+    (key: string, replace = false) => {
       setMissing(null);
+      if (phone) return setParams({ open: key }, { replace });
       if (prefs.collapsed.includes(key)) save({ ...prefs, collapsed: prefs.collapsed.filter((k) => k !== key) });
       setFocus(key);
     },
-    [prefs, save],
+    [prefs, save, phone, setParams],
   );
   // A link may still use a page's old address (the teacher renamed it; Canvas follows the old one): Canvas says which
   // page it is now, and that is the one shown. Not one listed here: a note says so, with a link to it in Canvas.
   const api = useApi();
   const store = useQueryStore();
   const openSlug = useCallback(
-    async (slug: string) => {
+    async (slug: string, replace = false) => {
       const key = keyOfPage(slug);
-      if (key) return showPage(key);
+      if (key) return showPage(key, replace);
       try {
         const page = await store.ensure(`page:${courseId}:${slug}`, () => api.getPage(courseId, encodeURIComponent(slug)));
         const now = (page.url && keyOfPage(page.url)) || (page.page_id != null ? keyOfPage(String(page.page_id)) : null);
-        if (now) return showPage(now);
+        if (now) return showPage(now, replace);
       } catch {
         // gone, or hidden from students: the note below
       }
       setMissing(slug);
+      if (phone && replace) setParams({}, { replace });
     },
-    [keyOfPage, showPage, store, api, courseId],
+    [keyOfPage, showPage, store, api, courseId, phone, setParams],
   );
   // A page just written here is shown once the list has it.
   const [created, setCreated] = useState<string | null>(null);
@@ -154,7 +162,6 @@ export function CoursePagesPage() {
     return () => clearTimeout(timer);
   }, [focus]);
 
-  const [params, setParams] = useSearchParams();
   const wanted = params.get('page');
   const ready = (pages.data !== undefined || pages.error !== undefined) && (modules.data !== undefined || modules.error !== undefined);
   const handled = useRef<string | null>(null);
@@ -162,9 +169,10 @@ export function CoursePagesPage() {
     if (!wanted) handled.current = null; // the param is gone: the same page can be asked for again
     if (!wanted || !ready || handled.current === wanted) return;
     handled.current = wanted;
-    void openSlug(wanted);
+    void openSlug(wanted, true);
+    if (phone) return; // showPage puts the page in the address instead
     setParams((p) => (p.delete('page'), p), { replace: true });
-  }, [wanted, ready, openSlug, setParams]);
+  }, [wanted, ready, openSlug, phone, setParams]);
 
   // Either source can legitimately be unavailable (hidden Pages tab, no modules); only fail if both are.
   if (pages.error && modules.error) return <ErrorMessage error={pages.error} onRetry={() => (pages.refetch(), modules.refetch())} />;
@@ -180,6 +188,49 @@ export function CoursePagesPage() {
   const writable = token && (pages.data ?? []).some((p) => canEditPage(p, 'course'));
   const toggle = (key: string) =>
     save({ ...prefs, collapsed: prefs.collapsed.includes(key) ? prefs.collapsed.filter((k) => k !== key) : [...prefs.collapsed, key] });
+
+  const contentOf = (s: Section) =>
+    s.kind === 'page' ? (
+      <>
+        {token && <PageTools where="course" id={courseId} page={s.page} />}
+        {s.page.body ? (
+          <>
+            <HtmlContent html={s.page.body} onPageLink={onPageLink} />
+            <LinkedAssignments html={s.page.body} />
+          </>
+        ) : (
+          <EmptyState>{t('This page is empty.')}</EmptyState>
+        )}
+      </>
+    ) : (
+      <>
+        <ModuleNote module={s.module} modules={modules.data ?? []} />
+        {(s.module.items ?? []).length > 0 ? (
+          <UnitWithPaths module={s.module} courseId={courseId} fileById={fileById} />
+        ) : (
+          <EmptyState>{t('No items in this unit yet.')}</EmptyState>
+        )}
+      </>
+    );
+
+  const open = openKey && sections.find((s) => s.key === openKey);
+  if (open)
+    return (
+      <>
+        <BackLink to={`/courses/${courseId}`}>{t('Pages')}</BackLink>
+        <div className="mb-3 mt-1 flex items-start gap-2">
+          <h2 className="min-w-0 flex-1 text-lg font-bold leading-tight tracking-tight">{open.title}</h2>
+          {open.kind === 'module' && <ModuleBadge module={open.module} />}
+          {open.html_url && (
+            <a href={open.html_url} target="_blank" rel="noreferrer" title={t('Open in Canvas')} className={iconButtonClass()}>
+              <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
+              <UiIcon name="newWindow" />
+            </a>
+          )}
+        </div>
+        <Card>{contentOf(open)}</Card>
+      </>
+    );
 
   return (
     <>
@@ -204,6 +255,18 @@ export function CoursePagesPage() {
           <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />
         </div>
       )}
+      {phone ? (
+        <SectionRows
+          sections={sections.map((s) => ({
+            key: s.key,
+            title: s.title,
+            icon: s.kind === 'module' ? 'folder' : 'fileText',
+            count: s.kind === 'module' ? itemCount(s.module) : undefined,
+            status: s.kind === 'module' ? <ModuleBadge module={s.module} /> : undefined,
+          }))}
+          onMove={move}
+        />
+      ) : (
       <div ref={drag.listRef} className="space-y-4">
         {sections.map((s, i) => (
           <SectionCard
@@ -213,43 +276,24 @@ export function CoursePagesPage() {
             reorder={sections.length > 1 ? { handlers: drag.handlers(i), state: drag.rowState(i) } : undefined}
             title={s.title}
             htmlUrl={s.html_url}
-            badge={s.kind === 'module' ? (s.module.items ?? []).filter((it) => it.type !== 'SubHeader').length : undefined}
+            badge={s.kind === 'module' ? itemCount(s.module) : undefined}
             status={s.kind === 'module' ? <ModuleBadge module={s.module} /> : undefined}
             collapsed={prefs.collapsed.includes(s.key)}
             onToggle={() => toggle(s.key)}
             onUp={i > 0 ? () => move(i, i - 1) : undefined}
             onDown={i < sections.length - 1 ? () => move(i, i + 1) : undefined}
           >
-            {s.kind === 'page' ? (
-              s.page.body ? (
-                <>
-                  {token && <PageTools where="course" id={courseId} page={s.page} />}
-                  <HtmlContent html={s.page.body} onPageLink={onPageLink} />
-                  <LinkedAssignments html={s.page.body} />
-                </>
-              ) : (
-                <>
-                  {token && <PageTools where="course" id={courseId} page={s.page} />}
-                  <EmptyState>{t('This page is empty.')}</EmptyState>
-                </>
-              )
-            ) : (
-              <>
-                <ModuleNote module={s.module} modules={modules.data ?? []} />
-                {(s.module.items ?? []).length > 0 ? (
-                  <UnitWithPaths module={s.module} courseId={courseId} fileById={fileById} />
-                ) : (
-                  <EmptyState>{t('No items in this unit yet.')}</EmptyState>
-                )}
-              </>
-            )}
+            {contentOf(s)}
           </SectionCard>
         ))}
       </div>
+      )}
       <CutNote list={pages.data} />
     </>
   );
 }
+
+const itemCount = (m: Module) => (m.items ?? []).filter((it) => it.type !== 'SubHeader').length;
 
 /** A unit's items with their mastery paths, asked for only while the unit is open (this mounts then) and has graded items. */
 function UnitWithPaths({ module, courseId, fileById }: { module: Module; courseId: number; fileById: Map<number, CourseFile> }) {

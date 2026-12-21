@@ -8,7 +8,8 @@ import { HtmlContent } from '../components/HtmlContent';
 import { NewDiscussion } from '../components/NewDiscussion';
 import { TopicReplies } from '../components/TopicReplies';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from '../components/ui';
-import { Disclosure } from '../components/icons';
+import { Disclosure, UiIcon } from '../components/icons';
+import { usePhone } from '../hooks/usePhone';
 import { useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCanStartDiscussion, useDiscussions } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
@@ -33,6 +34,26 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
   const replies = topic.discussion_subentry_count ?? 0;
   const unread = useUnreadReplies()(courseId, topic);
   const preview = useMemo(() => htmlText(topic.message ?? '').slice(0, 140), [topic.message]);
+  const phone = usePhone();
+  const meta = [topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ');
+  // On a phone the row goes to the post's own page.
+  if (phone)
+    return (
+      <li>
+        {context && <div className="pt-3">{context}</div>}
+        <Link to={to} className="-mx-4 flex items-center gap-2 px-4 py-3 active:bg-fill">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-start justify-between gap-2">
+              <span className="font-medium">{topic.title}</span>
+              {fresh ? <NewPill small>{t('New')}</NewPill> : unread > 0 && <NewPill small>{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
+            </span>
+            <span className="block text-xs text-muted">{meta}</span>
+            {preview && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{preview}</span>}
+          </span>
+          <UiIcon name="chevronRight" className="h-4 w-4 shrink-0 text-faint" />
+        </Link>
+      </li>
+    );
   return (
     <li className="py-3">
       {context}
@@ -45,7 +66,7 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
             <Link to={to} className="font-medium hover:underline">{topic.title}</Link>
             {fresh && <NewPill small className="ml-2 align-middle">{t('New')}</NewPill>}
             <span className="ml-2 text-xs text-muted">
-              {[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ')}
+              {meta}
             </span>
             {unread > 0 && <NewPill small className="ml-2 align-middle">{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
             {preview && <p className="mt-0.5 line-clamp-2 text-sm text-muted group-open:hidden">{preview}</p>}

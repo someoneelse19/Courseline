@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { Course, CourseTab } from '../api/types';
+import type { CourseTab } from '../api/types';
+import { Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { useCourse, useCourseSyllabus, useCourseTabs } from '../hooks/useCanvasData';
 import { CourseSearch } from './CourseSearch';
 import { courseGradeText } from '../lib/letterGrades';
 import { CourseTabs } from './CourseTabs';
+import { CourseTitle } from './CourseTitle';
 import { courseTabTitle, useRecordVisit } from '../hooks/useRecordVisit';
 import { emptySyllabus } from '../lib/canvasTab';
 import { PullDown } from './PullDown';
@@ -37,7 +38,9 @@ export function CourseLayout() {
   const courseId = Number(useParams().courseId);
   const course = useCourse(courseId);
   const menu = useCourseTabs(courseId);
-  const { pathname, search } = useLocation();
+  const { pathname, search, key } = useLocation();
+  // Back, forward or a reload onto an address already visited ('default' is a first visit's key).
+  const returning = useNavigationType() === 'POP' && key !== 'default';
   const navigate = useNavigate();
   const view = course.data?.default_view;
   // Only a course whose Canvas home is the syllabus needs it read here (the tab bar reads it too: same request).
@@ -47,16 +50,17 @@ export function CourseLayout() {
   useRecordVisit(courseTabTitle(pathname, courseId), course.data?.name);
 
   // modules-links: arriving at the bare course address (from outside the course, with no ?page=) opens the course's
-  // Canvas home tab. Once per arrival: the Pages tab clicked inside the course stays on Pages.
+  // Canvas home tab. Once per arrival: the Pages tab clicked inside the course stays on Pages, also
+  // when the student comes back to it later (the first arrival's address was replaced by the home tab's).
   const arrived = useRef<number | null>(null);
   useEffect(() => {
     if (arrived.current === courseId || !course.data) return;
-    const bare = pathname.replace(/\/+$/, '') === `/courses/${courseId}` && !new URLSearchParams(search).has('page');
+    const bare = !returning && pathname.replace(/\/+$/, '') === `/courses/${courseId}` && !new URLSearchParams(search).has('page');
     const home = bare ? courseHome(courseId, view, { tabs: menu.data, failed: !!menu.error, syllabusEmpty }) : null;
     if (home === undefined) return; // the course menu decides; it is still loading
     arrived.current = courseId;
     if (home) navigate(home, { replace: true });
-  }, [courseId, course.data, view, pathname, search, menu.data, menu.error, syllabusEmpty, navigate]);
+  }, [courseId, course.data, view, pathname, search, returning, menu.data, menu.error, syllabusEmpty, navigate]);
 
   // The header's height, for what sticks under it (`--course-header`: the quiz's timer and question list).
   const header = useRef<HTMLElement>(null);
@@ -115,19 +119,5 @@ export function CourseLayout() {
       </header>
       {page}
     </>
-  );
-}
-
-/** A phone's course title: the name (two lines at most) and the current grade at its right. */
-export function CourseTitle({ course, oneLine }: { course: Course; oneLine?: boolean }) {
-  const grade = courseGradeText(course);
-  return (
-    <div className="mb-1 flex items-baseline justify-between gap-3">
-      <h1 className={`min-w-0 text-xl font-bold leading-tight tracking-tight ${oneLine ? 'truncate' : 'line-clamp-2'}`}>{course.name}</h1>
-      <p className="shrink-0 text-sm font-medium tabular-nums text-muted">
-        <span className="sr-only">{t('Current grade: {grade}', { grade })}</span>
-        <span aria-hidden>{grade}</span>
-      </p>
-    </div>
   );
 }

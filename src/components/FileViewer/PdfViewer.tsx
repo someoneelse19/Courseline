@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Spinner } from '../ui';
 import { t } from '../../i18n';
 import { pdfjsAssets } from '../../lib/pdfjsAssets';
@@ -18,8 +18,9 @@ let pdfWorkerUnresponsive = false;
 type PdfState = { status: 'loading'; stage: string } | { status: 'error'; message: string } | { status: 'ready'; pdf: PdfDoc };
 
 export function PdfViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
-  // Width of a page at 100%: 800px, or less on a narrow screen.
-  const baseWidth = useMemo(() => Math.min(800, Math.max(280, window.innerWidth - 96)), []);
+  // Width of a page at 100%: 800px, or what a narrower screen has.
+  const frame = useRef<HTMLDivElement>(null);
+  const [baseWidth, setBaseWidth] = useState(() => Math.min(800, Math.max(280, window.innerWidth - 96)));
   const [state, setState] = useState<PdfState>({ status: 'loading', stage: t('Reading the file…') });
 
   useEffect(() => {
@@ -84,13 +85,30 @@ export function PdfViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) 
     };
   }, [fileUrl]);
 
+  const ready = state.status === 'ready';
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!ready || !el) return;
+    const measure = () => {
+      const pad = 2 * parseFloat(getComputedStyle(el).paddingLeft || '0');
+      if (el.clientWidth) setBaseWidth(Math.min(800, Math.max(200, el.clientWidth - pad)));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const size = new ResizeObserver(measure); // the phone was turned
+    size.observe(el);
+    return () => size.disconnect();
+  }, [ready]);
+
   if (state.status === 'loading') return <Spinner label={state.stage} />;
   if (state.status === 'error') return <p className="p-4 text-sm text-muted">{t("Couldn't render this PDF: {message}.", { message: state.message })}</p>;
   return (
-    <div data-scroll-frame className="h-full space-y-3 overflow-auto rounded-lg bg-fill-strong p-3">
-      {Array.from({ length: state.pdf.numPages }, (_, i) => (
-        <PdfPage key={i} pdf={state.pdf} pageNumber={i + 1} width={Math.round(baseWidth * zoom)} />
-      ))}
+    <div ref={frame} data-scroll-frame className="h-full overflow-auto rounded-lg bg-fill-strong p-3 max-md:p-2">
+      <div data-zoom-content className="space-y-3">
+        {Array.from({ length: state.pdf.numPages }, (_, i) => (
+          <PdfPage key={i} pdf={state.pdf} pageNumber={i + 1} width={Math.round(baseWidth * zoom)} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -100,7 +118,7 @@ export function PdfViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) 
 // Without this a long PDF read to the end keeps every page in memory, which can blank or crash the tab.
 function PdfPage({ pdf, pageNumber, width }: { pdf: PdfDoc; pageNumber: number; width: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const [ratio, setRatio] = useState(1.3); // height/width placeholder until the page size is known
   const [visible, setVisible] = useState(false);
 
@@ -116,10 +134,23 @@ function PdfPage({ pdf, pageNumber, width }: { pdf: PdfDoc; pageNumber: number; 
     return () => io.disconnect();
   }, []);
 
-  // Re-renders at the new size when `width` (zoom) changes, so text stays sharp instead of being stretched.
+  // Drawn again at the new size when `width` (zoom) changes, so text stays sharp. Each draw goes to a canvas of its own,
+  // so a cancelled one can never collide with the next, and the last one stays up, stretched, until the new one is done.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!visible || !canvas) return;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    const drop = (keep?: HTMLCanvasElement) => {
+      for (const old of sheet.querySelectorAll('canvas')) {
+        if (old === keep) continue;
+        // Its bitmap goes now rather than whenever it is collected.
+        old.width = 0;
+        old.height = 0;
+        old.remove();
+      }
+    };
+    if (!visible) return drop();
+    const canvas = document.createElement('canvas');
+    canvas.className = 'block h-full w-full';
     let cancelled = false;
     let task: import('pdfjs-dist').RenderTask | undefined;
     (async () => {
@@ -137,22 +168,22 @@ function PdfPage({ pdf, pageNumber, width }: { pdf: PdfDoc; pageNumber: number; 
       canvas.height = Math.floor(viewport.height);
       task = page.render({ canvas, viewport });
       await task.promise;
+      if (cancelled) return;
+      sheet.append(canvas);
+      drop(canvas);
     })().catch((err) => {
       if (err?.name !== 'RenderingCancelledException') console.warn('[file viewer] PDF page failed', err);
     });
     return () => {
       cancelled = true;
       task?.cancel();
-      // This canvas is being replaced (see its key): drop its bitmap now rather than whenever it is collected.
-      canvas.width = 0;
-      canvas.height = 0;
+      if (!canvas.isConnected) canvas.width = canvas.height = 0;
     };
   }, [visible, pdf, pageNumber, width]);
 
   return (
     <div ref={wrapRef} data-pdf-page className="mx-auto bg-white shadow-sm" style={{ width, aspectRatio: `1 / ${ratio}` }}>
-      {/* keyed by size and visibility: every draw gets a fresh canvas, so a cancelled render can never collide with the next one */}
-      <canvas key={visible ? width : 'off'} ref={canvasRef} className="block h-full w-full" />
+      <div ref={sheetRef} className="h-full w-full" />
     </div>
   );
 }

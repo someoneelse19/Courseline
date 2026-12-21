@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { usePhone } from '../../hooks/usePhone';
 import type { Assignment } from '../../api/types';
 import { CourseGradeCard } from '../../components/GradeCard';
 import { GradeTrendChart, type TrendDatum } from '../../components/GradeTrendChart';
@@ -76,6 +77,8 @@ export function CourseGradesPage() {
   const [overrides, setOverrides] = useState<Record<number, number | null>>({});
   const [filter, setFilter] = useState<Filter>('all');
   // The assignment opened below its row (one at a time).
+  const phone = usePhone();
+  const navigate = useNavigate();
   const [openId, setOpenId] = useState<number | null>(null);
   const { user } = useAuth();
   const courseIds = useMemo(() => [courseId], [courseId]);
@@ -183,10 +186,10 @@ export function CourseGradesPage() {
     { key: 'missing', label: t('Missing'), n: counts.missing },
     { key: 'pending', label: t('Not graded yet'), n: counts.pending },
   ];
-  // The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
+  // No what-if on a phone, where it leaves the names no room. The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
   // still carries the row's rounded right edge.
   // Grades area: a letters-only course's what-if picks a letter, so it needs the scheme; it shows no % column.
-  const showWhatIf = !totalHidden && (!lettersOnly || !!scheme);
+  const showWhatIf = !phone && !totalHidden && (!lettersOnly || !!scheme);
   const columns = (hasStats ? 7 : 6) - (lettersOnly ? 1 : 0);
   const letter = (n: number | null | undefined) => letterFor(n, scheme);
   /** A what-if letter: the middle of its range, in points. */
@@ -203,7 +206,8 @@ export function CourseGradesPage() {
   // A click anywhere on the row opens it, except on what does something of its own (the what-if box, a link).
   const onRowClick = (id: number) => (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest('input, a, button')) return;
-    toggle(id);
+    if (phone) navigate(`/courses/${courseId}/assignments/${id}`);
+    else toggle(id);
   };
   const input = `px-2 py-1 placeholder:text-faint ${fieldClass}`;
 
@@ -248,6 +252,15 @@ export function CourseGradesPage() {
       <Card
         title={t('Assignments')}
         action={
+          phone ? (
+            <select aria-label={t('Filter assignments')} value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className={`max-w-[60%] px-2 py-1 ${fieldClass}`}>
+              {filters.map((f) => (
+                <option key={f.key} value={f.key}>
+                  {f.label} ({f.n}){unreadIn(f.key) ? ' •' : ''}
+                </option>
+              ))}
+            </select>
+          ) : (
           <div className="flex flex-wrap gap-1" role="group" aria-label={t('Filter assignments')}>
             {filters.map((f) => (
               <button
@@ -266,6 +279,7 @@ export function CourseGradesPage() {
               </button>
             ))}
           </div>
+          )
         }
       >
         {whatIf && (
@@ -369,8 +383,9 @@ export function CourseGradesPage() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           {a ? (
                             // The arrow (like the rest of the row) opens the preview; the name is a link to the assignment.
+                            // On a phone the whole row goes there.
                             <span className="inline-flex items-center gap-1.5">
-                              <button
+                              {!phone && <button
                                 type="button"
                                 aria-expanded={isOpen}
                                 aria-controls={`grade-details-${i.id}`}
@@ -379,7 +394,7 @@ export function CourseGradesPage() {
                                 className="-m-1 grid place-items-center rounded-sm p-1"
                               >
                                 <Disclosure open={isOpen} className="h-3.5 w-3.5" />
-                              </button>
+                              </button>}
                               {fresh && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
                               <Link to={`/courses/${courseId}/assignments/${a.id}`} className="text-left font-medium hover:underline">
                                 {i.name}

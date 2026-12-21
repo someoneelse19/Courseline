@@ -22,8 +22,8 @@ export function ArrangedTopics<T extends DiscussionTopic>({ topics, children }: 
   return (
     <>
       {topics.length >= TOOLS_FROM && (
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <PullDown className="min-w-0 flex-1 max-md:basis-full">
+        <div className="mb-3 flex flex-wrap items-center gap-2 max-md:gap-0">
+          <PullDown className="min-w-0 flex-1 max-md:mb-2 max-md:basis-full">
             <input
               type="search"
               value={query}

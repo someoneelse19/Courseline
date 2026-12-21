@@ -1,13 +1,17 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AccountBanner } from './AccountBanner';
 import { TokenExpiryBanner } from './TokenExpiry';
+import { useFilePage } from '../context/FilePageContext';
 import { ErrorBoundary } from './ErrorBoundary';
+import { FilePage } from './FilePage';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Spinner } from './ui';
 import { Welcome } from './Welcome';
+import { usePhone } from '../hooks/usePhone';
 import { useRecordScreen } from '../hooks/useRecordVisit';
+import { useScrollMemory } from '../hooks/useScrollMemory';
 
 /**
  * App shell: header on top, sidebar (dashboard / courses / settings) on the left,
@@ -18,6 +22,15 @@ export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   useRecordScreen(); // the main screens go in Courseline's history (Settings → Account)
+
+  const main = useRef<HTMLElement>(null);
+  useScrollMemory(main, usePhone());
+
+  const fileOpen = !!useFilePage(); // a file open as a screen, over this one (phones)
+
+  useEffect(() => {
+    if (main.current) main.current.inert = fileOpen;
+  }, [fileOpen]);
 
   // Messages fills the whole area like a chat app (its own panes scroll), so it gets no page padding.
   const fullBleed = pathname === '/messages' || pathname.startsWith('/messages/');
@@ -30,20 +43,23 @@ export function Layout() {
       <Header onMenu={() => setMenuOpen((o) => !o)} />
       <div className="relative flex flex-1 overflow-hidden">
         <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-        <main className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'relative isolate overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6'}`}>
-          {/* School-wide announcements (calendar-dashboard); on padded screens the padding already spaces them. */}
-          <div className={fullBleed ? '' : '-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6'}>
-            <TokenExpiryBanner />
-            <AccountBanner />
-          </div>
-          {/* key=pathname resets the boundary when navigating away from a crashed page */}
-          <ErrorBoundary key={pathname}>
-            {/* Most screens load on first visit (App.tsx). */}
-            <Suspense fallback={<Spinner />}>
-              <Outlet />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+        <div className="relative flex min-w-0 flex-1">
+          <main ref={main} className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'relative isolate overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6'}`}>
+            {/* School-wide announcements (calendar-dashboard); on padded screens the padding already spaces them. */}
+            <div className={fullBleed ? '' : '-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6'}>
+              <TokenExpiryBanner />
+              <AccountBanner />
+            </div>
+            {/* key=pathname resets the boundary when navigating away from a crashed page */}
+            <ErrorBoundary key={pathname}>
+              {/* Most screens load on first visit (App.tsx). */}
+              <Suspense fallback={<Spinner />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+          <FilePage />
+        </div>
       </div>
       <Welcome onMenu={setMenuOpen} />
     </div>

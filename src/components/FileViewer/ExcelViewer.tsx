@@ -1,9 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { usePhone } from '../../hooks/usePhone';
+import { TabBar } from '../TabBar';
 import { t } from '../../i18n';
 import { readWorkbookStyles, type WorkbookStyles } from '../../lib/xlsxStyles';
 import { TimeoutError, withTimeout } from './withTimeout';
 import { frameBase, OFFICE_TIMEOUT_MS, OfficeStatus } from './officeRender';
 import { MAX_SHEET_ROWS, SheetTable } from './SheetTable';
+
+/** The workbook's sheets: one row that scrolls on a phone (the viewer's third row), as many as it takes elsewhere. */
+function SheetTabs({ children }: { children: ReactNode }) {
+  return usePhone() ? (
+    <TabBar line={false} role="tablist" className="shrink-0 border-b border-separator bg-surface px-2 py-1.5">
+      {children}
+    </TabBar>
+  ) : (
+    <div className="flex shrink-0 flex-wrap gap-1" role="tablist">
+      {children}
+    </div>
+  );
+}
 
 export function ExcelViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
   type Book = { xlsx: typeof import('xlsx'); wb: import('xlsx').WorkBook; names: string[]; styles: WorkbookStyles | null };
@@ -54,26 +69,26 @@ export function ExcelViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }
 
   if (status.state !== 'ready' || !book || !sheet) return <OfficeStatus status={status} what="spreadsheet" />;
   return (
-    <div className="flex h-full flex-col gap-2">
+    <div className="flex h-full flex-col gap-2 max-md:gap-0">
       {book.names.length > 1 && (
-        <div className="flex shrink-0 flex-wrap gap-1" role="tablist">
+        <SheetTabs>
           {book.names.map((n, i) => (
             <button
               key={n}
               role="tab"
               aria-selected={i === active}
               onClick={() => setActive(i)}
-              className={`rounded-md px-3 py-1 text-sm ${
+              className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-sm ${
                 i === active ? 'bg-accent-600 text-white' : 'bg-fill text-label hover:bg-fill-strong'
               }`}
             >
               {n}
             </button>
           ))}
-        </div>
+        </SheetTabs>
       )}
       {/* Always white, as in Excel, so the file's own colors read as they were made (in dark mode too). */}
-      <div className={`${frameBase} min-h-0 flex-1 bg-white text-black`} style={{ colorScheme: 'light' }}>
+      <div data-scroll-frame className={`${frameBase} min-h-0 flex-1 bg-white text-black`} style={{ colorScheme: 'light' }}>
         <div style={{ zoom }}>
           <SheetTable xlsx={book.xlsx} ws={sheet.ws} layout={sheet.layout} xfs={book.styles?.xfs ?? []} dxfs={book.styles?.dxfs ?? []} />
         </div>

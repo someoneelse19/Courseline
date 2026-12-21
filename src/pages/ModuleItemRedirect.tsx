@@ -5,6 +5,7 @@ import { ToolCard } from '../components/ToolCard';
 import { BackLink, Card, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useFileViewer } from '../context/FileViewerContext';
+import { usePhone } from '../hooks/usePhone';
 import { useModuleItemSequence, useModules } from '../hooks/useCanvasData';
 import { PAGES_TAB_STATE } from '../lib/html';
 import { t } from '../i18n';
@@ -47,7 +48,9 @@ export function ModuleItemRedirect() {
   const params = useParams();
   const courseId = Number(params.courseId);
   const itemId = Number(params.itemId);
-  const { baseUrl } = useAuth();
+  const { baseUrl, source } = useAuth();
+  // On a phone the file is a screen of its own over the Pages tab (context/FileViewerContext.tsx): one step, with it.
+  const asPage = usePhone() && source === 'token';
   const { openFile } = useFileViewer();
   const modules = useModules(courseId);
   const fromUnits = modules.data?.flatMap((m) => m.items ?? []).find((i) => Number(i.id) === itemId);
@@ -61,12 +64,12 @@ export function ModuleItemRedirect() {
   const fileName = target && 'file' in target ? target.name : '';
 
   useEffect(() => {
-    if (fileUrl) openFile(fileUrl, fileName);
-  }, [fileUrl, fileName, openFile]);
+    if (fileUrl && !asPage) openFile(fileUrl, fileName);
+  }, [fileUrl, fileName, openFile, asPage]);
 
   if (!target) return <Spinner />;
   if ('to' in target) return <Navigate to={target.to} state={target.state} replace />;
-  if ('file' in target) return <Navigate to={`/courses/${courseId}`} state={PAGES_TAB_STATE} replace />;
+  if ('file' in target) return <Navigate to={`/courses/${courseId}`} state={asPage ? { ...PAGES_TAB_STATE, file: { url: target.file, name: target.name } } : PAGES_TAB_STATE} replace />;
   return (
     <>
       <BackLink to={`/courses/${courseId}`}>{t('Pages')}</BackLink>

@@ -64,8 +64,8 @@ export function CourseFilesPage() {
   const [query, setQuery] = useState('');
 
   const controls = (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <PullDown className="min-w-0 flex-1 max-md:basis-full">
+    <div className="mb-4 flex flex-wrap items-center gap-2 max-md:gap-0">
+      <PullDown className="min-w-0 flex-1 max-md:mb-2 max-md:basis-full">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}

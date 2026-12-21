@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
+import { useBack } from '../context/TrailContext';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
 
@@ -98,12 +99,16 @@ export function RemoveButton({ label, onClick, disabled, onAccent }: { label: st
   );
 }
 
-/** Back to the list a screen was opened from: a chevron and the list's name, above the screen's title. */
+/**
+ * Back to the screen the student came from (context/TrailContext.tsx): a chevron and that screen's name, above the
+ * title. `to` and `children`: the list this screen belongs to, for when it was opened directly.
+ */
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  const back = useBack(to);
   return (
-    <Link to={to} className={`-ml-1 inline-flex items-center gap-0.5 text-sm ${linkClass}`}>
+    <Link to={back.to} onClick={back.onClick} className={`-ml-1 inline-flex items-center gap-0.5 text-sm ${linkClass}`}>
       <UiIcon name="chevronLeft" />
-      {children}
+      {back.label ?? children}
     </Link>
   );
 }

@@ -8,10 +8,11 @@ export function ImageViewer({ fileUrl, fileName, zoom }: { fileUrl: string; file
   const [error, setError] = useState<Error | null>(null);
 
   return (
-    <div ref={boxRef} className="h-full overflow-auto rounded-lg bg-fill p-4">
+    <div ref={boxRef} data-scroll-frame className="h-full overflow-auto rounded-lg bg-fill p-4">
       {error && <ErrorMessage error={error} />}
       {!natural && !error && <Spinner />}
       <img
+        data-zoom-content
         src={fileUrl}
         alt={fileName}
         onLoad={(e) => {

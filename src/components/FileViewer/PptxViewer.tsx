@@ -20,7 +20,7 @@ async function slideAspect(bytes: ArrayBuffer): Promise<number> {
 }
 
 export function PptxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
-  const { ref, status } = useOfficeRender(fileUrl, async (bytes, host) => {
+  const { ref, status, fit } = useOfficeRender(fileUrl, async (bytes, host) => {
     const { init } = await import('pptx-preview');
     const width = Math.max(320, Math.min(host.clientWidth || 800, 1100));
     const height = Math.round(width * (await slideAspect(bytes)));
@@ -64,7 +64,7 @@ export function PptxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number })
   return (
     <>
       <OfficeStatus status={status} what="presentation" />
-      <div ref={ref} data-scroll-frame style={zoomVar(zoom)} className={`${officeFrame} ${status.state === 'ready' ? '' : 'hidden'}`} />
+      <div ref={ref} data-scroll-frame style={zoomVar(zoom * fit)} className={`${officeFrame} ${status.state === 'ready' ? '' : 'hidden'}`} />
     </>
   );
 }

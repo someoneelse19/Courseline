@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { useFilePage } from '../context/FilePageContext';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
 import { buttonClass } from './ui';
@@ -21,12 +22,15 @@ export function Overlay({ onClose, children, label }: { onClose: () => void; chi
     };
   }, [onClose]);
 
+  // A file opened from inside it (phones) shows in the page: the overlay waits behind it, and is back when it closes.
+  const behind = !!useFilePage();
   return (
     <div
+      hidden={behind}
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
+      className="fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div className="w-full max-w-6xl">{children}</div>

@@ -1,5 +1,5 @@
 // What the Word, Excel and PowerPoint viewers share. All client-side; the file never leaves the browser.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Spinner } from '../ui';
 import { t } from '../../i18n';
 import { TimeoutError, withTimeout } from './withTimeout';
@@ -47,7 +47,30 @@ export function useOfficeRender(fileUrl: string, draw: (bytes: ArrayBuffer, host
     };
   }, [fileUrl]);
 
-  return { ref, status };
+  // At 100% a page is as wide as the screen when the screen is narrower than it, as a PDF's is.
+  const [fit, setFit] = useState(1);
+  const natural = useRef(0);
+  const ready = status.state === 'ready';
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!ready || !el) return;
+    natural.current = 0;
+    const measure = () => {
+      if (!natural.current) {
+        const page = el.querySelector<HTMLElement>('.docx-wrapper > section, .pptx-preview-slide-wrapper');
+        const zoomed = Number(el.style.getPropertyValue('--z')) || 1;
+        natural.current = page ? page.getBoundingClientRect().width / zoomed : 0;
+      }
+      if (natural.current) setFit(Math.min(1, Math.max(0.1, (el.clientWidth - 16) / natural.current)));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const size = new ResizeObserver(measure);
+    size.observe(el);
+    return () => size.disconnect();
+  }, [ready, fileUrl]);
+
+  return { ref, status, fit };
 }
 
 export function OfficeStatus({ status, what }: { status: { state: string; message?: string }; what: string }) {
@@ -57,5 +80,5 @@ export function OfficeStatus({ status, what }: { status: { state: string; messag
 }
 
 export const frameBase = 'overflow-auto rounded-lg border border-separator';
-export const officeFrame = `${frameBase} h-full bg-fill-strong p-3 [&>div]:[zoom:var(--z)]`;
+export const officeFrame = `${frameBase} h-full bg-fill-strong p-3 max-md:p-2 max-md:[&_.docx-wrapper]:p-0! [&>div]:[zoom:var(--z)]`;
 export const zoomVar = (zoom: number) => ({ ['--z' as string]: zoom }) as React.CSSProperties;

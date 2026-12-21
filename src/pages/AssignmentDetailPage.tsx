@@ -5,6 +5,7 @@ import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/Ass
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
+import { UiIcon } from '../components/icons';
 import { QuizResultsSummary } from '../components/QuizResultsView';
 import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
@@ -18,6 +19,7 @@ import { useRecordVisit } from '../hooks/useRecordVisit';
 import { TeammatesCard } from '../components/Teammates';
 import { useOpenFeedback } from '../hooks/useReadState';
 import { useCanvasTab } from '../hooks/useCanvasTab';
+import { usePhone } from '../hooks/usePhone';
 import { isQuiz, isToolAssignment } from '../lib/canvasTab';
 import { quizTakePath } from '../lib/quizTaking';
 import { markSeen } from '../lib/seen';
@@ -64,6 +66,7 @@ export function AssignmentDetailPage() {
   const description = assignment.data?.description ?? '';
   const attachedFiles = useMemo(() => linkedFiles(description), [description]);
   const canvasTab = useCanvasTab();
+  const phone = usePhone();
   const afterSubmit = useAfterSubmit(courseId, assignmentId);
   // Every attempt (token mode, once something is handed in): the attempt switcher and a classic quiz's question results.
   const handedIn = !!sub && sub.workflow_state !== 'unsubmitted';
@@ -146,14 +149,61 @@ export function AssignmentDetailPage() {
     ? { group: groupCard, submission: submissionCard, feedback: feedbackCard, peer: peerCard, submit: submitCard }
     : { group: groupCard, submit: submitCard, feedback: feedbackCard, submission: submissionCard, peer: peerCard };
 
+  const locked = (
+    <>
+      {a.locked_for_user && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <p className="font-medium">{t('Locked')}</p>
+          {a.lock_explanation && <HtmlContent html={a.lock_explanation} />}
+        </div>
+      )}
+    </>
+  );
+  // What to do: the activity, the instructions, their files and the rubric.
+  const work = (
+    <>
+      {isToolAssignment(a) && (
+        <Card title={isQuiz(a) ? t('Quiz') : t('Activity')}>
+          <ToolCard url={a.html_url} to={takePath ?? undefined} name={a.name} icon={isQuiz(a) ? 'quiz' : 'externalTool'} detail={takePath ? t('Take it here in Courseline') : undefined} />
+          {takePath && (
+            <a href={a.html_url} target="_blank" rel="noreferrer" className={`mt-2 inline-block text-xs ${linkClass}`}>
+              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+            </a>
+          )}
+        </Card>
+      )}
+
+      <Card title={t('Instructions')}>
+        {a.description ? (
+          <HtmlContent html={a.description} />
+        ) : a.description_removed ? (
+          <EmptyState>{t('These instructions contain a link that works without signing in, so Courseline does not keep them. Open this assignment in Canvas to read them.')}</EmptyState>
+        ) : a.instructions_unknown ? (
+          <EmptyState>{t('Instructions have not been synced yet. Press Sync now, or open this assignment in Canvas.')}</EmptyState>
+        ) : (
+          <EmptyState>{t('No instructions provided.')}</EmptyState>
+        )}
+      </Card>
+
+      {attachedFiles.length > 0 && (
+        <Card title={t('Files')}>
+          {/* Plain Canvas file links (no signed address), so cards without thumbnails. */}
+          <Attachments list={attachedFiles.map((f) => ({ id: f.id, display_name: f.name, url: f.url }))} thumbnails={false} />
+        </Card>
+      )}
+
+      {a.rubric && a.rubric.length > 0 && <RubricCard courseId={courseId} assignment={a} sub={sub} readOnly={readOnly} />}
+    </>
+  );
+
   return (
     <>
       <BackLink to={`/courses/${courseId}/assignments`}>{t('All assignments')}</BackLink>
       <div className="mb-4 mt-1">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h2 className="text-xl font-bold tracking-tight">{a.name}</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {hasNewFeedback && <NewPill>{t('New feedback')}</NewPill>}
+        <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:gap-2">
+          <h2 className="min-w-0 text-xl font-bold tracking-tight wrap-break-word max-md:text-lg max-md:leading-tight">{a.name}</h2>
+          <div className="flex flex-wrap items-center gap-2 max-md:shrink-0 max-md:flex-nowrap">
+            {hasNewFeedback && !(phone && submitted) && <NewPill>{t('New feedback')}</NewPill>}
             <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
             {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
             {topicPath ? (
@@ -173,9 +223,18 @@ export function AssignmentDetailPage() {
                 href={a.html_url}
                 target="_blank"
                 rel="noreferrer"
-                className={buttonClass('primary')}
+                title={submitted || formShown ? t('Open in Canvas') : undefined}
+                // An icon on a phone, unless it is the only way to hand this in.
+                className={submitted || formShown ? `${buttonClass(phone ? 'secondary' : 'primary')} max-md:h-8 max-md:w-8 max-md:p-0` : buttonClass('primary')}
               >
-                <ExternalLabel>{submitted ? t('Open in Canvas') : t('Submit in Canvas')}</ExternalLabel>
+                {(submitted || formShown) && phone ? (
+                  <>
+                    <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
+                    <UiIcon name="newWindow" />
+                  </>
+                ) : (
+                  <ExternalLabel>{submitted ? t('Open in Canvas') : t('Submit in Canvas')}</ExternalLabel>
+                )}
               </a>
             )}
           </div>
@@ -184,54 +243,31 @@ export function AssignmentDetailPage() {
         {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          {a.locked_for_user && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-              <p className="font-medium">{t('Locked')}</p>
-              {a.lock_explanation && <HtmlContent html={a.lock_explanation} />}
-            </div>
-          )}
-
-          {isToolAssignment(a) && (
-            <Card title={isQuiz(a) ? t('Quiz') : t('Activity')}>
-              <ToolCard url={a.html_url} to={takePath ?? undefined} name={a.name} icon={isQuiz(a) ? 'quiz' : 'externalTool'} detail={takePath ? t('Take it here in Courseline') : undefined} />
-              {takePath && (
-                <a href={a.html_url} target="_blank" rel="noreferrer" className={`mt-2 inline-block text-xs ${linkClass}`}>
-                  <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-                </a>
-              )}
-            </Card>
-          )}
-
-          <Card title={t('Instructions')}>
-            {a.description ? (
-              <HtmlContent html={a.description} />
-            ) : a.description_removed ? (
-              <EmptyState>{t('These instructions contain a link that works without signing in, so Courseline does not keep them. Open this assignment in Canvas to read them.')}</EmptyState>
-            ) : a.instructions_unknown ? (
-              <EmptyState>{t('Instructions have not been synced yet. Press Sync now, or open this assignment in Canvas.')}</EmptyState>
-            ) : (
-              <EmptyState>{t('No instructions provided.')}</EmptyState>
-            )}
-          </Card>
-
-          {attachedFiles.length > 0 && (
-            <Card title={t('Files')}>
-              {/* Plain Canvas file links (no signed address), so cards without thumbnails. */}
-              <Attachments list={attachedFiles.map((f) => ({ id: f.id, display_name: f.name, url: f.url }))} thumbnails={false} />
-            </Card>
-          )}
-
-          {a.rubric && a.rubric.length > 0 && <RubricCard courseId={courseId} assignment={a} sub={sub} readOnly={readOnly} />}
+      {phone && submitted ? (
+        // Handed in, on a phone: how it went first, then what was asked, and handing it in again last.
+        <div className="space-y-4">
+          {locked}
+          {submissionCard}
+          {feedbackCard}
+          {peerCard}
+          {groupCard}
+          {work}
+          {submitCard}
         </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="space-y-6 lg:col-span-2">
+            {locked}
+            {work}
+          </div>
 
-        <div className="space-y-6">
-          {Object.entries(sideCards).map(([key, card]) => (
-            <Fragment key={key}>{card}</Fragment>
-          ))}
+          <div className="space-y-6">
+            {Object.entries(sideCards).map(([key, card]) => (
+              <Fragment key={key}>{card}</Fragment>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       <ModuleItemNav courseId={courseId} assetType="Assignment" assetId={assignmentId} />
     </>
   );
@@ -256,9 +292,10 @@ function Facts({ a, formShown, attempts }: { a: Assignment; formShown: boolean; 
     <ul className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted">
       {facts.map((f, i) => (
         <li key={f.label ?? f.value} className="min-w-0 break-words">
-          {i > 0 && <span aria-hidden="true" className="mr-1 text-faint">·</span>}
           {f.label && <span className="text-muted">{f.label} </span>}
           <span className="font-medium text-label">{f.value}</span>
+          {/* At the end, so a line never starts with one. */}
+          {i < facts.length - 1 && <span aria-hidden="true" className="ml-1 text-faint">·</span>}
         </li>
       ))}
     </ul>
