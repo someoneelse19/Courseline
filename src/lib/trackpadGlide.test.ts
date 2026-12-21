@@ -27,9 +27,28 @@ describe('when the fingers leave the trackpad', () => {
     expect(glide.lifted.velocity).toBeLessThan(-3000);
   });
 
+  it('is known as soon on a 120 Hz screen, where the glide comes as often as the fingers, and at any size of swipe', () => {
+    for (const size of [1, 0.4]) {
+      const swipe = fingers.map(([dt, d]): [number, number] => [dt, Math.round(d * size)]);
+      const glide120 = Array.from({ length: 40 }, (_, i): [number, number] => [i ? 8 + (i % 3 ? 0 : 1) : 17, Math.round(30 * size * 0.975 ** i)]);
+      const { glide, said } = play([...swipe, ...glide120]);
+      expect(said.indexOf('lift')).toBe(fingers.length + 2);
+      expect(said.slice(fingers.length + 3).every((x) => x === 'glide')).toBe(true);
+      expect(glide.lifted.dx).toBe(swipe.reduce((sum, [, d]) => sum + d, 0));
+    }
+  });
+
+  it('is suspected from its first event, which events that were only held up are not for long', () => {
+    expect(play([...fingers, [17, 30]]).glide.unsure).toBe(true);
+    expect(play([...fingers, [17, 60], [8, 30]]).glide.unsure).toBe(false); // two in one
+    expect(play(fingers).glide.unsure).toBe(false);
+  });
+
   it('is not seen in a slow uneven drag, or in fingers that stop short', () => {
     const drag = Array.from({ length: 80 }, (_, i): [number, number] => [8, [9, 13, 8, 12, 11, 7, 15, 10][i % 8]]);
     expect(count(play(drag).said, 'fingers')).toBe(80);
+    const slowing = Array.from({ length: 60 }, (_, i): [number, number] => [8, Math.max(1, Math.round(9 - i / 7))]);
+    expect(count(play(slowing).said, 'fingers')).toBe(60);
     expect(count(play([[16, 30], [17, 34], [17, 31], [16, 18], [17, 7], [17, 2], [16, 1]]).said, 'fingers')).toBe(7);
   });
 

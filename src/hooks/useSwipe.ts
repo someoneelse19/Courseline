@@ -142,6 +142,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     const endWheel = () => {
       const done = wheel;
       wheel = null;
+      if (done?.on && !done.over && done.glide.unsure) latest.current.onMove(done.dx, 0); // it was the fingers after all
       if (done?.on && !done.over) latest.current.onEnd(done.dx, 0, false);
     };
     const onWheel = (e: WheelEvent) => {
@@ -181,7 +182,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
         return;
       }
       wheel.dx -= e.deltaX * speed;
-      latest.current.onMove(wheel.dx, wheel.glide.speed * speed);
+      if (!wheel.glide.unsure) latest.current.onMove(wheel.dx, wheel.glide.speed * speed);
     };
 
     const release = holdBrowserSwipe();
