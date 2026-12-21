@@ -13,6 +13,7 @@ import { CourseStyleProvider } from './context/CourseStyleContext';
 import { DataProvider, useQueryStore } from './context/DataContext';
 import { FileViewerProvider } from './context/FileViewerContext';
 import { LeaveProvider } from './context/LeaveContext';
+import { TrailProvider } from './context/TrailContext';
 import { CoursesPage } from './pages/CoursesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { draftOwner } from './lib/editorHtml';
@@ -97,6 +98,7 @@ export default function App() {
       <RefreshOnNewData version={dataVersion} />
       <CourseFilterProvider>
       <CourseStyleProvider>
+      <TrailProvider>
       <LeaveProvider>
       <FileViewerProvider>
       {!API_ONLY && <ExtensionPinnedSync />}
@@ -166,6 +168,7 @@ export default function App() {
       </Routes>
       </FileViewerProvider>
       </LeaveProvider>
+      </TrailProvider>
       </CourseStyleProvider>
       </CourseFilterProvider>
     </DataProvider>

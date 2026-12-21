@@ -43,10 +43,10 @@ describe('CourseLayout', () => {
   let host: HTMLElement;
   let root: ReturnType<typeof createRoot>;
   let where = '';
-  let go: (to: string) => void = () => {};
+  let go: (to: string | number) => void = () => {};
   function Spy({ name }: { name: string }) {
     const loc = useLocation();
-    go = useNavigate();
+    go = useNavigate() as (to: string | number) => void;
     where = `${name} ${loc.pathname}${loc.search}`;
     return null;
   }
@@ -82,6 +82,15 @@ describe('CourseLayout', () => {
     await render('/courses/3');
     expect(where).toBe('assignments /courses/3/assignments');
     await act(async () => go('/courses/3'));
+    expect(where).toBe('pages /courses/3');
+  });
+
+  it('comes back to the Pages tab after leaving the course from it', async () => {
+    course = { default_view: 'assignments' };
+    await render('/courses/3');
+    await act(async () => go('/courses/3'));
+    await act(async () => go('/courses/4/syllabus'));
+    await act(async () => go(-1));
     expect(where).toBe('pages /courses/3');
   });
 
