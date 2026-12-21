@@ -51,5 +51,5 @@ out one step. It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/cal
 | `MonthView.tsx` | Months scrolled without end (only those near are drawn, and one scrolled past asks for nothing): Compact, Details, or List with the day's items below; pinching goes between the first two |
 | `YearView.tsx`, `ListView.tsx`, `SearchView.tsx` | Small months; every day with something on it; a search half a year each way |
 | `DayView.tsx`, `Timeline.tsx` | One or two days by the hour. Work due and notes are in the strip on top. Pinch for taller hours; hold a free hour to add an event |
-| `Pager.tsx` | Three pages side by side that the browser scrolls and snaps: days and weeks |
+| `Pager.tsx` | Three pages side by side, moved by its own touch handling: days and weeks. A swipe counts when the finger lifts, so quick ones in a row all count (the browser's snapping loses them) |
 | `DetailView.tsx`, `EventSheet.tsx`, `CalendarSheets.tsx` | An event's or note's screen; adding or changing one; which calendars show, and undated work and sign-ups |

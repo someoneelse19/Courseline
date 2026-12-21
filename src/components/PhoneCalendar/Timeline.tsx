@@ -90,7 +90,7 @@ export function Timeline({ days, scroll }: { days: string[]; scroll: SharedScrol
           ))}
         </div>
       </div>
-      <div ref={area} className="relative min-h-0 flex-1 overflow-y-auto [touch-action:pan-x_pan-y]">
+      <div ref={area} className="relative min-h-0 flex-1 overflow-y-auto [touch-action:pan-y]">
         <div className="relative mt-2 mb-24 flex" style={{ height: 24 * hour }}>
           <div aria-hidden className="relative w-12 shrink-0">
             {Array.from({ length: 25 }, (_, h) => (
@@ -160,6 +160,7 @@ function Hours({ day, hour, minute }: { day: string; hour: number; minute: numbe
   const { list } = useMonthItems(monthOf(day));
   const blocks = dayBlocks(list, day);
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const from = useRef({ x: 0, y: 0 });
   const [held, setHeld] = useState<number | null>(null);
   const stop = () => {
     clearTimeout(hold.current);
@@ -172,6 +173,7 @@ function Hours({ day, hour, minute }: { day: string; hour: number; minute: numbe
     if (!add || !e.isPrimary || e.target !== e.currentTarget) return;
     const at = Math.min(23, Math.max(0, Math.floor((e.clientY - e.currentTarget.getBoundingClientRect().top) / hour))) * 60;
     clearTimeout(hold.current);
+    from.current = { x: e.clientX, y: e.clientY };
     hold.current = setTimeout(() => {
       setHeld(at);
       add(day, at);
@@ -180,7 +182,7 @@ function Hours({ day, hour, minute }: { day: string; hour: number; minute: numbe
   };
 
   return (
-    <div className="relative min-w-0 select-none [-webkit-touch-callout:none]" onPointerDown={down} onPointerMove={(e) => (Math.abs(e.movementX) + Math.abs(e.movementY) > 4 ? stop() : undefined)} onPointerUp={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}>
+    <div className="relative min-w-0 select-none [-webkit-touch-callout:none]" onPointerDown={down} onPointerMove={(e) => (Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) > 6 ? stop() : undefined)} onPointerUp={stop} onPointerCancel={stop} onContextMenu={(e) => e.preventDefault()}>
       {held !== null && <span aria-hidden style={{ top: px(held), height: hour }} className="absolute inset-x-1 rounded-md bg-accent-500/40" />}
       {blocks.map((b) => {
         const height = px(b.bottom - b.top);
