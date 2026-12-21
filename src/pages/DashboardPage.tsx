@@ -66,7 +66,7 @@ function CourseCard({ course: c }: { course: Course }) {
   // assignment and "+N more" sit above it (relative z-10) as links of their own, each with its own hover.
   const above = 'relative z-10';
   return (
-    <section className={`relative min-w-0 p-5 transition-colors hover:tint ${cardClass}`}>
+    <section className={`relative min-w-0 p-4 transition-colors hover:tint ${cardClass}`}>
       <div className="flex items-center gap-3">
         {hasGrade ? (
           <Link
@@ -86,7 +86,7 @@ function CourseCard({ course: c }: { course: Course }) {
         </h2>
       </div>
 
-      <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">{t('Upcoming assignments')}</h3>
+      <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Upcoming assignments')}</h3>
       {groups.error ? (
         <div className={above}>
           <ErrorMessage error={groups.error} onRetry={groups.refetch} />
@@ -96,7 +96,7 @@ function CourseCard({ course: c }: { course: Course }) {
       ) : upcoming.length === 0 ? (
         <EmptyState>{t('Nothing due soon.')}</EmptyState>
       ) : (
-        <ul className="-mx-2 mt-1.5 space-y-0.5">
+        <ul className="-mx-2 -mb-2 space-y-0.5">
           {upcoming.slice(0, SHOWN).map((a) => (
             <li key={a.id}>
               <Link

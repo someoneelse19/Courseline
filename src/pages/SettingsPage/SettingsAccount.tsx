@@ -8,7 +8,7 @@ import type { CanvasProfileChange } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
-import { buttonClass, Card, EmptyState, ErrorMessage, Spinner, fieldClass, linkClass } from '../../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
 import { CourseNotifications } from './CourseNotifications';
@@ -95,7 +95,7 @@ function CanvasProfile() {
         </div>
       </div>
       {picking && <AvatarPicker onDone={() => setPicking(false)} />}
-      <dl className="divide-y divide-separator">
+      <dl className={rowsClass(2.5)}>
         <ProfileField label={t('Full name')} value={data.name} editable={data.canUpdateName} onSave={(v) => save({ name: v })} required />
         <ProfileField
           label={t('Display name')}

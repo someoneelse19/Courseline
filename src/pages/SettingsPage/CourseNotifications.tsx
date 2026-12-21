@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
+import { Card, EmptyState, ErrorMessage, rowsClass, Spinner } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { courseNotificationsKey, useCourseNotifications, useVisibleCourses } from '../../hooks/useCanvasData';
@@ -43,7 +43,7 @@ export function CourseNotifications() {
       ) : list.length === 0 ? (
         <EmptyState>{t('Canvas did not say which courses notify you.')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {list.map((c) => {
             const on = pending[c.id] ?? enabled.data![c.id];
             const name = c.name ?? c.course_code ?? String(c.id);

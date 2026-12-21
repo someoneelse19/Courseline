@@ -6,7 +6,7 @@ import { useCourseGroups, useMyGroups } from '../hooks/useCanvasData';
 import { t, tn } from '../i18n';
 import { MembershipButton } from './GroupTools';
 import { navIcons } from './icons';
-import { Card, chipClass, EmptyState, ErrorMessage, ExternalLabel, Spinner } from './ui';
+import { Card, chipClass, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner } from './ui';
 
 // courses-groups: the People tab's "Groups" view (token mode). The course's groups with their member counts, the
 // student's own first and marked; each opens on Courseline's group page, and a self sign-up group can be joined or
@@ -43,7 +43,7 @@ export function CourseGroups({ courseId }: { courseId: number }) {
       ) : ordered.length === 0 ? (
         <EmptyState>{t('This course has no groups.')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {ordered.map((g) => (
             <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
               <Link to={`/groups/${g.id}`} className="flex min-w-0 flex-1 items-center gap-3 text-sm hover:underline">

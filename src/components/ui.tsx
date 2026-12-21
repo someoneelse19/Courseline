@@ -197,12 +197,23 @@ export function Card({ title, action, children, className = '' }: { title?: stri
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="py-4 text-sm text-muted">{children}</p>;
+  return <p className="text-sm text-muted">{children}</p>;
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="mb-4 text-2xl font-bold tracking-tight">{children}</h1>;
 }
+
+/**
+ * A list of rows with lines between them, inside a card. The rows have padding of their own (`py-2`, `py-2.5` or
+ * `py-3`: say which), which is taken off at the list's two ends, so it does not add to the card's.
+ */
+export function rowsClass(padding: 2 | 2.5 | 3): string {
+  return `divide-y divide-separator ${{ 2: '-my-2', 2.5: '-my-2.5', 3: '-my-3' }[padding]}`;
+}
+
+/** A ghost button (size `sm`) at the end of a card: its text, not its invisible edge, lines up with the card's text. */
+export const ghostEndClass = `-mb-1 -ml-2.5 ${buttonClass('ghost', 'sm')}`;
 
 /** The browser blocked the new tab a quiz or an external tool opens in (hooks/useCanvasTab.ts). */
 export function TabBlocked() {

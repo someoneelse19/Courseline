@@ -6,7 +6,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useTokens } from '../../hooks/useCanvasData';
 import { isTokenInUse } from '../../lib/accountSettings';
 import { formatDay } from '../../lib/format';
-import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
+import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
@@ -26,7 +26,7 @@ export function TokensCard() {
       ) : data.length === 0 ? (
         <EmptyState>{t('None yet.')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {data.map((k) => (
             // Canvas tells tokens apart by their first characters only: when two match, either may be Courseline's.
             <TokenRow key={k.id} token={k} inUse={isTokenInUse(k, inUse)} sure={matches === 1} onDeleted={isTokenInUse(k, inUse) && matches === 1 ? logout : refetch} />

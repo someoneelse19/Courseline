@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { SearchBox } from '../../components/SearchBox';
-import { chipClass, EmptyState } from '../../components/ui';
+import { chipClass, EmptyState, rowsClass } from '../../components/ui';
 import { t } from '../../i18n';
 import { searchSettings, type SettingEntry } from './settingsIndex';
 
@@ -15,7 +15,7 @@ export function SettingsSearch({ tabLabel, onOpen }: { tabLabel: (tab: string) =
         const found = searchSettings(text, source === 'extension' ? 'extension' : 'token', tabLabel);
         if (!found.length) return <EmptyState>{t('No setting matches your search.')}</EmptyState>;
         return (
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(2.5)}>
             {found.map((s) => (
               <li key={s.title}>
                 <button

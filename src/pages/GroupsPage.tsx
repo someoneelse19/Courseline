@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -59,12 +59,10 @@ export function GroupsPage() {
 
   return (
     <>
-      <PageTitle>{t('Groups')}</PageTitle>
-      {source === 'token' && (
-        <div className="mb-4 flex justify-end">
-          <NewGroup />
-        </div>
-      )}
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <PageTitle>{t('Groups')}</PageTitle>
+        {source === 'token' && <NewGroup />}
+      </div>
       {source !== 'token' ? (
         <NeedsToken />
       ) : groups.error ? (
@@ -100,7 +98,7 @@ export function GroupsPage() {
 
 function TopicRows({ groupId, kind, topics }: { groupId: number; kind: 'announcements' | 'discussions'; topics: DiscussionTopic[] }) {
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(2.5)}>
       {topics.map((topic) => {
         const replies = topic.discussion_subentry_count ?? 0;
         return (
@@ -161,7 +159,7 @@ function GroupSections({ group }: { group: Group }) {
       </div>
       <Section title={t('Pages')} query={pages} empty={t('No pages yet.')} action={<NewPage where="group" id={id} />}>
         {(list) => (
-          <div className="divide-y divide-separator">
+          <div className={rowsClass(2)}>
             {list.map((p) => (
               <details key={p.url ?? p.page_id} open={!!p.front_page} className="py-2">
                 <summary className="cursor-pointer font-medium">{p.title ?? p.url ?? t('Untitled page')}</summary>
@@ -179,7 +177,7 @@ function GroupSections({ group }: { group: Group }) {
       </Section>
       <Section title={t('People')} query={members} empty={t('No people found.')}>
         {(list) => (
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(2)}>
             {list.map((m) => (
               <li key={m.id} className="flex items-center gap-2.5 py-2 text-sm">
                 <Avatar person={m} />

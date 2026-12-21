@@ -66,7 +66,7 @@ function CourseRow({ course: c, active }: { course: Course; active: boolean }) {
         <Link
           to={`/courses/${c.id}/grades`}
           aria-label={t('Grades for {name}', { name: c.name ?? '' })}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-fill-strong"
+          className="mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-fill-strong"
         >
           <MiniRing score={score} letter={letter} color={colorOf(c.id)} />
         </Link>

@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HistoryEntry } from '../../api/types';
-import { buttonClass, Card, ErrorMessage, ExternalLabel, Spinner } from '../../components/ui';
+import { buttonClass, Card, ErrorMessage, ExternalLabel, rowsClass, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useCanvasHistorySync } from '../../hooks/useCanvasData';
 import { draftOwner } from '../../lib/editorHtml';
@@ -86,7 +86,7 @@ export function RecentHistory() {
       ) : rows.length === 0 ? (
         <p className="text-sm text-muted">{t('Nothing yet.')}</p>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2)}>
           {shown.map((r) => (
             <li key={r.key} className="flex items-baseline gap-3 py-2 text-sm">
               <span className="min-w-0 flex-1">

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CourseIcon, Disclosure } from '../components/icons';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -138,7 +138,7 @@ export function CommunitiesPage() {
               </EmptyState>
             ) : (
               <>
-                <ul className="divide-y divide-separator">
+                <ul className={rowsClass(3)}>
                   {feed.slice(0, shown).map((item) => (
                     <Topic
                       key={`${item.courseId}:${item.post.id}`}

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { buttonClass, Card, MoveButtons, EmptyState, ErrorMessage, Spinner, fieldClass } from '../../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, MoveButtons, rowsClass, Spinner } from '../../components/ui';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../../context/CourseStyleContext';
@@ -68,7 +68,7 @@ export function CoursePicker() {
         {shown.length === 0 ? (
           <EmptyState>{t('No courses match.')}</EmptyState>
         ) : (
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(2.5)}>
             {shown.map((c) => (
               <li key={c.id}>
                 <label className="flex cursor-pointer items-center gap-3 py-2.5">

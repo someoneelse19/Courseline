@@ -9,7 +9,7 @@ import { isPlannerDone, plannerRoute, plannerTitle, upcomingTodo } from '../lib/
 import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, iconButtonClass, RemoveButton, Spinner } from './ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
 
 /** Days the dashboard's To do card looks ahead. */
 const TODO_DAYS = 7;
@@ -68,7 +68,7 @@ export function MissingWork({ courses }: { courses: Course[] }) {
         ))}
       </ul>
       {list.length > MISSING_SHORT && (
-        <button type="button" onClick={() => setAll(!all)} className={`mt-1 ${buttonClass('ghost', 'sm')}`}>
+        <button type="button" onClick={() => setAll(!all)} className={`mt-1 ${ghostEndClass}`}>
           {all ? t('Show less') : t('Show all ({n})', { n: list.length })}
         </button>
       )}
@@ -193,7 +193,7 @@ export function NewNote({ courses, onAdded }: { courses: Course[]; onAdded: () =
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className={`mt-3 ${buttonClass('ghost', 'sm')}`}>
+      <button type="button" onClick={() => setOpen(true)} className={`mt-3 ${ghostEndClass}`}>
         {t('Add a note')}
       </button>
     );

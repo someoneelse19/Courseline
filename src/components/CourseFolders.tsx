@@ -48,7 +48,7 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
         <>
           {folders.length > 0 && <FolderRows folders={folders} hrefFor={folderHref} />}
           {files.length > 0 && (
-            <div className={folders.length > 0 ? 'border-t border-separator' : ''}>
+            <div className={folders.length > 0 ? 'mt-5 border-t border-separator pt-2.5' : ''}>
               <FileRows files={files} />
             </div>
           )}

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Folder } from '../api/types';
 import { navIcons, UiIcon } from './icons';
 import { t, tn } from '../i18n';
+import { rowsClass } from './ui';
 
 // A list of folders that open in place (My files, a course's Files tab in folder view), and a folder's path as names.
 
@@ -16,7 +17,7 @@ export function folderTrail(folder: Pick<Folder, 'full_name' | 'name' | 'parent_
 /** Folders with how many folders and files each holds; a locked one is named but does not open. */
 export function FolderRows({ folders, hrefFor, actions }: { folders: Folder[]; hrefFor: (folderId: number) => string; actions?: (folder: Folder) => ReactNode }) {
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(2.5)}>
       {folders.map((f) => {
         const counts = [f.folders_count ? tn(f.folders_count, '{n} folder', '{n} folders') : null, f.files_count != null ? tn(f.files_count, '{n} file', '{n} files') : null]
           .filter(Boolean)
