@@ -107,10 +107,11 @@ export function CoursePagesPage() {
     },
     [sections],
   );
-  // On a phone the sections are a list, and one opens as a screen of its own (?open=, so Back closes it).
+  // On a phone the sections are a list, and one opens as a screen of its own (?open=, so Back closes it). It stays one
+  // when the phone is turned: a page may be being edited in it.
   const phone = usePhone();
   const [params, setParams] = useSearchParams();
-  const openKey = phone ? params.get('open') : null;
+  const openKey = params.get('open');
   const showPage = useCallback(
     (key: string, replace = false) => {
       setMissing(null);

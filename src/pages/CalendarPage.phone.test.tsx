@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { dateKey } from '../lib/calendar';
 import { installFetch, json, type Call } from '../test/fakeFetch';
+import { stubPhone } from '../test/phoneScreen';
 
 // The phone calendar (components/PhoneCalendar), through the app, on a phone-size screen against a fake Canvas.
 
@@ -24,6 +25,7 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 let where = '';
+let screen: ReturnType<typeof stubPhone>;
 function Where() {
   const { pathname, search } = useLocation();
   where = pathname + search;
@@ -35,7 +37,7 @@ beforeEach(() => {
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('courseline.welcome', 'done');
   localStorage.setItem('theme', 'light');
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), addEventListener: () => {}, removeEventListener: () => {} }));
+  screen = stubPhone();
   vi.stubGlobal('confirm', vi.fn(() => true));
   ({ calls } = installFetch((c) => {
     const p = path(c);
@@ -99,6 +101,13 @@ const click = async (name: string) => {
   await until(() => find(name), `a button “${name}”`);
   await act(async () => find(name)!.click());
 };
+const field = (label: string) => [...document.querySelectorAll<HTMLInputElement>('[role=dialog] input')].find((i) => (i.getAttribute('aria-label') ?? i.closest('label')?.textContent) === label)!;
+const type = (label: string, value: string) =>
+  act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(label), value);
+    field(label).dispatchEvent(new Event('input', { bubbles: true }));
+  });
+const sheet = () => document.querySelector('[role=dialog]');
 const todayLabel = now.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' });
 
 describe('the calendar on a phone', () => {
@@ -127,12 +136,6 @@ describe('the calendar on a phone', () => {
   it('adds an event, keeping its length when the start moves', async () => {
     await show(`/calendar?view=day&date=${today}`);
     await click('New event');
-    const field = (label: string) => [...document.querySelectorAll<HTMLInputElement>('[role=dialog] input')].find((i) => (i.getAttribute('aria-label') ?? i.closest('label')?.textContent) === label)!;
-    const type = (label: string, value: string) =>
-      act(async () => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(label), value);
-        field(label).dispatchEvent(new Event('input', { bubbles: true }));
-      });
     await type('Event title', 'Dentist');
     await type('Ends', '23:59');
     await type('Starts', '08:00');
@@ -164,5 +167,58 @@ describe('the calendar on a phone', () => {
   it('finds an event by its place', async () => {
     await show(`/calendar?view=search&date=${today}&q=library`);
     await until(() => find('Study group'), 'the event found by its place');
+  }, 20_000);
+
+  it('asks before dropping what was typed in a sheet, and not when nothing was', async () => {
+    const ask = vi.fn(() => false);
+    vi.stubGlobal('confirm', ask);
+    const press = (target: Element) => act(async () => void target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
+    const escape = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await show(`/calendar?view=day&date=${today}`);
+    await click('New event');
+    await click('Close');
+    expect(sheet()).toBeNull();
+    await click('New event');
+    await press(sheet()!.parentElement!);
+    expect(sheet()).toBeNull();
+    expect(ask).not.toHaveBeenCalled();
+
+    await click('New event');
+    await type('Event title', 'Dentist');
+    await press(sheet()!.parentElement!); // outside: nothing, not even a question
+    expect(ask).not.toHaveBeenCalled();
+    await click('Close');
+    await escape();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(field('Event title').value).toBe('Dentist');
+    ask.mockReturnValue(true);
+    await click('Close');
+    expect(sheet()).toBeNull();
+  }, 20_000);
+
+  it('keeps what was typed when going between Event and Note', async () => {
+    await show(`/calendar?view=day&date=${today}`);
+    await click('New event');
+    await type('Event title', 'Dentist');
+    await type('Location (optional)', 'Main street');
+    await click('Note');
+    expect(field('Note').value).toBe('Dentist');
+    vi.stubGlobal('confirm', vi.fn(() => false));
+    await click('Close');
+    expect(sheet()).not.toBeNull();
+    await click('Event');
+    expect(field('Location (optional)').value).toBe('Main street');
+  }, 20_000);
+
+  it('stays the phone’s while an event is being written in it and the phone is turned', async () => {
+    await show(`/calendar?view=day&date=${today}`);
+    await click('New event');
+    await type('Event title', 'Dentist');
+    await screen.turn(true);
+    expect(field('Event title').value).toBe('Dentist');
+    await click('Close'); // yes, discard it
+    await until(() => !find('Search the calendar'), 'the wide calendar, once the sheet has gone');
+    await screen.turn(false);
+    await until(() => find('Search the calendar'), 'the phone’s again');
   }, 20_000);
 });

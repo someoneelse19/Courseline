@@ -146,13 +146,13 @@ export function AssignmentDetailPage() {
   // A group assignment: who hands it in with the student (token mode).
   const groupCard = a.group_category_id != null && !readOnly ? <TeammatesCard courseId={courseId} assignmentId={assignmentId} individually={!!a.grade_group_students_individually} /> : null;
   const sideCards = submitted
-    ? { group: groupCard, submission: submissionCard, feedback: feedbackCard, peer: peerCard, submit: submitCard }
+    ? { ...(phone ? {} : { group: groupCard }), submission: submissionCard, feedback: feedbackCard, peer: peerCard, ...(phone ? { group: groupCard } : {}), submit: submitCard }
     : { group: groupCard, submit: submitCard, feedback: feedbackCard, submission: submissionCard, peer: peerCard };
 
   const locked = (
     <>
       {a.locked_for_user && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <div className="max-md:order-none! rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <p className="font-medium">{t('Locked')}</p>
           {a.lock_explanation && <HtmlContent html={a.lock_explanation} />}
         </div>
@@ -243,31 +243,27 @@ export function AssignmentDetailPage() {
         {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
       </div>
 
-      {phone && submitted ? (
-        // Handed in, on a phone: how it went first, then what was asked, and handing it in again last.
-        <div className="space-y-4">
+      {/* Handed in, on a phone: how it went first, then what was asked, and handing it in again last. The two columns
+          dissolve (`contents`) and `order` does it, so the cards are the same ones in every layout: turning the phone, or
+          handing in, does not drop a chosen file or a half-written comment. */}
+      <div className={`grid grid-cols-1 gap-6 lg:grid-cols-3 ${submitted ? 'max-md:gap-4' : ''}`}>
+        <div className={`space-y-6 lg:col-span-2 ${submitted ? 'max-md:contents max-md:*:order-2 max-md:[&>*]:my-0' : ''}`}>
           {locked}
-          {submissionCard}
-          {feedbackCard}
-          {peerCard}
-          {groupCard}
           {work}
-          {submitCard}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="space-y-6 lg:col-span-2">
-            {locked}
-            {work}
-          </div>
 
-          <div className="space-y-6">
-            {Object.entries(sideCards).map(([key, card]) => (
+        <div className={`space-y-6 ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
+          {Object.entries(sideCards).map(([key, card]) =>
+            key === 'submit' ? (
+              <div key={key} className={submitted ? 'max-md:order-3!' : ''}>
+                {card}
+              </div>
+            ) : (
               <Fragment key={key}>{card}</Fragment>
-            ))}
-          </div>
+            ),
+          )}
         </div>
-      )}
+      </div>
       <ModuleItemNav courseId={courseId} assetType="Assignment" assetId={assignmentId} />
     </>
   );

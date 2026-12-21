@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
@@ -22,13 +22,35 @@ import { weekStartDay } from '../lib/systemClock';
 
 export function CalendarPage() {
   const courses = useVisibleCourses();
-  const phone = usePhone();
+  const { phone, onInput } = useCalendarLayout();
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
   if (courses.data.length === 0) return <EmptyState>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyState>;
-  if (phone) return <PhoneCalendar courses={courses.data} />;
-  return <Calendar courses={courses.data} />;
+  return (
+    // What is typed in a sheet or a popover drawn over the page comes through here too: React passes it up its own tree.
+    <div className="contents" onInput={onInput}>
+      {phone ? <PhoneCalendar courses={courses.data} /> : <Calendar courses={courses.data} />}
+    </div>
+  );
+}
+
+/**
+ * Which calendar to show, the phone's or the desktop's. Turning a phone changes it, but not while something is typed in
+ * a form: that one stays until the form is saved or closed.
+ */
+function useCalendarLayout() {
+  const narrow = usePhone();
+  const [phone, setPhone] = useState(narrow);
+  const { onInput, typed } = useTyped();
+  useLayoutEffect(() => {
+    if (narrow === phone) return;
+    if (!typed()) return setPhone(narrow);
+    const gone = new MutationObserver(() => !typed() && setPhone(narrow));
+    gone.observe(document.body, { childList: true, subtree: true });
+    return () => gone.disconnect();
+  }, [narrow, phone, typed]);
+  return { phone, onInput };
 }
 
 const isDay = (day: string | null): day is string => !!day && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(keyDate(day).getTime());

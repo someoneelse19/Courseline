@@ -10,6 +10,14 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
 - **Grades** has no what-if scores and picks its filter from a menu. A submitted **assignment** shows the submission,
   the feedback, the instructions and then handing in again.
 
+## Turning the phone
+
+Sideways, most phones are wider than `md`, so `usePhone()` flips while the student may be typing. What has a form in it
+must be the same element in both layouts, or React builds it again, empty: `CourseLayout` gives the tab a fixed `key`,
+and `AssignmentDetailPage` keeps its two columns and reorders the cards with CSS (`max-md:contents`, `order`; a screen
+reader still reads the instructions first). `CalendarPage` keeps the calendar a form is open in until the form closes.
+Tests turn the screen with `test/phoneScreen.ts`. A `Sheet` with something typed in it asks before it closes.
+
 ## The keyboard and the home screen
 
 On iOS the keyboard covers the page without making it smaller, so `lib/viewport.ts` measures `visualViewport` and sets

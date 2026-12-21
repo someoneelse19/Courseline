@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, Submission } from '../api/types';
+import { stubPhone } from '../test/phoneScreen';
 import { AssignmentDetailPage } from './AssignmentDetailPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,9 +25,12 @@ const afterSubmit = vi.fn();
 vi.mock('../hooks/useAfterSubmit', () => ({ useAfterSubmit: () => afterSubmit }));
 vi.mock('../components/SubmissionForm', () => ({
   SubmissionForm: ({ onSubmitted }: { onSubmitted: () => void }) => (
-    <button type="button" data-testid="form" onClick={onSubmitted}>
-      form
-    </button>
+    <>
+      <button type="button" data-testid="form" onClick={onSubmitted}>
+        form
+      </button>
+      <input data-testid="typed" />
+    </>
   ),
 }));
 vi.mock('../components/AssignmentFeedback', () => ({ FeedbackCard: () => null, PeerReviewsCard: () => null, SubmissionCard: () => null }));
@@ -99,5 +103,23 @@ describe('AssignmentDetailPage: history', () => {
     await render();
     const visits = JSON.parse(localStorage.getItem('courseline.visits.school.test~5') ?? '[]');
     expect(visits).toMatchObject([{ path: '/courses/1/assignments/7', title: 'Essay', context: 'Biology' }]);
+  });
+});
+
+describe('AssignmentDetailPage: turning a phone', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('keeps the same form, with what is in it, for work already handed in', async () => {
+    const screen = stubPhone();
+    data.assignment = assignment();
+    data.sub = { workflow_state: 'submitted', submitted_at: '2026-10-01T10:00:00Z', attempt: 1 } as Submission;
+    const el = await render();
+    const field = () => el.querySelector<HTMLInputElement>('[data-testid=typed]')!;
+    const before = field();
+    before.value = 'https://my.site';
+    await screen.turn(true);
+    expect(field()).toBe(before);
+    await screen.turn(false);
+    expect(field()).toBe(before);
+    expect(field().value).toBe('https://my.site');
   });
 });

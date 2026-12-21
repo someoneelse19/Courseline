@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n';
+import { useTyped } from './Calendar/useTyped';
 import { UiIcon } from './icons';
 
 /** How far its top is pulled down before letting go closes it. */
@@ -11,14 +12,19 @@ export const barButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full 
 
 /**
  * A panel that comes up from the bottom of a phone, as on the iPhone: ✕ on the left, its title, and one `action` on the
- * right. Closes with ✕, Escape, a tap outside, or by pulling its top down.
+ * right. Closes with ✕, Escape, a tap outside, or by pulling its top down. Once something is typed in a form in it, a tap
+ * outside does nothing and the others ask first.
  */
 export function Sheet({ title, onClose, action, children }: { title: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   const [pull, setPull] = useState(0);
   const from = useRef<number | null>(null);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const { onInput, typed } = useTyped();
+  const leave = () => {
+    if (!typed() || window.confirm(t('Discard what you typed?'))) onClose();
+  };
+  const close = useRef(leave);
+  close.current = leave;
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -36,24 +42,25 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
     onTouchMove: (e: TouchEvent) => from.current !== null && setPull(Math.max(0, e.touches[0].clientY - from.current)),
     onTouchEnd: () => {
       from.current = null;
-      if (pull > FAR) onClose();
-      else setPull(0);
+      setPull(0);
+      if (pull > FAR) leave();
     },
   };
 
   return createPortal(
-    <div className="fixed inset-x-0 top-0 z-50 flex h-[var(--app-height,100dvh)] flex-col justify-end bg-black/40 pt-[calc(2.5rem+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-x-0 top-0 z-50 flex h-[var(--app-height,100dvh)] flex-col justify-end bg-black/40 pt-[calc(2.5rem+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && !typed() && onClose()}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : undefined}
         tabIndex={-1}
+        onInput={onInput}
         style={pull ? { translate: `0 ${pull}px` } : undefined}
         className={`animate-sheet flex min-h-0 flex-col overflow-hidden rounded-t-2xl bg-page outline-none ${pull ? '' : 'transition-[translate] motion-reduce:transition-none'}`}
       >
         <header {...bar} className="flex shrink-0 touch-none items-center gap-2 px-3 py-3">
-          <button type="button" onClick={onClose} aria-label={t('Close')} className={barButton}>
+          <button type="button" onClick={leave} aria-label={t('Close')} className={barButton}>
             <UiIcon name="close" />
           </button>
           <div className="min-w-0 flex-1 truncate text-center font-semibold">{title}</div>

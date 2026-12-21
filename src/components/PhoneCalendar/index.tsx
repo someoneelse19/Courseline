@@ -129,7 +129,8 @@ export function PhoneCalendar({ courses }: { courses: Course[] }) {
 
   return (
     <CalendarContext.Provider value={value}>
-      <div className="flex min-h-0 flex-1 flex-col">
+      {/* The height: turned sideways while an event is being written, the page around it is no longer the phone's. */}
+      <div className="flex min-h-0 flex-1 flex-col md:h-[calc(100dvh-6.5rem)] md:flex-none">
         {place.open ? (
           <DetailView itemKey={place.open} day={place.date} back={t('Back')} onBack={close} onEdit={(item) => setSheet({ day: place.date, item })} />
         ) : place.view === 'search' ? (

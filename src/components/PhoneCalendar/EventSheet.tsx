@@ -35,7 +35,8 @@ function SaveButton({ label, disabled }: { label: string; disabled: boolean }) {
 
 /**
  * New event or note, or a change to one of the student's own. A new one starts on `day`, from the timeline at
- * `minute`; its two tabs are Event and Note, as Apple's are Event and Reminder.
+ * `minute`; its two tabs are Event and Note, as Apple's are Event and Reminder. Both are one form, sharing the title and
+ * the day, so going from one to the other loses nothing.
  */
 export function EventSheet({
   userId,
@@ -59,10 +60,35 @@ export function EventSheet({
   onSaved: () => void;
   onClose: () => void;
 }) {
+  const api = useApi();
   const [kind, setKind] = useState<'event' | 'note'>(note ? 'note' : 'event');
-  const fresh = !event && !note;
+  const [fields, setFields] = useState<PersonalEventFields>(() => {
+    if (event) return personalEventFields(event);
+    // The next full hour, as on the iPhone; one that would end after midnight ends just before it.
+    const start = minute ?? Math.min(23, new Date().getHours() + 1) * 60;
+    const date = note ? dateKey(new Date(note.todo_date)) : day;
+    return { title: note?.title ?? '', date, start: clock(start), end: start >= 23 * 60 ? '23:59' : clock(start + 60), location: '', allDay: false, repeat: 'none', count: 8 };
+  });
+  const [course, setCourse] = useState(note?.course_id != null ? String(note.course_id) : '');
+  const { busy, failed, save } = useSave(onSaved);
+  const change = (next: Partial<PersonalEventFields>) => setFields((f) => ({ ...f, ...next }));
+  const input = personalEventInput(fields);
+  const ready = kind === 'event' ? !!input : !!fields.title.trim() && !!fields.date;
+
+  const saveNote = () => {
+    // Noon local time, so the note stays on the chosen day in any time zone Canvas reads it in.
+    const to = { title: fields.title.trim(), todo_date: new Date(`${fields.date}T12:00:00`).toISOString() };
+    return note ? api.updatePlannerNote(note.id, { ...to, course_id: course ? Number(course) : null }) : api.createPlannerNote({ ...to, ...(course ? { course_id: Number(course) } : {}) });
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!ready) return;
+    if (kind === 'note') void save(saveNote);
+    else if (input) void save(() => (event ? api.updatePersonalEvent(event.id, input, inSeries(event) ? 'one' : undefined) : api.createPersonalEvent(userId, input)));
+  };
+
   const title =
-    fresh && notes ? (
+    !event && !note && notes ? (
       <span role="group" aria-label={t('New')} className="mx-auto grid w-48 grid-cols-2 rounded-full bg-fill p-0.5 text-sm">
         {(['event', 'note'] as const).map((k) => (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full py-1 ${kind === k ? 'bg-surface shadow-sm' : 'text-muted'}`}>
@@ -77,128 +103,93 @@ export function EventSheet({
     ) : (
       t('New event')
     );
-  return kind === 'event' ? (
-    <EventForm title={title} userId={userId} day={day} minute={minute} event={event} onSaved={onSaved} onClose={onClose} />
-  ) : (
-    <NoteForm title={title} courses={courses} day={day} note={note} onSaved={onSaved} onClose={onClose} />
-  );
-}
-
-function EventForm({ title, userId, day, minute, event, onSaved, onClose }: { title: ReactNode; userId: number; day: string; minute?: number; event?: CalendarEvent; onSaved: () => void; onClose: () => void }) {
-  const api = useApi();
-  const [fields, setFields] = useState<PersonalEventFields>(() => {
-    if (event) return personalEventFields(event);
-    // The next full hour, as on the iPhone; one that would end after midnight ends just before it.
-    const start = minute ?? Math.min(23, new Date().getHours() + 1) * 60;
-    return { title: '', date: day, start: clock(start), end: start >= 23 * 60 ? '23:59' : clock(start + 60), location: '', allDay: false, repeat: 'none', count: 8 };
-  });
-  const { busy, failed, save } = useSave(onSaved);
-  const input = personalEventInput(fields);
-  const set = (key: keyof PersonalEventFields) => (e: { target: { value: string } }) => setFields((f) => ({ ...f, [key]: e.target.value }));
-  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-  /** Another start keeps how long it lasts. */
-  const setStart = (e: { target: { value: string } }) => {
-    const start = e.target.value;
-    setFields((f) => {
-      const long = minutes(f.end) - minutes(f.start);
-      return { ...f, start, end: start && long > 0 ? clock(Math.min(24 * 60 - 1, minutes(start) + long)) : f.end };
-    });
-  };
-  const backwards = !fields.allDay && !!fields.start && !!fields.end && fields.end <= fields.start;
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (input) void save(() => (event ? api.updatePersonalEvent(event.id, input, inSeries(event) ? 'one' : undefined) : api.createPersonalEvent(userId, input)));
-  };
-
+  const name = kind === 'event' ? t('Event title') : t('Note');
   return (
-    <Sheet title={title} onClose={onClose} action={<SaveButton label={event ? t('Save') : t('Add event')} disabled={busy || !input} />}>
+    <Sheet title={title} onClose={onClose} action={<SaveButton label={event || note ? t('Save') : kind === 'event' ? t('Add event') : t('Add note')} disabled={busy || !ready} />}>
       <form id={FORM} onSubmit={submit}>
         <RowGroup>
-          <input value={fields.title} onChange={set('title')} placeholder={t('Event title')} aria-label={t('Event title')} required className={`${bare} block w-full px-4 py-3`} />
-          <input value={fields.location} onChange={set('location')} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${bare} block w-full px-4 py-3`} />
-        </RowGroup>
-        <RowGroup>
-          <Row label={t('All day')}>
-            <Switch checked={!!fields.allDay} onChange={(allDay) => setFields((f) => ({ ...f, allDay }))} />
-          </Row>
-          <Row label={t('Day')}>
-            <input type="date" value={fields.date} onChange={set('date')} required className={pick} />
-          </Row>
-          {!fields.allDay && (
-            <>
-              <Row label={t('Starts')}>
-                <input type="time" value={fields.start} onChange={setStart} required className={pick} />
-              </Row>
-              <Row label={t('Ends')}>
-                <input type="time" value={fields.end} onChange={set('end')} required className={`${pick} ${backwards ? 'text-red-700 line-through dark:text-red-400' : ''}`} />
-              </Row>
-            </>
+          <input value={fields.title} onChange={(e) => change({ title: e.target.value })} placeholder={name} aria-label={name} required className={`${bare} block w-full px-4 py-3`} />
+          {kind === 'event' && (
+            <input value={fields.location} onChange={(e) => change({ location: e.target.value })} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${bare} block w-full px-4 py-3`} />
           )}
         </RowGroup>
-        {backwards && <p className="-mt-3 mb-4 px-4 text-sm text-red-700 dark:text-red-400">{t('The end must be after the start.')}</p>}
-        {!event && (
-          <RowGroup>
-            <Row label={t('Repeats')}>
-              <select value={fields.repeat ?? 'none'} onChange={(e) => setFields((f) => ({ ...f, repeat: e.target.value as Repeat }))} className={pick}>
-                {REPEATS.map((r) => (
-                  <option key={r} value={r}>
-                    {repeatName(r)}
-                  </option>
-                ))}
-              </select>
-            </Row>
-            {fields.repeat && fields.repeat !== 'none' && (
-              <Row label={t('times in all')}>
-                <input type="number" inputMode="numeric" min={2} max={REPEAT_MAX} value={fields.count ?? 8} onChange={(e) => setFields((f) => ({ ...f, count: Number(e.target.value) }))} className={`${pick} w-20 text-right`} />
-              </Row>
-            )}
-          </RowGroup>
-        )}
-        {event && inSeries(event) && <p className="px-4 pb-4 text-sm text-muted">{t('Changes this event only, not the rest of the series.')}</p>}
+        {kind === 'event' ? <EventRows fields={fields} change={change} event={event} /> : <NoteRows courses={courses} date={fields.date} onDate={(date) => change({ date })} course={course} onCourse={setCourse} />}
         {failed && <ErrorMessage error={failed} />}
       </form>
     </Sheet>
   );
 }
 
-function NoteForm({ title, courses, day, note, onSaved, onClose }: { title: ReactNode; courses: Course[]; day: string; note?: PlannerNote; onSaved: () => void; onClose: () => void }) {
-  const api = useApi();
-  const [text, setText] = useState(note?.title ?? '');
-  const [date, setDate] = useState(note ? dateKey(new Date(note.todo_date)) : day);
-  const [course, setCourse] = useState(note?.course_id != null ? String(note.course_id) : '');
-  const { busy, failed, save } = useSave(onSaved);
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim() || !date) return;
-    // Noon local time, so the note stays on the chosen day in any time zone Canvas reads it in.
-    const change = { title: text.trim(), todo_date: new Date(`${date}T12:00:00`).toISOString() };
-    void save(() => (note ? api.updatePlannerNote(note.id, { ...change, course_id: course ? Number(course) : null }) : api.createPlannerNote({ ...change, ...(course ? { course_id: Number(course) } : {}) })));
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+function EventRows({ fields, change, event }: { fields: PersonalEventFields; change: (next: Partial<PersonalEventFields>) => void; event?: CalendarEvent }) {
+  /** Another start keeps how long it lasts. */
+  const setStart = (start: string) => {
+    const long = minutes(fields.end) - minutes(fields.start);
+    change({ start, end: start && long > 0 ? clock(Math.min(24 * 60 - 1, minutes(start) + long)) : fields.end });
   };
+  const backwards = !fields.allDay && !!fields.start && !!fields.end && fields.end <= fields.start;
   return (
-    <Sheet title={title} onClose={onClose} action={<SaveButton label={note ? t('Save') : t('Add note')} disabled={busy || !text.trim() || !date} />}>
-      <form id={FORM} onSubmit={submit}>
+    <>
+      <RowGroup>
+        <Row label={t('All day')}>
+          <Switch checked={!!fields.allDay} onChange={(allDay) => change({ allDay })} />
+        </Row>
+        <Row label={t('Day')}>
+          <input type="date" value={fields.date} onChange={(e) => change({ date: e.target.value })} required className={pick} />
+        </Row>
+        {!fields.allDay && (
+          <>
+            <Row label={t('Starts')}>
+              <input type="time" value={fields.start} onChange={(e) => setStart(e.target.value)} required className={pick} />
+            </Row>
+            <Row label={t('Ends')}>
+              <input type="time" value={fields.end} onChange={(e) => change({ end: e.target.value })} required className={`${pick} ${backwards ? 'text-red-700 line-through dark:text-red-400' : ''}`} />
+            </Row>
+          </>
+        )}
+      </RowGroup>
+      {backwards && <p className="-mt-3 mb-4 px-4 text-sm text-red-700 dark:text-red-400">{t('The end must be after the start.')}</p>}
+      {!event && (
         <RowGroup>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Note')} aria-label={t('Note')} required className={`${bare} block w-full px-4 py-3`} />
-        </RowGroup>
-        <RowGroup>
-          <Row label={t('Day')}>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required className={pick} />
-          </Row>
-          <Row label={t('Course')}>
-            <select value={course} onChange={(e) => setCourse(e.target.value)} className={`${pick} max-w-52`}>
-              <option value="">{t('No course')}</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name ?? c.course_code}
+          <Row label={t('Repeats')}>
+            <select value={fields.repeat ?? 'none'} onChange={(e) => change({ repeat: e.target.value as Repeat })} className={pick}>
+              {REPEATS.map((r) => (
+                <option key={r} value={r}>
+                  {repeatName(r)}
                 </option>
               ))}
             </select>
           </Row>
+          {fields.repeat && fields.repeat !== 'none' && (
+            <Row label={t('times in all')}>
+              <input type="number" inputMode="numeric" min={2} max={REPEAT_MAX} value={fields.count ?? 8} onChange={(e) => change({ count: Number(e.target.value) })} className={`${pick} w-20 text-right`} />
+            </Row>
+          )}
         </RowGroup>
-        {failed && <ErrorMessage error={failed} />}
-      </form>
-    </Sheet>
+      )}
+      {event && inSeries(event) && <p className="px-4 pb-4 text-sm text-muted">{t('Changes this event only, not the rest of the series.')}</p>}
+    </>
+  );
+}
+
+function NoteRows({ courses, date, onDate, course, onCourse }: { courses: Course[]; date: string; onDate: (date: string) => void; course: string; onCourse: (course: string) => void }) {
+  return (
+    <RowGroup>
+      <Row label={t('Day')}>
+        <input type="date" value={date} onChange={(e) => onDate(e.target.value)} required className={pick} />
+      </Row>
+      <Row label={t('Course')}>
+        <select value={course} onChange={(e) => onCourse(e.target.value)} className={`${pick} max-w-52`}>
+          <option value="">{t('No course')}</option>
+          {courses.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name ?? c.course_code}
+            </option>
+          ))}
+        </select>
+      </Row>
+    </RowGroup>
   );
 }
 

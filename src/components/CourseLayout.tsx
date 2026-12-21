@@ -78,8 +78,9 @@ export function CourseLayout() {
   if (course.error) return <ErrorMessage error={course.error} onRetry={course.refetch} />;
   if (!course.data) return <Spinner />;
 
+  // `key`: turning the phone changes what is above the tab, not the tab itself, which may have something half written.
   const page = (
-    <div style={{ '--course-header': `${headerHeight}px` } as CSSProperties}>
+    <div key="page" style={{ '--course-header': `${headerHeight}px` } as CSSProperties}>
       {/* Tabs load on first visit; keep the course header up meanwhile. */}
       <Suspense fallback={<Spinner />}>
         <Outlet />
@@ -90,11 +91,11 @@ export function CourseLayout() {
   if (phone)
     return (
       <>
-        <CourseTitle course={course.data} />
-        <PullDown className="mb-3">
+        <CourseTitle key="title" course={course.data} />
+        <PullDown key="search" className="mb-3">
           <CourseSearch courseId={courseId} />
         </PullDown>
-        <header ref={header} className="sticky -top-4 z-20 -mx-4 mb-4 bg-page px-4 pt-1">
+        <header key="tabs" ref={header} className="sticky -top-4 z-20 -mx-4 mb-4 bg-page px-4 pt-1">
           <CourseTabs courseId={courseId} />
         </header>
         {page}
@@ -107,7 +108,7 @@ export function CourseLayout() {
           top while the tab scrolls, except on a screen too short to spare the room. A sticky element is held inside its
           scroll area's padding (Layout.tsx's), so its top is minus that padding plus 12px of room above the title, room
           the ::before strip covers; -mx/px let it cover the side padding so nothing shows beside it. */}
-      <header ref={header} className="relative z-20 -mx-4 mb-4 bg-page px-4 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-page md:-mx-6 md:px-6 [@media(min-height:640px)]:sticky [@media(min-height:640px)_and_(min-width:48rem)]:-top-3">
+      <header key="header" ref={header} className="relative z-20 -mx-4 mb-4 bg-page px-4 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-page md:-mx-6 md:px-6 [@media(min-height:640px)]:sticky [@media(min-height:640px)_and_(min-width:48rem)]:-top-3">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold tracking-tight">{course.data.name}</h1>
