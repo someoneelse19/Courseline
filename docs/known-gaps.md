@@ -50,7 +50,7 @@
   the topics loaded. Checkpoint progress counts the replies the student can see, so it is a guide; Canvas's own
   grading decides.
 - The calendar shows due assignments, Canvas calendar events (the student's groups' too; undated ones apart) and To Do
-  notes (events and notes with a token only), by month, week or agenda. Sign-up slots can be reserved and cancelled
+  notes (events and notes with a token only), by day, week, month or year. Sign-up slots can be reserved and cancelled
   (for the student's group where the sheet books groups), personal events added, edited and deleted (all-day and
   repeating ones too; editing one event of a series changes only that one), and the .ics feed copied. Sign-up sheets
   that ask for a comment on booking are left to Canvas (its **Open in Canvas** link).

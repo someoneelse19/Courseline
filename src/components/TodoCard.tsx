@@ -120,7 +120,7 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
           const external = !route && item.html_url ? new URL(item.html_url, baseUrl ?? undefined).href : null;
           if (editing === keyOf(item))
             return (
-              <li key={keyOf(item)} className="px-2">
+              <li key={keyOf(item)} className="mx-2 my-2 rounded-lg bg-surface-2 p-3">
                 <NoteForm
                   courses={courses}
                   initial={{ title, date: noteDay(item), course: item.course_id != null ? String(item.course_id) : '' }}
@@ -189,10 +189,8 @@ function noteDay(item: PlannerItem): string {
 }
 
 /** "Add a note": a title, a day and, optionally, a course; saved to Canvas's planner. */
-export function NewNote({ courses, onAdded, day }: { courses: Course[]; onAdded: () => void; day?: string }) {
-  const api = useApi();
+export function NewNote({ courses, onAdded }: { courses: Course[]; onAdded: () => void }) {
   const [open, setOpen] = useState(false);
-
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className={`mt-3 ${buttonClass('ghost', 'sm')}`}>
@@ -200,14 +198,30 @@ export function NewNote({ courses, onAdded, day }: { courses: Course[]; onAdded:
       </button>
     );
   return (
+    <div className="mt-3 rounded-lg bg-surface-2 p-3">
+      <AddNoteForm
+        courses={courses}
+        onCancel={() => setOpen(false)}
+        onAdded={() => {
+          setOpen(false);
+          onAdded();
+        }}
+      />
+    </div>
+  );
+}
+
+/** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. */
+export function AddNoteForm({ courses, day, onAdded, onCancel }: { courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void }) {
+  const api = useApi();
+  return (
     <NoteForm
       courses={courses}
       initial={{ title: '', date: day ?? dateKey(new Date()), course: '' }}
       submitLabel={t('Add note')}
-      onCancel={() => setOpen(false)}
+      onCancel={onCancel}
       onSubmit={async (note) => {
         await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
-        setOpen(false);
         onAdded();
       }}
     />
@@ -250,7 +264,7 @@ function NoteForm({
   };
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-2 rounded-lg bg-surface-2 p-3">
+    <form onSubmit={submit} className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />

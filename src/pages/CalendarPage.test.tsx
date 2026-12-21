@@ -9,8 +9,8 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 
-// calendar-dashboard (finish): the calendar's sign-up slots (reserve, cancel a booking), personal events (add, edit,
-// delete) and the calendar feed button, against a fake Canvas.
+// The calendar page against a fake Canvas: its views, the list of calendars, an item's details, personal events (add,
+// edit, delete), sign-up slots (reserve, cancel a booking) and the calendar feed button.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -70,7 +70,7 @@ beforeEach(() => {
       ]);
     if (p === '/api/v1/calendar_events' && method(c) === 'POST') return json({ id: 301, ...body(c).calendar_event });
     if (p.startsWith('/api/v1/calendar_events/')) return json({ id: 1 });
-    if (p === '/api/v1/planner_notes') return json([]);
+    if (p === '/api/v1/planner_notes') return json(method(c) === 'POST' ? { id: 1, ...body(c) } : []);
     return undefined;
   }));
   vi.stubGlobal('confirm', vi.fn(() => true));
@@ -84,12 +84,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const show = () =>
+const show = (path = '/calendar') =>
   act(async () =>
     root.render(
       <ThemeProvider>
         <AuthProvider>
-          <MemoryRouter initialEntries={['/calendar']}>
+          <MemoryRouter initialEntries={[path]}>
             <LanguageProvider>
               <PullProvider>
                 <App />
@@ -101,33 +101,41 @@ const show = () =>
     ),
   );
 
+// Details and forms open in a popover, outside the page's own element.
+const page = () => document.body.textContent ?? '';
 async function until(...texts: string[]) {
   for (let i = 0; i < 400; i++) {
-    if (texts.every((x) => host.textContent?.includes(x))) return;
+    if (texts.every((x) => page().includes(x))) return;
     await act(() => new Promise((r) => setTimeout(r, 10)));
   }
-  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${page()}`);
 }
-const click = (text: string) => act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === text)!.click());
+const button = (name: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === name || b.getAttribute('aria-label') === name)!;
+const click = (name: string) => act(async () => button(name).click());
+/** Opens an item of the calendar by its name. */
+const openItem = (title: string) => act(async () => [...document.querySelectorAll<HTMLButtonElement>('[data-item]')].find((b) => b.textContent?.startsWith(title))!.click());
+const popover = () => document.querySelector('[role="dialog"]');
 const type = (label: string, value: string) =>
   act(async () => {
-    const input = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+    const input = document.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 const sent = (m: string, p: string) => calls.filter((c) => method(c) === m && path(c) === p);
 
 describe('calendar sign-up slots', () => {
-  it('lists open slots, reserves one after a confirm, and cancels the student’s booking from the day list', async () => {
+  it('lists open slots, reserves one after a confirm, and cancels the student’s booking from its details', async () => {
     await show();
-    await until('Sign-up slots', 'Office hours', 'Reserve', '2 left', 'Your booking');
+    await until('Sign-up slots', 'Office hours', 'Reserve', '2 left');
     await click('Reserve');
     expect(window.confirm).toHaveBeenCalled();
     await until('Sign-up slots');
     expect(sent('POST', '/api/v1/calendar_events/1/reservations')).toHaveLength(1);
 
+    await openItem('Office hours');
+    await until('Your booking');
     await click('Cancel booking');
-    await until('Office hours');
+    expect(popover()).toBeNull();
     // The booking (child event 20) is what is deleted, not the slot.
     expect(sent('DELETE', '/api/v1/calendar_events/20')).toHaveLength(1);
   }, 15_000);
@@ -144,60 +152,72 @@ describe('calendar sign-up slots', () => {
 describe('calendar personal events', () => {
   it('adds, edits and deletes the student’s own events', async () => {
     await show();
-    await until('Study group', 'Library', 'Add an event');
+    await until('Study group');
 
-    await click('Add an event');
+    await click('New event');
     await type('Event title', 'Dentist');
     await type('Location (optional)', 'Clinic');
     await click('Add event');
-    await until('Add an event');
+    expect(popover()).toBeNull();
     const [created] = sent('POST', '/api/v1/calendar_events');
     expect(body(created).calendar_event).toMatchObject({ context_code: 'user_42', title: 'Dentist', location_name: 'Clinic', all_day: false });
 
+    await openItem('Study group');
+    expect(popover()!.textContent).toContain('Library');
     await click('Edit');
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Study group');
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Study group');
     await type('Event title', 'Study group (moved)');
     await click('Save');
-    await until('Add an event');
+    expect(popover()).toBeNull();
     expect(body(sent('PUT', '/api/v1/calendar_events/300')[0]).calendar_event.title).toBe('Study group (moved)');
 
+    await openItem('Study group');
     await click('Delete');
-    await until('Study group');
+    expect(window.confirm).toHaveBeenCalled();
     expect(sent('DELETE', '/api/v1/calendar_events/300')).toHaveLength(1);
   }, 15_000);
-});
 
-describe('calendar repeating and all-day events', () => {
+  it('adds a note on the selected day', async () => {
+    await show();
+    await until('Study group');
+    await click('New event');
+    await click('Note');
+    await type('Note', 'Buy a lab coat');
+    await click('Add note');
+    expect(popover()).toBeNull();
+    const [created] = sent('POST', '/api/v1/planner_notes');
+    expect(body(created)).toMatchObject({ title: 'Buy a lab coat', todo_date: at(0, 12) });
+  }, 15_000);
+
   it('adds a weekly series and an all-day event, and asks which of a series to delete', async () => {
     personal.series_uuid = 'series-1';
     try {
       await show();
-      await until('Study group', 'Repeats', 'Add an event');
+      await until('Study group');
 
-      await click('Add an event');
+      await click('New event');
       await type('Event title', 'Reading group');
       await act(async () => {
-        const select = host.querySelector<HTMLSelectElement>('select[aria-label="Repeats"]')!;
+        const select = document.querySelector<HTMLSelectElement>('select[aria-label="Repeats"]')!;
         select.value = 'weekly';
         select.dispatchEvent(new Event('change', { bubbles: true }));
       });
       await click('Add event');
-      await until('Add an event');
       expect(body(sent('POST', '/api/v1/calendar_events')[0]).calendar_event).toMatchObject({ title: 'Reading group', rrule: 'FREQ=WEEKLY;INTERVAL=1;COUNT=8' });
 
-      await click('Add an event');
+      await click('New event');
       await type('Event title', 'Field trip');
-      await act(async () => [...host.querySelectorAll('label')].find((l) => l.textContent === 'All day')!.querySelector('input')!.click());
-      expect(host.querySelector('input[aria-label="Starts"]')).toBeNull();
+      await act(async () => [...document.querySelectorAll('label')].find((l) => l.textContent === 'All day')!.querySelector('input')!.click());
+      expect(document.querySelector('input[aria-label="Starts"]')).toBeNull();
       await click('Add event');
-      await until('Add an event');
       expect(body(sent('POST', '/api/v1/calendar_events')[1]).calendar_event).toMatchObject({ title: 'Field trip', all_day: true });
 
+      await openItem('Study group');
+      await until('Repeats');
       await click('Delete');
       await until('This and the following');
       expect(window.confirm).not.toHaveBeenCalled();
       await click('All in the series');
-      await until('Study group');
       const [deleted] = sent('DELETE', '/api/v1/calendar_events/300');
       expect(deleted.url.searchParams.get('which')).toBe('all');
     } finally {
@@ -226,33 +246,76 @@ describe('calendar group sign-ups', () => {
 });
 
 describe('calendar views', () => {
-  it('shows the week in columns and the next two weeks as a list, kept in the address', async () => {
-    await show();
-    await until('Study group', 'Week');
-    await click('Week');
-    expect(host.querySelector('button[aria-pressed="true"]')!.textContent).toBe('Week');
-    const week = [...host.querySelectorAll('button[aria-pressed]')].filter((b) => b.getAttribute('aria-label')?.match(/\d/));
-    expect(week).toHaveLength(7);
-    expect(week.some((b) => b.textContent?.includes('Study group'))).toBe(true);
+  const view = () => host.querySelector('[aria-label="View"] [aria-pressed="true"]')!.textContent;
+  const key = (d: Date) => d.toLocaleDateString('sv');
+  const columns = () => [...host.querySelectorAll('[role="group"][data-day]')];
 
-    await click('Agenda');
-    await until('Today ·');
-    const today = host.querySelector('section[aria-label]')!;
-    expect(today.textContent).toContain('Study group');
-    // The sign-up booking today shows too, as one of the day's events.
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Later"]')!.click());
-    await until('Nothing in these two weeks.');
-    await click('Today');
+  it('shows a week and a day by the hour, and a year of small months', async () => {
+    await show();
     await until('Study group');
-    await click('Month');
-    expect(host.querySelector('button[aria-pressed="true"]')!.textContent).toBe('Month');
+    expect(view()).toBe('Month');
+    expect(host.querySelector('h1')!.textContent).toBe(new Date().toLocaleDateString('en', { month: 'long', year: 'numeric' }));
+
+    await click('Week');
+    expect(columns()).toHaveLength(7);
+    const today = columns().find((c) => c.getAttribute('data-day') === key(new Date()))!;
+    expect(today.textContent).toContain('Study group');
+
+    await click('Day');
+    expect(columns()).toHaveLength(1);
+    expect(host.textContent).toContain('No event selected');
+    // Beside the day there is room for the details.
+    await openItem('Study group');
+    expect(popover()).toBeNull();
+    expect(host.querySelector('aside[aria-label="Details"]')!.textContent).toContain('Library');
+    await click('Next day');
+    expect(columns()[0].textContent).not.toContain('Study group');
+    await click('Today');
+    expect(columns()[0].textContent).toContain('Study group');
+
+    await click('Year');
+    expect(host.querySelector('h1')!.textContent).toBe(String(new Date().getFullYear()));
+    await click('March');
+    expect(view()).toBe('Month');
+    expect(host.querySelector('h1')!.textContent).toContain('March');
+  }, 15_000);
+
+  it('opens on the view and day in the address', async () => {
+    await show('/calendar?view=day&date=2026-10-06');
+    await until('No event selected');
+    expect(columns()[0].getAttribute('data-day')).toBe('2026-10-06');
+  }, 15_000);
+
+  it('closes the details on Escape and gives the focus back', async () => {
+    await show();
+    await until('Study group');
+    const item = [...host.querySelectorAll<HTMLButtonElement>('[data-item]')].find((b) => b.textContent?.startsWith('Study group'))!;
+    item.focus();
+    await openItem('Study group');
+    expect(popover()!.contains(document.activeElement)).toBe(true);
+    await act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(popover()).toBeNull();
+    expect(document.activeElement).toBe(item);
+  }, 15_000);
+
+  it('hides a calendar unticked in the list, and remembers it', async () => {
+    await show();
+    await until('Study group', 'My events');
+    const tick = [...host.querySelectorAll('label')].find((l) => l.textContent === 'My events')!.querySelector('input')!;
+    expect(tick.checked).toBe(true);
+    await act(async () => tick.click());
+    expect(host.textContent).not.toContain('Study group');
+    expect(host.textContent).toContain('Team meeting');
+    expect(localStorage.getItem('courseline.calendar.hidden')).toBe('["user_42"]');
   }, 15_000);
 });
 
 describe('calendar groups and undated', () => {
   it('shows the student’s group events, named by the group, and the undated ones under Undated', async () => {
     await show();
-    await until('Team meeting', 'Lab team', 'Undated');
+    await until('Team meeting', 'Undated');
+    await openItem('Team meeting');
+    expect(popover()!.textContent).toContain('Lab team');
     expect(calls.some((c) => path(c) === '/api/v1/calendar_events' && c.url.searchParams.getAll('context_codes[]').includes('group_7'))).toBe(true);
     const undated = [...host.querySelectorAll('details')].find((d) => d.textContent?.startsWith('Undated'))!;
     // The count needs the undated assignments too, which are asked for once it is opened.
