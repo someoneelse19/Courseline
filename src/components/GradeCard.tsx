@@ -13,28 +13,55 @@ import { cardClass } from './ui';
 const pct = (n: number | null | undefined, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`);
 const sign = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`;
 
-/** A value inside a ring filled to `share` (0 to 1), with whatever goes beside it. */
+/** The soft shadow ahead of a ring's end on its second lap: a few faint arcs, each a little shorter than the last. */
+const SHADOW = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
+
+/**
+ * A ring filled to `share` (1 = once around), for every ring in the app; inside an <svg> turned so it starts at the
+ * top. Past 100% it goes round again over itself, as Apple Watch's activity rings do: the end casts a shadow on the lap
+ * under it, so 110% does not look like 10% or like a full ring. `color` fills it; the accent color otherwise.
+ */
+function RingFill({ center, r, width, share, color }: { center: number; r: number; width: number; share: number; color?: string }) {
+  const around = 2 * Math.PI * r;
+  const turn = (length: number) => (length / around) * 360;
+  // `length` of the ring from `from`, both along it. Turned into place rather than offset: a dash stops at the path's end.
+  const arc = (from: number, length: number) => ({
+    cx: center,
+    cy: center,
+    r,
+    fill: 'none',
+    strokeWidth: width,
+    strokeLinecap: 'round' as const,
+    strokeDasharray: `${length} ${around}`,
+    transform: `rotate(${turn(from)} ${center} ${center})`,
+  });
+  const paint = color ? { style: { stroke: color } } : { className: 'stroke-accent-600 dark:stroke-accent-400' };
+  if (!(share > 0)) return null; // a round cap would leave a dot
+  if (share <= 1) return <circle {...arc(0, share * around)} {...paint} />;
+  const end = (share % 1) * around;
+  return (
+    <>
+      <circle cx={center} cy={center} r={r} fill="none" strokeWidth={width} {...paint} />
+      <g data-overlap stroke="#000" strokeOpacity={0.08}>
+        {SHADOW.map((k) => (
+          <circle key={k} {...arc(end, width * 1.3 * k)} />
+        ))}
+      </g>
+      <circle {...arc(end - width, width)} {...paint} />
+    </>
+  );
+}
+
+/** A value inside a ring filled to `share` (1 = full; more goes round again), with whatever goes beside it. */
 export function ScoreRing({ share, value, unit, children }: { share: number; value: string; unit?: string; children?: ReactNode }) {
   const r = 52;
-  const circumference = 2 * Math.PI * r;
-  const filled = Math.min(1, Math.max(0, share));
   const big = value.length > 4 ? 'text-2xl' : 'text-3xl';
   return (
     <div className="flex items-center gap-5">
       <div className="relative h-32 w-32 shrink-0">
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" className="stroke-fill-strong" />
-          {/* Nothing drawn at 0 (a round cap would leave a dot). */}
-          {filled > 0 && <circle
-            cx="60"
-            cy="60"
-            r={r}
-            fill="none"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={`${filled * circumference} ${circumference}`}
-            className="stroke-accent-600 dark:stroke-accent-400"
-          />}
+          <RingFill center={60} r={r} width={8} share={share} />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className={`${big} font-semibold tabular-nums`}>{value}</span>
@@ -54,9 +81,8 @@ export function ScoreRing({ share, value, unit, children }: { share: number; val
  */
 export function MiniRing({ score, letter, color, large, className = '' }: { score: number | null; letter?: string | null; color?: string; large?: boolean; className?: string }) {
   const r = 8;
-  const circumference = 2 * Math.PI * r;
   const lettersOnly = letter !== undefined;
-  const filled = lettersOnly || score == null ? 0 : Math.min(1, Math.max(0, score / 100));
+  const share = lettersOnly || score == null ? 0 : score / 100;
   const label = lettersOnly
     ? letter
       ? t('Current grade: {grade}', { grade: letter })
@@ -68,9 +94,7 @@ export function MiniRing({ score, letter, color, large, className = '' }: { scor
     <span title={label} className={`relative inline-flex shrink-0 ${className}`}>
       <svg viewBox="0 0 20 20" className={`${large ? 'h-10 w-10' : 'h-7 w-7'} -rotate-90`} aria-hidden="true">
         <circle cx="10" cy="10" r={r} fill="none" strokeWidth="3" className="stroke-fill-strong" />
-        {filled > 0 && (
-          <circle cx="10" cy="10" r={r} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${filled * circumference} ${circumference}`} style={color ? { stroke: color } : undefined} className={color ? '' : 'stroke-accent-600 dark:stroke-accent-400'} />
-        )}
+        <RingFill center={10} r={r} width={3} share={share} color={color} />
       </svg>
       {lettersOnly && letter && (
         <span aria-hidden="true" className={`absolute inset-0 grid place-items-center font-semibold leading-none ${large ? 'text-xs' : 'text-[0.6rem]'}`}>
@@ -173,7 +197,7 @@ export function CourseGradeCard({
     const real = computeGrade(model.groups, model.items, { weighted, periods });
     const stats = new Map<number, FullStats>();
     for (const g of groups) for (const a of g.assignments ?? []) if (a.score_statistics) stats.set(a.id, a.score_statistics);
-    return { real, estimate: stats.size ? classGradeEstimate(model.groups, model.items, weighted, stats) : null };
+    return { real, estimate: stats.size ? classGradeEstimate(model.groups, model.items, weighted, stats, periods) : null };
   }, [groups, weighted, periods]);
 
   const enrollment = course.enrollments?.find((e) => e.type === 'student');
@@ -217,7 +241,7 @@ export function CourseGradeCard({
             {t('Class figures are estimates from each assignment’s statistics.')}{' '}
             {t('You are {delta} points vs the median', { delta: sign(e.you! - e.median!) })}
             {e.covered < e.graded && (
-              <span className="block">{t('Based on {n} of {total} graded assignments that show class statistics', { n: e.covered, total: e.graded })}</span>
+              <span className="block">{t('Based on {n} of {total} graded assignments that show class statistics. On the rest, the class is counted as scoring the same as you.', { n: e.covered, total: e.graded })}</span>
             )}
           </p>
         </div>

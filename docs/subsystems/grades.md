@@ -122,8 +122,15 @@ Grades page's statistics table and kept only when `sensibleStatistics(stats, poi
 order, the mean in range, and when the assignment has points, the median at most 5 times them and the high at most
 10 times them: a misread is off by a factor of 10, 100 or 1000, while real extra credit on a small bonus item is not). Canvas publishes no course-level median, so this is the median *of each assignment*, not of the students'
 totals: an estimate, labelled as one. In extension mode a median can differ slightly from the token version's,
-because the Grades page shows statistics rounded to two decimals; that rounding cannot be undone. Both numbers use only the graded assignments that have statistics (the tile
-says "Based on N of M" when some do not), so the comparison is like for like.
+because the Grades page shows statistics rounded to two decimals; that rounding cannot be undone. Your own figure on the track is
+your real grade, the one in the ring. Graded work without statistics keeps your score when the class's grade is worked
+out (`classScores`), as if the class had scored the same as you on it: it moves neither your percentile nor the gap to
+the median, and the card says "Based on N of M". (Leaving that work out of both, as before Dec 21, 2026, put the dot at
+another grade than the ring's whenever an extra-credit item had no statistics.)
+
+**Rings.** `RingFill` (`components/GradeCard.tsx`) draws every ring. Past 100% it goes round again over itself, and its
+end casts a soft shadow on the lap below, as Apple Watch's activity rings do (faint arcs along the ring, so the shadow
+never leaves it).
 
 **Chart — `GradeTrendChart.tsx`:** hand-written SVG (no chart library). One series, 2 px line, 10% area wash, end
 label, crosshair that snaps to the nearest point, keyboard (arrow keys / Home / End), and a screen-reader-only table of the same data (no visible table button). The x axis

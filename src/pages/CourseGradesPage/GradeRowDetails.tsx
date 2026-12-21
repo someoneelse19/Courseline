@@ -89,7 +89,8 @@ export function GradeRowDetails({ courseId, assignment: a }: { courseId: number;
           scrolled at all (not by focus, a drag that selects text, or a script), so what is cut off never slides up into
           view under the band. */}
       <div ref={box} className="relative max-h-[28rem] overflow-clip px-3 pb-16 pt-1">
-        <div className="grid items-start gap-3 md:grid-cols-2">
+        {/* grid-cols-1, not an automatic column: that one is as wide as the longest file name, and the box clips it. */}
+        <div className="grid grid-cols-1 items-start gap-3 [overflow-wrap:anywhere] md:grid-cols-2">
           <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} />
           <FeedbackCard
             courseId={courseId}

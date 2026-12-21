@@ -299,6 +299,19 @@ describe('classGradeEstimate', () => {
     expect(e.covered).toBe(2);
   });
 
+  it('keeps your real grade when some graded work has no statistics, and counts the class the same as you there', () => {
+    const a = item(1, 10, 8);
+    const extra = item(1, 0, 2); // extra credit, no statistics
+    const e = classGradeEstimate([group(1, 0)], [a, extra], false, new Map([[a.id, { min: 2, mean: 6, median: 7, max: 10 }]]));
+    expect(e.you).toBeCloseTo(100); // the ring's figure, not 80
+    expect(e.median).toBeCloseTo(90);
+    expect(e.high).toBeCloseTo(120);
+    expect([e.covered, e.graded]).toEqual([1, 2]);
+    // The work without statistics does not move your place in the class.
+    const alone = classGradeEstimate([group(1, 0)], [a], false, new Map([[a.id, { min: 2, mean: 6, median: 7, max: 10 }]]));
+    expect(e.percentile).toBeCloseTo(alone.percentile!);
+  });
+
   it('has nothing to say without statistics', () => {
     expect(classGradeEstimate([group(1, 0)], [item(1, 10, 8)], false, new Map()).median).toBeNull();
   });
