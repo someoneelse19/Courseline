@@ -4,7 +4,6 @@
 // time; a tap on an open row closes it. The same actions are in a menu (right click, or the row's ⋯ button), for
 // mouse, keyboard and screen reader. Token only: without one the row is a plain link.
 import { useRef, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import type { Conversation, MailScope } from '../../api/types';
 import { UiIcon } from '../../components/icons';
 import { SwipeButton } from '../../components/SwipeButton';
@@ -15,6 +14,7 @@ import { t } from '../../i18n';
 import { useConversationAction } from './mailActions';
 import { RowMenu } from './RowMenu';
 import { useDeleteWithUndo } from './undoDelete';
+import { useLeaveTo } from '../../context/TrailContext';
 
 export function SwipeRow({
   conversation: c,
@@ -48,7 +48,7 @@ export function SwipeRow({
   const more = useRef<HTMLButtonElement>(null);
   const act = useConversationAction();
   const deleteWithUndo = useDeleteWithUndo();
-  const navigate = useNavigate();
+  const leave = useLeaveTo();
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const read: ConversationAction = c.workflow_state === 'unread' ? 'read' : 'unread';
   const star: ConversationAction = c.starred ? 'unstar' : 'star';
@@ -56,7 +56,7 @@ export function SwipeRow({
 
   const run = (action: ConversationAction) => {
     onOpen(null);
-    if (active && action !== 'star' && action !== 'unstar' && action !== 'read') navigate('/messages');
+    if (active && action !== 'star' && action !== 'unstar' && action !== 'read') leave('/messages');
     if (action === 'delete') return deleteWithUndo(c);
     // The lists show the change at once and reload either way; a refusal shows there.
     act(c, action).catch(() => {});

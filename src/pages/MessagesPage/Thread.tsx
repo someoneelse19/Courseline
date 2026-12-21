@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment } from '../../api/types';
 import { Attachments } from '../../components/Attachments';
 import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
@@ -17,6 +17,7 @@ import { usePhone } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
 import { RowMenu } from './RowMenu';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
+import { useBack, useLeaveTo } from '../../context/TrailContext';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
 
@@ -66,6 +67,7 @@ function MessageAttachments({ list, mine }: { list: MessageAttachment[]; mine: b
 
 export function Thread({ id }: { id: number }) {
   const { data, error, refetch } = useConversation(id);
+  const back = useBack('/messages');
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
   const [to, setTo] = useState<QuotedMessage | null>(null); // the message being answered
@@ -131,7 +133,7 @@ export function Thread({ id }: { id: number }) {
   return (
     <>
       <header className="flex items-center gap-3 border-b border-separator px-4 py-3 max-md:gap-2.5 max-md:py-2">
-        <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
+        <Link to={back.to} onClick={back.onClick} className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <Avatar name={chatName(data, people)} contextCode={data.context_code} />
@@ -194,14 +196,14 @@ export function Thread({ id }: { id: number }) {
 function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversation: Conversation; onForward: () => void; onAddPeople?: () => void }) {
   const act = useConversationAction();
   const deleteWithUndo = useDeleteWithUndo();
-  const navigate = useNavigate();
+  const leave = useLeaveTo();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const archived = c.workflow_state === 'archived';
   const run = async (action: ConversationAction) => {
     if (action === 'delete') {
-      navigate('/messages');
+      leave('/messages');
       return deleteWithUndo(c);
     }
     setBusy(true);
@@ -209,10 +211,10 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
     setConfirming(false);
     // Marking unread leaves the thread first (while it is open it would be marked read again); archiving
     // leaves it once Canvas has agreed.
-    if (action === 'unread') navigate('/messages');
+    if (action === 'unread') leave('/messages');
     try {
       await act(c, action);
-      if (action === 'archive' || action === 'unarchive') navigate('/messages');
+      if (action === 'archive' || action === 'unarchive') leave('/messages');
     } catch (e) {
       setError((e as Error).message);
     } finally {

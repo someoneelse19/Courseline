@@ -25,7 +25,7 @@ export function Layout() {
 
   const main = useRef<HTMLElement>(null);
   const phone = usePhone();
-  useScrollMemory(main, phone);
+  useScrollMemory(main);
 
   const fileOpen = !!useFilePage(); // a file open as a screen, over this one (phones)
 

@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { DiscussionTopic } from '../api/types';
 import { t } from '../i18n';
 import { arrangeTopics, topicSearchText, type TopicOrder } from '../lib/discussions';
 import { PullDown } from './PullDown';
 import { EmptyState, fieldClass } from './ui';
+import { useKept } from '../context/TrailContext';
 
 /** From how many topics a list offers search and sort. */
 const TOOLS_FROM = 4;
@@ -14,8 +15,8 @@ const TOOLS_FROM = 4;
  * activity first, on every visit.
  */
 export function ArrangedTopics<T extends DiscussionTopic>({ topics, children }: { topics: T[]; children: (shown: T[]) => ReactNode }) {
-  const [query, setQuery] = useState('');
-  const [order, setOrder] = useState<TopicOrder>('activity');
+  const [query, setQuery] = useKept('topics', '');
+  const [order, setOrder] = useKept<TopicOrder>('order', 'activity');
   // Each message is parsed once per list, not on every key the student types.
   const texts = useMemo(() => new Map(topics.map((topic) => [topic.id, topicSearchText(topic)])), [topics]);
   const shown = useMemo(() => arrangeTopics(topics, query, order, (topic) => texts.get(topic.id) ?? ''), [topics, query, order, texts]);

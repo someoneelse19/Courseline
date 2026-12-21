@@ -3,7 +3,7 @@
 What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` classes where only the look changes).
 
 - **Screens, not folded rows.** Grades rows, announcements, discussions and the Pages tab's units open a screen of their
-  own. `useScrollMemory` starts each at its top and returns to the old place on Back.
+  own. `useScrollMemory` starts each at its top and returns to the old place on Back (on a computer too).
 - **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
 - **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
   at its top, or on focus.

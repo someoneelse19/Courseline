@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CourseIcon, Disclosure } from '../components/icons';
@@ -11,6 +11,7 @@ import { buildFeed, lastPostAt, useCourseKinds, useFreshOnOpen, useHiddenCommuni
 import { formatDay } from '../lib/format';
 import { Topic } from './CourseAnnouncementsPage';
 import { t, tn } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // The communities hub. Canvas shows communities as a grid of course cards you open one by one to find out whether
 // anything happened; here the news from all of them is one feed, and the directory says which have new posts.
@@ -91,7 +92,7 @@ export function CommunitiesPage() {
   const fresh = useFreshOnOpen(news.data, hidden);
   const { source } = useAuth();
   const pull = usePull();
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useKept('shown', PAGE);
 
   const byId = useMemo(() => new Map((communities.data ?? []).map((c) => [c.id, c])), [communities.data]);
   const newsById = useMemo(() => new Map((news.data ?? []).map((n) => [n.courseId, n])), [news.data]);

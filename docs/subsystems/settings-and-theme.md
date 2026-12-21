@@ -35,6 +35,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.calendar.list` | `on` / `off`: the list of calendars beside the calendar (absent = open on a window at least 1024px wide); not exported | `lib/calendarFilter.ts` |
 | `courseline.calendar.phone` | `{ month, day, done }`: the phone calendar's month and day views, and whether submitted work shows | `components/PhoneCalendar/options.ts` |
 | `courseline.keep-data` | `"off"` when Settings → General → **Faster start** is off (absent = on): no copy of Canvas's data is kept between visits (IndexedDB `courseline-data`) | `lib/savedData.ts` |
+| `courseline.trail` | `{ steps, at, saved }`: the screens gone through, for Back after the home-screen app was closed (written only there; good for a day; removed on logout; not exported) | `lib/trail.ts` |
 | `courseline.welcome` | `"open"` from when the first run shows until it is finished or skipped, then `"done"`; not exported | `lib/welcome.ts` |
 
 All reads/writes are wrapped in `try/catch` (storage can be blocked in private windows). Nothing is synced between
