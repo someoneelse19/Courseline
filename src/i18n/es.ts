@@ -1680,5 +1680,5 @@ export const es: Record<string, string> = {
   'Two days': 'Dos días',
   'Search the calendar': 'Buscar en el calendario',
   'Calendars': 'Calendarios',
-  'Undated and sign-ups': 'Sin fecha y reservas',
+  'Undated and sign-ups': 'Sin fecha y citas',
 };

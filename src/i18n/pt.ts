@@ -1680,5 +1680,5 @@ export const pt: Record<string, string> = {
   'Two days': 'Dois dias',
   'Search the calendar': 'Buscar no calendário',
   'Calendars': 'Calendários',
-  'Undated and sign-ups': 'Sem data e reservas',
+  'Undated and sign-ups': 'Sem data e horários',
 };

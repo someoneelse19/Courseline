@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FileViewerProvider, useFileViewer } from './FileViewerContext';
 
@@ -20,7 +21,7 @@ async function mount() {
   const el = document.createElement('div');
   document.body.append(el);
   const root = createRoot(el);
-  await act(async () => root.render(<FileViewerProvider><Grab /></FileViewerProvider>));
+  await act(async () => root.render(<MemoryRouter><FileViewerProvider><Grab /></FileViewerProvider></MemoryRouter>));
   return { el, unmount: () => act(() => root.unmount()) };
 }
 
