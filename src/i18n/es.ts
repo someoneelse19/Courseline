@@ -1674,7 +1674,6 @@ export const es: Record<string, string> = {
   'Nothing found for “{query}”.': 'No se ha encontrado nada para “{query}”.',
   'all day': 'todo el día',
   'Compact': 'Compacta',
-  'Stacked': 'Apilada',
   'List': 'Lista',
   'One day': 'Un día',
   'Two days': 'Dos días',

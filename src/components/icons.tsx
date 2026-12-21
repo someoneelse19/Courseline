@@ -309,7 +309,6 @@ const uiShapes = {
   reply: <path d="m9 17-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2" />,
   // The phone calendar's views and lists.
   viewCompact: <path strokeWidth={3} d="M5 7h.01M12 7h.01M19 7h.01M5 12h.01M12 12h.01M19 12h.01M5 17h.01M12 17h.01M19 17h.01" />,
-  viewStacked: <path d="M4 5h16M4 9h9M4 15h16M4 19h12" />,
   viewDetails: (
     <>
       <rect x="4" y="4" width="16" height="6.500" rx="1.500" />

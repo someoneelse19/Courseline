@@ -48,7 +48,7 @@ out one step. It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/cal
 | --- | --- |
 | `index.tsx` | The place in the address, the bars, and which screen or sheet is open |
 | `CalendarContext.ts` | What every part needs; `useMonthItems(month)`: data is asked for one calendar month at a time, so views share it |
-| `MonthView.tsx` | Months scrolled without end (only those near are drawn, and one scrolled past asks for nothing): Compact, Stacked, Details, or List with the day's items below; pinching changes the first three |
+| `MonthView.tsx` | Months scrolled without end (only those near are drawn, and one scrolled past asks for nothing): Compact, Details, or List with the day's items below; pinching goes between the first two |
 | `YearView.tsx`, `ListView.tsx`, `SearchView.tsx` | Small months; every day with something on it; a search half a year each way |
 | `DayView.tsx`, `Timeline.tsx` | One or two days by the hour. Work due and notes are in the strip on top. Pinch for taller hours; hold a free hour to add an event |
 | `Pager.tsx` | Three pages side by side that the browser scrolls and snaps: days and weeks |
