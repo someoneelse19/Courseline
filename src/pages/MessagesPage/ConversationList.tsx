@@ -173,9 +173,14 @@ const courseOfContext = (code: string | undefined): number | null => {
 /** A row of the list: the left margin holds the unread dot (UnreadDot), so names line up read or not. */
 export const rowClass = 'relative flex gap-3 py-3 pl-6 pr-4';
 
-/** The unread mark in a row's left margin, halfway down it, as in Apple's Messages. */
+/** The unread mark in a row's left margin, level with the middle of the Avatar beside it, as in Apple's Messages. */
 export function UnreadDot() {
-  return <span role="img" aria-label={t('Unread')} className="absolute left-2 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent-600 dark:bg-accent-400" />;
+  return (
+    // As tall as the avatar, and starting where it does (the row's `py-3`).
+    <span className="absolute left-2 top-3 flex h-9 items-center">
+      <span role="img" aria-label={t('Unread')} className="h-2 w-2 rounded-full bg-accent-600 dark:bg-accent-400" />
+    </span>
+  );
 }
 
 /** Initials in a circle, filled with the color of the course the conversation is about (gray when it has none). */
