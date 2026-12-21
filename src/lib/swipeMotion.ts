@@ -1,8 +1,8 @@
-// How a swiped list row moves (pages/MessagesPage/useRowSwipe.ts): the spring it settles with, the resistance past a
+// How a swiped list row moves (hooks/useRowSwipe.ts): the spring it settles with, the resistance past a
 // limit, and where a release sends it. After Apple's "Designing Fluid Interfaces" (WWDC 2018, session 803). Offsets are
 // in px, negative to the left; velocities in px/s. docs/subsystems/messages.md, "How a row moves", has the reasoning.
 
-/** Starting points, to tune on a real phone (never with a mouse). */
+/** Starting points, to tune on a real phone (never with a mouse). A trackpad's own are in swipeSettings.ts. */
 export const SWIPE = {
   /** One action button's width; two sit on each side. */
   button: 74,
@@ -71,12 +71,14 @@ export type RowSide = 'left' | 'right';
 /**
  * Which side's first action letting go now would do, for a row at `x`; `was` is the answer a moment ago. Narrow rows
  * (the desktop list) arm the left a clear pull past their open buttons, since half their width would be just past them.
- * `canFull`: a long swipe left is possible (not on a trackpad, whose momentum would do it).
+ * `canFull`: a long swipe left is possible (on a trackpad only if the student turned it on: its momentum could do it).
+ * `longAt`: the distance past the open buttons the student chose for a trackpad, on both sides.
  */
-export function armedSide(x: number, width: number, was: RowSide | null, canFull: boolean): RowSide | null {
-  const left = Math.max(width * SWIPE.arm, OPEN + SWIPE.armRight);
-  if (canFull && -x >= left - (was === 'left' ? width * (SWIPE.arm - SWIPE.disarm) : 0)) return 'left';
-  if (x >= OPEN + (was === 'right' ? SWIPE.disarmRight : SWIPE.armRight)) return 'right';
+export function armedSide(x: number, width: number, was: RowSide | null, canFull: boolean, longAt?: number): RowSide | null {
+  const gap = SWIPE.armRight - SWIPE.disarmRight;
+  const left = longAt === undefined ? Math.max(width * SWIPE.arm, OPEN + SWIPE.armRight) : OPEN + longAt;
+  if (canFull && -x >= left - (was !== 'left' ? 0 : longAt === undefined ? width * (SWIPE.arm - SWIPE.disarm) : gap)) return 'left';
+  if (x >= OPEN + (longAt ?? SWIPE.armRight) - (was === 'right' ? gap : 0)) return 'right';
   return null;
 }
 
@@ -85,9 +87,10 @@ export type RowEnd = RowSide | 'fullLeft' | 'fullRight' | null;
 
 /**
  * Let go at `x` with velocity `v`: momentum says where the row was meant to go. `from` is where this swipe
- * took the row up, so a light flick of an open row does not count its open width as a long swipe.
+ * took the row up, so a light flick of an open row does not count its open width as a long swipe. `openAt`: how far it
+ * has to have come to stay open.
  */
-export function rowRelease({ x, v, from, width, armed, canFull }: { x: number; v: number; from: number; width: number; armed: RowSide | null; canFull: boolean }): RowEnd {
+export function rowRelease({ x, v, from, width, armed, canFull, openAt = OPEN / 2 }: { x: number; v: number; from: number; width: number; armed: RowSide | null; canFull: boolean; openAt?: number }): RowEnd {
   const side: RowSide = (x || v) < 0 ? 'left' : 'right';
   const out = side === 'left' ? -1 : 1;
   if (from * out < -OPEN / 2) return null; // it was open on the other side: closing it does not open this one
@@ -97,7 +100,7 @@ export function rowRelease({ x, v, from, width, armed, canFull }: { x: number; v
   const coast = project(x, v);
   const reach = Math.max(width * SWIPE.travel, OPEN);
   if (canFull && fast && side === 'left' && -x >= reach && from - x >= reach && -coast > width * SWIPE.coast) return 'fullLeft';
-  return fast || coast * out > OPEN / 2 ? side : null;
+  return fast || coast * out > openAt ? side : null;
 }
 
 /** The last `VELOCITY_WINDOW` ms of a movement. */
@@ -111,3 +114,6 @@ export function velocityOf(samples: readonly Sample[]): number {
   if (!first || last.t - first.t < 5) return 0;
   return ((last.x - first.x) / (last.t - first.t)) * 1000;
 }
+
+/** The spring for a student's "settles in" (ms) and "bounce" (0 none). */
+export const springOf = (settle: number, bounce: number) => ({ damping: 1 - bounce, response: settle / 1000 });

@@ -3,6 +3,7 @@
 // not a swipe (it would fight clicks and text selection).
 import { useEffect, useRef, type RefObject } from 'react';
 import { velocityOf, type Sample } from '../lib/swipeMotion';
+import { swipeSettings } from '../lib/swipeSettings';
 
 export interface SwipeHandlers {
   /** A finger is down, before it is known to be a swipe. Return true when it caught something moving: then it is no tap. */
@@ -24,8 +25,19 @@ export interface SwipeHandlers {
 export const SLOP = 10;
 /** How soon after a swipe its own click comes, in ms. */
 const CLICK_AFTER = 400;
-/** Quiet time that ends a trackpad swipe, in ms (the trackpad's momentum keeps it going until then). */
-const WHEEL_END = 140;
+/** A swipe right from this close to the screen's left edge is the phone's own way back a page (Safari, Android), in px. */
+const EDGE = 20;
+
+/** Whether something between what was touched and the swipeable element uses sideways movement itself: a wide table, a field, a player. */
+function keepsSideways(target: EventTarget | null, el: HTMLElement, dx: number): boolean {
+  for (let at = target instanceof Element ? target : null; at && at !== el; at = at.parentElement) {
+    if (at.matches('input, textarea, select, audio, video, [contenteditable="true"]')) return true;
+    const room = at.scrollWidth - at.clientWidth;
+    if (room <= 1 || !/auto|scroll/.test(getComputedStyle(at).overflowX)) continue;
+    if (dx < 0 ? at.scrollLeft < room - 1 : at.scrollLeft > 0) return true; // at its end it lets go
+  }
+  return false;
+}
 
 /**
  * While any swipeable element is on screen, the browser's own two-finger swipe (back / forward a page in Chrome on a
@@ -81,7 +93,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       if (touch.on === null) {
         const axis = swipeAxis(dx, e.clientY - touch.y);
         if (axis === null) return;
-        if (!axis || latest.current.onStart?.(e.target, 'touch') === false) {
+        if (!axis || (dx > 0 && touch.x < EDGE) || keepsSideways(e.target, el, dx) || latest.current.onStart?.(e.target, 'touch') === false) {
           touch = null;
           latest.current.onNoSwipe?.();
           return;
@@ -105,6 +117,11 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       else if (e.type === 'pointercancel') latest.current.onEnd(0, 0, true);
       else latest.current.onEnd(e.clientX - x, velocityOf([...path, { t: e.timeStamp, x: e.clientX }]), false);
     };
+    // Once it is a swipe the page must not start to scroll under it when the finger drifts up or down: iOS would, and
+    // takes the touch away halfway. Refused from the first movement on, so it never begins.
+    const hold = (e: TouchEvent) => {
+      if (touch?.on && e.cancelable) e.preventDefault();
+    };
     // A finished swipe is not also a tap on the link or button it started on. That click comes right after it; a later
     // one is the keyboard's or a screen reader's, which press nothing first.
     const click = (e: MouseEvent) => {
@@ -127,7 +144,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     const onWheel = (e: WheelEvent) => {
       if (!wheel) wheel = { dx: 0, timer: 0, on: null };
       window.clearTimeout(wheel.timer);
-      wheel.timer = window.setTimeout(endWheel, WHEEL_END);
+      wheel.timer = window.setTimeout(endWheel, swipeSettings().pause); // quiet for this long; its momentum keeps it going
       if (wheel.on === false) return;
       if (wheel.on === null) {
         const sideways = Math.abs(e.deltaX);
@@ -136,14 +153,14 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
           if (e.cancelable) e.preventDefault();
           return;
         }
-        if (sideways < upDown || !e.cancelable || latest.current.onStart?.(e.target, 'trackpad') === false) {
+        if (sideways < upDown || !e.cancelable || keepsSideways(e.target, el, -e.deltaX) || latest.current.onStart?.(e.target, 'trackpad') === false) {
           wheel.on = false;
           return;
         }
         wheel.on = true;
       }
       if (e.cancelable) e.preventDefault();
-      wheel.dx -= e.deltaX;
+      wheel.dx -= e.deltaX * swipeSettings().speed;
       latest.current.onMove(wheel.dx);
     };
 
@@ -152,6 +169,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+    el.addEventListener('touchmove', hold, { passive: false });
     el.addEventListener('click', click, true);
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
@@ -161,6 +179,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
+      el.removeEventListener('touchmove', hold);
       el.removeEventListener('click', click, true);
       el.removeEventListener('wheel', onWheel);
     };

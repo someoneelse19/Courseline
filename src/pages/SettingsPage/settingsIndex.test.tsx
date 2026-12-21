@@ -33,6 +33,7 @@ beforeEach(() => {
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('courseline.welcome', 'done');
   localStorage.setItem('theme', 'light');
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('hover: hover'), addEventListener: () => {}, removeEventListener: () => {} })); // a computer
   installFetch((c) => {
     const path = canvasPath(c.url);
     return path in account ? json(account[path]) : path in routes ? json(routes[path]) : undefined;
@@ -112,6 +113,12 @@ describe('searchSettings()', () => {
     expect(found('reloj')).toEqual(['Clock']);
     expect(found('boton')).toEqual(['Accent color']);
     expect(found('asignaturas')).toEqual(['Choose your courses']);
+  });
+
+  it('leaves the trackpad out on a phone', () => {
+    expect(found('trackpad')).toEqual(['Trackpad swipes']);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    expect(found('trackpad')).toEqual([]);
   });
 
   it('leaves out what the way of signing in does not have', () => {

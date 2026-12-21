@@ -166,11 +166,14 @@ Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses th
   `overscroll-behavior-x: none` on the page (`holdBrowserSwipe` in `hooks/useSwipe.ts`). Generated wheel
   events never start Chrome's own gesture, so only a real trackpad shows it. Try a row (both directions, short and
   long), a thread (your own bubbles show the times; swiping someone else's answers it) and an announcement's replies.
-  If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
+  Its distances and speed are set in Settings → General → **Trackpad swipes**; the defaults were never tuned on a
+  trackpad. If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
   element under the pointer.
 - **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`). The Messages rows' springs and thresholds
   (`SWIPE` in `lib/swipeMotion.ts`) were checked with generated touches in Chrome only; how they feel, and the frame
-  rate in a long list, need a real phone.
+  rate in a long list, need a real phone. On an iPhone also check what Chrome cannot show: a swipe that drifts up or
+  down does not turn into a scroll, a slow one does not lift the link out, and the keyboard opens after a swipe to
+  reply.
 - **Dragging sections on the Pages tab**, with a mouse and on touch, including the scrolling at the window's edges.
 - **Settings → General → Sidebar:** hide and show entries, reload, and check that Dashboard, Messages and the course
   list cannot be hidden.

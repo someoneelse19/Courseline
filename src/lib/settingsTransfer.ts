@@ -24,6 +24,7 @@ const KEYS = [
   'courseline.a11y',
   'courseline.clock',
   'courseline.keep-data', // lib/savedData.ts
+  'courseline.swipes', // lib/swipeSettings.ts
 ];
 /** Per-course settings: the order and collapsed sections of a course's Pages list. */
 const PATTERNS = [/^courseline\.pages\.\d+$/];
