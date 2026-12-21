@@ -10,7 +10,7 @@ export function YearView({ years, year, onMonth, area }: { years: number[]; year
   const { today, weekStart } = usePhoneCalendar();
   const start = useRef(year);
   useLayoutEffect(() => {
-    area.current?.querySelector(`[data-year="${start.current}"]`)?.scrollIntoView({ block: 'start' });
+    area.current?.querySelector(`[data-year="${start.current}"]`)?.scrollIntoView?.({ block: 'start' });
   }, [area]);
   return (
     <div ref={area} className="min-h-0 flex-1 overflow-y-auto px-4 pb-20">

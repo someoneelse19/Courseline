@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summaryDays, summaryRange, sheetGroups, groupIdFromContext, addDays, daysFrom, rangeOf, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
+import { summaryDays, summaryRange, sheetGroups, groupIdFromContext, addDays, lastWholeDay, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -177,7 +177,7 @@ describe('personal events', () => {
   });
 });
 
-describe('week and agenda days', () => {
+describe('week days', () => {
   it('finds the week a day is in, from the week’s first weekday', () => {
     expect(weekOf('2026-12-16', 1).map(dateKey)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']);
     expect(weekOf('2026-12-16', 0).map(dateKey)[0]).toBe('2026-12-13');
@@ -185,12 +185,22 @@ describe('week and agenda days', () => {
     expect(weekOf('2026-12-31', 1).map(dateKey)[6]).toBe('2027-01-03');
   });
 
-  it('counts days forward and back across months, and gives the range to ask Canvas for', () => {
+  it('counts days forward and back across months', () => {
     expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
-    const days = daysFrom('2026-12-25', 14);
-    expect(days).toHaveLength(14);
-    expect(rangeOf(days)).toEqual({ start: '2026-12-25', end: '2027-01-08' });
+  });
+});
+
+describe('lastWholeDay', () => {
+  const at = (day: number, hour = 0) => new Date(2026, 9, day, hour).toISOString();
+  it('is the day before the midnight an event of whole days ends at', () => {
+    expect(lastWholeDay({ start_at: at(8), end_at: at(10) })).toBe('2026-10-09');
+    expect(lastWholeDay({ start_at: at(8), end_at: at(9) })).toBe('2026-10-08');
+  });
+  it('is null for an event with hours, or none', () => {
+    expect(lastWholeDay({ start_at: at(8, 9), end_at: at(10) })).toBeNull();
+    expect(lastWholeDay({ start_at: at(8), end_at: at(8) })).toBeNull();
+    expect(lastWholeDay({ start_at: null, end_at: null })).toBeNull();
   });
 });
 

@@ -1,7 +1,7 @@
 import type { CalendarEvent } from '../api/types';
 
 // Which calendars the Calendar hides: each course, the student's own events, each group, and their notes, ticked on
-// and off in its list as in Apple's Calendar. Kept in this browser.
+// and off in its list as in Apple's Calendar, and whether that list is open. Kept in this browser.
 
 const KEY = 'courseline.calendar.hidden';
 /** The student's To Do notes, which have no calendar of their own in Canvas. */
@@ -49,4 +49,25 @@ export function setHiddenCalendars(next: Iterable<string>): void {
 export function onHiddenCalendars(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+const LIST_KEY = 'courseline.calendar.list';
+
+/** Whether the list of calendars is open beside the calendar: until the student chose, on a screen with room for it. */
+export function calendarListShown(): boolean {
+  try {
+    const saved = localStorage.getItem(LIST_KEY);
+    if (saved) return saved === 'on';
+  } catch {
+    /* no storage */
+  }
+  return window.innerWidth >= 1024;
+}
+
+export function showCalendarList(on: boolean): void {
+  try {
+    localStorage.setItem(LIST_KEY, on ? 'on' : 'off');
+  } catch {
+    /* ignore: still applied for this visit */
+  }
 }

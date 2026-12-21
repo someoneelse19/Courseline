@@ -26,7 +26,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/courses/:courseId/assignments/:assignmentId/submission` | redirect → the assignment | The full submission opens in an overlay there now; old links kept working. |
 | `/assignments` | `AssignmentsPage` | |
 | `/courses/:courseId/export` | redirect to the course | the removed AI export tab's old address |
-| `/calendar` | `CalendarPage` | |
+| `/calendar` | `CalendarPage` | `?view=day\|week\|year` (none: month), `?date=YYYY-MM-DD` (none: today) |
 | `/messages` | `MessagesPage` | Conversation list (and an empty pane on wide screens). Full-bleed: `Layout` adds no padding. See [Messages](messages.md). |
 | `/messages/new` | `MessagesPage` | New message. `?context_id=course_<id>&user_id=<id>&user_name=…` (or `course`, `to`, `name`) fills in the course and person (`composeTarget`). |
 | `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |

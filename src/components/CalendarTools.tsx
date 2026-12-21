@@ -111,16 +111,19 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
   );
 }
 
+/** "14:30" to "15:30"; the last hour of the day ends at 23:59. */
+const hourAfter = (time: string) => (time >= '23' ? '23:59' : `${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}${time.slice(2)}`);
+
 const repeatLabel = (r: Repeat) => ({ none: t('Does not repeat'), daily: t('Every day'), weekly: t('Every week'), biweekly: t('Every two weeks'), monthly: t('Every month') })[r];
 
 /**
  * Add or edit a personal event: title, day, start and end time or all day, optional place; a new one can repeat (a
- * series of up to REPEAT_MAX). Editing one of a series changes that one only.
+ * series of up to REPEAT_MAX) and starts at `time`, for an hour. Editing one of a series changes that one only.
  */
-export function PersonalEventForm({ userId, day, event, onDone, onCancel }: { userId: number; day: string; event?: CalendarEvent; onDone: () => void; onCancel: () => void }) {
+export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, onCancel }: { userId: number; day: string; time?: string; event?: CalendarEvent; onDone: () => void; onCancel: () => void }) {
   const api = useApi();
   const [fields, setFields] = useState<PersonalEventFields>(() =>
-    event ? personalEventFields(event) : { title: '', date: day, start: '09:00', end: '10:00', location: '', allDay: false, repeat: 'none', count: 8 },
+    event ? personalEventFields(event) : { title: '', date: day, start: time, end: hourAfter(time), location: '', allDay: false, repeat: 'none', count: 8 },
   );
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
@@ -144,49 +147,48 @@ export function PersonalEventForm({ userId, day, event, onDone, onCancel }: { us
   };
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-2 rounded-lg bg-surface-2 p-3" aria-label={event ? t('Edit event') : t('New event')}>
-      <div className="flex flex-wrap gap-2">
-        <input value={fields.title} onChange={set('title')} placeholder={t('Event title')} aria-label={t('Event title')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
-        <input type="date" value={fields.date} onChange={set('date')} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
-        {!fields.allDay && (
-          <>
-            <input type="time" value={fields.start} onChange={set('start')} aria-label={t('Starts')} required className={`${fieldClass} px-2 py-1.5`} />
-            <input type="time" value={fields.end} onChange={set('end')} aria-label={t('Ends')} required className={`${fieldClass} px-2 py-1.5`} />
-          </>
-        )}
-        <input value={fields.location} onChange={set('location')} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
-      </div>
+    <form onSubmit={submit} className="space-y-3" aria-label={event ? t('Edit event') : t('New event')}>
+      <input value={fields.title} onChange={set('title')} placeholder={t('Event title')} aria-label={t('Event title')} required className={`${fieldClass} w-full px-2 py-1.5`} />
+      <input value={fields.location} onChange={set('location')} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${fieldClass} w-full px-2 py-1.5`} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <input type="date" value={fields.date} onChange={set('date')} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={!!fields.allDay} onChange={(e) => setFields((f) => ({ ...f, allDay: e.target.checked }))} className="h-4 w-4 accent-accent-600" />
           {t('All day')}
         </label>
-        {!event && (
-          <>
-            <select value={fields.repeat ?? 'none'} onChange={(e) => setFields((f) => ({ ...f, repeat: e.target.value as Repeat }))} aria-label={t('Repeats')} className={`${fieldClass} px-2 py-1.5`}>
-              {REPEATS.map((r) => (
-                <option key={r} value={r}>
-                  {repeatLabel(r)}
-                </option>
-              ))}
-            </select>
-            {fields.repeat && fields.repeat !== 'none' && (
-              <label className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={2}
-                  max={REPEAT_MAX}
-                  value={fields.count ?? 8}
-                  onChange={(e) => setFields((f) => ({ ...f, count: Number(e.target.value) }))}
-                  className={`${fieldClass} w-20 px-2 py-1.5`}
-                />
-                {t('times in all')}
-              </label>
-            )}
-          </>
-        )}
-        {event && inSeries(event) && <span className="text-xs text-muted">{t('Changes this event only, not the rest of the series.')}</span>}
       </div>
+      {!fields.allDay && (
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <input type="time" value={fields.start} onChange={set('start')} aria-label={t('Starts')} required className={`${fieldClass} px-2 py-1.5 text-label`} />
+          <span aria-hidden>–</span>
+          <input type="time" value={fields.end} onChange={set('end')} aria-label={t('Ends')} required className={`${fieldClass} px-2 py-1.5 text-label`} />
+        </div>
+      )}
+      {!event && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <select value={fields.repeat ?? 'none'} onChange={(e) => setFields((f) => ({ ...f, repeat: e.target.value as Repeat }))} aria-label={t('Repeats')} className={`${fieldClass} px-2 py-1.5`}>
+            {REPEATS.map((r) => (
+              <option key={r} value={r}>
+                {repeatLabel(r)}
+              </option>
+            ))}
+          </select>
+          {fields.repeat && fields.repeat !== 'none' && (
+            <label className="flex items-center gap-2">
+              <input
+                type="number"
+                min={2}
+                max={REPEAT_MAX}
+                value={fields.count ?? 8}
+                onChange={(e) => setFields((f) => ({ ...f, count: Number(e.target.value) }))}
+                className={`${fieldClass} w-20 px-2 py-1.5`}
+              />
+              {t('times in all')}
+            </label>
+          )}
+        </div>
+      )}
+      {event && inSeries(event) && <p className="text-xs text-muted">{t('Changes this event only, not the rest of the series.')}</p>}
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
       {failed && <ErrorMessage error={failed} />}
       <div className="flex gap-2">
