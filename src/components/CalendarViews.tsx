@@ -3,20 +3,13 @@ import { getLocale, t } from '../i18n';
 import { assignmentTone, isFaded, TONE_CLASSES } from '../lib/assignmentState';
 import { dateKey, eventTime } from '../lib/calendar';
 import { withClock } from '../lib/systemClock';
+import type { DayItems } from '../hooks/useCalendarRange';
 import { EmptyState } from './ui';
 
 // The calendar's Week and Agenda views (the month grid is in CalendarPage). Both show every item of their days, where
 // the month grid shows three; clicking a day (or an item in the agenda) selects it, and the day card below lists it.
 
-/** What a view needs about the items: each map keyed by local day ("YYYY-MM-DD"). */
-export interface DayItems {
-  assignments: ReadonlyMap<string, Assignment[]>;
-  events: ReadonlyMap<string, CalendarEvent[]>;
-  notes: ReadonlyMap<string, PlannerNote[]>;
-  courseName: (courseId: number) => string | undefined;
-  colorOf: (courseId: number) => string;
-  eventColor: (e: CalendarEvent) => string;
-}
+export type { DayItems };
 
 export function AssignmentChip({ a, items }: { a: Assignment; items: DayItems }) {
   return (
