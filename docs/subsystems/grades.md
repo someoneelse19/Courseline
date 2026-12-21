@@ -83,6 +83,9 @@ keeps its weights when weighting is off), so `periodsAreWeighted` picks the read
 dashboard and sidebar rings (`getGrade` in `lib/format.ts`) show the current period's grade when the all-periods total
 is not allowed. If the periods cannot be read (refused, extension mode) the screen shows every assignment as before.
 
+**On a phone** the tab opens on the grade card with links to the other cards, each a screen of its own (`?view=status`,
+`trend`, `assignments`; [Phones](phones.md)), and the filters are a menu (`GradeFilter.tsx`).
+
 **Hidden totals (`hide_final_grades`).** When the teacher hides the course total, Canvas sends no total; Courseline
 shows none either and does not work one out: the grade card says so instead of the ring (no percentile or class
 track), the grade-over-time chart is replaced by a note, the what-if column and bar are gone (their cells stay, empty,
