@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 // How two-finger trackpad swipes behave, as the student set it in Settings → General → Trackpad swipes (a computer's
 // setting: a finger on a screen always moves things exactly as far as it goes, with the values in swipeMotion.ts).
-// Trackpads differ in how far a swipe goes and in how long its momentum lasts. Read when a swipe begins, so a change
+// Trackpads differ in how far a swipe goes. Read when a swipe begins, so a change
 // counts from the next one. Saved in this browser and exported with the other settings (settingsTransfer's KEYS).
 
 export const SWIPE_KEY = 'courseline.swipes';
@@ -14,11 +14,11 @@ export interface SwipeSettings {
   openAt: number;
   /** How far past its open buttons a long swipe does the first action, in px. */
   longAt: number;
-  /** Whether a long swipe left archives. Off: the momentum after a light flick could do it. */
+  /** Whether a long swipe left archives, as a finger's does. */
   longLeft: boolean;
   /** How far a message has to be swiped to answer it, in px. */
   replyAt: number;
-  /** How long the trackpad has to be quiet for the swipe to be over, in ms. */
+  /** How long fingers can rest before the swipe is over, in ms (a flick's end is known sooner: trackpadGlide.ts). */
   pause: number;
   /** How long a let-go row takes to come to rest, about, in ms. */
   settle: number;

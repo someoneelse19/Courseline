@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armedSide, OPEN, project, resist, rowRelease, springStep, SWIPE, unresist, velocityOf } from './swipeMotion';
+import { armedSide, calmed, OPEN, project, resist, rowRelease, springStep, SWIPE, unresist, velocityOf } from './swipeMotion';
 
 /** A phone's row, let go; what is not said is a swipe from closed, by a finger. */
 const letGo = (x: number, v = 0, more: Partial<Parameters<typeof rowRelease>[0]> = {}) => rowRelease({ x, v, from: 0, width: 390, armed: null, canFull: true, ...more });
@@ -89,5 +89,18 @@ describe('motion', () => {
     expect(project(0, 1000)).toBeCloseTo(499);
     expect(velocityOf([{ t: 0, x: 0 }, { t: 300, x: 500 }, { t: 350, x: 525 }, { t: 400, x: 550 }])).toBeCloseTo(500);
     expect(velocityOf([{ t: 0, x: 0 }, { t: 400, x: 80 }])).toBe(0);
+  });
+});
+
+describe("a trackpad's flick", () => {
+  it('starts the spring no faster than reaches its place without passing it', () => {
+    const s = { x: -60, v: calmed(-60, -20000, -OPEN, SWIPE.settle.response) };
+    let furthest = 0;
+    for (let i = 0; i < 200; i++) {
+      springStep(s, -OPEN, 0.008, SWIPE.settle);
+      furthest = Math.min(furthest, s.x);
+    }
+    expect(furthest).toBeGreaterThan(-OPEN - 1);
+    expect(calmed(-155, -20000, -OPEN, 0.35)).toBe(0); // away from its place
   });
 });

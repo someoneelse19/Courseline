@@ -101,6 +101,25 @@ describe('useSwipe', () => {
     expect(ends).toEqual([-15]);
   });
 
+  it('ends a flick where the fingers left the trackpad, and lets the glide after it move nothing', async () => {
+    await act(async () => root.render(<Box />));
+    let t = 1000;
+    const wheel = (dt: number, deltaX: number) => {
+      const e = new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'timeStamp', { value: (t += dt) });
+      host.querySelector('#box')!.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    for (const d of [3, 8, 7, 14, 12, 24, 29]) wheel(8, d);
+    const glide = Array.from({ length: 30 }, (_, i) => wheel(i ? 16.7 : 25, 60 * 0.93 ** i));
+    expect(ends).toEqual([-97]);
+    expect(log[0]).toMatch(/^end -\d{4}$/);
+    expect(moves.length).toBe(9); // two of the glide's before it was known for one
+    expect(glide.every(Boolean)).toBe(true); // Chrome never gets it, to go back a page with
+    act(() => vi.advanceTimersByTime(500));
+    expect(ends).toEqual([-97]);
+  });
+
   it("takes the trackpad's first small sideways event, and keeps the browser's back/forward swipe off while shown", async () => {
     await act(async () => root.render(<Box />));
     expect(document.documentElement.style.overscrollBehaviorX).toBe('none');

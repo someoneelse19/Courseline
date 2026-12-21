@@ -42,16 +42,16 @@ export function TrackpadSwipes() {
       <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {slider('speed', t('Swipe speed'), t('How far things move for the same movement of your fingers.'), 'x')}
         {slider('openAt', t('Distance to open a row'), t('A shorter swipe closes it again.'), 'px')}
-        {slider('longAt', t('Distance for a long swipe'), t('How far past the buttons a swipe does the first action at once.'), 'px')}
+        {slider('longAt', t('Distance for a long swipe'), t('How far past the buttons a slow swipe does the first action at once.'), 'px')}
         {slider('replyAt', t('Distance to reply'), t('How far right a message goes before letting go answers it.'), 'px')}
-        {slider('pause', t('Wait before letting go'), t('How long the trackpad has to be still for the swipe to end. Shorter answers sooner; too short cuts a slow swipe in two.'), 'ms')}
+        {slider('pause', t('Wait before letting go'), t('How long your fingers can rest on the trackpad before that counts as letting go. Too short cuts a slow swipe in two.'), 'ms')}
         {slider('settle', t('Time to settle'), t('How long a row takes to slide into place.'), 'ms')}
         {slider('bounce', t('Bounce'), t('How much a row swings when it gets there.'), '%')}
         <label className="flex items-start gap-3">
           <input type="checkbox" checked={settings.longLeft} onChange={(e) => setSwipeSettings({ longLeft: e.target.checked })} className="mt-0.5 h-4 w-4 accent-accent-600" />
           <span>
             <span className="block text-sm font-medium">{t('A long swipe left archives')}</span>
-            <span className="block text-xs text-muted">{t('Off by default: a quick flick keeps moving after your fingers leave, and could archive by accident.')}</span>
+            <span className="block text-xs text-muted">{t('Off by default. Only a slow, long swipe does it: a quick flick just opens the row.')}</span>
           </span>
         </label>
       </div>

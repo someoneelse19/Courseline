@@ -5,7 +5,7 @@
 // data-message (a bubble's place), and in it data-slide, data-time, data-arrow, data-still and data-action.
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { springOf, springStep, SWIPE, type Spring } from '../lib/swipeMotion';
+import { calmed, resist, springOf, springStep, SWIPE, type Spring } from '../lib/swipeMotion';
 import { swipeSettings } from '../lib/swipeSettings';
 import { reducedMotion } from './useRowSwipe';
 import { rubberBand, SLOP, useSwipe } from './useSwipe';
@@ -103,7 +103,12 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
   }, [s, tick]);
 
   /** Where things show for a pull: with it up to the limit, held back past that; nowhere for a bubble that cannot be answered. */
-  const shownAt = (pull: number) => (pull < 0 ? rubberBand(pull, TIMES) : s.on && answer.current ? rubberBand(pull, replyAt() + 16) : 0);
+  const shownAt = (pull: number) => {
+    if (pull > 0 && !(s.on && answer.current)) return 0;
+    const limit = pull < 0 ? TIMES : replyAt() + 16;
+    if (s.by === 'touch' || Math.abs(pull) <= limit) return rubberBand(pull, limit);
+    return Math.sign(pull) * (limit + resist(Math.abs(pull) - limit, SWIPE.give)); // as a row on a trackpad
+  };
 
   useSwipe(area, {
     onStart: (target, by) => {
@@ -136,9 +141,11 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
       }
       run();
     },
-    onEnd: (_, velocity, cancelled) => {
-      const { armed, on } = s;
-      s.at.v = cancelled ? 0 : (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000;
+    onEnd: (dx, velocity, cancelled) => {
+      const { on } = s;
+      const finger = s.by === 'touch';
+      const armed = finger ? s.armed : shownAt(s.from + dx) >= replyAt(); // where the fingers left it
+      s.at.v = cancelled ? 0 : finger ? (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000 : calmed(s.at.x, velocity, 0, swipeSettings().settle / 1000);
       s.dragging = false;
       s.armed = false;
       run();

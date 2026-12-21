@@ -4,6 +4,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { velocityOf, type Sample } from '../lib/swipeMotion';
 import { swipeSettings } from '../lib/swipeSettings';
+import { TrackpadGlide } from '../lib/trackpadGlide';
 
 export interface SwipeHandlers {
   /** A finger is down, before it is known to be a swipe. Return true when it caught something moving: then it is no tap. */
@@ -12,11 +13,11 @@ export interface SwipeHandlers {
   onNoSwipe?: () => void;
   /** A swipe begins; `target` is what it started on (a bubble, a row…). Return false to ignore this one. */
   onStart?: (target: EventTarget | null, by: 'touch' | 'trackpad') => boolean | void;
-  /** How far it has gone: negative to the left, positive to the right, in px. */
-  onMove: (dx: number) => void;
+  /** How far it has gone: negative to the left, positive to the right, in px. `speed`: on a trackpad, in px/s. */
+  onMove: (dx: number, speed: number) => void;
   /**
-   * It ended at `dx`, moving at `velocity` px/s (0 on a trackpad, whose own momentum is already in `dx`). `cancelled`:
-   * the system took the touch, and `dx` is 0.
+   * It ended at `dx`, moving at `velocity` px/s. On a trackpad that is where the fingers left it, a little before the
+   * last `onMove`. `cancelled`: the system took the touch, and `dx` is 0.
    */
   onEnd: (dx: number, velocity: number, cancelled: boolean) => void;
 }
@@ -76,7 +77,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     let touch: { id: number; x: number; y: number; on: boolean | null; path: Sample[] } | null = null;
     let swiped = false;
     let left = 0; // when the finger did
-    let wheel: { dx: number; timer: number; on: boolean | null } | null = null;
+    let wheel: { dx: number; timer: number; on: boolean | null; glide: TrackpadGlide; over: boolean } | null = null;
 
     const down = (e: PointerEvent) => {
       if (touch) return;
@@ -106,7 +107,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
           // an element without a box of its own (display: contents) cannot hold it; the events still bubble here
         }
       }
-      latest.current.onMove(dx);
+      latest.current.onMove(dx, 0);
     };
     const up = (e: PointerEvent) => {
       if (!touch || e.pointerId !== touch.id) return;
@@ -136,16 +137,27 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     // one can be cancelled, and once the page lets it go, Chrome scrolls or swipes back / forward a page with it.
     // So an event that does not say which way it goes (the first of a gesture can be 0, 0) is held, never let through, and
     // a swipe never starts from an event that can no longer be cancelled: Chrome would act on it too.
+    // The swipe ends when the fingers leave (lib/trackpadGlide.ts); the glide after it is held and moves nothing, until
+    // it is quiet or the fingers are back for another. Fingers that stop first leave no glide: then the quiet ends it.
     const endWheel = () => {
       const done = wheel;
       wheel = null;
-      if (done?.on) latest.current.onEnd(done.dx, 0, false);
+      if (done?.on && !done.over) latest.current.onEnd(done.dx, 0, false);
     };
     const onWheel = (e: WheelEvent) => {
-      if (!wheel) wheel = { dx: 0, timer: 0, on: null };
+      wheel ??= { dx: 0, timer: 0, on: null, glide: new TrackpadGlide(), over: false };
       window.clearTimeout(wheel.timer);
-      wheel.timer = window.setTimeout(endWheel, swipeSettings().pause); // quiet for this long; its momentum keeps it going
+      wheel.timer = window.setTimeout(endWheel, swipeSettings().pause);
       if (wheel.on === false) return;
+      const push = wheel.on ? wheel.glide.push(e.timeStamp, e.deltaX) : null;
+      if (wheel.over) {
+        const scrolls = Math.abs(e.deltaY) > Math.abs(e.deltaX) + 1;
+        if (push !== 'again' && !scrolls) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        wheel = { dx: 0, timer: wheel.timer, on: null, glide: new TrackpadGlide(), over: false }; // the next one, from here
+      }
       if (wheel.on === null) {
         const sideways = Math.abs(e.deltaX);
         const upDown = Math.abs(e.deltaY);
@@ -158,10 +170,18 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
           return;
         }
         wheel.on = true;
+        wheel.glide.push(e.timeStamp, e.deltaX);
       }
       if (e.cancelable) e.preventDefault();
-      wheel.dx -= e.deltaX * swipeSettings().speed;
-      latest.current.onMove(wheel.dx);
+      const { speed } = swipeSettings();
+      if (push === 'lift') {
+        wheel.over = true;
+        const { dx, velocity } = wheel.glide.lifted;
+        latest.current.onEnd(-dx * speed, -velocity * speed, false);
+        return;
+      }
+      wheel.dx -= e.deltaX * speed;
+      latest.current.onMove(wheel.dx, wheel.glide.speed * speed);
     };
 
     const release = holdBrowserSwipe();

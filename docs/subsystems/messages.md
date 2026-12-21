@@ -137,8 +137,14 @@ tuning values (`SWIPE`), `hooks/useRowSwipe.ts` the movement, `hooks/useSwipe.ts
   takes the touch away, nothing is done. Delete is only ever a tap. Either way the row slides out and its gap closes,
   except where an archived conversation stays listed (Sent, Starred): there it just closes.
 - **The right side** holds back past its buttons, and 40 px further a swipe changes read.
-- **On a trackpad** a swipe left stops at its buttons: the page cannot tell the fingers from the momentum after them,
-  so a light flick would archive. The speed at the end counts as 0 for the same reason. Trackpads differ, so its
-  distances, speed, spring and the wait that ends a swipe are the student's to set (Settings → General → **Trackpad
+- **An open row closes, no more.** A swipe that began on an open row stops at closed, however far it goes: the other
+  side's buttons take another swipe.
+- **On a trackpad** the browser sends the glide macOS adds after a flick (about a second of it) as more of the same
+  events. `lib/trackpadGlide.ts` tells when the fingers left, by the gap before the glide, its one event per frame and
+  its even fading, within about 0.1 s; the swipe ends there, with their speed, and the glide moves nothing (Dec 21, 2026:
+  before, rows followed it far past their buttons, waited, and sprang back). It was built on recordings of real MacBook
+  swipes (github.com/xiel/wheel-gestures, `src/test/fixtures`). A row gives only a few px past its buttons, its spring
+  never passes its place, and a flick only opens or closes: a long swipe counts when it is slow (`SWIPE.calm`).
+  Distances, speed, spring and how long fingers may rest are the student's to set (Settings → General → **Trackpad
   swipes**, `lib/swipeSettings.ts`), as is letting a long swipe left archive. A finger always uses `SWIPE`.
 - **Reduced motion:** quicker springs with no bounce, and a removed row's gap closes at once.

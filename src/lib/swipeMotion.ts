@@ -21,6 +21,9 @@ export const SWIPE = {
   disarmRight: 30,
   /** The slope just past a limit: lower holds back more. */
   resistance: 0.55,
+  /** On a trackpad: how far a row gives past its limit, and the speed (px/s) under which a long swipe counts: a flick only opens. */
+  give: 6,
+  calm: 2000,
   settle: { damping: 1, response: 0.35 },
   expand: { damping: 0.8, response: 0.25 },
   /** Both springs under prefers-reduced-motion. */
@@ -117,3 +120,12 @@ export function velocityOf(samples: readonly Sample[]): number {
 
 /** The spring for a student's "settles in" (ms) and "bounce" (0 none). */
 export const springOf = (settle: number, bounce: number) => ({ damping: 1 - bounce, response: settle / 1000 });
+
+/**
+ * The speed a spring may start with to reach `target` from `x` without passing it. A trackpad's flick is many times
+ * faster than a finger's on a screen, and would throw a row past its place and back.
+ */
+export function calmed(x: number, v: number, target: number, response: number): number {
+  const way = target - x;
+  return v * way <= 0 ? 0 : Math.sign(v) * Math.min(Math.abs(v), (2 * Math.PI * Math.abs(way)) / response);
+}

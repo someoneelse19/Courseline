@@ -3,7 +3,7 @@
 // transition: neither can be caught halfway, and a catch goes on from where the row is. The decisions are in
 // lib/swipeMotion.ts.
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { armedSide, OPEN, resist, rowRelease, springOf, springStep, SWIPE, unresist, type RowSide, type Spring } from '../lib/swipeMotion';
+import { armedSide, calmed, OPEN, resist, rowRelease, springOf, springStep, SWIPE, unresist, type RowSide, type Spring } from '../lib/swipeMotion';
 import { swipeSettings } from '../lib/swipeSettings';
 import { SLOP, useSwipe } from './useSwipe';
 
@@ -83,12 +83,18 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     last: 0,
   }).current;
 
-  // A trackpad's momentum would carry a light flick all the way, so on one a swipe left stops at its buttons, unless the
-  // student turned the long swipe on.
+  // On a trackpad a long swipe left is only there if the student turned it on.
   const canFull = useCallback(() => row.by === 'touch' || swipeSettings().longLeft, [row]);
-  /** Where the row shows for a pull: exactly there inside its limits, held back past them. */
+  /**
+   * Where the row shows for a pull: exactly there inside its limits, held back past them. An open row stops at closed:
+   * the other side's buttons take another swipe. A trackpad's row only gives a little past its buttons: its fingers go
+   * much further than one on a screen, and the row would have to come all the way back.
+   */
   const shownAt = useCallback(
     (pull: number) => {
+      if (row.from < -OPEN / 2) pull = Math.min(pull, 0);
+      else if (row.from > OPEN / 2) pull = Math.max(pull, 0);
+      if (row.by === 'trackpad') return Math.abs(pull) <= OPEN ? pull : Math.sign(pull) * (OPEN + resist(Math.abs(pull) - OPEN, SWIPE.give));
       const min = canFull() ? -row.width : -OPEN;
       if (pull > OPEN) return OPEN + resist(pull - OPEN, row.width);
       if (pull < min) return min - resist(min - pull, row.width);
@@ -161,6 +167,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       row.armed = null;
       row.then = null;
       row.spread = 1;
+      if (row.by === 'trackpad') row.at.v = calmed(row.at.x, row.at.v, row.target, swipeSettings().settle / 1000);
       run();
     },
     [row, run],
@@ -191,7 +198,8 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     measure();
     const x = row.at.x;
     const min = canFull() ? -row.width : -OPEN;
-    row.pull = x > OPEN ? OPEN + unresist(x - OPEN, row.width) : x < min ? min - unresist(Math.min(min - x, row.width * 0.9), row.width) : x;
+    if (row.by === 'trackpad') row.pull = Math.abs(x) <= OPEN ? x : Math.sign(x) * (OPEN + unresist(Math.min(Math.abs(x) - OPEN, SWIPE.give * 0.9), SWIPE.give));
+    else row.pull = x > OPEN ? OPEN + unresist(x - OPEN, row.width) : x < min ? min - unresist(Math.min(min - x, row.width * 0.9), row.width) : x;
     row.from = row.pull;
     row.slop = null;
     row.at.v = 0;
@@ -203,7 +211,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     const x = shownAt(row.pull);
     // Past a limit the row moves slower than the finger, so it is let go at its own speed.
     const v = (shownAt(row.pull + velocity / 1000) - x) * 1000;
-    row.at.x = x;
+    if (row.by === 'touch') row.at.x = x; // a trackpad's is a little further already: on from there
     row.at.v = v;
     // The system taking the touch away (a call, a notification) is not the student letting go: nothing is done.
     const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, canFull: canFull(), openAt: row.by === 'touch' ? undefined : swipeSettings().openAt });
@@ -234,11 +242,14 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
         onGrab();
         if (row.mode !== 'drag') grab();
       },
-      onMove: (dx) => {
+      onMove: (dx, speed) => {
         // The row starts from where the finger was when this became a swipe, so it does not jump the first few px.
         row.slop ??= row.by === 'touch' ? Math.max(-SLOP, Math.min(SLOP, dx)) : 0;
         row.pull = row.from + dx - row.slop;
-        const armed = armedSide(shownAt(row.pull), row.width, row.armed, canFull(), row.by === 'touch' ? undefined : swipeSettings().longAt);
+        const byFinger = row.by === 'touch';
+        // A trackpad's distances are its fingers', and one that flies past them is a flick.
+        const at = byFinger ? shownAt(row.pull) : Math.sign(shownAt(row.pull)) * Math.abs(row.pull);
+        const armed = byFinger || row.armed || speed < SWIPE.calm ? armedSide(at, row.width, row.armed, canFull(), byFinger ? undefined : swipeSettings().longAt) : null;
         if (armed !== row.armed) {
           row.armed = armed;
           if (!armed) row.then = null; // dragged back: what it was sliding out for is off
@@ -247,7 +258,8 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
         }
         run();
       },
-      onEnd: (_, velocity, cancelled) => {
+      onEnd: (dx, velocity, cancelled) => {
+        if (row.by === 'trackpad') row.pull = row.from + dx;
         onEnd?.(Math.abs(Math.round(row.pull - row.from)));
         release(velocity, cancelled);
       },
