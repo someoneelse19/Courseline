@@ -10,7 +10,9 @@
 // for about 210 ms; closing, back up for about 320 ms, starting as the field loses its focus and telling the page only
 // some 50 ms later. Measured on an iPhone screen recording (iOS 27), the frame put there in one step jumps by the
 // keyboard's height and slides back with it. So while the keyboard comes or goes, `data-viewport-moving` on <html> has
-// index.css move the frame on the same curves, and the closing starts with the focus leaving.
+// index.css move the frame on the same curves, and the closing starts with the focus leaving. A second recording, of
+// that, showed the page hears of it late: some 12 ms opening and 44 ms closing (the frame fell 172 px below the top
+// and caught up), so each slide starts that far into its curve.
 
 /** Less than this much shorter is the browser's own bars coming and going, not a keyboard. */
 const KEYBOARD_FROM = 120;
@@ -53,6 +55,7 @@ export function watchViewport(): () => void {
   let closing = 0;
   let still: ReturnType<typeof setTimeout> | undefined;
   let reveal: ReturnType<typeof setTimeout> | undefined;
+  let after: ReturnType<typeof setTimeout> | undefined;
   /** The frame slides to where it goes next, on the curve of the keyboard opening or closing. */
   const slide = (way: keyof typeof SLIDE) => {
     root.setAttribute('data-viewport-moving', way);
@@ -91,17 +94,21 @@ export function watchViewport(): () => void {
       if (isField(field)) reveal = setTimeout(() => field.scrollIntoView?.({ block: 'nearest' }), SLIDE.open + 20);
     }
   };
-  /** The field lost its focus: unless another one has it now, the keyboard is closing, so the frame goes with it. */
-  const left = () => {
-    moving();
-    setTimeout(() => {
-      if (!open || isField(document.activeElement)) return;
+  /**
+   * The field lost its focus: unless another one gets it, the keyboard is closing, so the frame goes with it at once
+   * (iOS has been sliding for some 44 ms already: index.css starts the slide that far in). Should a field still get the
+   * focus without saying so here, its focusin opens the frame again.
+   */
+  const left = (e: FocusEvent) => {
+    if (open && !isField(e.relatedTarget as Element | null)) {
       closing = performance.now() + MOVING;
       apply(null, null, false);
       open = false;
       // Then whatever iOS says once the keyboard is gone (it can leave an offset behind).
-      setTimeout(update, MOVING + 20);
-    });
+      clearTimeout(after);
+      after = setTimeout(update, MOVING + 20);
+    }
+    moving();
   };
   let until = 0;
   let frame = 0;
@@ -123,6 +130,7 @@ export function watchViewport(): () => void {
     cancelAnimationFrame(frame);
     clearTimeout(still);
     clearTimeout(reveal);
+    clearTimeout(after);
     root.removeAttribute('data-viewport-moving');
     view.removeEventListener('resize', moving);
     view.removeEventListener('scroll', update);
