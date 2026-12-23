@@ -119,6 +119,22 @@ describe('useQuery + DataProvider', () => {
 });
 
 describe('QueryStore', () => {
+  it('drops an answer sent before a change made here, and asks again (an unread dot that came back)', async () => {
+    const store = new QueryStore();
+    let answer = (_: string[]) => {};
+    const fetcher = vi.fn(() => new Promise<string[]>((done) => (answer = done)));
+    store.load('list', () => Promise.resolve(['unread']));
+    await vi.waitFor(() => expect(store.get('list')?.data).toEqual(['unread']));
+    store.load('list', fetcher, true); // a reload on its way...
+    store.update<string[]>('list', () => ['read']); // ...when the student marks it read
+    answer(['unread']);
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    expect(store.get('list')?.data).toEqual(['read']);
+    answer(['read']);
+    await vi.waitFor(() => expect(store.get('list')?.loading).toBe(false));
+    expect(store.get('list')?.data).toEqual(['read']);
+  });
+
   it('ensure() shares a running request and then the cached copy', async () => {
     const store = new QueryStore();
     const fetcher = vi.fn().mockResolvedValue([1, 2]);

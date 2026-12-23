@@ -26,7 +26,8 @@ and [risk 17](../security.md#risk-register)).
   (`thumbnail_url`, else `url`), other files as cards by kind (`attachmentKind`); both open through `openFile()` (the viewer with a token, Canvas in a new tab with the extension).
   An attachment without a `url` (the extension leaves file links out of what it saves) opens the Canvas Inbox in a new tab.
 - **Read state.** With a token, Canvas marks a conversation read when `GET /conversations/:id` answers; opening one
-  the inbox list still shows as unread also sends `markConversationRead` once, then reloads the lists and the count
+  the inbox list still shows as unread takes its dot and the count away at once (`useActionShown`, as a thread action
+  does), sends `markConversationRead` once, then reloads the lists and the count
   (`useMailRefresh`, which reloads every shown `conversations:` key, each to the pages it shows). With the extension nothing is marked read (`markConversationRead` does nothing, and the
   extension reads threads with `auto_mark_as_read=false`).
 - **Unread badge.** `Sidebar` shows `useUnreadCount()` next to Messages ("99+" above 99) and refetches it every 60 s while the tab is visible.

@@ -11,7 +11,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useConversation, useConversations, useSignature } from '../../hooks/useCanvasData';
 import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, withSignature, type QuotedMessage, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
-import { useMailRefresh, useConversationAction } from './mailActions';
+import { useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
@@ -85,6 +85,7 @@ export function Thread({ id }: { id: number }) {
   const api = useApi();
   const { source } = useAuth();
   const refresh = useMailRefresh();
+  const show = useActionShown();
   // Canvas marks it read while answering the GET, so the thread itself may already say "read": the inbox list's copy
   // is the one that still says unread.
   const inbox = useConversations('inbox');
@@ -93,8 +94,10 @@ export function Thread({ id }: { id: number }) {
   useEffect(() => {
     if (!data || markedRef.current || source !== 'token' || !(listedUnread || data.workflow_state === 'unread')) return;
     markedRef.current = true;
+    // The dot and the count go at once, from the list's copy (the thread's may say read already, and count for nothing).
+    show(inbox.data?.find((c) => Number(c.id) === id) ?? data, 'read');
     void api.markConversationRead(id).then(() => refresh(), () => refresh());
-  }, [data, source, api, id, refresh, listedUnread]);
+  }, [data, source, api, id, refresh, listedUnread, show, inbox.data]);
 
   // Braces on purpose: an effect's return value is its cleanup, and scrollIntoView() returns a Promise in recent
   // Chrome, which React would then try to call when the thread closes.

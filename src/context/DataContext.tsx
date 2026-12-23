@@ -22,6 +22,10 @@ export class QueryStore {
   private inflight = new Map<string, Promise<unknown>>();
   private fetchers = new Map<string, () => Promise<unknown>>(); // the latest fetcher per key, for refreshAll
   private dirty = new Set<string>(); // keys that were told to refresh while a request was already running
+  // When each key last changed here or was told to refresh, and a clock to tell: an answer to a request sent before then
+  // is older than that, and is dropped (a new request follows).
+  private changedAt = new Map<string, number>();
+  private clock = 0;
 
   /** `saved`: the copies kept from the last visit (lib/savedData.ts), shown while the first request runs. */
   constructor(private saved: SavedData | null = null) {}
@@ -91,7 +95,10 @@ export class QueryStore {
   private refreshKeys(keys: string[]): void {
     // Everything is stale before anything reloads, so a reload that reads other keys (through ensure) never gets
     // their old copies back.
-    for (const key of keys) this.entries.set(key, { ...this.entries.get(key)!, fetchedAt: 0 });
+    for (const key of keys) {
+      this.entries.set(key, { ...this.entries.get(key)!, fetchedAt: 0 });
+      this.changedAt.set(key, ++this.clock);
+    }
     for (const key of keys) {
       const fetcher = this.fetchers.get(key);
       if (!this.listeners.has(key) || !fetcher) continue;
@@ -106,6 +113,8 @@ export class QueryStore {
     const entry = this.entries.get(key);
     if (entry?.data === undefined) return;
     const data = change(entry.data as T);
+    this.changedAt.set(key, ++this.clock);
+    if (this.inflight.has(key)) this.dirty.add(key); // it was sent before this change
     this.set(key, { ...entry, data });
     this.saved?.write(key, data);
   }
@@ -138,9 +147,11 @@ export class QueryStore {
     // Keep stale `data` visible while refetching; only `loading` flips.
     this.set(key, { ...this.entries.get(key), loading: true, error: undefined });
     if (this.entries.get(key)!.data === undefined) this.restore(key);
+    const sent = ++this.clock;
     const request = fetcher()
       .then(
         (data) => {
+          if ((this.changedAt.get(key) ?? 0) > sent) return data; // older than a change made meanwhile: the next request has it
           this.arrived(key, data);
           return data;
         },

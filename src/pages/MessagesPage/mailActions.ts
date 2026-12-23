@@ -20,22 +20,31 @@ export function useMailRefresh() {
   };
 }
 
-/**
- * A thread action (star, archive, mark unread, delete): every loaded list, the unread badge and the thread change at
- * once, then Canvas is told and the lists reload. Marking unread never reloads the thread, since reading a thread
- * marks it read again.
- */
-export function useConversationAction() {
+/** Shows an action in every loaded list, the unread badge and the thread at once, before Canvas has it. */
+export function useActionShown() {
   const store = useQueryStore();
-  const api = useApi();
-  const refresh = useMailRefresh();
-  return async (c: Conversation, action: ConversationAction) => {
+  return (c: Conversation, action: ConversationAction) => {
     const id = Number(c.id);
     for (const key of store.keysStartingWith('conversations:')) {
       if (key === 'conversations:unread') store.update<number>(key, (n) => Math.max(0, n + unreadDelta(c, action)));
       else store.update<Conversation[]>(key, (list) => withMore(listAfterAction(list, key.slice('conversations:'.length).split('|')[0] as MailScope, id, action), isCut(list)));
     }
     store.update<Conversation>(`conversation:${id}`, (conv) => applyAction(conv, action) ?? conv);
+  };
+}
+
+/**
+ * A thread action (star, archive, mark unread, delete): every loaded list, the unread badge and the thread change at
+ * once, then Canvas is told and the lists reload. Marking unread never reloads the thread, since reading a thread
+ * marks it read again.
+ */
+export function useConversationAction() {
+  const api = useApi();
+  const refresh = useMailRefresh();
+  const show = useActionShown();
+  return async (c: Conversation, action: ConversationAction) => {
+    const id = Number(c.id);
+    show(c, action);
     const change = actionChange(action);
     try {
       await (change ? api.updateConversation(id, change) : api.deleteConversation(id));
