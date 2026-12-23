@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { advance, loadTrail, placeName, saveTrail, type Trail } from './trail';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { advance, forgetTrail, loadTrail, placeName, resume, saveTrail, type Trail } from './trail';
 
 const s = (key: string, path = `/${key}`) => ({ key, path });
 const none: Trail = { steps: [], at: -1 };
@@ -33,6 +33,12 @@ describe('advance', () => {
     expect(advance(ab, s('a', '/other'), 'POP').steps).toHaveLength(1);
   });
 
+  it('takes the same address under a new key for a step within the page (a "#" link)', () => {
+    const t = advance(walk('a', 'b'), s('default', '/b'), 'POP');
+    expect(t.steps.map((x) => x.key)).toEqual(['a', 'b', 'default']);
+    expect(t.at).toBe(2);
+  });
+
   it('keeps the newest 50', () => {
     const t = walk(...Array.from({ length: 60 }, (_, i) => `k${i}`));
     expect(t.steps).toHaveLength(50);
@@ -40,8 +46,39 @@ describe('advance', () => {
   });
 });
 
+describe('resume', () => {
+  it('goes on from where the student was when only the key is gone, and starts again elsewhere', () => {
+    const ab = walk('a', 'b');
+    expect(resume(ab, s('default', '/b'))).toEqual({ steps: [s('a'), s('default', '/b')], at: 1 });
+    expect(resume(ab, s('a')).at).toBe(0);
+    expect(resume(ab, s('default', '/z'))).toEqual({ steps: [s('default', '/z')], at: 0 });
+  });
+});
+
 describe('saved trail', () => {
-  beforeEach(() => sessionStorage.clear());
+  beforeEach(() => (sessionStorage.clear(), localStorage.clear()));
+  afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
+
+  it('outlives the home-screen app being closed, for a day, and signing out clears it', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('standalone') }));
+    vi.useFakeTimers({ now: new Date('2026-12-01T10:00:00Z') });
+    const t = walk('a', 'b');
+    saveTrail(t);
+    sessionStorage.clear();
+    expect(loadTrail()).toEqual(t);
+    vi.setSystemTime(new Date('2026-12-02T11:00:00Z'));
+    expect(loadTrail()).toEqual(none);
+    saveTrail(t);
+    forgetTrail();
+    expect(loadTrail()).toEqual(none);
+  });
+
+  it('is not shared between the tabs of a browser', () => {
+    saveTrail(walk('a', 'b'));
+    sessionStorage.clear();
+    expect(loadTrail()).toEqual(none);
+  });
+
   it('survives a reload, and a broken one is ignored', () => {
     const t = walk('a', 'b');
     saveTrail(t);

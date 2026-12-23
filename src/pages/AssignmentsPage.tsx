@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, tabClass } from '../components/ui';
@@ -9,6 +9,7 @@ import { useDatedWork, useUndatedWork, useUnreadWork, useVisibleCourses, useWith
 import { formatDay } from '../lib/format';
 import { onePerAssignment, workSpan, type PlannedAssignment } from '../lib/plannerWork';
 import { t } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // Work with a due date comes from Canvas's planner, one list for every course (hooks/useCanvasData/work.ts). The
 // planner has no work without one: that is read course by course when the student asks for it.
@@ -42,10 +43,10 @@ function AllAssignments({ courses }: { courses: Course[] }) {
   const { data: dated, error, refetch } = useDatedWork(courseIds, span.start, span.end);
   const data = useWithScores(useMemo(() => dated && onePerAssignment(dated, isDone), [dated]));
   // The extension has every course's list at hand, so there is nothing to ask for.
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useKept('undated', false);
   const withUndated = asked || !token;
   const undated = useUndatedWork(courseIds, withUndated);
-  const [tab, setTab] = useState<Tab>('pending');
+  const [tab, setTab] = useKept<Tab>('tab', 'pending');
   const all = useMemo(() => [...(data ?? NONE), ...((withUndated && undated.data) || NONE)], [data, undated.data, withUndated]);
   const unread = useUnreadWork(all);
   const lists = useMemo(() => ({ pending: all.filter((a) => !isDone(a)), missing: all.filter(isMissing), done: all.filter(isDone) }), [all]);

@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AssignmentGroup, Course } from '../../api/types';
+import { DataProvider } from '../../context/DataContext';
+import { TrailProvider } from '../../context/TrailContext';
+import { stubPhone } from '../../test/phoneScreen';
+import { CourseGradesPage } from './CourseGradesPage';
+
+// The Grades tab on a phone: the grade card with links to the rest, each a screen that Back leaves, and the filter menu.
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const course = { id: 9, name: 'Bio', enrollments: [{ type: 'student', enrollment_state: 'active', computed_current_score: 80 }] } as unknown as Course;
+const work = (id: number, name: string, submission: object) => ({ id, name, course_id: 9, points_possible: 10, due_at: null, grading_type: 'points', submission_types: ['online_upload'], submission: { assignment_id: id, ...submission } });
+const groups = [
+  { id: 90, name: 'Labs', position: 1, group_weight: 0, rules: {}, assignments: [work(1, 'Lab one', { workflow_state: 'graded', score: 8 }), work(2, 'Lab two', { workflow_state: 'unsubmitted', missing: true })] },
+] as unknown as AssignmentGroup[];
+const query = <T,>(d: T) => ({ data: d, error: null, refetch: vi.fn(), isLoading: false });
+vi.mock('../../hooks/useCanvasData', () => ({
+  useCourse: () => query(course),
+  useAssignmentGroups: () => query(groups),
+  useGradingPeriods: () => query([]),
+  usePeriodGrades: () => query(null),
+  useGradingStandard: () => query(null),
+}));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', user: { id: 42, name: 'Me' } }), useApi: () => ({}) }));
+vi.mock('../../hooks/useReadState', () => ({ useNewFeedbackKind: () => (a: { id: number }) => (a.id === 1 ? 'grade' : null), useOpenFeedback: () => ({}), resolveNewGrade: () => false }));
+
+let el: HTMLElement;
+let root: ReturnType<typeof createRoot>;
+let screen: ReturnType<typeof stubPhone>;
+beforeEach(async () => {
+  sessionStorage.clear();
+  screen = stubPhone();
+  el = document.createElement('div');
+  document.body.append(el);
+  root = createRoot(el);
+  await act(async () =>
+    root.render(
+      <DataProvider>
+        <MemoryRouter initialEntries={['/courses/9/grades']}>
+          <TrailProvider>
+            <Routes>
+              <Route path="/courses/:courseId/grades" element={<CourseGradesPage />} />
+            </Routes>
+          </TrailProvider>
+        </MemoryRouter>
+      </DataProvider>,
+    ),
+  );
+});
+afterEach(() => {
+  act(() => root.unmount());
+  el.remove();
+  vi.unstubAllGlobals();
+});
+
+const click = (at: Element | null | undefined) => act(async () => void at!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })));
+const link = (text: string) => [...el.querySelectorAll('a')].find((a) => a.textContent!.startsWith(text));
+const headings = () => [...el.querySelectorAll('h2')].map((h) => h.textContent);
+
+describe('CourseGradesPage on a phone', () => {
+  it('opens on the grade, with the rest a screen each that Back leaves', async () => {
+    expect(headings()).toEqual(['Current grade']);
+    expect(link('Assignments')!.textContent).toContain('New feedback');
+    for (const name of ['Work status', 'Grade over time', 'Assignments']) {
+      await click(link(name));
+      expect(headings()).toEqual([name]);
+      await click(link('Grades'));
+      expect(headings()).toEqual(['Current grade']);
+    }
+  });
+
+  it('filters the assignments from a menu', async () => {
+    await click(link('Assignments'));
+    expect(el.querySelector('select')).toBeNull();
+    const button = el.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')!;
+    expect(button.getAttribute('aria-label')).toBe('Filter assignments: All (2)');
+    await click(button);
+    const items = [...el.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(document.activeElement).toBe(items[0]);
+    await click(items[2]);
+    expect(el.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    expect(el.querySelector('table')!.textContent).toContain('Lab two');
+    expect(el.querySelector('table')!.textContent).not.toContain('Lab one');
+  });
+
+  it('shows everything at once when the phone is turned, and the same screen when it is turned back', async () => {
+    await click(link('Work status'));
+    await screen.turn(true);
+    expect(headings()).toEqual(['Grade over time', 'Current grade', 'Work status', 'Assignments']);
+    await screen.turn(false);
+    expect(headings()).toEqual(['Work status']);
+  });
+});

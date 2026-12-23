@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
@@ -19,6 +19,7 @@ import { formatDue } from '../lib/format';
 import { splitGroups } from '../lib/groups';
 import { Avatar } from './CoursePeoplePage';
 import { t, tn } from '../i18n';
+import { useLeaveTo } from '../context/TrailContext';
 
 // Student groups (project teams, study groups, an account-wide club): /groups lists them, /groups/:groupId shows one
 // on a single page, modelled on a community's: its announcements, discussions, pages, files and people, each only when
@@ -202,7 +203,7 @@ function GroupSections({ group }: { group: Group }) {
 
 export function GroupPage() {
   const groupId = Number(useParams().groupId);
-  const navigate = useNavigate();
+  const leave = useLeaveTo();
   // Just made, with invitations that did not go out (components/NewGroup.tsx).
   const uninvited = (useLocation().state as { uninvited?: string[] } | null)?.uninvited;
   const { source, baseUrl } = useAuth();
@@ -232,7 +233,7 @@ export function GroupPage() {
               </p>
             </div>
             <span className="flex flex-wrap items-center gap-2">
-              <MembershipButton group={group.data} onLeft={() => navigate('/groups', { replace: true })} />
+              <MembershipButton group={group.data} onLeft={() => leave('/groups')} />
               <Link to={`/messages/new?group=${groupId}${group.data.course_id != null ? `&context_id=course_${group.data.course_id}` : ''}`} className={buttonClass()}>
                 {t('Message the group')}
               </Link>

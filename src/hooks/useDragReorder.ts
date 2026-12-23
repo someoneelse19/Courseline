@@ -34,7 +34,7 @@ function scrollParent(el: HTMLElement | null): HTMLElement {
     const o = getComputedStyle(p).overflowY;
     if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
   }
-  return document.scrollingElement as HTMLElement;
+  return (document.scrollingElement ?? document.documentElement) as HTMLElement;
 }
 
 export interface ReorderHandlers {
@@ -51,6 +51,8 @@ export interface RowState {
   dropBefore: boolean;
   /** The drop line goes below this row (only the last one). */
   dropAfter: boolean;
+  /** How far the row being dragged is from its place, in px, kept inside the list: for a row that follows the finger. */
+  offset: number;
 }
 
 interface Session {
@@ -58,15 +60,18 @@ interface Session {
   from: number;
   startY: number;
   active: boolean;
+  /** The scrolling area and where it was when the drag started. */
+  area: HTMLElement | null;
+  scroll: number;
   /** The final index the row would land at (null: nothing would move). */
   to: number | null;
 }
 
-export function useDragReorder(count: number, onMove: (from: number, to: number) => void) {
-  const listRef = useRef<HTMLDivElement>(null);
+export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void) {
+  const listRef = useRef<T>(null);
   const session = useRef<Session | null>(null);
   // Only what the screen draws: the row being dragged and the slot the drop line is at (null: no line).
-  const [view, setView] = useState<{ from: number; drop: number | null } | null>(null);
+  const [view, setView] = useState<{ from: number; drop: number | null; offset: number } | null>(null);
   // While dragging: the last pointer height and the frame loop that scrolls near the edges.
   const lastY = useRef(0);
   const frame = useRef(0);
@@ -92,13 +97,18 @@ export function useDragReorder(count: number, onMove: (from: number, to: number)
     const slot = slotAt(lastY.current);
     const to = slot > s.from ? slot - 1 : slot;
     s.to = to === s.from ? null : to;
-    setView({ from: s.from, drop: s.to === null ? null : slot });
+    const list = listRef.current?.getBoundingClientRect();
+    const row = rows()[s.from]?.getBoundingClientRect();
+    const moved = lastY.current - s.startY + (s.area?.scrollTop ?? 0) - s.scroll;
+    const offset = list && row ? Math.max(list.top - row.top, Math.min(list.bottom - row.bottom, moved)) : 0;
+    setView({ from: s.from, drop: s.to === null ? null : slot, offset });
   };
 
   const handlers = (i: number): ReorderHandlers => ({
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      session.current = { id: e.pointerId, from: i, startY: e.clientY, active: false, to: null };
+      if (!e.isPrimary) return; // a second finger does not take over the drag
+      session.current = { id: e.pointerId, from: i, startY: e.clientY, active: false, area: null, scroll: 0, to: null };
       e.currentTarget.setPointerCapture?.(e.pointerId);
     },
     onPointerMove: (e) => {
@@ -107,11 +117,13 @@ export function useDragReorder(count: number, onMove: (from: number, to: number)
       if (!s.active) {
         if (Math.abs(e.clientY - s.startY) < DRAG_THRESHOLD) return;
         s.active = true;
+        s.area = scrollParent(listRef.current);
+        s.scroll = s.area.scrollTop;
       }
       lastY.current = e.clientY;
       place(s);
       if (!frame.current) {
-        const area = scrollParent(listRef.current);
+        const area = s.area!;
         const tick = () => {
           const live = session.current;
           if (!live?.active) return stopScroll();
@@ -156,6 +168,7 @@ export function useDragReorder(count: number, onMove: (from: number, to: number)
     dragging: view?.from === i,
     dropBefore: view?.drop === i,
     dropAfter: view?.drop === count && i === count - 1,
+    offset: view?.from === i ? view.offset : 0,
   });
 
   return { listRef, handlers, rowState };

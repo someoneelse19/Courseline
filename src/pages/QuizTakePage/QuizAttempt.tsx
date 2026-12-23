@@ -182,7 +182,15 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
                       {flags[String(q.id)] && <FlagDot />}
                     </button>
                   ) : (
-                    <a href={`#question-${q.id}`} aria-label={label} className={cls}>
+                    <a
+                      href={`#question-${q.id}`}
+                      onClick={(e) => {
+                        e.preventDefault(); // no step in the history for Back to undo
+                        document.getElementById(`question-${q.id}`)?.scrollIntoView();
+                      }}
+                      aria-label={label}
+                      className={cls}
+                    >
                       {n}
                       {flags[String(q.id)] && <FlagDot />}
                     </a>

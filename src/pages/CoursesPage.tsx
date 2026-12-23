@@ -10,6 +10,7 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // The course list (the student's selection, from Settings, in their order): starred courses first, then one group per
 // term, with a filter box. On demand, their past and future courses; a future course the student is invited to can be
@@ -168,11 +169,11 @@ export function CoursesPage() {
   // Stars changed here show at once; Canvas's answer is read again the next time the list loads.
   const [starred, setStarred] = useState<Map<number, boolean>>(new Map());
   const isStarred = (id: number) => starred.get(id) ?? favorites.data?.has(id) ?? false;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('search', '');
   const needle = query.trim().toLocaleLowerCase();
-  const [past, setPast] = useState(false);
-  const [future, setFuture] = useState(false);
-  const [catalogue, setCatalogue] = useState(false);
+  const [past, setPast] = useKept('past', false);
+  const [future, setFuture] = useKept('future', false);
+  const [catalogue, setCatalogue] = useKept('catalogue', false);
   const hasCatalogue = useHasCatalogue().data === true;
   const allCourses = useCourses().data;
   const enrolled = useMemo(() => new Set((allCourses ?? []).map((c) => c.id)), [allCourses]);

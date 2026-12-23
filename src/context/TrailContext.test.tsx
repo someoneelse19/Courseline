@@ -1,21 +1,40 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
+import { BrowserRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { BackLink } from '../components/ui';
-import { TrailProvider } from './TrailContext';
+import { TrailProvider, useKept, useLeaveTo, useUp } from './TrailContext';
+
+// With the browser's own history (BrowserRouter), as in the app: going back waits for the browser to say it moved.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let go: NavigateFunction;
+let leave: (path: string) => void;
+let choose: (tab: string) => void;
 let where = '';
+let tab = '';
 function Screen() {
   go = useNavigate();
+  leave = useLeaveTo();
   const { pathname, search } = useLocation();
   where = pathname + search;
-  return <BackLink to="/courses/1/assignments">All assignments</BackLink>;
+  const up = useUp('/files');
+  return (
+    <>
+      <BackLink to="/courses/1/assignments">All assignments</BackLink>
+      <a href="/files" id="up" onClick={up}>
+        Up
+      </a>
+      <Tabs key={pathname} />
+    </>
+  );
+}
+function Tabs() {
+  [tab, choose] = useKept('tab', 'first');
+  return null;
 }
 beforeEach(() => {
   sessionStorage.clear();
@@ -26,9 +45,27 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  history.replaceState(null, '', '/');
 });
-const render = (at: string) => act(async () => root.render(<MemoryRouter initialEntries={[at]}><TrailProvider><Screen /></TrailProvider></MemoryRouter>));
+const render = (at: string) => {
+  history.replaceState(null, '', at);
+  return act(async () =>
+    root.render(
+      <BrowserRouter>
+        <TrailProvider>
+          <Screen />
+        </TrailProvider>
+      </BrowserRouter>,
+    ),
+  );
+};
 const link = () => host.querySelector('a')!;
+/** Does something, and waits for the browser to have moved (it goes back a moment later). */
+const moving = (run: () => void) =>
+  act(async () => {
+    run();
+    await new Promise((r) => setTimeout(r, 30));
+  });
 
 describe('BackLink', () => {
   it('goes back to the screen the student came from, and names it', async () => {
@@ -36,10 +73,10 @@ describe('BackLink', () => {
     await act(async () => go('/courses/1/assignments/5'));
     expect(link().textContent).toBe('Calendar');
     expect(link().getAttribute('href')).toBe('/calendar?view=week');
-    await act(async () => link().click());
+    await moving(() => link().click());
     expect(where).toBe('/calendar?view=week');
     // A step back, not one more forward: the assignment is still ahead.
-    await act(async () => go(1));
+    await moving(() => go(1));
     expect(where).toBe('/courses/1/assignments/5');
   });
 
@@ -51,5 +88,58 @@ describe('BackLink', () => {
     expect(where).toBe('/courses/1/assignments');
     await act(async () => go('/courses/1/assignments/6'));
     expect(link().textContent).toBe('All assignments');
+  });
+
+  it('passes over steps within the same screen', async () => {
+    await render('/courses/1/grades');
+    await act(async () => go('/courses/1/assignments/5'));
+    await act(async () => go('/courses/1/assignments/5#references'));
+    expect(link().textContent).toBe('Grades');
+    await moving(() => link().click());
+    expect(where).toBe('/courses/1/grades');
+  });
+});
+
+describe('useLeaveTo', () => {
+  it('goes back to the list the student came from, leaving no second one behind', async () => {
+    await render('/calendar');
+    await act(async () => go('/messages'));
+    await act(async () => go('/messages/7'));
+    await moving(() => leave('/messages'));
+    expect(where).toBe('/messages');
+    expect(link().textContent).toBe('Calendar');
+  });
+
+  it('opens the list in place of the screen left when they came from elsewhere', async () => {
+    await render('/calendar');
+    await act(async () => go('/messages/7'));
+    await moving(() => leave('/messages'));
+    expect(where).toBe('/messages');
+    expect(link().textContent).toBe('Calendar');
+  });
+});
+
+describe('useUp', () => {
+  it('steps back when the student came from there', async () => {
+    await render('/calendar');
+    await act(async () => go('/files'));
+    await act(async () => go('/files/2'));
+    await moving(() => host.querySelector<HTMLElement>('#up')!.click());
+    expect(where).toBe('/files');
+    expect(link().textContent).toBe('Calendar');
+  });
+});
+
+describe('useKept', () => {
+  it('finds a screen as it was when going back, and starts anew when arriving again', async () => {
+    await render('/courses');
+    await act(async () => choose('second'));
+    await act(async () => go('/calendar'));
+    expect(tab).toBe('first');
+    await moving(() => go(-1));
+    expect(tab).toBe('second');
+    await act(async () => go('/calendar'));
+    await act(async () => go('/courses'));
+    expect(tab).toBe('first');
   });
 });

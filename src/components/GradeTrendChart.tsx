@@ -179,31 +179,33 @@ export function GradeTrendChart({ data, now = Date.now() }: { data: TrendDatum[]
             </div>
           )}
         </div>
-      {/* The same data for screen readers. */}
-      <table className="sr-only">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>{t('Assignment')}</th>
-            <th>{t('Score')}</th>
-            <th>{t('Date')}</th>
-            <th>{t('Grade after')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((d, i) => (
-            <tr key={i}>
-              <td>{i + 1}</td>
-              <td>{d.name}</td>
-              <td>
-                {formatPoints(d.score)} / {formatPoints(d.points)}
-              </td>
-              <td>{fmtDate(d.date)}</td>
-              <td>{pct(d.running)}</td>
+      {/* The same data for screen readers (in a box: a table would not shrink to one pixel). */}
+      <div className="sr-only">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{t('Assignment')}</th>
+              <th>{t('Score')}</th>
+              <th>{t('Date')}</th>
+              <th>{t('Grade after')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((d, i) => (
+              <tr key={i}>
+                <td>{i + 1}</td>
+                <td>{d.name}</td>
+                <td>
+                  {formatPoints(d.score)} / {formatPoints(d.points)}
+                </td>
+                <td>{fmtDate(d.date)}</td>
+                <td>{pct(d.running)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

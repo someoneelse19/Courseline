@@ -32,12 +32,13 @@ describe('visits', () => {
   });
 
   it('ignores a damaged record, clears on request, and is not exported as a setting', () => {
+    const now = new Date('2026-12-02T10:00:00Z'); // a day after the visits below, whatever today is
     localStorage.setItem('courseline.visits.o', '{"not":"a list"}');
-    expect(loadVisits('o')).toEqual([]);
+    expect(loadVisits('o', localStorage, now)).toEqual([]);
     localStorage.setItem('courseline.visits.o', JSON.stringify([{ path: 'https://evil.test', title: 'x', at: '2026-12-01' }, { path: '/groups/1', title: 'ok', at: '2026-12-01' }]));
-    expect(loadVisits('o').map((v) => v.path)).toEqual(['/groups/1']); // only Courseline addresses
+    expect(loadVisits('o', localStorage, now).map((v) => v.path)).toEqual(['/groups/1']); // only Courseline addresses
     clearVisits('o');
-    expect(loadVisits('o')).toEqual([]);
+    expect(loadVisits('o', localStorage, now)).toEqual([]);
     expect(isSettingKey('courseline.visits.o')).toBe(false);
   });
 });

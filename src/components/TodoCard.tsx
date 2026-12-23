@@ -10,6 +10,7 @@ import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
+import { useKept } from '../context/TrailContext';
 
 /** Days the dashboard's To do card looks ahead. */
 const TODO_DAYS = 7;
@@ -42,7 +43,7 @@ const MISSING_SHORT = 5;
 /** Past-due work the student has not handed in, in the courses shown, oldest due first. Nothing when there is none. */
 export function MissingWork({ courses }: { courses: Course[] }) {
   const missing = useMissingSubmissions();
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useKept('missing', false);
   const nameOf = new Map(courses.map((c) => [Number(c.id), c.name ?? c.course_code ?? '']));
   const list = (missing.data ?? []).filter((a) => nameOf.has(Number(a.course_id))).sort((a, b) => String(a.due_at ?? '').localeCompare(String(b.due_at ?? '')));
   if (!list.length) return null;

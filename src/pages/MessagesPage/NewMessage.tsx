@@ -10,6 +10,7 @@ import { composeTarget, withSignature } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMailRefresh } from './mailActions';
 import { CourseSelect, RecipientPicker } from './RecipientPicker';
+import { useBack } from '../../context/TrailContext';
 
 // Messages: starting a new message (course, recipients, subject, text). With a token, a group the student is in can
 // be written to as a whole (`?group=<id>` picks one, from its page).
@@ -17,6 +18,7 @@ import { CourseSelect, RecipientPicker } from './RecipientPicker';
 export function NewMessage({ search }: { search: string }) {
   const api = useApi();
   const navigate = useNavigate();
+  const back = useBack('/messages');
   const refresh = useMailRefresh();
   const { source } = useAuth();
   const target = useMemo(() => composeTarget(search), [search]);
@@ -63,7 +65,7 @@ export function NewMessage({ search }: { search: string }) {
       className="flex min-h-0 flex-1 flex-col"
     >
       <header className="flex items-center gap-3 border-b border-separator px-4 py-3">
-        <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
+        <Link to={back.to} onClick={back.onClick} className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <h2 className="text-sm font-semibold">{t('New message')}</h2>

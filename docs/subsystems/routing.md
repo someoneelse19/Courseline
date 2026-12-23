@@ -46,4 +46,18 @@ opened directly, and the text is also used when the student did come from there.
 so `TrailProvider` (`context/TrailContext.tsx`) keeps its own list of the tab's screens (`lib/trail.ts`: React Router's
 key and the address of each entry, in sessionStorage, the newest 50). For a back button of another shape, use
 `useBack(fallback)` and put its `to` and `onClick` on a `<Link>`. Choices on a screen (a tab, a view) replace the address,
-so Back never steps through them.
+so Back never steps through them, and steps with the same address as this screen are passed over.
+
+- **The home-screen app, closed and opened again.** iOS may empty sessionStorage and the browser's history while it opens
+  the same address. So there (`display-mode: standalone`) the trail is also in localStorage, for a day, and `resume`
+  goes on from it. The screens in it are then no longer in the browser's history: when the app has too few
+  entries of its own there (React Router's `history.state.idx`), or going back does nothing within 400 ms, the screen
+  opens in this one's place (`stepBack`).
+- **Leaving a screen that is finished with** (a conversation archived, a post deleted): `useLeaveTo()`, not
+  `navigate('/messages')`, which would leave the list in the history twice.
+- **A link one level up** (a folder's): `useUp(to)`, a step back when the student came from there.
+- **How a screen was set** (its tab, its filter, what was searched for) is there again on Back: `useKept(name, initial)`
+  instead of `useState`. Arriving anew starts from `initial`. It is kept in memory, so not over a reload. What has a place
+  in the address stays there.
+- **Where it was scrolled**: `hooks/useScrollMemory.ts`, for every screen.
+- **"#" links inside Canvas text** scroll without a step in the history (`HtmlContent`).
