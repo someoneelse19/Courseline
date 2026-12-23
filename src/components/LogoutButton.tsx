@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t, tn } from '../i18n';
 import { clearDrafts, draftKeys, draftOwner } from '../lib/editorHtml';
@@ -9,7 +9,7 @@ import { buttonClass } from './ui';
  * Log out. With unsent drafts saved in this browser (text-entry submissions), asks first whether to delete them, since
  * the next person on this computer could otherwise find them in storage.
  */
-export function LogoutButton({ className }: { className: string }) {
+export function LogoutButton({ className, children }: { className: string; children?: ReactNode }) {
   const { logout, baseUrl, user } = useAuth();
   const owner = draftOwner(baseUrl, user?.id);
   const [drafts, setDrafts] = useState(0);
@@ -23,8 +23,8 @@ export function LogoutButton({ className }: { className: string }) {
 
   return (
     <>
-      <button type="button" onClick={start} className={className}>
-        {t('Log out')}
+      <button type="button" onClick={start} title={t('Log out')} className={className}>
+        {children ?? t('Log out')}
       </button>
       {drafts > 0 && (
         <Overlay onClose={close} label={t('Log out')}>

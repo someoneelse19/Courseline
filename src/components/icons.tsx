@@ -254,6 +254,10 @@ const uiShapes = {
   grades: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   /** Opens outside Courseline, in a new tab (Canvas, a website, a tool): the one "external" icon. */
   newWindow: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
+  logOut: <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9" />,
+  send: <path strokeWidth={2.5} d="M12 19V5M6 11l6-6 6 6" />,
+  compose: <path d="M12 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6M10 14l.6-2.8L18.300 3.500a1.400 1.400 0 0 1 2.200 2.200l-7.700 7.700z" />,
+  filter: <path d="M4 7h16M7 12h10M10 17h4" />,
   grip: <path strokeWidth={3} d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01" />,
   chevronUp: <path d="m18 15-6-6-6 6" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
@@ -303,6 +307,24 @@ const uiShapes = {
   // messages area: thread actions.
   forward: <path d="m15 17 5-5-5-5M20 12H9a5 5 0 0 0-5 5v2" />,
   reply: <path d="m9 17-5-5 5-5M4 12h11a5 5 0 0 1 5 5v2" />,
+  // The phone calendar's views and lists.
+  viewCompact: <path strokeWidth={3} d="M5 7h.01M12 7h.01M19 7h.01M5 12h.01M12 12h.01M19 12h.01M5 17h.01M12 17h.01M19 17h.01" />,
+  viewStacked: <path d="M4 5h16M4 9h9M4 15h16M4 19h12" />,
+  viewDetails: (
+    <>
+      <rect x="4" y="4" width="16" height="6.500" rx="1.500" />
+      <rect x="4" y="13.500" width="16" height="6.500" rx="1.500" />
+    </>
+  ),
+  viewDay: <rect x="6" y="4" width="12" height="16" rx="2" />,
+  viewDays: (
+    <>
+      <rect x="3" y="4" width="7.500" height="16" rx="1.500" />
+      <rect x="13.500" y="4" width="7.500" height="16" rx="1.500" />
+    </>
+  ),
+  checklist: <path d="m3 6 1.500 1.500L7 5M3 12l1.500 1.500L7 11M3 18l1.500 1.500L7 17M11 6h10M11 12h10M11 18h10" />,
+  tray: <path d="M3 13v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-5l-3-8H6zM3 13h5a4 4 0 0 0 8 0h5" />,
   // A quiz question marked to come back to; a timed quiz's clock.
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
   clock: (

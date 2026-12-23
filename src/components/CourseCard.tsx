@@ -16,7 +16,7 @@ export function CourseCard({ course }: { course: Course }) {
     >
       <div className="h-2" style={{ backgroundColor: colorOf(course.id) }} />
       <div className="p-4">
-        <h3 className="flex items-center gap-2 font-semibold">
+        <h3 className="flex items-center gap-2 pr-7 font-semibold">
           <CourseIcon courseId={course.id} className="h-5 w-5" />
           <span className="truncate">{course.name}</span>
         </h3>

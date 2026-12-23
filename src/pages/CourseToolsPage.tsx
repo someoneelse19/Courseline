@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult, Quiz } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
 import { ToolCard } from '../components/ToolCard';
-import { Card, EmptyState, ErrorMessage, linkClass, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, linkClass, rowsClass, Spinner } from '../components/ui';
 import { OutcomeHistory } from '../components/OutcomeHistory';
 import { useAuth } from '../context/AuthContext';
 import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
@@ -12,6 +12,7 @@ import { conferenceState, externalTools, isAttendanceTool, isQuiz, unmappedTabs 
 import { formatDue, formatPoints } from '../lib/format';
 import { quizTakePath } from '../lib/quizTaking';
 import { t } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // The "Tools" tab: the course's quizzes (graded ones from the assignments, practice quizzes and surveys from the quiz
 // list, which Canvas refuses when the Quizzes tab is hidden), its outcomes, conferences and collaborations (when its Canvas menu has them),
@@ -25,7 +26,7 @@ function Quizzes({ courseId, list, practice }: { courseId: number; list: Assignm
   // With a token, a classic quiz is taken here (pages/QuizTakePage/); a New Quiz, and anything without a token, in Canvas.
   const token = useAuth().source === 'token';
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {/* Not assignments (no grade): practice quizzes and ungraded surveys, from the quiz list. */}
       {practice.map((q) => (
         <li key={`quiz:${q.id}`}>
@@ -59,7 +60,7 @@ function Quizzes({ courseId, list, practice }: { courseId: number; list: Assignm
 
 function Tools({ list }: { list: CourseTab[] }) {
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {list.map((tab) => (
         <li key={tab.id}>
           <ToolCard url={tab.html_url} name={tab.label} icon={isAttendanceTool(tab.label) ? 'attendance' : 'externalTool'} />
@@ -73,10 +74,10 @@ const pill = 'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium';
 
 function Outcomes({ courseId, list }: { courseId: number; list: OutcomeResult[] }) {
   // The outcome whose past results are open (one at a time).
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useKept<number | null>('outcome', null);
   if (!list.length) return <EmptyState>{t('This course has no outcomes.')}</EmptyState>;
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(2)}>
       {list.map((o) => (
         <li key={o.id} className="py-2">
           <div className="flex items-center gap-3">
@@ -114,7 +115,7 @@ const CONFERENCE_STATE = { live: 'In progress', ended: 'Ended', notStarted: 'Not
 function Conferences({ courseId, list }: { courseId: number; list: Conference[] }) {
   if (!list.length) return <EmptyState>{t('This course has no conferences.')}</EmptyState>;
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {list.map((c) => {
         const state = conferenceState(c);
         // Canvas's own Join button; a finished one opens the course's conferences (its recordings are there).
@@ -138,7 +139,7 @@ function Conferences({ courseId, list }: { courseId: number; list: Conference[] 
 function Collaborations({ courseId, list }: { courseId: number; list: Collaboration[] }) {
   if (!list.length) return <EmptyState>{t('This course has no collaborations.')}</EmptyState>;
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
       {list.map((c) => (
         <li key={c.id}>
           {/* Canvas's own address for it sends the student on to the shared document. */}
@@ -220,7 +221,7 @@ export function CourseToolsPage() {
       {more.length > 0 && (
         <Card title={t('More from Canvas')}>
           <p className="-mt-1 mb-3 text-sm text-muted">{t('Courseline does not show these parts of the course, so each opens in Canvas, in a new tab.')}</p>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {more.map((m) => (
               <li key={m.id}>
                 <ToolCard url={m.html_url} name={m.label} icon="newWindow" detail={t('Open in Canvas')} />

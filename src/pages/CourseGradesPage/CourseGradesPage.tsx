@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useState, type MouseEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { usePhone } from '../../hooks/usePhone';
 import type { Assignment } from '../../api/types';
 import { CourseGradeCard } from '../../components/GradeCard';
-import { GradeTrendChart, type TrendDatum } from '../../components/GradeTrendChart';
-import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, pillClass, Spinner, fieldClass } from '../../components/ui';
+import type { TrendDatum } from '../../components/GradeTrendChart';
+import { BackLink, buttonClass, Card, chipClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../../components/ui';
 import { Disclosure } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, usePeriodGrades } from '../../hooks/useCanvasData';
@@ -14,8 +15,11 @@ import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighte
 import { formatDay, formatPoints } from '../../lib/format';
 import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../../lib/letterGrades';
 import { t } from '../../i18n';
+import { GradeFilter, type Filter, type FilterOption } from './GradeFilter';
+import { GradeLinks, gradesView } from './GradeLinks';
 import { GradeRowDetails, NewLabels } from './GradeRowDetails';
 import { PeriodPicker } from './PeriodPicker';
+import { TrendCard, WorkStatusCard } from './SummaryCards';
 
 // Per-course grades: how the grade has moved, with the grade card (current grade, estimated class percentile and the
 // class's low / mean / median / high) and the work status beside it, then every assignment by category (each with its
@@ -23,8 +27,7 @@ import { PeriodPicker } from './PeriodPicker';
 // with feedback not looked at yet has a dot and says what is new: "New grade", "New feedback" (comments) or both.
 // Clicking its row opens your submission and the feedback on it below the row (which marks it read, as opening the
 // assignment does); the open row and its panel share one lighter background so they read as one raised piece.
-
-type Filter = 'all' | 'graded' | 'missing' | 'pending';
+// On a phone the tab opens on the grade card with links to the rest (GradeLinks.tsx).
 
 const pct = (n: number | null | undefined, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`);
 const pts = formatPoints;
@@ -76,6 +79,9 @@ export function CourseGradesPage() {
   const [overrides, setOverrides] = useState<Record<number, number | null>>({});
   const [filter, setFilter] = useState<Filter>('all');
   // The assignment opened below its row (one at a time).
+  const phone = usePhone();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [openId, setOpenId] = useState<number | null>(null);
   const { user } = useAuth();
   const courseIds = useMemo(() => [courseId], [courseId]);
@@ -144,11 +150,20 @@ export function CourseGradesPage() {
       />
     ) : null;
 
+  // A phone's screens inside this tab are in the address (?view=), so Back works.
+  const view = phone ? gradesView(params.get('view')) : null;
+  const back = view && (
+    <div>
+      <BackLink to={`/courses/${courseId}/grades`}>{t('Grades')}</BackLink>
+    </div>
+  );
+
   if (groupsQ.error) return <ErrorMessage error={groupsQ.error} onRetry={groupsQ.refetch} />;
   if (!model || !real || !shares || !course.data) return <Spinner />;
   if (model.items.length === 0)
     return (
       <div className="space-y-6">
+        {back}
         {picker}
         <EmptyState>{periodId != null ? t('No graded assignments in this grading period yet.') : t('No graded assignments in this course yet.')}</EmptyState>
       </div>
@@ -177,16 +192,16 @@ export function CourseGradesPage() {
   };
   const isUnread = (id: number) => newKind(id) != null;
   const unreadIn = (f: Filter) => model.items.some((i) => (f === 'all' || kind(i.id) === f) && isUnread(i.id));
-  const filters: { key: Filter; label: string; n: number }[] = [
-    { key: 'all', label: t('All'), n: model.items.length },
-    { key: 'graded', label: t('Graded'), n: counts.graded },
-    { key: 'missing', label: t('Missing'), n: counts.missing },
-    { key: 'pending', label: t('Not graded yet'), n: counts.pending },
+  const filters: FilterOption[] = [
+    { key: 'all', label: t('All'), n: model.items.length, unread: unreadIn('all') },
+    { key: 'graded', label: t('Graded'), n: counts.graded, unread: unreadIn('graded') },
+    { key: 'missing', label: t('Missing'), n: counts.missing, unread: unreadIn('missing') },
+    { key: 'pending', label: t('Not graded yet'), n: counts.pending, unread: unreadIn('pending') },
   ];
-  // The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
+  // No what-if on a phone, where it leaves the names no room. The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
   // still carries the row's rounded right edge.
   // Grades area: a letters-only course's what-if picks a letter, so it needs the scheme; it shows no % column.
-  const showWhatIf = !totalHidden && (!lettersOnly || !!scheme);
+  const showWhatIf = !phone && !totalHidden && (!lettersOnly || !!scheme);
   const columns = (hasStats ? 7 : 6) - (lettersOnly ? 1 : 0);
   const letter = (n: number | null | undefined) => letterFor(n, scheme);
   /** A what-if letter: the middle of its range, in points. */
@@ -203,70 +218,20 @@ export function CourseGradesPage() {
   // A click anywhere on the row opens it, except on what does something of its own (the what-if box, a link).
   const onRowClick = (id: number) => (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest('input, a, button')) return;
-    toggle(id);
+    if (phone) navigate(`/courses/${courseId}/assignments/${id}`);
+    else toggle(id);
   };
   const input = `px-2 py-1 placeholder:text-faint ${fieldClass}`;
 
-  return (
-    <div className="space-y-6">
-      {picker}
-      {/* The grade over time, with the headline numbers beside it */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card title={t('Grade over time')} className="flex flex-col lg:col-span-2">
-          <p className="-mt-2 mb-2 text-xs text-muted">{t('Your current grade over time: it changes on the day each assignment is graded.')}</p>
-          {totalHidden ? (
-            <EmptyState>{t('Your teacher hides the course total, so there is no grade over time to show.')}</EmptyState>
-          ) : lettersOnly ? (
-            <EmptyState>{t('This course shows letter grades only, so there is no grade over time to show.')}</EmptyState>
-          ) : trend.length < 2 ? (
-            <EmptyState>{t('Not enough graded work yet to show a trend.')}</EmptyState>
-          ) : (
-            <GradeTrendChart data={trend} />
-          )}
-        </Card>
-
-        <div className="flex flex-col gap-6">
-          <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} />
-          <Card title={t('Work status')}>
-            <dl className="grid grid-cols-3 gap-2 text-center">
-              {[
-                [t('Graded'), counts.graded],
-                [t('Missing'), counts.missing],
-                [t('Not graded'), counts.pending],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dd className="text-2xl font-semibold">{v}</dd>
-                  <dt className="text-xs text-muted">{k}</dt>
-                </div>
-              ))}
-            </dl>
-          </Card>
-        </div>
-      </div>
-
-      {/* Assignments + what-if */}
+  const unread = model.items.some((i) => isUnread(i.id));
+  const trendCard = <TrendCard data={trend} totalHidden={totalHidden} lettersOnly={lettersOnly} />;
+  const statusCard = <WorkStatusCard counts={counts} />;
+  const gradeCard = <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} />;
+  // Assignments + what-if
+  const assignmentsCard = (
       <Card
         title={t('Assignments')}
-        action={
-          <div className="flex flex-wrap gap-1" role="group" aria-label={t('Filter assignments')}>
-            {filters.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                aria-pressed={filter === f.key}
-                onClick={() => setFilter(f.key)}
-                className={pillClass(filter === f.key)}
-              >
-                {f.label} · {f.n}
-                {unreadIn(f.key) && (
-                  <span className={`ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${filter === f.key ? 'bg-white' : 'bg-accent-600 dark:bg-accent-400'}`} title={t('New feedback')}>
-                    <span className="sr-only">{t('New feedback')}</span>
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        }
+        action={<GradeFilter options={filters} value={filter} onPick={setFilter} />}
       >
         {whatIf && (
           <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-sm dark:border-accent-900 dark:bg-accent-950">
@@ -369,8 +334,9 @@ export function CourseGradesPage() {
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           {a ? (
                             // The arrow (like the rest of the row) opens the preview; the name is a link to the assignment.
+                            // On a phone the whole row goes there.
                             <span className="inline-flex items-center gap-1.5">
-                              <button
+                              {!phone && <button
                                 type="button"
                                 aria-expanded={isOpen}
                                 aria-controls={`grade-details-${i.id}`}
@@ -379,7 +345,7 @@ export function CourseGradesPage() {
                                 className="-m-1 grid place-items-center rounded-sm p-1"
                               >
                                 <Disclosure open={isOpen} className="h-3.5 w-3.5" />
-                              </button>
+                              </button>}
                               {fresh && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
                               <Link to={`/courses/${courseId}/assignments/${a.id}`} className="text-left font-medium hover:underline">
                                 {i.name}
@@ -473,6 +439,34 @@ export function CourseGradesPage() {
           {lettersOnly && ` ${t('With letter grades only, each letter counts as the middle of its range.')}`}
         </p>}
       </Card>
+  );
+
+  // On a phone: the grade first, then links to the rest, each a screen of its own.
+  if (phone)
+    return (
+      <div className="space-y-4">
+        {back}
+        {picker}
+        {!view && gradeCard}
+        {!view && <GradeLinks unread={unread} />}
+        {view === 'status' && statusCard}
+        {view === 'trend' && trendCard}
+        {view === 'assignments' && assignmentsCard}
+      </div>
+    );
+
+  return (
+    <div className="space-y-6">
+      {picker}
+      {/* The grade over time, with the headline numbers beside it */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {trendCard}
+        <div className="flex flex-col gap-6">
+          {gradeCard}
+          {statusCard}
+        </div>
+      </div>
+      {assignmentsCard}
     </div>
   );
 }

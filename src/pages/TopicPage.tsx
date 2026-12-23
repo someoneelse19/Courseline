@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import type { DiscussionTopic, TopicContext } from '../api/types';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
@@ -16,6 +16,7 @@ import type { QueryResult } from '../hooks/useQuery';
 import { checkpointProgress, type CheckpointProgress } from '../lib/discussions';
 import { formatDue } from '../lib/format';
 import { t, tn } from '../i18n';
+import { useLeaveTo } from '../context/TrailContext';
 
 // One announcement or discussion on its own page: the whole post with its files, and the replies under it as a
 // conversation. Routes: /courses/:courseId/announcements/:topicId and /discussions/:topicId (under the course's header
@@ -94,7 +95,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
   const courseId = typeof context === 'number' ? context : undefined;
   const { source, baseUrl } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
+  const leave = useLeaveTo();
   const community = location.pathname.startsWith('/communities/');
   const name = useCourse(Number(course)).data?.name;
   // A discussion just started here (NewDiscussion) comes along until the course's list has it.
@@ -133,7 +134,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {source === 'token' && !groupRoot && <SubscribeButton context={context} topic={topic} />}
-              {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => navigate(community ? `/communities/${course}` : back.to, { replace: true })} />}
+              {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => leave(community ? `/communities/${course}` : back.to)} />}
               {topic.html_url && (
                 <a href={topic.html_url} target="_blank" rel="noreferrer" className={buttonClass()}>
                   <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>

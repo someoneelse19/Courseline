@@ -8,6 +8,7 @@ import { discussionRoute } from '../lib/discussions';
 import { textToHtml } from '../lib/messages';
 import { Composer, useAttachments } from './Composer';
 import { RichTextOverlay } from './RichTextOverlay';
+import { UiIcon } from './icons';
 import { buttonClass, Card } from './ui';
 
 /**
@@ -28,8 +29,9 @@ export function NewDiscussion({ context }: { context: TopicContext }) {
   if (!open)
     return (
       <div className="mb-4 flex justify-end">
-        <button type="button" onClick={() => setOpen(true)} className={buttonClass('primary')}>
-          {t('New discussion')}
+        <button type="button" onClick={() => setOpen(true)} aria-label={t('New discussion')} title={t('New discussion')} className={buttonClass('primary')}>
+          <UiIcon name="plus" className="h-4 w-4 md:hidden" />
+          <span className="max-md:hidden">{t('New discussion')}</span>
         </button>
       </div>
     );

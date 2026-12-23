@@ -2,7 +2,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAssignments, useCourseSyllabus, useCourseTabs, useHasDiscussions, useNewInCourse } from '../hooks/useCanvasData';
 import { emptySyllabus, hasTab, isQuiz, menuNeedsTools } from '../lib/canvasTab';
 import { t } from '../i18n';
-import { tabBarClass, tabClass } from './ui';
+import { TabBar } from './TabBar';
+import { tabClass } from './ui';
 
 // Per-course sub-navigation. Add a tab here when a course gets a new section.
 export function CourseTabs({ courseId }: { courseId: number }) {
@@ -37,11 +38,12 @@ export function CourseTabs({ courseId }: { courseId: number }) {
     ...(tools ? [{ to: `${base}/tools`, label: t('Tools'), active: pathname.startsWith(`${base}/tools`) }] : []),
   ] as Array<{ to: string; label: string; active: boolean; fresh?: number }>;
   return (
-    <nav className={tabBarClass}>
+    <TabBar aria-label={t('Course sections')}>
       {tabs.map((tab) => (
         <Link
           key={tab.to}
           to={tab.to}
+          aria-current={tab.active ? 'page' : undefined}
           className={tabClass(tab.active)}
         >
           {tab.label}
@@ -54,6 +56,6 @@ export function CourseTabs({ courseId }: { courseId: number }) {
           )}
         </Link>
       ))}
-    </nav>
+    </TabBar>
   );
 }

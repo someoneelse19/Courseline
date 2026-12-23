@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useUp } from '../context/TrailContext';
 import { useFolder } from '../hooks/useCanvasData';
 import { FileRows } from './FileRows';
 import { FolderRows, folderTrail } from './FolderRows';
@@ -18,6 +19,11 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
   const { source } = useAuth();
   const token = source === 'token';
   const { data, error, refetch } = useFolder(`courses/${courseId}`, folderId, token);
+  const names = data ? folderTrail(data.folder, t('Course files')) : [];
+  const parent = data?.folder.parent_folder_id;
+  const upTo = parent == null ? null : names.length > 2 ? folderHref(Number(parent)) : '?view=folders';
+  const { pathname } = useLocation();
+  const goUp = useUp(upTo && pathname + upTo);
 
   if (!token) return <EmptyState>{t('Folders need a Canvas access token.')}</EmptyState>;
   if (error instanceof CanvasApiError && ['forbidden', 'unauthorized', 'not_found'].includes(error.kind))
@@ -25,8 +31,6 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   if (!data) return <Spinner />;
 
-  const trail = folderTrail(data.folder, t('Course files'));
-  const parent = data.folder.parent_folder_id;
   const q = query.trim().toLowerCase();
   const folders = data.folders.filter((f) => !q || f.name.toLowerCase().includes(q));
   const files = data.files.filter((f) => !f.hidden && (!q || f.display_name.toLowerCase().includes(q)));
@@ -34,13 +38,13 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
   return (
     <div className={`${cardClass} p-4`}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-        {parent != null && (
-          <Link to={trail.length > 2 ? folderHref(Number(parent)) : '?view=folders'} className={`inline-flex items-center gap-0.5 ${linkClass}`}>
+        {upTo !== null && (
+          <Link to={upTo} onClick={goUp} className={`inline-flex items-center gap-0.5 ${linkClass}`}>
             <UiIcon name="chevronLeft" />
-            {trail[trail.length - 2]}
+            {names[names.length - 2]}
           </Link>
         )}
-        <span className="min-w-0 truncate font-semibold">{trail.join(' / ')}</span>
+        <span className="min-w-0 truncate font-semibold">{names.join(' / ')}</span>
       </div>
       {folders.length === 0 && files.length === 0 ? (
         <EmptyState>{q ? t('Nothing matches.') : t('This folder is empty.')}</EmptyState>
@@ -48,7 +52,7 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
         <>
           {folders.length > 0 && <FolderRows folders={folders} hrefFor={folderHref} />}
           {files.length > 0 && (
-            <div className={folders.length > 0 ? 'border-t border-separator' : ''}>
+            <div className={folders.length > 0 ? 'mt-5 border-t border-separator pt-2.5' : ''}>
               <FileRows files={files} />
             </div>
           )}

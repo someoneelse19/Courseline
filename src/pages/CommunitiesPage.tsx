@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CourseIcon, Disclosure } from '../components/icons';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -11,6 +11,7 @@ import { buildFeed, lastPostAt, useCourseKinds, useFreshOnOpen, useHiddenCommuni
 import { formatDay } from '../lib/format';
 import { Topic } from './CourseAnnouncementsPage';
 import { t, tn } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // The communities hub. Canvas shows communities as a grid of course cards you open one by one to find out whether
 // anything happened; here the news from all of them is one feed, and the directory says which have new posts.
@@ -91,7 +92,7 @@ export function CommunitiesPage() {
   const fresh = useFreshOnOpen(news.data, hidden);
   const { source } = useAuth();
   const pull = usePull();
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useKept('shown', PAGE);
 
   const byId = useMemo(() => new Map((communities.data ?? []).map((c) => [c.id, c])), [communities.data]);
   const newsById = useMemo(() => new Map((news.data ?? []).map((n) => [n.courseId, n])), [news.data]);
@@ -128,7 +129,7 @@ export function CommunitiesPage() {
           <OtherClasses classes={communities.otherClasses ?? []} />
         </>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Card title={t('Latest news')} className="lg:col-span-2">
             {!feed ? (
               <Spinner />
@@ -138,7 +139,7 @@ export function CommunitiesPage() {
               </EmptyState>
             ) : (
               <>
-                <ul className="divide-y divide-separator">
+                <ul className={rowsClass(3)}>
                   {feed.slice(0, shown).map((item) => (
                     <Topic
                       key={`${item.courseId}:${item.post.id}`}

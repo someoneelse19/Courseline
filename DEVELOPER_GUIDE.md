@@ -45,7 +45,7 @@ or of this project is assumed. Basic React + TypeScript is.
 | Area | Pages |
 |---|---|
 | Canvas data | [Authentication and credentials](docs/subsystems/auth.md) · [API client](docs/subsystems/api-client.md) · [Endpoints in use](docs/subsystems/endpoints.md) · [Cache and hooks](docs/subsystems/cache-and-hooks.md) · [HTML sanitization and file links](docs/subsystems/html-content.md) |
-| The app's frame | [Routing](docs/subsystems/routing.md) · [Settings, theme, accent, and what is stored](docs/subsystems/settings-and-theme.md) · [Styling system](docs/subsystems/styling.md) · [Dates, times and the computer's clock](docs/subsystems/dates-and-clock.md) |
+| The app's frame | [Routing](docs/subsystems/routing.md) · [Settings, theme, accent, and what is stored](docs/subsystems/settings-and-theme.md) · [Styling system](docs/subsystems/styling.md) · [Phones](docs/subsystems/phones.md) · [Dates, times and the computer's clock](docs/subsystems/dates-and-clock.md) |
 | Screens | [Pages tab](docs/subsystems/pages-tab.md) · [Files](docs/subsystems/files.md) · [File viewer](docs/subsystems/file-viewer.md) · [Grades](docs/subsystems/grades.md) · [Assignments and submissions](docs/subsystems/assignments.md) · [Messages](docs/subsystems/messages.md) · [Unread markers](docs/subsystems/unread-markers.md) |
 | Without a token | [Extension mode](docs/subsystems/extension-mode.md) (development paused) |
 

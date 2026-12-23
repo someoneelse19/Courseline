@@ -66,7 +66,7 @@ function CourseRow({ course: c, active }: { course: Course; active: boolean }) {
         <Link
           to={`/courses/${c.id}/grades`}
           aria-label={t('Grades for {name}', { name: c.name ?? '' })}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-fill-strong"
+          className="mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-md hover:bg-fill-strong"
         >
           <MiniRing score={score} letter={letter} color={colorOf(c.id)} />
         </Link>
@@ -108,7 +108,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       {/* Mobile backdrop */}
       {open && <div className="absolute inset-0 z-20 bg-black/40 md:hidden" onClick={onClose} aria-hidden />}
       <aside
-        className={`absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-edge bg-surface transition-transform md:static md:translate-x-0 ${
+        className={`absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-edge bg-surface pl-[env(safe-area-inset-left)] transition-transform max-md:w-72 md:static md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -176,7 +176,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           {!API_ONLY && <ExtensionStatus />}
         </nav>
 
-        <div className="border-t border-edge p-3">
+        <div className="border-t border-edge p-3 pb-[calc(0.75rem+var(--safe-bottom))]">
           <NavLink to="/settings" data-tour="settings" className={({ isActive }) => item(isActive)}>
             {navIcons.settings}
             <span className="truncate">{t('Settings')}</span>

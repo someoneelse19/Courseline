@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -19,6 +19,7 @@ import { formatDue } from '../lib/format';
 import { splitGroups } from '../lib/groups';
 import { Avatar } from './CoursePeoplePage';
 import { t, tn } from '../i18n';
+import { useLeaveTo } from '../context/TrailContext';
 
 // Student groups (project teams, study groups, an account-wide club): /groups lists them, /groups/:groupId shows one
 // on a single page, modelled on a community's: its announcements, discussions, pages, files and people, each only when
@@ -59,12 +60,10 @@ export function GroupsPage() {
 
   return (
     <>
-      <PageTitle>{t('Groups')}</PageTitle>
-      {source === 'token' && (
-        <div className="mb-4 flex justify-end">
-          <NewGroup />
-        </div>
-      )}
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <PageTitle>{t('Groups')}</PageTitle>
+        {source === 'token' && <NewGroup />}
+      </div>
       {source !== 'token' ? (
         <NeedsToken />
       ) : groups.error ? (
@@ -76,7 +75,7 @@ export function GroupsPage() {
       ) : (
         <div className="space-y-6">
           {current.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {current.map((g) => (
                 <GroupCard key={g.id} group={g} courseName={g.course_id != null ? courseName.get(g.course_id) : undefined} />
               ))}
@@ -85,7 +84,7 @@ export function GroupsPage() {
           {past.length > 0 && (
             <details open={current.length === 0}>
               <summary className="cursor-pointer text-sm font-semibold text-muted">{t('Past groups ({n})', { n: past.length })}</summary>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {past.map((g) => (
                   <GroupCard key={g.id} group={g} />
                 ))}
@@ -100,7 +99,7 @@ export function GroupsPage() {
 
 function TopicRows({ groupId, kind, topics }: { groupId: number; kind: 'announcements' | 'discussions'; topics: DiscussionTopic[] }) {
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(2.5)}>
       {topics.map((topic) => {
         const replies = topic.discussion_subentry_count ?? 0;
         return (
@@ -161,7 +160,7 @@ function GroupSections({ group }: { group: Group }) {
       </div>
       <Section title={t('Pages')} query={pages} empty={t('No pages yet.')} action={<NewPage where="group" id={id} />}>
         {(list) => (
-          <div className="divide-y divide-separator">
+          <div className={rowsClass(2)}>
             {list.map((p) => (
               <details key={p.url ?? p.page_id} open={!!p.front_page} className="py-2">
                 <summary className="cursor-pointer font-medium">{p.title ?? p.url ?? t('Untitled page')}</summary>
@@ -179,7 +178,7 @@ function GroupSections({ group }: { group: Group }) {
       </Section>
       <Section title={t('People')} query={members} empty={t('No people found.')}>
         {(list) => (
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(2)}>
             {list.map((m) => (
               <li key={m.id} className="flex items-center gap-2.5 py-2 text-sm">
                 <Avatar person={m} />
@@ -204,7 +203,7 @@ function GroupSections({ group }: { group: Group }) {
 
 export function GroupPage() {
   const groupId = Number(useParams().groupId);
-  const navigate = useNavigate();
+  const leave = useLeaveTo();
   // Just made, with invitations that did not go out (components/NewGroup.tsx).
   const uninvited = (useLocation().state as { uninvited?: string[] } | null)?.uninvited;
   const { source, baseUrl } = useAuth();
@@ -234,7 +233,7 @@ export function GroupPage() {
               </p>
             </div>
             <span className="flex flex-wrap items-center gap-2">
-              <MembershipButton group={group.data} onLeft={() => navigate('/groups', { replace: true })} />
+              <MembershipButton group={group.data} onLeft={() => leave('/groups')} />
               <Link to={`/messages/new?group=${groupId}${group.data.course_id != null ? `&context_id=course_${group.data.course_id}` : ''}`} className={buttonClass()}>
                 {t('Message the group')}
               </Link>

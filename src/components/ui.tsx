@@ -47,13 +47,7 @@ export const fieldClass = 'rounded-md border border-control bg-surface text-sm';
 /** A link inside text or a card: the accent color, underlined on hover. */
 export const linkClass = 'text-accent-600 hover:underline dark:text-accent-400';
 
-/**
- * The row of tabs: its baseline is drawn inside it (not a border the tabs overlap), so on a narrow screen the row scrolls
- * sideways on its own instead of pushing the page wider.
- */
-export const tabBarClass = 'flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--ui-separator)] [scrollbar-width:none]';
-
-/** A tab in a tabBarClass row (a course's tabs, Settings, All assignments, the submission form): the accent underline when selected. */
+/** A tab in a TabBar (components/TabBar.tsx) (a course's tabs, Settings, All assignments, the submission form): the accent underline when selected. */
 export function tabClass(selected: boolean): string {
   return `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
     selected ? 'border-accent-600 text-accent-700 dark:border-accent-400 dark:text-accent-300' : 'border-transparent text-muted hover:text-label'
@@ -197,12 +191,23 @@ export function Card({ title, action, children, className = '' }: { title?: stri
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <p className="py-4 text-sm text-muted">{children}</p>;
+  return <p className="text-sm text-muted">{children}</p>;
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="mb-4 text-2xl font-bold tracking-tight">{children}</h1>;
 }
+
+/**
+ * A list of rows with lines between them, inside a card. The rows have padding of their own (`py-2`, `py-2.5` or
+ * `py-3`: say which), which is taken off at the list's two ends, so it does not add to the card's.
+ */
+export function rowsClass(padding: 2 | 2.5 | 3): string {
+  return `divide-y divide-separator ${{ 2: '-my-2', 2.5: '-my-2.5', 3: '-my-3' }[padding]}`;
+}
+
+/** A ghost button (size `sm`) at the end of a card: its text, not its invisible edge, lines up with the card's text. */
+export const ghostEndClass = `-mb-1 -ml-2.5 ${buttonClass('ghost', 'sm')}`;
 
 /** The browser blocked the new tab a quiz or an external tool opens in (hooks/useCanvasTab.ts). */
 export function TabBlocked() {

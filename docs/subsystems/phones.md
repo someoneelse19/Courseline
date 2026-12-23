@@ -1,0 +1,59 @@
+# Phones
+
+What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` classes where only the look changes).
+
+- **Screens, not folded rows.** Grades rows, announcements, discussions and a page linked from another page open a
+  screen of their own. `useScrollMemory` starts each at its top and returns to the old place on Back (on a computer too).
+- **Pages** shows its sections open, as on a computer. The button under them leaves only their names, each with a handle
+  to drag it by (`SectionOrder`); `PullDown` ignores a touch on a handle (`data-drag-handle`).
+- **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
+- **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
+  at its top, or on focus.
+- **Grades** opens on the grade card, with links to Work status, Grade over time and Assignments, each a screen
+  (`?view=`, `GradeLinks.tsx`; ignored once the screen is wide). It has no what-if scores and picks its filter from a menu.
+  A submitted **assignment** shows the submission,
+  the feedback, the instructions and then handing in again.
+
+## Turning the phone
+
+Sideways, most phones are wider than `md`, so `usePhone()` flips while the student may be typing. What has a form in it
+must be the same element in both layouts, or React builds it again, empty: `CourseLayout` gives the tab a fixed `key`,
+and `AssignmentDetailPage` keeps its two columns and reorders the cards with CSS (`max-md:contents`, `order`; a screen
+reader still reads the instructions first). `CalendarPage` keeps the calendar a form is open in until the form closes.
+Tests turn the screen with `test/phoneScreen.ts`. A `Sheet` with something typed in it asks before it closes.
+
+## The keyboard and the home screen
+
+On iOS the keyboard covers the page without making it smaller, and to show the field iOS moves the visible part of the
+page down (`visualViewport.offsetTop`) without scrolling it: `position: fixed` stays behind, off the screen, and
+`window.scrollTo` changes nothing. So `lib/viewport.ts` puts the app's frame where the visible part is: `--app-top` and
+`--app-height`, used by `.app-shell`, overlays and sheets. Anything new that is fixed to the top of a phone needs both.
+`--safe-bottom` is the room for the home bar, 0 while the keyboard is up.
+
+No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
+(`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open.
+
+Opened from the home screen, iOS fades the top of the page unless something fixed or sticky, opaque and at least 90%
+of the width is there: that is why `Header` is `sticky top-0` with a solid background. Do not make it translucent.
+
+## A file as a screen
+
+`FileViewerContext` puts the open file in the history entry's `state.file`, so Back closes it, and `FilePage` draws it over
+`<main>` under the course's name and tabs. `PagePanel` has the bars: back, name and download; zoom and page; the sheets
+of a workbook. `usePinchZoom` stretches the document while two fingers move and draws it at the new zoom once they lift;
+the page's own zoom is off there, so the bars keep their size.
+
+## The calendar (`components/PhoneCalendar/`)
+
+After the iPhone's: years, months and a day one inside another, edge to edge. The place is in the address, so Back goes
+out one step. It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/calendarFilter.ts` with the desktop one.
+
+| File | What it is |
+| --- | --- |
+| `index.tsx` | The place in the address, the bars, and which screen or sheet is open |
+| `CalendarContext.ts` | What every part needs; `useMonthItems(month)`: data is asked for one calendar month at a time, so views share it |
+| `MonthView.tsx` | Months scrolled without end (only those near are drawn, and one scrolled past asks for nothing): Compact, Stacked, Details, or List with the day's items below; pinching changes the first three |
+| `YearView.tsx`, `ListView.tsx`, `SearchView.tsx` | Small months; every day with something on it; a search half a year each way |
+| `DayView.tsx`, `Timeline.tsx` | One or two days by the hour. Work due and notes are in the strip on top. Pinch for taller hours; hold a free hour to add an event |
+| `Pager.tsx` | Three pages side by side that the browser scrolls and snaps: days and weeks |
+| `DetailView.tsx`, `EventSheet.tsx`, `CalendarSheets.tsx` | An event's or note's screen; adding or changing one; which calendars show, and undated work and sign-ups |

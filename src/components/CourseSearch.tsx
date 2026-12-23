@@ -8,7 +8,7 @@ import { useFileViewer } from '../context/FileViewerContext';
 import { useCourseSearch } from '../hooks/useCanvasData';
 import type { CourseSearchKind, CourseSearchResult } from '../lib/courseSearch';
 import { SearchBox } from './SearchBox';
-import { chipClass, EmptyState, ErrorMessage, Spinner } from './ui';
+import { chipClass, EmptyState, ErrorMessage, rowsClass, Spinner } from './ui';
 import { t } from '../i18n';
 import { useSettled } from '../hooks/useSettled';
 
@@ -47,7 +47,7 @@ function SearchResults({ results, via, onOpen }: { results: CourseSearchResult[]
   return (
     <>
       {results.length ? (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {results.map((r, i) => (
             <li key={`${r.kind}:${r.to ?? r.file?.url}:${i}`} className="py-2.5">
               <div className="flex items-center gap-2">

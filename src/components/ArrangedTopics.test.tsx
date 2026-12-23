@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DiscussionTopic } from '../api/types';
 import { ArrangedTopics } from './ArrangedTopics';
@@ -22,7 +23,7 @@ afterEach(() => {
 const topic = (id: number, title: string, posted_at: string): DiscussionTopic => ({ id, title, posted_at });
 const four = [topic(1, 'Lab report', '2026-11-02T10:00:00Z'), topic(2, 'Exam questions', '2026-12-01T10:00:00Z'), topic(3, 'Café chat', '2026-10-01T10:00:00Z'), topic(4, 'Intro', '2026-09-10T10:00:00Z')];
 const show = (topics: DiscussionTopic[]) =>
-  act(async () => root.render(<ArrangedTopics topics={topics}>{(shown) => <ol>{shown.map((x) => <li key={x.id}>{x.title}</li>)}</ol>}</ArrangedTopics>));
+  act(async () => root.render(<MemoryRouter><ArrangedTopics topics={topics}>{(shown) => <ol>{shown.map((x) => <li key={x.id}>{x.title}</li>)}</ol>}</ArrangedTopics></MemoryRouter>));
 const titles = () => [...host.querySelectorAll('li')].map((li) => li.textContent);
 const setValue = (el: HTMLInputElement | HTMLSelectElement, value: string) =>
   act(async () => {

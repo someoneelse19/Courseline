@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Course } from '../api/types';
-import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, TimeGrid, UndatedCard, YearView, type OpenItem } from '../components/Calendar';
+import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
 import { SignupSlotsCard } from '../components/CalendarTools';
 import { UiIcon } from '../components/icons';
+import { PhoneCalendar } from '../components/PhoneCalendar';
 import { buttonClass, cardClass, EmptyState, ErrorMessage, iconButtonClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hooks/useCalendarRange';
 import { useVisibleCourses } from '../hooks/useCanvasData';
 import { useHiddenCalendars } from '../hooks/useHiddenCalendars';
+import { usePhone } from '../hooks/usePhone';
 import { getLanguage, getLocale, t } from '../i18n';
 import { addDays, CALENDAR_VIEWS, dateKey, gridRange, keyDate, monthGrid, weekOf, type CalendarView } from '../lib/calendar';
 import { calendarListShown, showCalendarList } from '../lib/calendarFilter';
@@ -20,11 +22,35 @@ import { weekStartDay } from '../lib/systemClock';
 
 export function CalendarPage() {
   const courses = useVisibleCourses();
+  const { phone, onInput } = useCalendarLayout();
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
   if (courses.data.length === 0) return <EmptyState>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyState>;
-  return <Calendar courses={courses.data} />;
+  return (
+    // What is typed in a sheet or a popover drawn over the page comes through here too: React passes it up its own tree.
+    <div className="contents" onInput={onInput}>
+      {phone ? <PhoneCalendar courses={courses.data} /> : <Calendar courses={courses.data} />}
+    </div>
+  );
+}
+
+/**
+ * Which calendar to show, the phone's or the desktop's. Turning a phone changes it, but not while something is typed in
+ * a form: that one stays until the form is saved or closed.
+ */
+function useCalendarLayout() {
+  const narrow = usePhone();
+  const [phone, setPhone] = useState(narrow);
+  const { onInput, typed } = useTyped();
+  useLayoutEffect(() => {
+    if (narrow === phone) return;
+    if (!typed()) return setPhone(narrow);
+    const gone = new MutationObserver(() => !typed() && setPhone(narrow));
+    gone.observe(document.body, { childList: true, subtree: true });
+    return () => gone.disconnect();
+  }, [narrow, phone, typed]);
+  return { phone, onInput };
 }
 
 const isDay = (day: string | null): day is string => !!day && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(keyDate(day).getTime());
@@ -48,7 +74,12 @@ function Calendar({ courses }: { courses: Course[] }) {
   const [adding, setAdding] = useState<{ day: string; time?: string; at: DOMRect } | null>(null);
   const [list, setList] = useState(calendarListShown);
 
+  // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
+  const panel = useTyped();
+  const mayLeave = () => !panel.typed() || window.confirm(t('Discard what you typed?'));
+
   const go = (v: CalendarView, day: string) => {
+    if (!mayLeave()) return;
     setOpen(null);
     setSelected(day);
     setParams({ ...(v !== 'month' ? { view: v } : {}), ...(day !== todayKey ? { date: day } : {}) }, { replace: true });
@@ -81,7 +112,9 @@ function Calendar({ courses }: { courses: Course[] }) {
   }[view];
 
   const shown = open ? items.find((i) => i.key === open.key) : undefined;
-  const openItem: OpenItem = (item, rect) => setOpen((o) => (o?.key === item.key ? null : { key: item.key, at: rect }));
+  const openItem: OpenItem = (item, rect) => {
+    if (mayLeave()) setOpen((o) => (o?.key === item.key ? null : { key: item.key, at: rect }));
+  };
   const add = token && sources.userId != null ? (day: string, rect: DOMRect, time?: string) => setAdding({ day, time, at: rect }) : () => undefined;
   const beside = view === 'day' && wide();
   const details = shown && <ItemDetails item={shown} sources={sources} cancels={data.cancels} unread={data.unread} onClose={() => setOpen(null)} />;
@@ -172,7 +205,7 @@ function Calendar({ courses }: { courses: Course[] }) {
           {view === 'day' && (
             <div className="flex min-h-0 flex-1">
               <TimeGrid days={[at]} items={items} openKey={shown?.key ?? null} onOpen={openItem} onNew={add} />
-              <aside aria-label={t('Details')} className="hidden w-72 shrink-0 overflow-y-auto border-l border-t border-separator p-4 lg:block">
+              <aside aria-label={t('Details')} onInput={panel.onInput} className="hidden w-72 shrink-0 overflow-y-auto border-l border-t border-separator p-4 lg:block">
                 {beside && details ? details : <p className="grid h-full place-items-center text-sm text-muted">{t('No event selected')}</p>}
               </aside>
             </div>

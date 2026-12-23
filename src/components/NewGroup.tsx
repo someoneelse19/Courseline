@@ -7,6 +7,7 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
+import { UiIcon } from './icons';
 import { buttonClass, Card, ExternalLabel, fieldClass, linkClass } from './ui';
 
 /**
@@ -31,8 +32,9 @@ export function NewGroup() {
 
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass('primary')}>
-        {t('New group')}
+      <button type="button" onClick={() => setOpen(true)} aria-label={t('New group')} title={t('New group')} className={buttonClass('primary')}>
+        <UiIcon name="plus" className="h-4 w-4 md:hidden" />
+        <span className="max-md:hidden">{t('New group')}</span>
       </button>
     );
 

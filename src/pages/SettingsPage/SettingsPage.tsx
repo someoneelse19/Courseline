@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { tabBarClass, tabClass, PageTitle } from '../../components/ui';
+import { PullDown } from '../../components/PullDown';
+import { TabBar } from '../../components/TabBar';
+import { tabClass, PageTitle } from '../../components/ui';
 import { t } from '../../i18n';
 import { AccessibilitySettings, AccentPicker, ThemePicker } from './AppearanceTab';
 import { ConnectionCards } from './ConnectionCards';
@@ -45,7 +47,7 @@ export function SettingsPage() {
     <>
       <div className="mb-1 flex flex-wrap items-start justify-between gap-x-6">
         <PageTitle>{t('Settings')}</PageTitle>
-        <div className="mb-3 w-full sm:w-auto">
+        <PullDown className="mb-3 w-full sm:w-auto">
           <SettingsSearch
             tabLabel={tabLabel}
             onOpen={(setting) => {
@@ -53,9 +55,9 @@ export function SettingsPage() {
               setWanted({ ...setting });
             }}
           />
-        </div>
+        </PullDown>
       </div>
-      <div role="tablist" className={`mb-6 ${tabBarClass}`}>
+      <TabBar role="tablist" className="mb-6">
         {TABS.map((x) => (
           <button
             key={x.id}
@@ -71,7 +73,7 @@ export function SettingsPage() {
             {t(x.label)}
           </button>
         ))}
-      </div>
+      </TabBar>
       <div ref={cards} className="space-y-6">
         {tab.cards.map((CardOf, i) => (
           <CardOf key={`${tab.id}-${i}`} />

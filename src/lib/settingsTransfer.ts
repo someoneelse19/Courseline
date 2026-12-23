@@ -25,6 +25,7 @@ const KEYS = [
   'courseline.clock',
   'courseline.keep-data', // lib/savedData.ts
   'courseline.calendar.hidden', // lib/calendarFilter.ts
+  'courseline.calendar.phone', // components/PhoneCalendar/options.ts
 ];
 /** Per-course settings: the order and collapsed sections of a course's Pages list. */
 const PATTERNS = [/^courseline\.pages\.\d+$/];

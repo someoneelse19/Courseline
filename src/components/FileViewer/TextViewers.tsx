@@ -16,7 +16,7 @@ export function TextViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number })
   if (error) return <ErrorMessage error={error} />;
   if (text == null) return <Spinner />;
   return (
-    <div className={scroll}>
+    <div data-scroll-frame className={scroll}>
       <pre className="whitespace-pre-wrap break-words p-4 font-mono text-label" style={{ fontSize: Math.round(14 * zoom) }}>
         {text}
       </pre>
@@ -30,7 +30,7 @@ export function MarkdownViewer({ fileUrl, zoom }: { fileUrl: string; zoom: numbe
   if (error) return <ErrorMessage error={error} />;
   if (text == null) return <Spinner />;
   return (
-    <div className={scroll}>
+    <div data-scroll-frame className={scroll}>
       <div className="mx-auto max-w-3xl px-6 py-5 text-sm" style={{ zoom }}>
         <HtmlContent html={html} />
       </div>
@@ -52,7 +52,7 @@ export function NotebookViewer({ fileUrl, zoom }: { fileUrl: string; zoom: numbe
   if (!notebook) return <Spinner />;
   if (notebook === 'unreadable') return <p className="p-6 text-center text-sm text-muted">{t('This notebook could not be read. Download it to open it in Jupyter.')}</p>;
   return (
-    <div className={scroll}>
+    <div data-scroll-frame className={scroll}>
       <div className="mx-auto max-w-4xl space-y-3 px-4 py-5 text-sm" style={{ zoom }}>
         {notebook.cells.length === 0 && <p className="text-muted">{t('This notebook is empty.')}</p>}
         {notebook.cells.map((cell, i) => (

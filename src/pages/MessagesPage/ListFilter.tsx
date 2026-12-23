@@ -62,6 +62,7 @@ export function ListFilter({
   // What the button says: the folder, then the course and person narrowed to.
   const course = courses.find((c) => c.id === choice.courseId);
   const person = people.find((p) => p.id === choice.personId);
+  const filtering = choice.view !== 'all' || choice.courseId !== null || choice.personId !== null;
   const summary = [viewLabel(choice.view), course?.name, person?.name].filter(Boolean).join(' · ');
 
   return (
@@ -73,15 +74,17 @@ export function ListFilter({
         aria-controls="messages-filter-menu"
         onClick={() => setOpen((o) => !o)}
         title={t('Filter')}
-        className={`${buttonClass('secondary', 'sm')} max-w-[10rem] truncate`}
+        className={`${buttonClass('secondary', 'sm')} max-w-[10rem] truncate max-md:h-9 max-md:rounded-full ${filtering ? 'max-md:px-3' : 'max-md:w-9 max-md:p-0'}`}
       >
-        <span className="truncate">{summary}</span>
-        <UiIcon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-muted" />
+        {/* On a phone an icon, with the words only while something is filtered out. */}
+        <UiIcon name="filter" className="h-5 w-5 shrink-0 md:hidden" />
+        <span className={`truncate ${filtering ? '' : 'max-md:sr-only'}`}>{summary}</span>
+        <UiIcon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-muted max-md:hidden" />
       </button>
       {open && (
         <div
           id="messages-filter-menu"
-          className="absolute left-0 top-full z-20 mt-1 max-h-96 w-64 space-y-3 overflow-y-auto rounded-md border border-edge bg-surface p-2 shadow-lg"
+          className="absolute left-0 top-full z-20 mt-1 max-h-96 w-64 space-y-3 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:max-h-[min(28rem,60dvh)] max-md:w-auto max-md:rounded-xl max-md:p-3 max-md:[&_button]:py-2 overflow-y-auto rounded-md border border-edge bg-surface p-2 shadow-lg"
         >
           <Section title={t('Folders')}>
             {views.map((v) => (

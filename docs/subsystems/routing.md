@@ -26,7 +26,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/courses/:courseId/assignments/:assignmentId/submission` | redirect → the assignment | The full submission opens in an overlay there now; old links kept working. |
 | `/assignments` | `AssignmentsPage` | |
 | `/courses/:courseId/export` | redirect to the course | the removed AI export tab's old address |
-| `/calendar` | `CalendarPage` | `?view=day\|week\|year` (none: month), `?date=YYYY-MM-DD` (none: today) |
+| `/calendar` | `CalendarPage` | `?view=day\|week\|year` (none: month), `?date=YYYY-MM-DD` (none: today). On a phone also `view=search&q=` and `open=e<id>` or `n<id>` (an event's or note's screen); `week` shows the month |
 | `/messages` | `MessagesPage` | Conversation list (and an empty pane on wide screens). Full-bleed: `Layout` adds no padding. See [Messages](messages.md). |
 | `/messages/new` | `MessagesPage` | New message. `?context_id=course_<id>&user_id=<id>&user_name=…` (or `course`, `to`, `name`) fills in the course and person (`composeTarget`). |
 | `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
@@ -46,4 +46,18 @@ opened directly, and the text is also used when the student did come from there.
 so `TrailProvider` (`context/TrailContext.tsx`) keeps its own list of the tab's screens (`lib/trail.ts`: React Router's
 key and the address of each entry, in sessionStorage, the newest 50). For a back button of another shape, use
 `useBack(fallback)` and put its `to` and `onClick` on a `<Link>`. Choices on a screen (a tab, a view) replace the address,
-so Back never steps through them.
+so Back never steps through them, and steps with the same address as this screen are passed over.
+
+- **The home-screen app, closed and opened again.** iOS may empty sessionStorage and the browser's history while it opens
+  the same address. So there (`display-mode: standalone`) the trail is also in localStorage, for a day, and `resume`
+  goes on from it. The screens in it are then no longer in the browser's history: when the app has too few
+  entries of its own there (React Router's `history.state.idx`), or going back does nothing within 400 ms, the screen
+  opens in this one's place (`stepBack`).
+- **Leaving a screen that is finished with** (a conversation archived, a post deleted): `useLeaveTo()`, not
+  `navigate('/messages')`, which would leave the list in the history twice.
+- **A link one level up** (a folder's): `useUp(to)`, a step back when the student came from there.
+- **How a screen was set** (its tab, its filter, what was searched for) is there again on Back: `useKept(name, initial)`
+  instead of `useState`. Arriving anew starts from `initial`. It is kept in memory, so not over a reload. What has a place
+  in the address stays there.
+- **Where it was scrolled**: `hooks/useScrollMemory.ts`, for every screen.
+- **"#" links inside Canvas text** scroll without a step in the history (`HtmlContent`).

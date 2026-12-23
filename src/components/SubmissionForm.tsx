@@ -4,7 +4,8 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { cleanEditorHtml, countWords, draftOwner, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
-import { buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabBarClass, tabClass } from './ui';
+import { TabBar } from './TabBar';
+import { buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass } from './ui';
 import { htmlText } from '../lib/html';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
@@ -143,25 +144,25 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
 
   return (
     <Card title={resubmit ? t('Resubmit assignment') : t('Submit assignment')}>
-      <div className={`mb-4 ${tabBarClass}`}>
+      <TabBar className="mb-4">
         {canUpload && (
-          <button type="button" onClick={() => setTab('upload')} className={tabClass(activeTab === 'upload')}>
+          <button type="button" aria-pressed={activeTab === 'upload'} onClick={() => setTab('upload')} className={tabClass(activeTab === 'upload')}>
             <UiIcon name="upload" />
             {t('File upload')}
           </button>
         )}
         {canText && (
-          <button type="button" onClick={() => setTab('text')} className={tabClass(activeTab === 'text')}>
+          <button type="button" aria-pressed={activeTab === 'text'} onClick={() => setTab('text')} className={tabClass(activeTab === 'text')}>
             <UiIcon name="pencil" />
             {t('Text entry')}
           </button>
         )}
         {canUrl && (
-          <button type="button" onClick={() => setTab('url')} className={tabClass(activeTab === 'url')}>
+          <button type="button" aria-pressed={activeTab === 'url'} onClick={() => setTab('url')} className={tabClass(activeTab === 'url')}>
             {t('Website URL')}
           </button>
         )}
-      </div>
+      </TabBar>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeTab === 'upload' && (

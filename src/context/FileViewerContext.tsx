@@ -1,16 +1,15 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FileViewerModal } from '../components/FileViewerModal';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { usePhone } from '../hooks/usePhone';
 import { useAuth } from './AuthContext';
+import { FilePageContext, type OpenFile } from './FilePageContext';
 import { useLeave } from './LeaveContext';
 
 // One shared file viewer for the whole app. Every file link goes through openFile(), so
 // nothing downloads unless the user presses the explicit "Download file" button in the viewer.
-
-interface OpenFile {
-  url: string;
-  name: string;
-  type?: string;
-}
+// On a phone the file opens as a screen of its own (components/FilePage.tsx): it is kept in the history entry's state,
+// so Back closes it, a reload keeps it, and turning the phone does not start it again. Elsewhere it opens over the page.
 
 interface FileViewerValue {
   openFile: (url: string, name?: string, type?: string) => void;
@@ -22,6 +21,12 @@ export function FileViewerProvider({ children }: { children: ReactNode }) {
   const { source, baseUrl } = useAuth();
   const { leave } = useLeave();
   const [file, setFile] = useState<OpenFile | null>(null);
+  const phone = usePhone();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const here = useRef({ location, navigate });
+  here.current = { location, navigate };
+  const inPage = (location.state as { file?: OpenFile } | null)?.file;
   const openFile = useCallback(
     (url: string, name = 'File', type?: string) => {
       // Reading a file's bytes needs an access token. With the extension there is none, so the file opens in Canvas
@@ -35,16 +40,20 @@ export function FileViewerProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
-      setFile({ url, name, type });
+      if (!phone) return setFile({ url, name, type });
+      const { pathname, search, hash, state } = here.current.location;
+      // From the viewer itself (a course search over it), the new file takes the old one's place.
+      here.current.navigate({ pathname, search, hash }, { state: { ...(state as object | null), file: { url, name, type } }, replace: !!(state as { file?: OpenFile } | null)?.file });
     },
-    [source, baseUrl, leave],
+    [source, baseUrl, leave, phone],
   );
   const close = useCallback(() => setFile(null), []);
   const value = useMemo(() => ({ openFile }), [openFile]);
+  const page = useMemo(() => (inPage ? { file: inPage, close: () => here.current.navigate(-1) } : null), [inPage]);
 
   return (
     <FileViewerContext.Provider value={value}>
-      {children}
+      <FilePageContext.Provider value={page}>{children}</FilePageContext.Provider>
       <FileViewerModal isOpen={!!file} fileUrl={file?.url ?? ''} fileName={file?.name ?? ''} contentType={file?.type} onClose={close} />
     </FileViewerContext.Provider>
   );

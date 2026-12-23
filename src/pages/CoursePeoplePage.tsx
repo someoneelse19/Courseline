@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
+import { UiIcon } from '../components/icons';
+import { PullDown } from '../components/PullDown';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
@@ -10,6 +12,7 @@ import { t } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
 import { useSettled } from '../hooks/useSettled';
+import { useKept } from '../context/TrailContext';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -92,9 +95,9 @@ export function CoursePeoplePage() {
 function PeopleList() {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
-  const [query, setQuery] = useState('');
-  const [role, setRole] = useState<Role | null>(null);
-  const [limit, setLimit] = useState(ROWS_PAGE);
+  const [query, setQuery] = useKept('search', '');
+  const [role, setRole] = useKept<Role | null>('role', null);
+  const [limit, setLimit] = useKept('limit', ROWS_PAGE);
   const [card, setCard] = useState<(CoursePerson & { self: boolean }) | null>(null); // courses-groups: the open profile card
 
   // A big course comes back cut short (the first STUDENTS_FIRST students with a token; with the extension, whoever
@@ -161,13 +164,15 @@ function PeopleList() {
       title={t('People')}
       action={<span className="text-xs text-muted">{t('{n} people', { n: plus(rows.length) })}</span>}
     >
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('Search people…')}
-        aria-label={t('Search people…')}
-        className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
-      />
+      <PullDown>
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('Search people…')}
+          aria-label={t('Search people…')}
+          className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
+        />
+      </PullDown>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Role')}>
         <RoleChip label={t('Everyone')} n={plus(rows.length)} active={role === null} onClick={() => setRole(null)} />
         {ROLES.filter((r) => counts.has(r)).map((r) => (
@@ -261,9 +266,11 @@ function PeopleList() {
                       <Link
                         to={`/messages/new?context_id=course_${courseId}&user_id=${p.id}`}
                         aria-label={t('Message {name}', { name: p.name })}
-                        className={buttonClass('secondary', 'xs')}
+                        title={t('Message {name}', { name: p.name })}
+                        className={`${buttonClass('secondary', 'xs')} max-sm:h-8 max-sm:w-8 max-sm:rounded-full max-sm:p-0`}
                       >
-                        {t('Message')}
+                        <UiIcon name="discussion" className="h-4 w-4 sm:hidden" />
+                        <span className="max-sm:sr-only">{t('Message')}</span>
                       </Link>
                     )}
                   </td>

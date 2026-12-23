@@ -6,5 +6,6 @@ export { Popover } from './Popover';
 export { Segmented } from './Segmented';
 export { TimeGrid } from './TimeGrid';
 export { UndatedCard } from './UndatedCard';
+export { useTyped } from './useTyped';
 export { YearView } from './MiniMonth';
 export type { OpenItem } from './pieces';

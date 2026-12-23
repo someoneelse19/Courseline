@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Course, CourseTab } from '../api/types';
 import { courseHome, CourseLayout } from './CourseLayout';
+import { stubPhone } from '../test/phoneScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -92,6 +93,28 @@ describe('CourseLayout', () => {
     await act(async () => go('/courses/4/syllabus'));
     await act(async () => go(-1));
     expect(where).toBe('pages /courses/3');
+  });
+
+  it('keeps the tab, and what is typed in it, when a phone is turned', async () => {
+    const screen = stubPhone();
+    course = { default_view: 'assignments' };
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={['/courses/3/people']}>
+          <Routes>
+            <Route path="courses/:courseId" element={<CourseLayout />}>
+              <Route path="people" element={<input />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+    const field = host.querySelector('input')!;
+    await screen.turn(true);
+    expect(host.querySelector('input')).toBe(field);
+    await screen.turn(false);
+    expect(host.querySelector('input')).toBe(field);
+    vi.unstubAllGlobals();
   });
 
   it('keeps a ?page= link on Pages', async () => {

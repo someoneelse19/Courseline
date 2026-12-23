@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
 import { CourseIcon, UiIcon } from '../components/icons';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass } from '../components/ui';
+import { PullDown } from '../components/PullDown';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -13,6 +14,7 @@ import { useCourseKinds, useFreshOnOpen, useHiddenCommunities } from '../lib/com
 import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
+import { useBack, useKept } from '../context/TrailContext';
 
 // One community, on one page. A class is split into tabs (assignments, grades, files…) because each is a different job;
 // a community is mostly read top to bottom: what it posted, what it keeps for you, where people talk. Sections it does
@@ -28,7 +30,7 @@ function News({ courseId }: { courseId: number }) {
   const ids = useMemo(() => [courseId], [courseId]);
   const news = useCommunityNews(ids);
   const fresh = useFreshOnOpen(news.data, NO_HIDDEN);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useKept('news', false);
   const posts = news.data?.[0]?.posts;
 
   if (news.data && posts === null) return null; // not synced, or the school hides it: the page says so once, below
@@ -40,7 +42,7 @@ function News({ courseId }: { courseId: number }) {
         <EmptyState>{t('No posts yet.')}</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-separator">
+          <ul className={rowsClass(3)}>
             {(all ? posts : posts.slice(0, NEWS_FIRST)).map((p) => (
               <Topic key={p.id} courseId={courseId} to={`/communities/${courseId}/announcements/${p.id}`} topic={p} fresh={!!fresh?.has(`${courseId}:${p.id}`)} />
             ))}
@@ -64,7 +66,7 @@ const matches = (text: string | undefined, needle: string) => !!text && text.toL
 function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) {
   const files = useCourseFiles(courseId);
   const fileById = useMemo(() => new Map((files.data ?? []).map((f) => [f.id, f])), [files.data]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('search', '');
   const needle = query.trim().toLocaleLowerCase();
 
   // A group whose title matches stays whole; otherwise only its matching entries are kept.
@@ -83,19 +85,21 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
   return (
     <Card title={t('Resources')}>
       {groups.length >= FILTER_FROM && (
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Search resources')}
-          aria-label={t('Search resources')}
-          className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
-        />
+        <PullDown>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Search resources')}
+            aria-label={t('Search resources')}
+            className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
+          />
+        </PullDown>
       )}
       {shown.length === 0 ? (
         <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState>
       ) : (
-        <div className="divide-y divide-separator">
+        <div className={rowsClass(2)}>
           {shown.map((g) => (
             // Keyed on the search too, so a search opens what it found and clearing it restores the defaults.
             <details key={`${g.key}:${needle}`} open={g.open} className="py-2">
@@ -143,6 +147,7 @@ export function CommunityPage() {
   const navigate = useNavigate();
   const { source, baseUrl } = useAuth();
   const pull = usePull();
+  const back = useBack('/communities');
 
   // The home page first and open (it is usually the community's welcome and main links), then units, then pages.
   const groups = useMemo<Group[]>(() => {
@@ -174,9 +179,9 @@ export function CommunityPage() {
   return (
     <>
       <Header courseId={courseId} name={name}>
-        <Link to="/communities" className={action}>
+        <Link to={back.to} onClick={back.onClick} className={action}>
           <UiIcon name="chevronLeft" />
-          {t('Communities')}
+          {back.label ?? t('Communities')}
         </Link>
         {baseUrl && (
           <a href={`${baseUrl}/courses/${courseId}`} target="_blank" rel="noreferrer" className={action}>
@@ -215,7 +220,7 @@ export function CommunityPage() {
           {groups.length > 0 && <Resources courseId={courseId} groups={groups} />}
           {topics.length > 0 && (
             <Card title={t('Discussions')}>
-              <ul className="divide-y divide-separator">
+              <ul className={rowsClass(3)}>
                 {topics.map((topic) => (
                   <Topic key={topic.id} courseId={courseId} to={`/communities/${courseId}/discussions/${topic.id}`} topic={topic} />
                 ))}

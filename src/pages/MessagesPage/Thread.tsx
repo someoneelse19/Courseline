@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { Link } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment } from '../../api/types';
 import { Attachments } from '../../components/Attachments';
 import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
@@ -13,8 +13,11 @@ import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, thre
 import { t } from '../../i18n';
 import { useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
+import { usePhone } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
+import { RowMenu } from './RowMenu';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
+import { useBack, useLeaveTo } from '../../context/TrailContext';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
 
@@ -64,6 +67,7 @@ function MessageAttachments({ list, mine }: { list: MessageAttachment[]; mine: b
 
 export function Thread({ id }: { id: number }) {
   const { data, error, refetch } = useConversation(id);
+  const back = useBack('/messages');
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
   const [to, setTo] = useState<QuotedMessage | null>(null); // the message being answered
@@ -105,6 +109,23 @@ export function Thread({ id }: { id: number }) {
     bottom.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
 
+  // The keyboard opening takes half of the transcript: the newest message stays in view if it was, as in a texting app.
+  const loaded = !!data;
+  useEffect(() => {
+    const el = transcript.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let atEnd = true;
+    const look = () => (atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 40);
+    const size = new ResizeObserver(() => atEnd && el.scrollTo({ top: el.scrollHeight }));
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    size.observe(el);
+    return () => {
+      el.removeEventListener('scroll', look);
+      size.disconnect();
+    };
+  }, [loaded, pane]);
+
   if (error) return <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>;
   if (!data) return <Spinner />;
   const people = otherPeople(data, meId, user?.name);
@@ -114,14 +135,14 @@ export function Thread({ id }: { id: number }) {
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-separator px-4 py-3">
-        <Link to="/messages" className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={t('Back to conversations')} title={t('Back to conversations')}>
+      <header className="flex items-center gap-3 border-b border-separator px-4 py-3 max-md:gap-2.5 max-md:py-2">
+        <Link to={back.to} onClick={back.onClick} className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <Avatar name={chatName(data, people)} contextCode={data.context_code} />
         {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold leading-tight">{chatName(data, people)}</h2>
+          <h2 className="truncate text-lg font-semibold leading-tight max-md:text-base">{chatName(data, people)}</h2>
           <p className="truncate text-xs text-muted">
             {peopleLabel(people)}
             {data.context_name ? ` · ${data.context_name}` : ''}
@@ -136,7 +157,7 @@ export function Thread({ id }: { id: number }) {
         <AddPeopleForm conversation={data} onClose={() => setPane(null)} />
       ) : (
         <>
-          <div ref={transcript} className="min-h-0 flex-1 touch-pan-y space-y-4 overflow-x-hidden overflow-y-auto px-4 py-4">
+          <div ref={transcript} className="relative isolate min-h-0 flex-1 touch-pan-y space-y-4 overflow-x-hidden overflow-y-auto px-4 py-4">
             {data.message_count > messages.length && (
               <p className="text-center text-xs text-muted">
                 {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
@@ -178,14 +199,14 @@ export function Thread({ id }: { id: number }) {
 function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversation: Conversation; onForward: () => void; onAddPeople?: () => void }) {
   const act = useConversationAction();
   const deleteWithUndo = useDeleteWithUndo();
-  const navigate = useNavigate();
+  const leave = useLeaveTo();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const archived = c.workflow_state === 'archived';
   const run = async (action: ConversationAction) => {
     if (action === 'delete') {
-      navigate('/messages');
+      leave('/messages');
       return deleteWithUndo(c);
     }
     setBusy(true);
@@ -193,16 +214,28 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
     setConfirming(false);
     // Marking unread leaves the thread first (while it is open it would be marked read again); archiving
     // leaves it once Canvas has agreed.
-    if (action === 'unread') navigate('/messages');
+    if (action === 'unread') leave('/messages');
     try {
       await act(c, action);
-      if (action === 'archive' || action === 'unarchive') navigate('/messages');
+      if (action === 'archive' || action === 'unarchive') leave('/messages');
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   };
+  // On a phone, one button with the rest in a menu.
+  const phone = usePhone();
+  const more = useRef<HTMLButtonElement>(null);
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const items: ComponentProps<typeof RowMenu>['items'] = [
+    { label: t('Forward'), icon: 'forward', onClick: onForward },
+    ...(onAddPeople ? [{ label: t('Add people'), icon: 'userPlus' as const, onClick: onAddPeople }] : []),
+    { label: c.starred ? t('Unstar') : t('Star'), icon: 'star', onClick: () => void run(c.starred ? 'unstar' : 'star') },
+    { label: t('Mark as unread'), icon: 'mailUnread', onClick: () => void run('unread') },
+    { label: archived ? t('Move to inbox') : t('Archive'), icon: 'archive', onClick: () => void run(archived ? 'unarchive' : 'archive') },
+    { label: t('Delete'), icon: 'trash', onClick: () => setConfirming(true) },
+  ];
   const button = (action: ConversationAction, icon: 'star' | 'mailUnread' | 'archive' | 'trash', label: string, extra = '') => (
     <button type="button" disabled={busy} onClick={() => (action === 'delete' ? setConfirming(true) : void run(action))} aria-label={label} title={label} className={`${iconButtonClass('sm')} ${extra}`}>
       <UiIcon name={icon} className={`h-4 w-4 ${action === 'unstar' ? 'fill-current text-amber-500' : ''}`} />
@@ -215,12 +248,46 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   );
   return (
     <div className="relative flex shrink-0 items-center gap-0.5">
-      {open('forward', t('Forward'), onForward)}
-      {onAddPeople && open('userPlus', t('Add people'), onAddPeople)}
-      {c.starred ? button('unstar', 'star', t('Unstar')) : button('star', 'star', t('Star'))}
-      {button('unread', 'mailUnread', t('Mark as unread'))}
-      {archived ? button('unarchive', 'archive', t('Move to inbox')) : button('archive', 'archive', t('Archive'))}
-      {button('delete', 'trash', t('Delete'))}
+      {phone ? (
+        <>
+          <button
+            ref={more}
+            type="button"
+            disabled={busy}
+            aria-haspopup="menu"
+            aria-expanded={!!menuAt}
+            aria-label={t('More actions')}
+            title={t('More actions')}
+            onClick={() => {
+              const r = more.current!.getBoundingClientRect();
+              setMenuAt({ x: r.right, y: r.bottom + 4 });
+            }}
+            className={iconButtonClass()}
+          >
+            <UiIcon name="more" className="h-5 w-5" />
+          </button>
+          {menuAt && (
+            <RowMenu
+              at={menuAt}
+              label={t('More actions')}
+              items={items}
+              onClose={(refocus) => {
+                setMenuAt(null);
+                if (refocus) more.current?.focus();
+              }}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          {open('forward', t('Forward'), onForward)}
+          {onAddPeople && open('userPlus', t('Add people'), onAddPeople)}
+          {c.starred ? button('unstar', 'star', t('Unstar')) : button('star', 'star', t('Star'))}
+          {button('unread', 'mailUnread', t('Mark as unread'))}
+          {archived ? button('unarchive', 'archive', t('Move to inbox')) : button('archive', 'archive', t('Archive'))}
+          {button('delete', 'trash', t('Delete'))}
+        </>
+      )}
       {(confirming || error) && (
         <div role="alert" className="absolute right-0 top-full z-10 mt-2 w-64 rounded-lg border border-edge bg-surface p-3 shadow-lg">
           {error ? (
@@ -287,7 +354,7 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
         e.preventDefault();
         void send();
       }}
-      className="border-t border-separator px-4 py-3"
+      className="border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))] max-md:px-3 max-md:pt-2"
     >
       <Composer
         text={text}

@@ -1,10 +1,11 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CourseFolders } from '../components/CourseFolders';
 import { EpubDownload } from '../components/EpubDownload';
 import type { CourseFile, MasteryPaths, Module, ModuleItem } from '../api/types';
 import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
+import { PullDown } from '../components/PullDown';
 import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
@@ -19,6 +20,7 @@ import { ToolCard } from '../components/ToolCard';
 import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
 import { ItemRequirement, lockText, ModuleBadge, ModuleNote, useMarkViewed } from '../components/ModuleProgress';
+import { useKept } from '../context/TrailContext';
 
 // The "Files" tab (grouped by unit). Header + tabs come from CourseLayout.
 // "Units" are Canvas modules. Unit order and item order are the instructor's own
@@ -60,16 +62,18 @@ export function CourseFilesPage() {
       },
       { replace: true },
     );
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('search', '');
 
   const controls = (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('Search…')}
-        className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
-      />
+    <div className="mb-4 flex flex-wrap items-center gap-2 max-md:gap-0">
+      <PullDown className="min-w-0 flex-1 max-md:mb-2 max-md:basis-full">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('Search…')}
+          className={`w-full px-3 py-1.5 ${fieldClass}`}
+        />
+      </PullDown>
       <select
         value={mode}
         onChange={(e) => setMode(e.target.value as Mode)}

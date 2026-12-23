@@ -4,11 +4,13 @@ import type { Course, CourseState, OtherCourse } from '../api/types';
 import { CourseCard } from '../components/CourseCard';
 import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, Spinner } from '../components/ui';
+import { PullDown } from '../components/PullDown';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // The course list (the student's selection, from Settings, in their order): starred courses first, then one group per
 // term, with a filter box. On demand, their past and future courses; a future course the student is invited to can be
@@ -130,7 +132,7 @@ function OtherCourses({ state, title, needle }: { state: CourseState; title: str
       ) : shown.length === 0 ? (
         <EmptyState>{needle ? t('Nothing matches.') : state === 'completed' ? t('No past courses.') : t('No future courses.')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {shown.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
               <span className="min-w-0 flex-1">
@@ -167,11 +169,11 @@ export function CoursesPage() {
   // Stars changed here show at once; Canvas's answer is read again the next time the list loads.
   const [starred, setStarred] = useState<Map<number, boolean>>(new Map());
   const isStarred = (id: number) => starred.get(id) ?? favorites.data?.has(id) ?? false;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('search', '');
   const needle = query.trim().toLocaleLowerCase();
-  const [past, setPast] = useState(false);
-  const [future, setFuture] = useState(false);
-  const [catalogue, setCatalogue] = useState(false);
+  const [past, setPast] = useKept('past', false);
+  const [future, setFuture] = useKept('future', false);
+  const [catalogue, setCatalogue] = useKept('catalogue', false);
   const hasCatalogue = useHasCatalogue().data === true;
   const allCourses = useCourses().data;
   const enrolled = useMemo(() => new Set((allCourses ?? []).map((c) => c.id)), [allCourses]);
@@ -187,14 +189,16 @@ export function CoursesPage() {
     <>
       <PageTitle>{t('Courses')}</PageTitle>
       {!!data && data.length >= FILTER_FROM && (
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Filter courses')}
-          aria-label={t('Filter courses')}
-          className={`mb-4 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
-        />
+        <PullDown>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Filter courses')}
+            aria-label={t('Filter courses')}
+            className={`mb-4 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
+          />
+        </PullDown>
       )}
       {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
@@ -216,7 +220,7 @@ export function CoursesPage() {
                   {g.key === 'starred' ? t('Favorites') : g.title}
                 </h2>
               )}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {g.courses.map((c) => (
                   <div key={c.id} className="relative">
                     <CourseCard course={c} />

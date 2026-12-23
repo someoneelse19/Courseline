@@ -24,8 +24,11 @@
   white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made; and
   the text-entry editor's optional white page, which uses `.force-light` to switch every `dark:` style inside it off.
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
-  (`/messages` and below): `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
+  (`/messages` and below), and the calendar on a phone: `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
+- **Even padding in a card:** what is seen sits the same distance from all four edges (`p-4`). Rows have padding of
+  their own, so a list inside a card takes `rowsClass(2 | 2.5 | 3)` (the rows' `py-`), which takes it off at the list's
+  ends; a ghost button that ends a card takes `ghostEndClass`, so its text lines up with the text above.
 - Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch
@@ -34,6 +37,7 @@
   `<main>` never scroll sideways. Something too wide scrolls inside its own box (a tab bar, `.canvas-html`), or loses
   columns on a phone: the grades and people tables move the status and the role under the name below `sm`.
   `npm run visual -- --phone` lists what is wider than a 320 or 390 px phone and any field under 16 px.
+- What a phone does its own way (screens, files, the keyboard, the calendar) is in [Phones](phones.md).
 - **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
   a field or panel does not start scrolling the page behind it.

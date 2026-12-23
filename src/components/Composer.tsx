@@ -136,9 +136,12 @@ export function Composer({
         <button
           type="submit"
           disabled={sending || !canSend || !text.trim()}
-          className="shrink-0 rounded-full bg-accent-600 px-4 py-2 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50"
+          title={t('Send')}
+          // As tall as the attach button and one line of the box, so the three line up; on a phone, a round icon.
+          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent-600 px-4 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50 max-md:w-10 max-md:px-0"
         >
-          {sending ? t('Sending…') : t('Send')}
+          <UiIcon name="send" className={`h-5 w-5 md:hidden ${sending ? 'animate-pulse' : ''}`} />
+          <span className="max-md:sr-only">{sending ? t('Sending…') : t('Send')}</span>
         </button>
       </div>
     </>

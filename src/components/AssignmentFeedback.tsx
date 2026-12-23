@@ -5,7 +5,8 @@ import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, Submis
 import { useApi, useAuth } from '../context/AuthContext';
 import type { QueryResult } from '../hooks/useQuery';
 import { formatDue, formatPoints } from '../lib/format';
-import { ScoreRing, StatsTrack } from './GradeCard';
+import { usePhone } from '../hooks/usePhone';
+import { MiniRing, ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
 import { htmlText } from '../lib/html';
 import { Attachments } from './Attachments';
@@ -232,6 +233,7 @@ export function SubmissionView({
   stats?: ScoreStatistics;
   newGrade?: boolean;
 }) {
+  const phone = usePhone();
   const [full, setFull] = useState(false);
   const body = sub?.body ?? '';
   const bodyText = useMemo(() => (body ? htmlText(body) : ''), [body]);
@@ -244,13 +246,19 @@ export function SubmissionView({
   const truncatedBody = bodyText.slice(0, 300) + (bodyText.length > 300 ? '…' : '');
 
   return (
-    <div className="space-y-3 text-sm">
+    <div className="space-y-3 text-sm max-md:space-y-2">
       {graded && newGrade && <NewPill small>{t('New grade')}</NewPill>}
-      {graded && <AssignmentScoreRing score={sub.score!} points={points} grade={sub.grade} />}
-      {graded && stats && <ClassStats stats={stats} score={sub.score!} points={points} />}
-      <p className="text-muted">
-        {handedInText(sub)}
-      </p>
+      {phone ? (
+        <ScoreLine sub={sub} points={points} stats={stats} />
+      ) : (
+        <>
+          {graded && <AssignmentScoreRing score={sub.score!} points={points} grade={sub.grade} />}
+          {graded && stats && <ClassStats stats={stats} score={sub.score!} points={points} />}
+          <p className="text-muted">
+            {handedInText(sub)}
+          </p>
+        </>
+      )}
       {sub.points_deducted ? <p className="text-amber-800 dark:text-amber-300">{t('Late penalty: −{n} pts', { n: pts(sub.points_deducted) })}</p> : null}
       {/* Outside SubmittedWork, so a long submission cut short in the card still shows its scores. */}
       <SimilarityList sub={sub} />
@@ -357,6 +365,29 @@ function AnnotationLinks({ sub }: { sub: Submission }) {
 }
 
 const pts = formatPoints;
+
+/** A phone's version of the ring, the class's track and the date: a small ring with the score beside it, and a line each. */
+function ScoreLine({ sub, points, stats }: { sub: Submission; points: number | null; stats?: ScoreStatistics }) {
+  const graded = sub.score != null;
+  const letter = sub.grade && Number.isNaN(Number(sub.grade)) ? sub.grade : null;
+  return (
+    <div className="flex items-center gap-3">
+      {graded && points != null && points > 0 && <MiniRing score={(sub.score! / points) * 100} large />}
+      <div className="min-w-0">
+        {graded && (
+          <p className="font-semibold tabular-nums">
+            {points != null ? t('{score} of {points} pts', { score: pts(sub.score!), points: pts(points) }) : t('{n} pts', { n: pts(sub.score!) })}
+            {letter && ` · ${letter}`}
+          </p>
+        )}
+        <p className="text-xs text-muted">{handedInText(sub)}</p>
+        {graded && stats && (
+          <p className="text-xs tabular-nums text-muted">{t('Class: {low} to {high}, median {median}', { low: pts(stats.min), high: pts(stats.max), median: pts(stats.median) })}</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** The score inside a ring filled to the share of the points earned, with "Out of N pts" beside it. */
 function AssignmentScoreRing({ score, points, grade }: { score: number; points: number | null; grade?: string | null }) {

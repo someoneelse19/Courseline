@@ -5,6 +5,7 @@ import { useFileViewer } from '../context/FileViewerContext';
 import { formatBytes, formatDay } from '../lib/format';
 import { fileIcon } from './Attachments';
 import { UiIcon } from './icons';
+import { rowsClass } from './ui';
 
 // A plain list of files outside a course (a group's, the student's own). Each opens in the shared viewer, which reads
 // it through GET /files/:id, so the address only needs the file's id.
@@ -14,7 +15,7 @@ export function FileRows({ files, actions }: { files: CourseFile[]; actions?: (f
   const { openFile } = useFileViewer();
   const { baseUrl } = useAuth();
   return (
-    <ul className="divide-y divide-separator">
+    <ul className={rowsClass(2.5)}>
       {files.map((f) => {
         const kind = fileIcon(f);
         const meta = [formatBytes(f.size), formatDay(f.updated_at)].filter(Boolean).join(' · ');

@@ -64,7 +64,7 @@ export function QuizIntro({ courseId, quizId, quiz, attempts, onStale, onBegin }
   const showScore = latest && used > 0 && latest.kept_score != null && quiz.hide_results !== 'always';
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
         <Card title={t('Instructions')}>{quiz.description ? <HtmlContent html={quiz.description} /> : <p className="text-sm text-muted">{t('No instructions.')}</p>}</Card>
       </div>

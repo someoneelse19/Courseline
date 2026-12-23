@@ -22,7 +22,7 @@ function addFontFallbacks(host: HTMLElement) {
 }
 
 export function DocxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number }) {
-  const { ref, status } = useOfficeRender(fileUrl, async (bytes, host) => {
+  const { ref, status, fit } = useOfficeRender(fileUrl, async (bytes, host) => {
     const [{ renderAsync }, { default: JSZip }] = await Promise.all([import('docx-preview'), import('jszip')]);
     // docx-preview leaves charts out; they go in as SVG pictures (lib/docxCharts.ts).
     const zip = await JSZip.loadAsync(bytes);
@@ -48,7 +48,7 @@ export function DocxViewer({ fileUrl, zoom }: { fileUrl: string; zoom: number })
   return (
     <>
       <OfficeStatus status={status} what="Word document" />
-      <div ref={ref} data-scroll-frame style={zoomVar(zoom)} className={`${officeFrame} ${status.state === 'ready' ? '' : 'hidden'}`} />
+      <div ref={ref} data-scroll-frame style={zoomVar(zoom * fit)} className={`${officeFrame} ${status.state === 'ready' ? '' : 'hidden'}`} />
     </>
   );
 }

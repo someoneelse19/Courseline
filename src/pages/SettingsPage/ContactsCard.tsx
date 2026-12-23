@@ -5,7 +5,7 @@ import type { CommunicationChannel } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useContacts } from '../../hooks/useCanvasData';
-import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../../components/ui';
+import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
@@ -23,7 +23,7 @@ export function ContactsCard() {
       ) : data.length === 0 ? (
         <EmptyState>{t('None yet.')}</EmptyState>
       ) : (
-        <ul className="divide-y divide-separator">
+        <ul className={rowsClass(2.5)}>
           {data.map((c) => (
             <ContactRow key={c.id} contact={c} onRemoved={changed} />
           ))}

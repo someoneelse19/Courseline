@@ -7,11 +7,13 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { SectionOrder } from '../components/SectionOrder';
+import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourseFiles, useMasteryPaths, useModules, usePages } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { canEditPage } from '../lib/pageEditing';
 import { mayHavePaths } from '../lib/masteryPaths';
 import { moveItem, useDragReorder, type ReorderHandlers, type RowState } from '../hooks/useDragReorder';
@@ -105,32 +107,40 @@ export function CoursePagesPage() {
     },
     [sections],
   );
+  // On a phone a link to a page opens it as a screen of its own (?open=), so Back returns to the link. It stays one when
+  // the phone is turned: a page may be being edited in it.
+  const phone = usePhone();
+  const [ordering, setOrdering] = useState(false); // on a phone: only the names, to drag into another order
+  const [params, setParams] = useSearchParams();
+  const openKey = params.get('open');
   const showPage = useCallback(
-    (key: string) => {
+    (key: string, replace = false) => {
       setMissing(null);
+      if (phone) return setParams({ open: key }, { replace });
       if (prefs.collapsed.includes(key)) save({ ...prefs, collapsed: prefs.collapsed.filter((k) => k !== key) });
       setFocus(key);
     },
-    [prefs, save],
+    [prefs, save, phone, setParams],
   );
   // A link may still use a page's old address (the teacher renamed it; Canvas follows the old one): Canvas says which
   // page it is now, and that is the one shown. Not one listed here: a note says so, with a link to it in Canvas.
   const api = useApi();
   const store = useQueryStore();
   const openSlug = useCallback(
-    async (slug: string) => {
+    async (slug: string, replace = false) => {
       const key = keyOfPage(slug);
-      if (key) return showPage(key);
+      if (key) return showPage(key, replace);
       try {
         const page = await store.ensure(`page:${courseId}:${slug}`, () => api.getPage(courseId, encodeURIComponent(slug)));
         const now = (page.url && keyOfPage(page.url)) || (page.page_id != null ? keyOfPage(String(page.page_id)) : null);
-        if (now) return showPage(now);
+        if (now) return showPage(now, replace);
       } catch {
         // gone, or hidden from students: the note below
       }
       setMissing(slug);
+      if (phone && replace) setParams({}, { replace });
     },
-    [keyOfPage, showPage, store, api, courseId],
+    [keyOfPage, showPage, store, api, courseId, phone, setParams],
   );
   // A page just written here is shown once the list has it.
   const [created, setCreated] = useState<string | null>(null);
@@ -154,7 +164,6 @@ export function CoursePagesPage() {
     return () => clearTimeout(timer);
   }, [focus]);
 
-  const [params, setParams] = useSearchParams();
   const wanted = params.get('page');
   const ready = (pages.data !== undefined || pages.error !== undefined) && (modules.data !== undefined || modules.error !== undefined);
   const handled = useRef<string | null>(null);
@@ -162,9 +171,10 @@ export function CoursePagesPage() {
     if (!wanted) handled.current = null; // the param is gone: the same page can be asked for again
     if (!wanted || !ready || handled.current === wanted) return;
     handled.current = wanted;
-    void openSlug(wanted);
+    void openSlug(wanted, true);
+    if (phone) return; // showPage puts the page in the address instead
     setParams((p) => (p.delete('page'), p), { replace: true });
-  }, [wanted, ready, openSlug, setParams]);
+  }, [wanted, ready, openSlug, phone, setParams]);
 
   // Either source can legitimately be unavailable (hidden Pages tab, no modules); only fail if both are.
   if (pages.error && modules.error) return <ErrorMessage error={pages.error} onRetry={() => (pages.refetch(), modules.refetch())} />;
@@ -180,6 +190,49 @@ export function CoursePagesPage() {
   const writable = token && (pages.data ?? []).some((p) => canEditPage(p, 'course'));
   const toggle = (key: string) =>
     save({ ...prefs, collapsed: prefs.collapsed.includes(key) ? prefs.collapsed.filter((k) => k !== key) : [...prefs.collapsed, key] });
+
+  const contentOf = (s: Section) =>
+    s.kind === 'page' ? (
+      <>
+        {token && <PageTools where="course" id={courseId} page={s.page} />}
+        {s.page.body ? (
+          <>
+            <HtmlContent html={s.page.body} onPageLink={onPageLink} />
+            <LinkedAssignments html={s.page.body} />
+          </>
+        ) : (
+          <EmptyState>{t('This page is empty.')}</EmptyState>
+        )}
+      </>
+    ) : (
+      <>
+        <ModuleNote module={s.module} modules={modules.data ?? []} />
+        {(s.module.items ?? []).length > 0 ? (
+          <UnitWithPaths module={s.module} courseId={courseId} fileById={fileById} />
+        ) : (
+          <EmptyState>{t('No items in this unit yet.')}</EmptyState>
+        )}
+      </>
+    );
+
+  const open = openKey && sections.find((s) => s.key === openKey);
+  if (open)
+    return (
+      <>
+        <BackLink to={`/courses/${courseId}`}>{t('Pages')}</BackLink>
+        <div className="mb-3 mt-1 flex items-start gap-2">
+          <h2 className="min-w-0 flex-1 text-lg font-bold leading-tight tracking-tight">{open.title}</h2>
+          {open.kind === 'module' && <ModuleBadge module={open.module} />}
+          {open.html_url && (
+            <a href={open.html_url} target="_blank" rel="noreferrer" title={t('Open in Canvas')} className={iconButtonClass()}>
+              <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
+              <UiIcon name="newWindow" />
+            </a>
+          )}
+        </div>
+        <Card>{contentOf(open)}</Card>
+      </>
+    );
 
   return (
     <>
@@ -204,63 +257,56 @@ export function CoursePagesPage() {
           <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />
         </div>
       )}
+      {phone && ordering ? (
+        <SectionOrder sections={sections.map((s) => ({ key: s.key, title: s.title, icon: s.kind === 'module' ? 'folder' : 'fileText' }))} onMove={move} />
+      ) : (
       <div ref={drag.listRef} className="space-y-4">
         {sections.map((s, i) => (
           <SectionCard
             key={s.key}
             cardRef={(el) => (el ? cards.current.set(s.key, el) : cards.current.delete(s.key))}
             highlight={flash === s.key}
-            reorder={sections.length > 1 ? { handlers: drag.handlers(i), state: drag.rowState(i) } : undefined}
+            phone={phone}
+            reorder={!phone && sections.length > 1 ? { handlers: drag.handlers(i), state: drag.rowState(i) } : undefined}
             title={s.title}
             htmlUrl={s.html_url}
-            badge={s.kind === 'module' ? (s.module.items ?? []).filter((it) => it.type !== 'SubHeader').length : undefined}
+            badge={s.kind === 'module' ? itemCount(s.module) : undefined}
             status={s.kind === 'module' ? <ModuleBadge module={s.module} /> : undefined}
             collapsed={prefs.collapsed.includes(s.key)}
             onToggle={() => toggle(s.key)}
             onUp={i > 0 ? () => move(i, i - 1) : undefined}
             onDown={i < sections.length - 1 ? () => move(i, i + 1) : undefined}
           >
-            {s.kind === 'page' ? (
-              s.page.body ? (
-                <>
-                  {token && <PageTools where="course" id={courseId} page={s.page} />}
-                  <HtmlContent html={s.page.body} onPageLink={onPageLink} />
-                  <LinkedAssignments html={s.page.body} />
-                </>
-              ) : (
-                <>
-                  {token && <PageTools where="course" id={courseId} page={s.page} />}
-                  <EmptyState>{t('This page is empty.')}</EmptyState>
-                </>
-              )
-            ) : (
-              <>
-                <ModuleNote module={s.module} modules={modules.data ?? []} />
-                {(s.module.items ?? []).length > 0 ? (
-                  <UnitWithPaths module={s.module} courseId={courseId} fileById={fileById} />
-                ) : (
-                  <EmptyState>{t('No items in this unit yet.')}</EmptyState>
-                )}
-              </>
-            )}
+            {contentOf(s)}
           </SectionCard>
         ))}
       </div>
+      )}
+      {phone && sections.length > 1 && (
+        <div className="mt-2 flex justify-end">
+          <button type="button" aria-pressed={ordering} aria-label={t('Change the order')} title={t('Change the order')} onClick={() => setOrdering(!ordering)} className={`${iconButtonClass()} ${ordering ? 'bg-fill text-label' : ''}`}>
+            <UiIcon name={ordering ? 'check' : 'grip'} />
+          </button>
+        </div>
+      )}
       <CutNote list={pages.data} />
     </>
   );
 }
 
+const itemCount = (m: Module) => (m.items ?? []).filter((it) => it.type !== 'SubHeader').length;
+
 /** A unit's items with their mastery paths, asked for only while the unit is open (this mounts then) and has graded items. */
 function UnitWithPaths({ module, courseId, fileById }: { module: Module; courseId: number; fileById: Map<number, CourseFile> }) {
   const items = module.items ?? [];
   const paths = useMasteryPaths(courseId, Number(module.id), mayHavePaths(items));
-  return <UnitItems items={items} courseId={courseId} fileById={fileById} paths={paths.data} />;
+  return <UnitItems items={items} courseId={courseId} fileById={fileById} paths={paths.data} className="-mb-2.5" />;
 }
 
 function SectionCard({
   cardRef,
   highlight,
+  phone,
   reorder,
   title,
   htmlUrl,
@@ -275,6 +321,8 @@ function SectionCard({
   cardRef?: (el: HTMLDivElement | null) => void;
   /** Just scrolled to from a link: ringed for a moment. */
   highlight?: boolean;
+  /** Its name on up to two lines with the progress under it, an icon to open it in Canvas, and nothing to move it by. */
+  phone: boolean;
   /** Drag handle and drop line (absent for a single section). */
   reorder?: { handlers: ReorderHandlers; state: RowState };
   title: string;
@@ -309,18 +357,32 @@ function SectionCard({
             <UiIcon name="grip" className="h-4 w-4" />
           </button>
         )}
-        <button onClick={onToggle} aria-expanded={!collapsed} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <button onClick={onToggle} aria-expanded={!collapsed} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${phone ? '-my-2 py-2' : ''}`}>
           <Disclosure open={!collapsed} />
-          <h2 className="truncate text-base font-semibold">{title}</h2>
-          {badge !== undefined && <span className="text-sm text-muted">· {badge}</span>}
-          {status}
+          {phone ? (
+            <span className="min-w-0 flex-1">
+              <h2 className="line-clamp-2 text-base font-semibold">{title}</h2>
+              {status}
+            </span>
+          ) : (
+            <h2 className="truncate text-base font-semibold">{title}</h2>
+          )}
+          {badge !== undefined && <span className="text-sm text-muted">{phone ? badge : <>· {badge}</>}</span>}
+          {!phone && status}
         </button>
         {htmlUrl && (
-          <a href={htmlUrl} target="_blank" rel="noreferrer" className={`shrink-0 text-xs ${linkClass}`}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+          <a href={htmlUrl} target="_blank" rel="noreferrer" title={phone ? t('Open in Canvas') : undefined} className={phone ? iconButtonClass() : `shrink-0 text-xs ${linkClass}`}>
+            {phone ? (
+              <>
+                <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
+                <UiIcon name="newWindow" />
+              </>
+            ) : (
+              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+            )}
           </a>
         )}
-        <MoveButtons name={title} onUp={onUp} onDown={onDown} size="sm" />
+        {!phone && <MoveButtons name={title} onUp={onUp} onDown={onDown} size="sm" />}
       </div>
       {!collapsed && <div className="mt-3 border-t border-separator pt-3">{children}</div>}
     </Card>

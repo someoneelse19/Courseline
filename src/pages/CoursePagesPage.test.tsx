@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CanvasApiError } from '../api/client';
 import type { Module, Page } from '../api/types';
 import { DataProvider } from '../context/DataContext';
+import { stubPhone } from '../test/phoneScreen';
 import { CoursePagesPage } from './CoursePagesPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -28,6 +29,8 @@ afterEach(() => {
   cleanup?.();
   cleanup = null;
   localStorage.clear();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 async function render() {
@@ -97,5 +100,33 @@ describe('CoursePagesPage', () => {
     expect(JSON.parse(localStorage.getItem('courseline.pages.1') ?? '{}').order).toEqual(['about', 'home']);
     const titles = Array.from(el.querySelectorAll('h2')).map((h) => h.textContent);
     expect(titles).toEqual(['About', 'Home']);
+  });
+
+  it('on a phone starts with every section open, and puts them in order by dragging a finger', async () => {
+    stubPhone();
+    data.pages = { data: [{ title: 'Home', url: 'home', page_id: 1, body: '<p>Welcome</p>' } as Page] };
+    data.modules = { data: [unit({}), unit({ id: 2, name: 'Unit 2' })] };
+    const el = await render();
+    expect([...el.querySelectorAll('[aria-expanded]')].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true']);
+    expect(el.textContent).toContain('Welcome');
+    expect(el.querySelector('[data-drag-handle]')).toBeNull();
+    await act(async () => el.querySelector<HTMLButtonElement>('button[aria-label="Change the order"]')!.click());
+    expect(el.textContent).not.toContain('Welcome');
+
+    // Rows 50 px high, one under another; jsdom draws nothing.
+    const rows = () => [...el.querySelectorAll('[data-reorder-row]')];
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const i = rows().indexOf(this);
+      const [top, height] = i >= 0 ? [i * 50, 50] : [0, 150];
+      return { top, height, bottom: top + height, left: 0, right: 300, width: 300, x: 0, y: top } as DOMRect;
+    });
+    const handle = el.querySelector('button[aria-label="Drag Unit 1 to reorder"]')!;
+    const finger = (type: string, y: number, more = {}) => act(async () => void handle.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: y, ...more })));
+    await finger('pointerdown', 25);
+    await finger('pointermove', 110);
+    expect(rows()[0].querySelector<HTMLElement>('[style]')!.style.getPropertyValue('translate')).toBe('0 85px');
+    await finger('pointerdown', 25, { pointerId: 2, isPrimary: false }); // a second finger changes nothing
+    await finger('pointerup', 110);
+    expect(JSON.parse(localStorage.getItem('courseline.pages.1')!).order).toEqual(['module:2', 'module:1', 'home']);
   });
 });
