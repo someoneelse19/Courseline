@@ -61,7 +61,9 @@ whether the resize is animated, or whether it applies to home-screen apps; keep 
 older iOS. A sticky header or a fixed frame that only pads its bottom does not help: iOS slides them off the screen too.
 
 No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
-(`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open.
+(`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open. Its last line
+is a timeline (ms since it opened) of iOS's height and offset next to the frame's `--app-top`, and of the focus coming
+and going (IN / OUT): left open during a screen recording, it shows when iOS moves compared with the frame.
 
 Opened from the home screen, iOS fades the top of the page unless something fixed or sticky, opaque and at least 90%
 of the width is there: that is why `Header` is `sticky top-0` with a solid background. Do not make it translucent.

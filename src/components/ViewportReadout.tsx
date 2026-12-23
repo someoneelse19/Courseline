@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 // For finding out what a real iPhone does with the keyboard, which nothing else here can show: tap "Courseline" in the
-// header five times to open or close it, tap a field, and take a screenshot. English only, and not in the menus: it is
+// header five times to open or close it, tap a field, and take a screenshot, or a screen recording: the last line is
+// a timeline (ms since it opened) of iOS's height and offset next to the frame's own --app-top, and of the focus. English only, and not in the menus: it is
 // for whoever fixes the app.
 
 const px = (n: number | undefined) => (n === undefined ? '-' : Math.round(n * 10) / 10);
@@ -32,6 +33,16 @@ export function ViewportReadout() {
   const [past, setPast] = useState<string[]>([]);
   const start = useRef(performance.now());
   const last = useRef('');
+  const note = (what: string) => setPast((p) => [...p, `${Math.round(performance.now() - start.current)} ${what}`].slice(-14));
+  useEffect(() => {
+    const focus = (e: FocusEvent) => note(`${e.type === 'focusin' ? 'IN' : 'OUT'} ${(e.target as Element | null)?.tagName?.toLowerCase() ?? ''}`);
+    document.addEventListener('focusin', focus);
+    document.addEventListener('focusout', focus);
+    return () => {
+      document.removeEventListener('focusin', focus);
+      document.removeEventListener('focusout', focus);
+    };
+  }, []);
   useEffect(() => {
     let frame = 0;
     const look = () => {
@@ -41,11 +52,11 @@ export function ViewportReadout() {
       });
       // The way here, as well as where it ended: height and offset each time they change.
       const view = window.visualViewport;
-      const step = `${px(view?.height)}/${px(view?.offsetTop)}/${px(scrollY)}`;
+      const top = document.documentElement.style.getPropertyValue('--app-top').replace('px', '') || '-';
+      const step = `${px(view?.height)}/${px(view?.offsetTop)}/${top}`;
       if (step !== last.current) {
         last.current = step;
-        const line = `${Math.round(performance.now() - start.current)}ms ${step}`;
-        setPast((p) => [...p, line].slice(-8));
+        note(step);
       }
       frame = requestAnimationFrame(look);
     };
@@ -56,7 +67,7 @@ export function ViewportReadout() {
   const view = window.visualViewport;
   return createPortal(
     <div aria-hidden style={{ top: (view?.offsetTop ?? 0) + (view?.height ?? innerHeight) * 0.3 }} className="pointer-events-none fixed inset-x-2 z-[60] rounded-lg bg-black/80 p-2 font-mono text-[10px] leading-snug text-white">
-      {[about(), ...now, `h/offTop/scrollY: ${past.join(' | ')}`].map((line, i) => (
+      {[about(), ...now, `ms h/offTop/--app-top: ${past.join(' | ')}`].map((line, i) => (
         <p key={i}>{line}</p>
       ))}
     </div>,
