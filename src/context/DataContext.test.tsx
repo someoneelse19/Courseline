@@ -119,6 +119,15 @@ describe('useQuery + DataProvider', () => {
 });
 
 describe('QueryStore', () => {
+  it('asks again after dropping an answer, also for a key nothing shows (the unread badge that never came)', async () => {
+    const store = new QueryStore();
+    let calls = 0;
+    const fetcher = () => new Promise<number>((done) => setTimeout(() => done(++calls), 5));
+    store.load('conversations:unread', fetcher);
+    store.refreshStartingWith('conversations:'); // while the first request is on its way, and nothing listens
+    await vi.waitFor(() => expect(store.get('conversations:unread')?.data).toBe(2));
+  });
+
   it('drops an answer sent before a change made here, and asks again (an unread dot that came back)', async () => {
     const store = new QueryStore();
     let answer = (_: string[]) => {};

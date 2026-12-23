@@ -151,7 +151,11 @@ export class QueryStore {
     const request = fetcher()
       .then(
         (data) => {
-          if ((this.changedAt.get(key) ?? 0) > sent) return data; // older than a change made meanwhile: the next request has it
+          // Older than a change made meanwhile: asked for again (always, or a key nobody shows would never get its data).
+          if ((this.changedAt.get(key) ?? 0) > sent) {
+            this.dirty.add(key);
+            return data;
+          }
           this.arrived(key, data);
           return data;
         },
