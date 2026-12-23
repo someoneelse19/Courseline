@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armedSide, buttonFit, buttonsIn, calmed, settleSpring, stretch, unstretch, OPEN, project, resist, rowRelease, springStep, SWIPE, trackpadPull, unresist, velocityOf } from './swipeMotion';
+import { armedSide, calmed, settleSpring, stretch, unstretch, OPEN, project, resist, rowRelease, springStep, SWIPE, trackpadPull, unresist, velocityOf } from './swipeMotion';
 
 /** A phone's row, let go; what is not said is a swipe from closed, by a finger. */
 const letGo = (x: number, v = 0, more: Partial<Parameters<typeof rowRelease>[0]> = {}) => rowRelease({ x, v, from: 0, width: 390, armed: null, flings: true, ...more });
@@ -57,18 +57,6 @@ describe('arming', () => {
   });
 });
 
-describe('the buttons beside a row', () => {
-  it('come in one after the other, whole once the row is open, and never reach into the row', () => {
-    expect(buttonsIn(0)).toEqual([0, 0]);
-    const [edge, inner] = buttonsIn(60);
-    expect(edge).toBeGreaterThan(inner);
-    expect(inner).toBeGreaterThan(0);
-    expect(buttonsIn(OPEN)).toEqual([1, 1]);
-    const innerCenter = SWIPE.gap * 2 + SWIPE.button * 1.5;
-    expect(buttonFit(OPEN, innerCenter)).toBeGreaterThan(1);
-    expect(buttonFit(innerCenter - 20, innerCenter)).toBe(0);
-  });
-});
 
 describe('motion', () => {
   it('springs to its target without passing it, at any frame rate', () => {

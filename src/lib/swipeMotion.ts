@@ -7,9 +7,8 @@
  * a real phone. A trackpad's own are `TRACKPAD` in swipeSettings.ts.
  */
 export const SWIPE = {
-  /** The round action buttons: how wide, and the room around each. Two sit on each side. */
-  button: 50,
-  gap: 10,
+  /** One action button's width; two sit on each side. */
+  button: 74,
   /** Friction per ms when projecting where a released row would coast to; nearer 1 coasts further. */
   deceleration: 0.998,
   /** A release faster than this is a flick: the row goes the way it was flicked, wherever it is (WhatsApp's 50). */
@@ -34,27 +33,13 @@ export const SWIPE = {
   settle: { damping: 1, response: 0.5 },
   /** A trackpad's flick on its way open or shut, before it is let go. */
   glide: { damping: 1, response: 0.35 },
-  /** A button growing in, a little behind the row. */
-  appear: { damping: 0.85, response: 0.35 },
   expand: { damping: 0.8, response: 0.25 },
   /** All of them under prefers-reduced-motion. */
   reduced: { damping: 1, response: 0.2 },
 } as const;
 
 /** Both buttons of a side: where an open row rests. */
-export const OPEN = 2 * (SWIPE.button + SWIPE.gap) + SWIPE.gap;
-
-/** How big the edge button and the inner one are on their way to being with the row `shown` px open: 0 not there, 1 whole. */
-export function buttonsIn(shown: number): [edge: number, inner: number] {
-  const part = (from: number) => Math.min(1, Math.max(0, (shown - from) / 50));
-  return [part(20), part(45)];
-}
-
-/** The most a button centered `center` px from the row's edge can be scaled to without reaching into what the row shows. */
-export function buttonFit(shown: number, center: number): number {
-  const margin = 12; // the row's own empty edge
-  return Math.max(0, (shown + margin - center) / (SWIPE.button / 2));
-}
+export const OPEN = SWIPE.button * 2;
 
 export interface Spring {
   x: number;

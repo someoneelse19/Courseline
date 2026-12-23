@@ -3,7 +3,7 @@
 // transition: neither can be caught halfway, and a catch goes on from where the row is. The decisions are in
 // lib/swipeMotion.ts.
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { armAt, armedSide, buttonFit, buttonsIn, calmed, OPEN, resist, rowRelease, settleSpring, springStep, stretch, SWIPE, trackpadPull, unresist, unstretch, type RowSide, type Spring } from '../lib/swipeMotion';
+import { armAt, armedSide, calmed, OPEN, resist, rowRelease, settleSpring, springStep, stretch, SWIPE, trackpadPull, unresist, unstretch, type RowSide, type Spring } from '../lib/swipeMotion';
 import { TRACKPAD } from '../lib/swipeSettings';
 import { SLOP, useSwipe } from './useSwipe';
 
@@ -12,46 +12,43 @@ export interface RowParts {
   box: RefObject<HTMLDivElement | null>;
   /** What slides. */
   content: RefObject<HTMLDivElement | null>;
-  /** What is behind it, shown by a swipe left and right: two buttons each, the one at the edge second. */
+  /** What is behind it, shown by a swipe left and right: two buttons each, the second drawn over the first. */
   left: RefObject<HTMLDivElement | null>;
   right: RefObject<HTMLDivElement | null>;
 }
 
 const OFFSET = { left: -OPEN, right: OPEN };
-/** How much of the other button is left while one spreads. */
-const DIMMED = 0.4;
+/** The icons come in over this much of a swipe, in px. */
+const ICONS_IN = 40;
 /** The row's height closing after it slid out, in ms. */
 const COLLAPSE = 250;
 
 export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/**
- * Puts the row and the buttons beside it where an offset `x` has them. The buttons grow in place (`grown`: the edge one's
- * size, the inner one's); past their width one stretches into the rest of the space. `fill`: 1 once letting go does the
- * edge button's action, -1 the inner one's: that one stretches, its icon goes to its far end, and the other dims.
- */
-function paint({ content, left, right }: RowParts, x: number, fill: number, grown: readonly [Spring, Spring]) {
+/** Puts the row and the buttons behind it where an offset `x` has them; `fill`: 1 with the edge button spread over the other, -1 the other over it. */
+function paint({ content, left, right }: RowParts, x: number, width: number, fill: number) {
   if (!content.current) return;
   content.current.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
-  content.current.toggleAttribute('data-moved', x !== 0);
   for (const [panel, out] of [[left.current, -1], [right.current, 1]] as const) {
     if (!panel) continue;
     const shown = x * out;
     panel.style.visibility = shown > 0 ? 'visible' : 'hidden';
     if (shown <= 0) continue;
-    const { button, gap } = SWIPE;
-    const extra = Math.max(0, shown - OPEN);
-    const innerExtra = extra * Math.min(1, Math.max(0, -fill));
+    // The buttons are as wide as the row and stay put while they are uncovered; past their width they share the space.
+    const space = Math.max(shown, OPEN);
+    const half = space / 2;
+    const filled = half * (1 + Math.max(-1, Math.min(1, fill)));
     const [inner, edge] = [...panel.children] as HTMLElement[];
-    let from = gap;
-    for (const [el, more, spread, { x: size }] of [[edge, extra - innerExtra, fill, grown[0]], [inner, innerExtra, -fill, grown[1]]] as const) {
-      const scale = Math.max(0, Math.min(size, buttonFit(shown, from + button / 2)));
-      el.style.width = `${button + more}px`;
-      el.style.transform = `translate3d(${out * from}px, 0, 0) scale(${scale})`;
-      el.style.opacity = String(Math.min(1, scale) * (1 - (1 - DIMMED) * Math.min(1, Math.max(0, -spread))));
-      // On the right the icon stays in the middle, as in Messages.
-      (el.firstElementChild as HTMLElement).style.transform = out < 0 ? `translate3d(${(-more / 2) * Math.max(0, spread)}px, 0, 0)` : '';
-      from += button + more + gap;
+    inner.style.transform = `translate3d(${out * (space - width)}px, 0, 0)`;
+    edge.style.transform = `translate3d(${out * (filled - width)}px, 0, 0)`;
+    const icons = Math.min(1, shown / ICONS_IN);
+    for (const [button, size] of [[inner, half], [edge, half]] as const) {
+      // Centered in its half, and beside the row once the button fills the space.
+      const spread = Math.min(1, Math.max(0, button === edge ? fill : -fill));
+      const middle = ((size - SWIPE.button) / 2) * (1 - spread);
+      const label = button.firstElementChild as HTMLElement;
+      label.style.transform = `translate3d(${-out * middle}px, 0, 0) scale(${0.6 + 0.4 * icons})`;
+      label.style.opacity = String(icons);
     }
   }
 }
@@ -72,7 +69,6 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     at: { x: 0, v: 0 } as Spring,
     fill: { x: 0, v: 0 } as Spring,
     spring: SWIPE.settle as { damping: number; response: number },
-    grown: [{ x: 0, v: 0 }, { x: 0, v: 0 }] as [Spring, Spring],
     mode: 'rest' as 'rest' | 'drag' | 'settle' | 'leave' | 'gone',
     target: 0,
     armed: null as RowSide | null,
@@ -145,15 +141,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
         row.fill.x = row.armed ? row.spread : 0;
         row.fill.v = 0;
       } else moving = true;
-      buttonsIn(Math.abs(row.at.x)).forEach((size, i) => {
-        const button = row.grown[i];
-        if (!row.at.x) button.x = button.v = 0; // gone with the row closed
-        else if (springStep(button, size, dt, reduced ? SWIPE.reduced : SWIPE.appear, { x: 0.005, v: 0.05 })) {
-          button.x = size;
-          button.v = 0;
-        } else moving = true;
-      });
-      paint(partsRef.current, row.at.x, row.fill.x, row.grown);
+      paint(partsRef.current, row.at.x, row.width, row.fill.x);
       if (moving) row.frame = requestAnimationFrame(tick);
       else if (row.mode === 'leave') leave();
       else if (row.mode === 'settle') {

@@ -111,7 +111,7 @@ A row ending in `/` is a folder: a large component or module split by topic, imp
 | `CourseCard.tsx`, `AssignmentList.tsx` | Reusable list/card pieces. `AssignmentList` also exports `assignmentStatus()`, and marks rows with unread feedback (a dot and "New feedback"). |
 | `HtmlContent.tsx` | Sanitized rendering of Canvas HTML; intercepts file links, and routes assignment, quiz and page links inside the app (`onPageLink` lets the Pages tab handle a page link itself). Needs a router above it. |
 | `ChatBubbles.tsx` | A thread of bubbles (days, runs by one person, the student's own on the right, an unread dot, a **Reply** control, only its arrow below `md`), from `threadDays`, and `Quote`, the message a bubble answers. Drawn by both Messages and `TopicReplies`, so they look the same. Swipes as in Apple's Messages (`hooks/useBubbleSwipe.ts`): the thread swiped left shows every message's time, the student's own bubbles moving aside; a bubble swiped right answers it (`onReply`). |
-| `SwipeButton.tsx` | One round button beside a row that swipes (`hooks/useRowSwipe.ts` moves, grows and stretches it). |
+| `SwipeButton.tsx` | One button behind a row that swipes (`hooks/useRowSwipe.ts`). |
 | `SubmittedFiles.tsx` | The Files tab's "Your submitted files": what the student handed in to the course (`useSubmittedFiles`), each with its assignment, attempt and date. |
 | `CutNote.tsx` | The note under a list Canvas had more of than was read (`isCut`), with a link to it in Canvas when given. |
 | `Composer.tsx` | The box a message is written in (the message being answered with a × to drop it, attach, text that sends on Enter, Send) and `useAttachments` (the limits). Used by Messages (reply and New message) and `TopicReplies`; goes inside a `<form>`. |

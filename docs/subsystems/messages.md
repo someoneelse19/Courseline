@@ -122,12 +122,10 @@ After Apple's Messages on a Mac, measured frame by frame on a recording (macOS 2
 Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and the values (`SWIPE`),
 `hooks/useRowSwipe.ts` the movement, `hooks/useSwipe.ts` the gesture.
 
-- **The buttons** (`components/SwipeButton.tsx`) are round, 50 px with 10 px around them, so a row with two rests 130 px
-  open. They stay in place and grow in a little behind the row, the edge one first (`buttonsIn`), never reaching into what
-  the row shows (`buttonFit`). Past its place, the row's extra distance all goes to the edge button, which stretches into
-  a pill; once letting go would do its action, the other button dims and, on the left side, the icon goes to the pill's
-  far end. They have no text (a name for screen readers, and a tooltip). Messages has one button on the right side;
-  Courseline has two (Star).
+- **The buttons** (`components/SwipeButton.tsx`) are full-height blocks, 74 px each with an icon over a label, two to a
+  side, so an open row rests 148 px open. They stay put while the row uncovers them; past their width they share the
+  space, and once letting go would do the edge button's action it spreads over the other. Round floating buttons after
+  Messages were tried and dropped (Dec 23, 2026): the owner wanted these, as on phones.
 - **It settles** as WhatsApp's rows do (Dec 23, 2026, from a spec of its Mac app): one critically damped spring that
   starts at the release speed and takes 0.3 to 0.8 s, chosen by that speed over the distance left (`settleSpring`); a
   fast flick close to its place passes it once and comes back. Closed by a tap or from outside, it takes 0.8 s.

@@ -19,7 +19,7 @@ function Row() {
   const [open, setOpen] = useState<RowSide | null>(null);
   const onOpen = (side: RowSide | null) => (did.push(side ?? 'closed'), setOpen(side));
   useRowSwipe({ box, content, left, right }, { open, onOpen, onFull: (side) => did.push(`full ${side}`), onGrab: () => {}, leaves: false, enabled: true });
-  const button = (side: RowSide, label: string) => <SwipeButton side={side} open={open} label={label} icon={null} tone="" onClick={() => {}} />;
+  const button = (side: RowSide, label: string) => <SwipeButton side={side} open={open} icon={null} tone="" onClick={() => {}}>{label}</SwipeButton>;
   return (
     <div ref={box}>
       <div ref={right}>{button('right', 'Star')}{button('right', 'Read')}</div>
@@ -91,16 +91,16 @@ it('does the first action where fingers in control take it past the buttons on t
   expect(did.slice(2)).toEqual(['left']);
 });
 
-it('stays open on a shorter pull, its edge button grown in first', async () => {
-  await swipe(pull(-80));
+it('stays open on a shorter pull, its buttons shown', async () => {
+  await swipe(pull(-100));
   expect(did).toEqual(['left']);
   await wait(900);
   expect(at()).toBe(-OPEN);
-  expect(host.querySelector<HTMLElement>('[aria-label="Archive"]')!.style.transform).toContain('scale(1)');
+  expect(host.querySelector<HTMLElement>('#row')!.previousElementSibling!.getAttribute('style')).toContain('visible');
 });
 
 it('follows a fast swipe on from an open row, as far as the fingers take it', async () => {
-  await swipe(pull(80));
+  await swipe(pull(100));
   expect(did).toEqual(['right']);
   const fast = [22, 38, 30, 17, 43, 24, 34, 41, 19, 33, 28, 36].map((px): [number, number] => [8, px]); // about 3800 px/s, uneven, as the owner's
   const [, most] = await swipe(fast);
