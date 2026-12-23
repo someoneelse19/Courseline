@@ -12,7 +12,6 @@ const NAME_HEIGHT = 34;
 /** How each mode draws a week: its height, and how many lines of items it has room for, how tall each. */
 const WEEK: Record<MonthMode, { height: number; lines: number; line: number }> = {
   compact: { height: 56, lines: 0, line: 0 },
-  stacked: { height: 78, lines: 5, line: 7 },
   details: { height: 105, lines: 5, line: 15 },
   list: { height: 48, lines: 0, line: 0 },
 };
@@ -226,7 +225,7 @@ function Weeks({ month, mode, selected, byDay }: { month: string; mode: MonthMod
                       ))}
                     </span>
                   )}
-                  {more > 0 && mode === 'details' && <span className="mt-auto pb-px text-[9px] leading-[13px] text-muted">+{more}</span>}
+                  {more > 0 && <span className="mt-auto pb-px text-[9px] leading-[13px] text-muted">+{more}</span>}
                 </button>
               );
             })}
@@ -234,7 +233,7 @@ function Weeks({ month, mode, selected, byDay }: { month: string; mode: MonthMod
           {bars && (
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[27px] grid grid-cols-7" style={{ gridAutoRows: line }}>
               {bars[w].placed.map((p) => (
-                <WeekBar key={p.item.key} placed={p} plain={mode === 'stacked'} />
+                <WeekBar key={p.item.key} placed={p} />
               ))}
             </div>
           )}

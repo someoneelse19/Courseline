@@ -17,7 +17,7 @@
 | `vitest`, `jsdom` | Test runner and the simulated browser it runs in | Configured in `vite.config.ts` (`test:`) |
 | `vite` (6.4), `@vitejs/plugin-react`, `typescript`, `tailwindcss` (4) with `@tailwindcss/vite`, `@types/node` | Build tooling (`@types/node` types `vite.config.ts` and the dev server's `lib/systemClockServer.ts`) | Vite is kept on 6.4.x: versions up to 6.4.2 have path-traversal advisories fixed in 6.4.3+, and Vitest 5 supports 6.4+. |
 
-`npm audit` currently reports **no findings** (checked December 20, 2026). CI runs `npm audit --audit-level=high`, so a
+`npm audit` currently reports **no findings** (checked December 23, 2026, after `parse5` 8.1.1, the HTML parser `jsdom` uses in the tests, cleared a high-severity advisory in 8.0.1). CI runs `npm audit --audit-level=high`, so a
 new high or critical finding fails the build. Two `overrides` in `package.json` keep it that way: `pptx-preview` gets
 `echarts` 6 and `uuid` 11 instead of the versions it asks for, which have moderate advisories (Dec 20, 2026). After
 updating any of the three, open a PowerPoint file with a chart. `monaco-editor`

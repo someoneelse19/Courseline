@@ -31,13 +31,12 @@ export function WorkMark({ item, className }: { item: CalItem; className: string
   );
 }
 
-/** An item on its line of a month's week: only its color (`plain`), or its name on it. */
-export function WeekBar({ placed: p, plain }: { placed: Placed; plain?: boolean }) {
+/** An item on its line of a month's week: its name, on its color. */
+export function WeekBar({ placed: p }: { placed: Placed }) {
   const { item } = p;
   const ends = `${p.starts ? 'rounded-l-[3px] ml-px' : ''} ${p.ends ? 'rounded-r-[3px] mr-px' : ''}`;
   const place = { gridColumn: `${p.from + 1} / ${p.to + 2}`, gridRow: p.line + 1 };
   const done = isDoneItem(item);
-  if (plain) return <span style={{ ...place, backgroundColor: item.color }} className={`my-px min-w-0 ${ends} ${done ? 'opacity-40' : ''}`} />;
   return (
     <span
       style={{ ...place, ...(item.kind === 'event' ? tint(item.color, item.bar ? 32 : 18) : {}) }}

@@ -1,6 +1,6 @@
 // How the student last had the phone calendar: kept on this device, and in the settings file (lib/settingsTransfer.ts).
 
-export const MONTH_MODES = ['compact', 'stacked', 'details', 'list'] as const;
+export const MONTH_MODES = ['compact', 'details', 'list'] as const;
 export type MonthMode = (typeof MONTH_MODES)[number];
 export const DAY_MODES = ['single', 'multi', 'list'] as const;
 export type DayMode = (typeof DAY_MODES)[number];
@@ -15,6 +15,7 @@ export interface CalendarOptions {
 export const OPTIONS_KEY = 'courseline.calendar.phone';
 const USUAL: CalendarOptions = { month: 'details', day: 'single', done: true };
 
+/** What was saved, with the usual in place of a view there no longer is. */
 export function loadOptions(): CalendarOptions {
   try {
     const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? '{}') as Partial<CalendarOptions>;

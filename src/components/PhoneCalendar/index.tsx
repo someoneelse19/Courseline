@@ -43,7 +43,6 @@ interface Place {
 
 const monthModes = (): { value: MonthMode; label: string; icon: UiIconName }[] => [
   { value: 'compact', label: t('Compact'), icon: 'viewCompact' },
-  { value: 'stacked', label: t('Stacked'), icon: 'viewStacked' },
   { value: 'details', label: t('Details'), icon: 'viewDetails' },
   { value: 'list', label: t('List'), icon: 'listBullet' },
 ];

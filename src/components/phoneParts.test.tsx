@@ -1,10 +1,11 @@
-import { act } from 'react';
+import { act, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileViewerProvider, useFileViewer } from '../context/FileViewerContext';
 import { useFilePage } from '../context/FilePageContext';
-import { pinchedZoom } from './FileViewer/usePinchZoom';
+import { pinchedZoom, usePinchZoom } from './FileViewer/usePinchZoom';
+import { ZoomControls } from './FileViewer/ViewerToolbar';
 import { PullDown } from './PullDown';
 import { moreAt } from './TabBar';
 
@@ -41,6 +42,41 @@ describe('pinchedZoom()', () => {
   it('follows the fingers, not below the page’s width', () => {
     expect(pinchedZoom(1, 2, 1)).toBe(2);
     expect(pinchedZoom(2, 0.2, 1)).toBe(1);
+  });
+});
+
+describe('usePinchZoom()', () => {
+  it('shows the zoom while the fingers move, and draws the document only once they lift', async () => {
+    const drawn: number[] = [];
+    function Viewer() {
+      const [zoom, setZoom] = useState(1);
+      const body = useRef<HTMLDivElement>(null);
+      const live = usePinchZoom(body, zoom, setZoom, 1);
+      drawn.push(zoom);
+      return (
+        <div ref={body}>
+          <ZoomControls zoom={zoom} live={live} setZoom={setZoom} />
+          <div data-scroll-frame>
+            <p data-zoom-content>page</p>
+          </div>
+        </div>
+      );
+    }
+    await act(async () => root.render(<Viewer />));
+    const fingers = (type: string, ...x: number[]) => {
+      const e = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { touches: x.map((clientX) => ({ clientX, clientY: 0 })) });
+      act(() => void host.querySelector('p')!.dispatchEvent(e));
+    };
+    const number = () => host.querySelector('input')!.value;
+    fingers('touchstart', 100, 200);
+    fingers('touchmove', 75, 225);
+    expect(number()).toBe('150');
+    fingers('touchmove', 50, 250);
+    expect(number()).toBe('200');
+    expect(new Set(drawn)).toEqual(new Set([1]));
+    fingers('touchend', 50);
+    expect(number()).toBe('200');
+    expect(new Set(drawn)).toEqual(new Set([1, 2]));
   });
 });
 

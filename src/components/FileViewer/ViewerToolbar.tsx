@@ -1,7 +1,8 @@
 // The viewer's toolbar controls: the page box and the zoom stepper.
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '../../i18n';
 import { UiIcon } from '../icons';
+import type { LiveZoom } from './usePinchZoom';
 import { clampZoom, MAX_ZOOM, MIN_ZOOM, stepZoom } from './zoom';
 
 // The page box and the zoom control are gray fills like the toolbar's buttons (h-7.5: the same height), not outlined
@@ -52,7 +53,9 @@ function NumberField({ value, onCommit, ariaLabel, title, className = 'w-10 text
   );
 }
 
-export function ZoomControls({ zoom, setZoom }: { zoom: number; setZoom: (z: number) => void }) {
+/** `live`: the zoom under two fingers, shown while they move. */
+export function ZoomControls({ zoom: drawn, live, setZoom }: { zoom: number; live: LiveZoom; setZoom: (z: number) => void }) {
+  const zoom = useSyncExternalStore(live.subscribe, live.get) ?? drawn;
   return (
     // One control, like a Mac's zoom stepper: − and + at the ends of a gray fill, the percent (typed into) between them.
     <div className="inline-flex h-7.5 items-center rounded-md bg-fill text-sm" role="group" aria-label={t('Zoom')}>

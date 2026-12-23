@@ -74,12 +74,15 @@ export function AssignmentList({
                 {isUnread && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
                 <span className="truncate">{a.name}</span>
               </Link>
-              <p className="flex items-center gap-1.5 text-xs text-muted">
+              {/* On a phone the course has a line of its own: beside the date it would be cut to a few letters. */}
+              <p className="flex items-center gap-1.5 text-xs text-muted max-md:flex-wrap max-md:gap-y-0.5">
                 {courseNames?.has(a.course_id) && (
                   <>
-                    <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(a.course_id) }} />
-                    <span className="truncate">{courseNames.get(a.course_id)}</span>
-                    <span aria-hidden>·</span>
+                    <span className="flex min-w-0 items-center gap-1.5 max-md:basis-full">
+                      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf(a.course_id) }} />
+                      <span className="truncate">{courseNames.get(a.course_id)}</span>
+                    </span>
+                    <span aria-hidden className="max-md:hidden">·</span>
                   </>
                 )}
                 <span className="shrink-0">

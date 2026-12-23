@@ -3,13 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
-import { CourseIcon, UiIcon } from '../components/icons';
+import { CourseIconShape, UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, rowsClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
-import { useAssignments, useCommunityNews, useCourse, useCourseColors, useCourseFiles, useDiscussions, useModules, usePages } from '../hooks/useCanvasData';
+import { useAssignments, useCommunityNews, useCourse, useCourseColors, useCourseFiles, useCourseIcons, useDiscussions, useModules, usePages } from '../hooks/useCanvasData';
 import { useCourseKinds, useFreshOnOpen, useHiddenCommunities } from '../lib/communities';
 import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
@@ -121,10 +121,12 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
 
 function Header({ courseId, name, children }: { courseId: number; name: string; children: ReactNode }) {
   const colorOf = useCourseColors();
+  const iconOf = useCourseIcons();
   return (
     <header className="mb-6 overflow-hidden rounded-xl border border-edge bg-surface">
       <div className="flex items-center gap-3 px-4 py-5 text-white" style={{ backgroundColor: colorOf(courseId) }}>
-        <CourseIcon courseId={courseId} className="h-8 w-8 opacity-90" />
+        {/* White, as the name: in its own color it would not show on the banner, which is that color. */}
+        <CourseIconShape iconKey={iconOf(courseId)} className="h-8 w-8 shrink-0 opacity-90" />
         <h1 className="text-xl font-bold tracking-tight">{name}</h1>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">{children}</div>
