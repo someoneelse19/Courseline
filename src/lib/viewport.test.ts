@@ -73,6 +73,21 @@ describe('watchViewport()', () => {
     field.remove();
   });
 
+  it('holds the page still under a finger only while the keyboard is up', () => {
+    const drag = () => {
+      const move = Object.assign(new Event('touchmove', { bubbles: true, cancelable: true }), { touches: [{ clientX: 0, clientY: 40 }] });
+      document.body.dispatchEvent(Object.assign(new Event('touchstart', { bubbles: true }), { touches: [{ clientX: 0, clientY: 0 }] }));
+      document.body.dispatchEvent(move);
+      return move.defaultPrevented;
+    };
+    vi.useFakeTimers();
+    const { field } = typing();
+    expect(drag()).toBe(true);
+    field.blur();
+    expect(drag()).toBe(false);
+    field.remove();
+  });
+
   it('does not close when the focus goes from one field to another', () => {
     vi.useFakeTimers();
     const { field } = typing();

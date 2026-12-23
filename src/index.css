@@ -341,7 +341,8 @@ html[data-viewport-moving] [data-follows-viewport] {
   }
 }
 /* While typing, a finger on something that does not scroll (the header) would move the visible part of the page. What
-   scrolls inside the frame still does: this stops at the nearest scroll area. */
+   scrolls inside the frame still does: this stops at the nearest scroll area. One with nothing left to scroll still
+   hands the drag to the page: lib/keyboardDrag.ts stops that. */
 html[data-keyboard] .app-shell {
   touch-action: none;
 }
