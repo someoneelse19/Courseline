@@ -14,9 +14,11 @@ import '@fontsource/opendyslexic/latin-700.css';
 import { t } from './i18n';
 import { framedByAnotherSite, showFramedNotice } from './lib/framed';
 import { isMicrosoftAuthResponse } from './lib/microsoft';
+import { keepStillOnFocus } from './lib/stillFocus';
 import { watchViewport } from './lib/viewport';
 
 watchViewport();
+keepStillOnFocus();
 
 // A Microsoft sign-in popup lands back on this address (lib/microsoft.ts): hand Microsoft's answer to the window that
 // opened it (the popup then closes) instead of starting the app in the popup.

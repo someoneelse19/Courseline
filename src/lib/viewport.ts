@@ -13,7 +13,8 @@
 // index.css move the frame on the same curves, and the closing starts with the focus leaving. A second recording, of
 // that, showed the page hears of it late: some 12 ms opening and 44 ms closing (the frame fell 172 px below the top
 // and caught up), so each slide starts that far into its curve. While the keyboard is up, a finger cannot drag the
-// page around either (keyboardDrag.ts).
+// page around either (keyboardDrag.ts). Boxes tapped on iOS are focused so that iOS does not slide at all
+// (stillFocus.ts): then only the height changes, and this follows whatever iOS still does.
 
 import { holdPage } from './keyboardDrag';
 

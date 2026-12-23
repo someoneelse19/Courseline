@@ -39,6 +39,12 @@ Closing starts when the field loses its focus, about 50 ms before iOS reports it
 late (some 12 ms opening, 44 ms closing, from a second recording), so each starts that far into its curve. Something new that follows
 `--app-top` or `--app-height` needs `data-follows-viewport`, or it jumps while the rest slides.
 
+Better still is no slide: a box marked `data-keyboard-still` (the message, discussion reply and assignment reply
+boxes) and tapped on iOS is focused again with `preventScroll` right after the tap (`lib/stillFocus.ts`), so iOS only
+makes the visible part shorter and nothing above the box moves. It goes through a spare, invisible field, so the
+box's blur handlers run: mark only boxes whose blur does nothing that matters. If iOS slides anyway, what follows
+still keeps the frame with it.
+
 While the keyboard is up iOS also lets a finger drag the visible part of the page, and the frame with it (a third
 recording: up to 100 px down, black above the header, then a spring back). `touch-action: none` on the frame stops at
 the nearest scroll area, and one with nothing left to scroll that way (a conversation with one message) hands the drag

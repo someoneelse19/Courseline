@@ -189,6 +189,8 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
         onChange={(e) => setText(e.target.value)}
         rows={3}
         placeholder={t('Write a reply…')}
+        // Tapped on an iPhone, iOS does not slide the page to it (lib/stillFocus.ts).
+        data-keyboard-still=""
         className={`w-full px-3 py-2 ${fieldClass}`}
       />
       <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
