@@ -7,7 +7,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
-import { SectionRows } from '../components/SectionRows';
+import { SectionOrder } from '../components/SectionOrder';
 import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -107,9 +107,10 @@ export function CoursePagesPage() {
     },
     [sections],
   );
-  // On a phone the sections are a list, and one opens as a screen of its own (?open=, so Back closes it). It stays one
-  // when the phone is turned: a page may be being edited in it.
+  // On a phone a link to a page opens it as a screen of its own (?open=), so Back returns to the link. It stays one when
+  // the phone is turned: a page may be being edited in it.
   const phone = usePhone();
+  const [ordering, setOrdering] = useState(false); // on a phone: only the names, to drag into another order
   const [params, setParams] = useSearchParams();
   const openKey = params.get('open');
   const showPage = useCallback(
@@ -256,17 +257,8 @@ export function CoursePagesPage() {
           <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />
         </div>
       )}
-      {phone ? (
-        <SectionRows
-          sections={sections.map((s) => ({
-            key: s.key,
-            title: s.title,
-            icon: s.kind === 'module' ? 'folder' : 'fileText',
-            count: s.kind === 'module' ? itemCount(s.module) : undefined,
-            status: s.kind === 'module' ? <ModuleBadge module={s.module} /> : undefined,
-          }))}
-          onMove={move}
-        />
+      {phone && ordering ? (
+        <SectionOrder sections={sections.map((s) => ({ key: s.key, title: s.title, icon: s.kind === 'module' ? 'folder' : 'fileText' }))} onMove={move} />
       ) : (
       <div ref={drag.listRef} className="space-y-4">
         {sections.map((s, i) => (
@@ -274,7 +266,8 @@ export function CoursePagesPage() {
             key={s.key}
             cardRef={(el) => (el ? cards.current.set(s.key, el) : cards.current.delete(s.key))}
             highlight={flash === s.key}
-            reorder={sections.length > 1 ? { handlers: drag.handlers(i), state: drag.rowState(i) } : undefined}
+            phone={phone}
+            reorder={!phone && sections.length > 1 ? { handlers: drag.handlers(i), state: drag.rowState(i) } : undefined}
             title={s.title}
             htmlUrl={s.html_url}
             badge={s.kind === 'module' ? itemCount(s.module) : undefined}
@@ -288,6 +281,13 @@ export function CoursePagesPage() {
           </SectionCard>
         ))}
       </div>
+      )}
+      {phone && sections.length > 1 && (
+        <div className="mt-2 flex justify-end">
+          <button type="button" aria-pressed={ordering} aria-label={t('Change the order')} title={t('Change the order')} onClick={() => setOrdering(!ordering)} className={`${iconButtonClass()} ${ordering ? 'bg-fill text-label' : ''}`}>
+            <UiIcon name={ordering ? 'check' : 'grip'} />
+          </button>
+        </div>
       )}
       <CutNote list={pages.data} />
     </>
@@ -306,6 +306,7 @@ function UnitWithPaths({ module, courseId, fileById }: { module: Module; courseI
 function SectionCard({
   cardRef,
   highlight,
+  phone,
   reorder,
   title,
   htmlUrl,
@@ -320,6 +321,8 @@ function SectionCard({
   cardRef?: (el: HTMLDivElement | null) => void;
   /** Just scrolled to from a link: ringed for a moment. */
   highlight?: boolean;
+  /** Its name on up to two lines with the progress under it, an icon to open it in Canvas, and nothing to move it by. */
+  phone: boolean;
   /** Drag handle and drop line (absent for a single section). */
   reorder?: { handlers: ReorderHandlers; state: RowState };
   title: string;
@@ -354,18 +357,32 @@ function SectionCard({
             <UiIcon name="grip" className="h-4 w-4" />
           </button>
         )}
-        <button onClick={onToggle} aria-expanded={!collapsed} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <button onClick={onToggle} aria-expanded={!collapsed} className={`flex min-w-0 flex-1 items-center gap-2 text-left ${phone ? '-my-2 py-2' : ''}`}>
           <Disclosure open={!collapsed} />
-          <h2 className="truncate text-base font-semibold">{title}</h2>
-          {badge !== undefined && <span className="text-sm text-muted">· {badge}</span>}
-          {status}
+          {phone ? (
+            <span className="min-w-0 flex-1">
+              <h2 className="line-clamp-2 text-base font-semibold">{title}</h2>
+              {status}
+            </span>
+          ) : (
+            <h2 className="truncate text-base font-semibold">{title}</h2>
+          )}
+          {badge !== undefined && <span className="text-sm text-muted">{phone ? badge : <>· {badge}</>}</span>}
+          {!phone && status}
         </button>
         {htmlUrl && (
-          <a href={htmlUrl} target="_blank" rel="noreferrer" className={`shrink-0 text-xs ${linkClass}`}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+          <a href={htmlUrl} target="_blank" rel="noreferrer" title={phone ? t('Open in Canvas') : undefined} className={phone ? iconButtonClass() : `shrink-0 text-xs ${linkClass}`}>
+            {phone ? (
+              <>
+                <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
+                <UiIcon name="newWindow" />
+              </>
+            ) : (
+              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+            )}
           </a>
         )}
-        <MoveButtons name={title} onUp={onUp} onDown={onDown} size="sm" />
+        {!phone && <MoveButtons name={title} onUp={onUp} onDown={onDown} size="sm" />}
       </div>
       {!collapsed && <div className="mt-3 border-t border-separator pt-3">{children}</div>}
     </Card>

@@ -33,7 +33,8 @@ export function PullDown({ children, className = '' }: { children: ReactNode; cl
     let idle: ReturnType<typeof setTimeout> | undefined;
 
     const down = (e: TouchEvent) => {
-      start = e.touches.length === 1 && atTop(e.target as Element) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+      const dragging = (e.target as Element).closest?.('[data-drag-handle]'); // a row being moved, not the page pulled
+      start = !dragging && e.touches.length === 1 && atTop(e.target as Element) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
     };
     const move = (e: TouchEvent) => {
       if (!start || e.touches.length !== 1) return;

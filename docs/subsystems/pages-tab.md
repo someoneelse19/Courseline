@@ -20,6 +20,9 @@ invisible.
   handle moves it by one place. The small up/down buttons stay as the secondary way. All three end in the same
   `move(from, to)`, which saves `order` with `moveItem` (`hooks/useDragReorder.ts`). No drag handle when there is only
   one section. Dragging near the top or bottom of the page scrolls it (`edgeScroll`), faster closer to the edge.
+- **On a phone** the cards start open too, without the grip and arrows. The button at the bottom (`Change the order`)
+  swaps them for a list of names (`components/SectionOrder.tsx`) to drag by a handle: the row follows the finger
+  (`rowState(i).offset`). A link to a page opens it as a screen (`?open=<key>`), so Back returns to the link.
 - **Page discovery fallback chain** (`getPages` in `api/canvas/modules.ts`): the index is asked for bodies (`include[]=body`), so
   normally the whole tab is one request; pages that come back without a body (block-editor pages) are fetched one by
   one, and one that Canvas refuses on its own (not found, forbidden) is left out rather than failing the list. Many schools hide the Pages tab, which makes the `/pages` index fail (404 "disabled for this course") even
