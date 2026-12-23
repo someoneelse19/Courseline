@@ -86,11 +86,12 @@ it('only closes on a hard flick back, never past closed, and does nothing', asyn
 });
 
 it('does the first action where fingers in control take it past the buttons, unless that is off', async () => {
-  await swipe(pull(-200));
+  setSwipeSettings({ longLeft: true });
+  await swipe(pull(-240));
   expect(did).toEqual(['full left', 'closed']);
   setSwipeSettings({ longLeft: false });
   await wait(600);
-  await swipe(pull(-200));
+  await swipe(pull(-240));
   expect(did.slice(2)).toEqual(['left']);
 });
 

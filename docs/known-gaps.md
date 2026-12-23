@@ -166,8 +166,8 @@ Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses th
   `overscroll-behavior-x: none` on the page (`holdBrowserSwipe` in `hooks/useSwipe.ts`). Generated wheel
   events never start Chrome's own gesture, so only a real trackpad shows it. Try a row (both directions, short and
   long), a thread (your own bubbles show the times; swiping someone else's answers it) and an announcement's replies.
-  Its distances and speed are set in Settings → General → **Trackpad swipes**; the defaults follow a
-  recording of Apple's Messages. If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
+  Its distances and speed are set in Settings → General → **Trackpad swipes**; the defaults are the
+  owner's, set on their trackpad (Dec 23, 2026). If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
   element under the pointer.
 - **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`). The Messages rows' springs and thresholds
   (`SWIPE` in `lib/swipeMotion.ts`) were checked with generated touches in Chrome only; how they feel, and the frame

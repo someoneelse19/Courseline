@@ -26,15 +26,15 @@ export interface SwipeSettings {
   bounce: number;
 }
 
-/** As close to Apple's Messages on a Mac as could be measured (swipeMotion.ts). */
-export const SWIPE_DEFAULTS: SwipeSettings = { speed: 1, openAt: 65, longAt: 30, longLeft: true, replyAt: 56, pause: 140, settle: 500, bounce: 0 };
+/** The owner's, set on their MacBook Air's trackpad (Dec 23, 2026). */
+export const SWIPE_DEFAULTS: SwipeSettings = { speed: 1, openAt: 74, longAt: 80, longLeft: false, replyAt: 56, pause: 40, settle: 350, bounce: 0 };
 
 export type SwipeNumber = Exclude<keyof SwipeSettings, 'longLeft'>;
 
 /** What each number can be: also what a saved or imported one is held to. */
 export const SWIPE_RANGES: Record<SwipeNumber, { min: number; max: number; step: number }> = {
   speed: { min: 0.4, max: 2.5, step: 0.1 },
-  openAt: { min: 20, max: 130, step: 5 },
+  openAt: { min: 20, max: 130, step: 2 },
   longAt: { min: 10, max: 120, step: 5 },
   replyAt: { min: 24, max: 120, step: 4 },
   pause: { min: 40, max: 400, step: 20 },
@@ -51,7 +51,7 @@ export function parseSwipeSettings(raw: string | null): SwipeSettings {
   } catch {
     // a bad saved value is ignored, as everywhere
   }
-  const settings = { ...SWIPE_DEFAULTS, longLeft: saved.longLeft !== false };
+  const settings = { ...SWIPE_DEFAULTS, longLeft: saved.longLeft === true };
   for (const key of Object.keys(SWIPE_RANGES) as SwipeNumber[]) {
     const value = saved[key];
     if (typeof value === 'number' && Number.isFinite(value)) settings[key] = Math.min(SWIPE_RANGES[key].max, Math.max(SWIPE_RANGES[key].min, value));
