@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
 import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
-import { t } from '../i18n';
+import { t, tn } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
 import { useSettled } from '../hooks/useSettled';
@@ -162,7 +162,7 @@ function PeopleList() {
   return (
     <Card
       title={t('People')}
-      action={<span className="text-xs text-muted">{t('{n} people', { n: plus(rows.length) })}</span>}
+      action={<span className="text-xs text-muted">{more ? t('{n} people', { n: plus(rows.length) }) : tn(rows.length, '{n} person', '{n} people')}</span>}
     >
       <PullDown>
         <input

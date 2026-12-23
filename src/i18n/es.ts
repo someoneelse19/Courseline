@@ -473,6 +473,7 @@ export const es: Record<string, string> = {
   'Email': 'Correo',
   'Search people…': 'Buscar personas…',
   'No people found.': 'No se encontraron personas.',
+  '{n} person': '{n} persona',
   '{n} people': '{n} personas',
   'you': 'tú',
   'Message {name}': 'Escribir a {name}',
