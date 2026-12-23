@@ -137,7 +137,7 @@ export function StatsTrack({
     <div className="absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-faint" style={{ left: at(n) }} />
   );
   return (
-    <div className="rounded-lg bg-surface-2 px-4 pb-3 pt-5">
+    <div className="rounded-lg bg-surface-2 p-4">
       <div
         className="relative mx-1 h-4"
         role="img"

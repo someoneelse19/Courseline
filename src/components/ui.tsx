@@ -141,9 +141,10 @@ export function NewPill({ children, small, dot = true, className = '' }: { child
   );
 }
 
+/** Something loading, centred in the space it will fill, with as much room above as below. */
 export function Spinner({ label = t('Loading…') }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2 py-6 text-sm text-muted" role="status">
+    <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted" role="status">
       <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
       {label}
     </div>

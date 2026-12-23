@@ -32,6 +32,8 @@
   The same for a round icon button at the start of a row (the composer's attach or formatting button): it is pulled out
   by its inner space (`-ml-2.5`), so the icon is as far from the edge as the Send button at the other end. A row or
   wrapper that is there only for buttons is not drawn when it has none: its margin alone would make one edge deeper.
+  `Spinner` is centred in the space it fills, with the same room above and below it (`py-6`), so the box it is in
+  needs nothing more around it.
 - Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch
