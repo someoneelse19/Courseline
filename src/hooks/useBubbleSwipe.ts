@@ -6,13 +6,13 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { calmed, resist, springOf, springStep, SWIPE, type Spring } from '../lib/swipeMotion';
-import { swipeSettings } from '../lib/swipeSettings';
+import { TRACKPAD } from '../lib/swipeSettings';
 import { reducedMotion } from './useRowSwipe';
 import { rubberBand, SLOP, useSwipe } from './useSwipe';
 
 /** How far the student's own bubbles move aside for the times, in px. */
 const TIMES = 64;
-/** How far a finger takes a bubble right to answer it, in px (a trackpad: swipeSettings' `replyAt`). */
+/** How far a finger takes a bubble right to answer it, in px (a trackpad: `TRACKPAD.replyAt`). */
 const REPLY = 56;
 
 interface Parts {
@@ -56,7 +56,7 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
     last: 0,
   }).current;
 
-  const replyAt = useCallback(() => (s.by === 'touch' ? REPLY : swipeSettings().replyAt), [s]);
+  const replyAt = useCallback(() => (s.by === 'touch' ? REPLY : TRACKPAD.replyAt), [s]);
 
   const paint = useCallback(() => {
     const { x } = s.at;
@@ -85,7 +85,7 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
       let moving = false;
       if (!s.dragging) {
         const before = s.at.x;
-        const { settle, bounce } = swipeSettings();
+        const { settle, bounce } = TRACKPAD;
         const spring = s.by === 'touch' ? SWIPE.settle : springOf(settle, bounce);
         // It stops at its place: past it would be the other swipe.
         if (springStep(s.at, 0, dt, reducedMotion() ? SWIPE.reduced : spring) || before * s.at.x < 0) s.at = { x: 0, v: 0 };
@@ -145,7 +145,7 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
       const { on } = s;
       const finger = s.by === 'touch';
       const armed = finger ? s.armed : shownAt(s.from + dx) >= replyAt(); // where the fingers left it
-      s.at.v = cancelled ? 0 : finger ? (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000 : calmed(s.at.x, velocity, 0, swipeSettings().settle / 1000);
+      s.at.v = cancelled ? 0 : finger ? (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000 : calmed(s.at.x, velocity, 0, TRACKPAD.settle / 1000);
       s.dragging = false;
       s.armed = false;
       run();

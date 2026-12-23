@@ -4,7 +4,7 @@
 
 /**
  * Measured on a recording of Apple's Messages on a Mac (macOS 27, Dec 21, 2026), except the flick's, which are to tune on
- * a real phone. A trackpad's own are in swipeSettings.ts.
+ * a real phone. A trackpad's own are `TRACKPAD` in swipeSettings.ts.
  */
 export const SWIPE = {
   /** The round action buttons: how wide, and the room around each. Two sit on each side. */

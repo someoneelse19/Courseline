@@ -115,11 +115,6 @@ describe('searchSettings()', () => {
     expect(found('asignaturas')).toEqual(['Choose your courses']);
   });
 
-  it('leaves the trackpad out on a phone', () => {
-    expect(found('trackpad')).toEqual(['Trackpad swipes']);
-    vi.stubGlobal('matchMedia', () => ({ matches: false }));
-    expect(found('trackpad')).toEqual([]);
-  });
 
   it('leaves out what the way of signing in does not have', () => {
     expect(found('profile', 'extension')).toEqual([]);

@@ -3,7 +3,6 @@ import { act, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { threadDays } from '../lib/messages';
-import { setSwipeSettings } from '../lib/swipeSettings';
 import { ChatBubbles } from './ChatBubbles';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -42,7 +41,6 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
-  setSwipeSettings(null);
 });
 
 let clock = 0;
@@ -78,17 +76,15 @@ it("moves the student's own bubbles aside for the times, without drawing the thr
   expect(draws).toBe(0);
 });
 
-it('takes the distance set for the trackpad', () => {
+it('answers a trackpad swipe only past the reply distance', () => {
   vi.useFakeTimers();
   try {
     const wheel = (deltaX: number) => {
       host.querySelector('#m1')!.dispatchEvent(new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true }));
       vi.advanceTimersByTime(500);
     };
-    setSwipeSettings({ replyAt: 100 });
-    wheel(-80);
+    wheel(-40);
     expect(replied).toEqual([]);
-    setSwipeSettings({ speed: 2 });
     wheel(-80);
     expect(replied).toEqual([1]);
   } finally {

@@ -3,7 +3,7 @@
 // not a swipe (it would fight clicks and text selection).
 import { useEffect, useRef, type RefObject } from 'react';
 import { velocityOf, type Sample } from '../lib/swipeMotion';
-import { swipeSettings } from '../lib/swipeSettings';
+import { TRACKPAD } from '../lib/swipeSettings';
 import { TrackpadGlide } from '../lib/trackpadGlide';
 
 export interface SwipeHandlers {
@@ -148,7 +148,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     const onWheel = (e: WheelEvent) => {
       wheel ??= { dx: 0, timer: 0, on: null, glide: new TrackpadGlide(), over: false };
       window.clearTimeout(wheel.timer);
-      wheel.timer = window.setTimeout(endWheel, swipeSettings().pause);
+      wheel.timer = window.setTimeout(endWheel, TRACKPAD.pause);
       if (wheel.on === false) return;
       const push = wheel.on ? wheel.glide.push(e.timeStamp, e.deltaX) : null;
       if (wheel.over) {
@@ -174,7 +174,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
         wheel.glide.push(e.timeStamp, e.deltaX);
       }
       if (e.cancelable) e.preventDefault();
-      const { speed } = swipeSettings();
+      const { speed } = TRACKPAD;
       if (push === 'lift') {
         wheel.over = true;
         const { dx, velocity } = wheel.glide.lifted;

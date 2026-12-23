@@ -4,7 +4,7 @@
 // lib/swipeMotion.ts.
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { armedSide, buttonFit, buttonsIn, calmed, OPEN, resist, rowRelease, springOf, springStep, SWIPE, trackpadPull, unresist, type RowSide, type Spring } from '../lib/swipeMotion';
-import { swipeSettings } from '../lib/swipeSettings';
+import { TRACKPAD } from '../lib/swipeSettings';
 import { SLOP, useSwipe } from './useSwipe';
 
 export interface RowParts {
@@ -90,8 +90,8 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     last: 0,
   }).current;
 
-  // On a trackpad the student can turn the long swipe left off.
-  const canFull = useCallback(() => row.by === 'touch' || swipeSettings().longLeft, [row]);
+  // On a trackpad the long swipe left is off: a glide could archive.
+  const canFull = useCallback(() => row.by === 'touch' || TRACKPAD.longLeft, [row]);
   /** An open row stops at closed, however far the swipe goes: the other side's buttons take another one. */
   const onlyCloses = useCallback((pull: number) => (row.from < -OPEN / 2 ? Math.min(pull, 0) : row.from > OPEN / 2 ? Math.max(pull, 0) : pull), [row]);
   /**
@@ -126,7 +126,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       row.last = now;
       const reduced = reducedMotion();
       let moving = false;
-      const { settle, bounce } = swipeSettings();
+      const { settle, bounce } = TRACKPAD;
       const spring = row.by === 'touch' || row.mode === 'leave' ? SWIPE.settle : springOf(settle, bounce);
       if (row.mode === 'drag' && row.flung) moving = !springStep(row.at, shownAt(row.pull), dt, reduced ? SWIPE.reduced : spring);
       else if (row.mode === 'drag') row.at.x = shownAt(row.pull);
@@ -180,7 +180,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       row.armed = null;
       row.then = null;
       row.spread = 1;
-      if (row.by === 'trackpad') row.at.v = calmed(row.at.x, row.at.v, row.target, swipeSettings().settle / 1000);
+      if (row.by === 'trackpad') row.at.v = calmed(row.at.x, row.at.v, row.target, TRACKPAD.settle / 1000);
       run();
     },
     [row, run],
@@ -220,7 +220,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     if (partsRef.current.content.current) partsRef.current.content.current.style.willChange = 'transform';
   };
 
-  const armedAt = () => armedSide(shownAt(row.pull), row.width, row.armed, canFull(), row.by === 'touch' ? undefined : swipeSettings().longAt);
+  const armedAt = () => armedSide(shownAt(row.pull), row.width, row.armed, canFull(), row.by === 'touch' ? undefined : TRACKPAD.longAt);
 
   const release = (velocity: number, cancelled: boolean) => {
     const x = shownAt(row.pull);
@@ -230,7 +230,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     if (!row.flung) row.at.v = v;
     row.flung = false;
     // The system taking the touch away (a call, a notification) is not the student letting go: nothing is done.
-    const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, flings: row.by === 'touch', openAt: row.by === 'touch' ? undefined : swipeSettings().openAt });
+    const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, flings: row.by === 'touch', openAt: row.by === 'touch' ? undefined : TRACKPAD.openAt });
     if (end === 'fullLeft' && (leaves || row.then)) return leaveNow();
     const full = end === 'fullLeft' || end === 'fullRight';
     if (full) latest.current.onFull(end === 'fullLeft' ? 'left' : 'right');
@@ -266,7 +266,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
           const step = dx - row.path[row.path.length - 1].dx;
           const { pull, flung } = trackpadPull(row.pull, onlyCloses(row.pull + step) - row.pull, speed, row.flung);
           // A flick does not slam it open or shut: it glides there as if let go, and slower fingers take it on from where it is.
-          if (flung && !row.flung) row.at.v = calmed(row.at.x, Math.sign(step) * Math.abs(speed), pull, swipeSettings().settle / 1000);
+          if (flung && !row.flung) row.at.v = calmed(row.at.x, Math.sign(step) * Math.abs(speed), pull, TRACKPAD.settle / 1000);
           row.pull = row.flung && !flung ? row.at.x + step : pull;
           row.flung = flung;
           row.path = [...row.path.slice(-40), { dx, pull: row.pull }];

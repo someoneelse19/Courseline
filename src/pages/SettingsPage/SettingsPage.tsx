@@ -9,7 +9,6 @@ import { ClockSettings, GettingStarted, KeepData, LanguagePicker, SidebarEntries
 import { AccountCards, NotificationCards } from './SettingsAccount';
 import { revealCard, SettingsSearch } from './SettingsSearch';
 import { SettingsTransfer } from './SettingsTransfer';
-import { TrackpadSwipes } from './TrackpadSwipes';
 import type { SettingEntry } from './settingsIndex';
 
 // Sections are grouped into tabs so the page stays short: General is how Courseline behaves, Appearance how it looks,
@@ -17,7 +16,7 @@ import type { SettingEntry } from './settingsIndex';
 // in the URL (/settings?tab=courses) so it can be linked to and survives a reload. Add a section: put its card in the
 // right tab's list below, or add a tab, and a line for it in settingsIndex.ts so the search finds it.
 const TABS: { id: string; label: string; cards: ComponentType[] }[] = [
-  { id: 'general', label: 'General', cards: [LanguagePicker, ClockSettings, SidebarEntries, TrackpadSwipes, TrustedSites, KeepData, SettingsTransfer, GettingStarted] },
+  { id: 'general', label: 'General', cards: [LanguagePicker, ClockSettings, SidebarEntries, TrustedSites, KeepData, SettingsTransfer, GettingStarted] },
   { id: 'appearance', label: 'Appearance', cards: [ThemePicker, AccentPicker, AccessibilitySettings] },
   { id: 'courses', label: 'Courses', cards: [CoursePicker, CourseStylePicker] },
   { id: 'notifications', label: 'Notifications', cards: [NotificationCards] },

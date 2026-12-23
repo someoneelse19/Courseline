@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { SwipeButton } from '../components/SwipeButton';
 import { OPEN, type RowSide } from '../lib/swipeMotion';
-import { setSwipeSettings } from '../lib/swipeSettings';
 import { useRowSwipe } from './useRowSwipe';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,7 +38,6 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  setSwipeSettings(null);
 });
 
 const row = () => host.querySelector<HTMLElement>('#row')!;
@@ -85,11 +83,9 @@ it('only closes on a hard flick back, never past closed, and does nothing', asyn
   }
 });
 
-it('does the first action where fingers in control take it past the buttons, unless that is off', async () => {
-  setSwipeSettings({ longLeft: true });
-  await swipe(pull(-240));
-  expect(did).toEqual(['full left', 'closed']);
-  setSwipeSettings({ longLeft: false });
+it('does the first action where fingers in control take it past the buttons on the right, and only opens on the left', async () => {
+  await swipe(pull(240));
+  expect(did).toEqual(['full right', 'closed']);
   await wait(600);
   await swipe(pull(-240));
   expect(did.slice(2)).toEqual(['left']);

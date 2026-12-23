@@ -152,6 +152,7 @@ Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and
   row glides there with its spring and goes no further until the fingers slow down. Slower than that the row is under the
   fingers all the way, and the long swipe counts as a finger's does. In the recording of Messages no swipe that did an
   action was faster. Both were checked with recordings of real MacBook swipes (github.com/xiel/wheel-gestures).
-  Distances, speed, spring and how long fingers may rest are the student's to set (Settings → General → **Trackpad
-  swipes**, `lib/swipeSettings.ts`), and the long swipe left is off unless turned on there; the defaults are the owner's (Dec 23, 2026). A finger always uses `SWIPE`.
+  Distances, speed, spring and how long fingers may rest are fixed (`TRACKPAD` in `lib/swipeSettings.ts`), as the owner
+  set them on their trackpad (Dec 23, 2026); the long swipe left is off, since a glide could archive. Students cannot
+  change them: the sliders that were in Settings are gone, and what they saved is not read. A finger always uses `SWIPE`.
 - **Reduced motion:** quicker springs with no bounce, and a removed row's gap closes at once.
