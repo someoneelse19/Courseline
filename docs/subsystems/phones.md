@@ -39,12 +39,6 @@ Closing starts when the field loses its focus, about 50 ms before iOS reports it
 late (some 12 ms opening, 44 ms closing, from a second recording), so each starts that far into its curve. Something new that follows
 `--app-top` or `--app-height` needs `data-follows-viewport`, or it jumps while the rest slides.
 
-Better still is no slide: a box marked `data-keyboard-still` (the message, discussion reply and assignment reply
-boxes) and tapped on iOS is focused again with `preventScroll` right after the tap (`lib/stillFocus.ts`), so iOS only
-makes the visible part shorter and nothing above the box moves. It goes through a spare, invisible field, so the
-box's blur handlers run: mark only boxes whose blur does nothing that matters. If iOS slides anyway, what follows
-still keeps the frame with it.
-
 While the keyboard is up iOS also lets a finger drag the visible part of the page, and the frame with it (a third
 recording: up to 100 px down, black above the header, then a spring back). `touch-action: none` on the frame stops at
 the nearest scroll area, and one with nothing left to scroll that way (a conversation with one message) hands the drag
@@ -54,9 +48,11 @@ textareas, the Tiptap editor) is left alone, for the caret, selection handles an
 scrolls is found by its `overflow` and needs nothing.
 
 The bar iOS puts above the keyboard (up and down arrows, ✓) cannot be turned off from a web page or a home-screen
-app: only native apps can. One report (Sep 2026, unconfirmed) says it comes from a `<form>` around the field, so the
-conversation box, the discussion reply and the assignment reply are not in one (Enter and Send work without it). If
-the bar still shows there on a phone, that report is wrong, and nothing else can be done about it.
+app, only by native apps. Tried and dropped, on iOS 27.2 (a recording, Dec 23, 2026):
+- No `<form>` around the message box (one report said the bar comes from the form): the bar still showed.
+- Focusing the tapped box again with `preventScroll`, through a spare field, so that iOS would not slide the page
+  (react-native-keyboard-controller does this, tested on iOS 27.3): iOS still slid, and closing got worse, the frame
+  up to 150 px above the top for 0.3 s, as iOS started sliding back later than usual.
 
 To try once the phone is on iOS 27.3 or later (the readout shows the version): Safari 27.3 (Dec 14, 2026) added
 `interactive-widget=resizes-content` to the viewport meta tag, which makes iOS shrink the layout above the keyboard

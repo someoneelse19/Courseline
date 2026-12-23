@@ -96,8 +96,12 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
   };
 
   return (
-    // Not a <form>: iOS may show its bar above the keyboard for a field in one (docs/subsystems/phones.md).
-    <div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
       <Composer
         text={text}
         onText={setText}
@@ -121,7 +125,7 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
           onClose={() => setFormatting(false)}
         />
       )}
-    </div>
+    </form>
   );
 }
 

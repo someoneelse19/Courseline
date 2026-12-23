@@ -117,8 +117,6 @@ export function MessageInput({
         disabled={disabled}
         aria-label={label}
         placeholder={label}
-        // Tapped on an iPhone, iOS does not slide the page to it (lib/stillFocus.ts).
-        data-keyboard-still=""
         {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-controls': open ? listId : undefined, 'aria-activedescendant': open ? `${listId}-${active}` : undefined } : {})}
         onChange={(e) => {
           onChange(e.target.value);

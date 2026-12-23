@@ -349,8 +349,11 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
     }
   };
   return (
-    // Not a <form>: iOS may show its bar above the keyboard for a field in one (docs/subsystems/phones.md).
-    <div
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
       className="border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))] max-md:px-3 max-md:pt-2"
     >
       <Composer
@@ -365,6 +368,6 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
         focusOn={to}
       />
       <SignatureNote signature={signature} on={sign} onChange={setSign} />
-    </div>
+    </form>
   );
 }
