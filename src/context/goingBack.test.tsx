@@ -104,12 +104,20 @@ const wait = (ok: () => boolean, what: string) =>
   });
 const has = (text: string) => wait(() => !!host.querySelector('main')?.textContent?.includes(text), text);
 const back = () => [...host.querySelectorAll<HTMLAnchorElement>('main a')].find((a) => a.querySelector('svg path[d="m15 18-6-6 6-6"]'))!;
+/** Where Back from the assignment lands: on a phone, the Grades screen the assignment was opened from. */
+const grades = (phone: boolean) => (phone ? '/courses/1/grades?view=assignments' : '/courses/1/grades');
 const at = (path: string) => wait(() => location.pathname + location.search === path, path);
 
 async function fromGrades(phone: boolean) {
   media(phone);
   history.replaceState(null, '', '/courses/1/grades');
   await start();
+  if (phone) {
+    // A phone opens Grades on the grade card; the assignments are a screen of their own.
+    await wait(() => !!host.querySelector('main a[href$="?view=assignments"]'), 'the link to the assignments');
+    await act(async () => host.querySelector<HTMLElement>('main a[href$="?view=assignments"]')!.click());
+    await at(grades(true));
+  }
   await has('Lab report');
   await act(async () => {
     const row = [...host.querySelectorAll<HTMLElement>('main tr, main li')].find((r) => r.textContent?.includes('Lab report'))!;
@@ -128,7 +136,7 @@ describe('from Grades to an assignment and back', () => {
       await fromGrades(phone);
       expect(back().textContent).toBe('Grades');
       await act(async () => back().click());
-      await at('/courses/1/grades');
+      await at(grades(phone));
     }, 15_000);
 
     it(`goes back to Grades after a reload ${where}`, async () => {
@@ -137,7 +145,7 @@ describe('from Grades to an assignment and back', () => {
       await wait(() => !!back(), 'the back link');
       expect(back().textContent).toBe('Grades');
       await act(async () => back().click());
-      await at('/courses/1/grades');
+      await at(grades(phone));
     }, 15_000);
   }
 
@@ -149,7 +157,7 @@ describe('from Grades to an assignment and back', () => {
     expect(back().textContent).toBe('Grades');
     const go = vi.spyOn(history, 'go');
     await act(async () => back().click());
-    await at('/courses/1/grades');
+    await at(grades(true));
     expect(go).not.toHaveBeenCalled(); // that would leave the app
   }, 15_000);
 
@@ -159,6 +167,6 @@ describe('from Grades to an assignment and back', () => {
     await wait(() => !!back(), 'the back link');
     expect(back().textContent).toBe('Grades');
     await act(async () => back().click());
-    await at('/courses/1/grades');
+    await at(grades(true));
   }, 15_000);
 });
