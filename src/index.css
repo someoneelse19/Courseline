@@ -295,6 +295,37 @@ html {
 html[data-keyboard] {
   --safe-bottom: 0px;
 }
+/* A length, so it can slide with the keyboard as well. */
+@property --safe-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+/* While the keyboard comes or goes, the frame and what follows it (`data-follows-viewport`) slide on iOS's own curves,
+   measured on an iPhone (lib/viewport.ts): put there in one step, they would jump and slide back with the page. */
+html[data-viewport-moving='open'] {
+  --slide: 210ms cubic-bezier(0.4, 0.3, 0.5, 1);
+}
+html[data-viewport-moving='close'] {
+  --slide: 320ms cubic-bezier(0.2, 0.2, 0.1, 1);
+}
+html[data-viewport-moving] {
+  transition: --safe-bottom var(--slide);
+}
+html[data-viewport-moving] .app-shell,
+html[data-viewport-moving] [data-follows-viewport] {
+  transition:
+    top var(--slide),
+    height var(--slide),
+    max-height var(--slide);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-viewport-moving],
+  html[data-viewport-moving] .app-shell,
+  html[data-viewport-moving] [data-follows-viewport] {
+    transition: none;
+  }
+}
 /* The app's frame (components/Layout.tsx): the whole window, or the part of it the keyboard leaves (lib/viewport.ts). */
 .app-shell {
   position: relative;

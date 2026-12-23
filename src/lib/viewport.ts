@@ -5,6 +5,12 @@
 // scrolling it back does nothing. What is fixed to the top stays with the page, off the screen. So the app's frame is
 // put where the visual viewport is: as far down, and as tall. While pinched in (which also makes it small) nothing is
 // touched.
+//
+// iOS knows where the keyboard ends at once, but takes a moment to get there: opening, it slides the visible part down
+// for about 210 ms; closing, back up for about 320 ms, starting as the field loses its focus and telling the page only
+// some 50 ms later. Measured on an iPhone screen recording (iOS 27), the frame put there in one step jumps by the
+// keyboard's height and slides back with it. So while the keyboard comes or goes, `data-viewport-moving` on <html> has
+// index.css move the frame on the same curves, and the closing starts with the focus leaving.
 
 /** Less than this much shorter is the browser's own bars coming and going, not a keyboard. */
 const KEYBOARD_FROM = 120;
@@ -12,6 +18,10 @@ const KEYBOARD_FROM = 120;
 const LEAST = 100;
 /** How long after a field gets or loses the focus the keyboard may still be moving, in ms. Its events can come late. */
 const MOVING = 700;
+/** How long iOS takes to slide the page as the keyboard opens and closes, in ms: the transitions in index.css. */
+export const SLIDE = { open: 210, close: 320 } as const;
+/** A move of the frame's top by more than this, in px, is iOS sliding the page to a field: it slides too. */
+const SLIDES_FROM = 40;
 
 export interface VisibleArea {
   /** How far down the page the frame starts, in px, or null for its top. */
@@ -38,6 +48,25 @@ export function watchViewport(): () => void {
   const root = document.documentElement;
   let open = false;
   let tallest = { width: 0, height: 0 };
+  let shownTop: number | null = null;
+  /** Until when the keyboard is taken as closed although the visual viewport does not say so yet (`performance.now()`). */
+  let closing = 0;
+  let still: ReturnType<typeof setTimeout> | undefined;
+  let reveal: ReturnType<typeof setTimeout> | undefined;
+  /** The frame slides to where it goes next, on the curve of the keyboard opening or closing. */
+  const slide = (way: keyof typeof SLIDE) => {
+    root.setAttribute('data-viewport-moving', way);
+    clearTimeout(still);
+    still = setTimeout(() => root.removeAttribute('data-viewport-moving'), SLIDE[way] + 50);
+  };
+  const apply = (top: number | null, height: number | null, keyboard: boolean) => {
+    if (keyboard !== open) slide(keyboard ? 'open' : 'close');
+    else if (Math.abs((top ?? 0) - (shownTop ?? 0)) > SLIDES_FROM) slide(keyboard ? 'open' : 'close');
+    shownTop = top;
+    set('--app-height', height);
+    set('--app-top', top);
+    root.toggleAttribute('data-keyboard', keyboard);
+  };
   const set = (name: string, px: number | null) => {
     const value = px === null ? '' : `${px}px`;
     if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
@@ -49,16 +78,30 @@ export function watchViewport(): () => void {
     const typing = isField(document.activeElement);
     if (!typing || tallest.width !== window.innerWidth) tallest = { width: window.innerWidth, height: now };
     else tallest.height = Math.max(tallest.height, now);
+    // The keyboard is on its way down: what the visual viewport says is from before.
+    if (!typing && performance.now() < closing) return;
     const { top, height, keyboard } = visibleArea(tallest.height, view);
-    set('--app-height', height);
-    set('--app-top', top);
-    root.toggleAttribute('data-keyboard', keyboard);
-    if (keyboard && !open) {
+    const opened = keyboard && !open;
+    apply(top, height, keyboard);
+    open = keyboard;
+    if (opened) {
       const field = document.activeElement;
       // Once the frame has its new height; a field already in view stays where it is.
-      if (isField(field)) requestAnimationFrame(() => field.scrollIntoView?.({ block: 'nearest' }));
+      clearTimeout(reveal);
+      if (isField(field)) reveal = setTimeout(() => field.scrollIntoView?.({ block: 'nearest' }), SLIDE.open + 20);
     }
-    open = keyboard;
+  };
+  /** The field lost its focus: unless another one has it now, the keyboard is closing, so the frame goes with it. */
+  const left = () => {
+    moving();
+    setTimeout(() => {
+      if (!open || isField(document.activeElement)) return;
+      closing = performance.now() + MOVING;
+      apply(null, null, false);
+      open = false;
+      // Then whatever iOS says once the keyboard is gone (it can leave an offset behind).
+      setTimeout(update, MOVING + 20);
+    });
   };
   let until = 0;
   let frame = 0;
@@ -74,13 +117,16 @@ export function watchViewport(): () => void {
   view.addEventListener('resize', moving);
   view.addEventListener('scroll', update);
   document.addEventListener('focusin', moving);
-  document.addEventListener('focusout', moving);
+  document.addEventListener('focusout', left);
   update();
   return () => {
     cancelAnimationFrame(frame);
+    clearTimeout(still);
+    clearTimeout(reveal);
+    root.removeAttribute('data-viewport-moving');
     view.removeEventListener('resize', moving);
     view.removeEventListener('scroll', update);
     document.removeEventListener('focusin', moving);
-    document.removeEventListener('focusout', moving);
+    document.removeEventListener('focusout', left);
   };
 }

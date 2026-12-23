@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { visibleArea, watchViewport } from './viewport';
+import { SLIDE, visibleArea, watchViewport } from './viewport';
 
 const view = (height: number, offsetTop = 0, scale = 1) => ({ height, offsetTop, scale });
 
@@ -29,6 +29,60 @@ describe('watchViewport()', () => {
     vi.unstubAllGlobals();
     root.removeAttribute('style');
     root.removeAttribute('data-keyboard');
+    vi.useRealTimers();
+  });
+
+  /** iOS with the keyboard up over a field near the bottom: the visible part 508 px tall, moved down 336 px. */
+  function typing() {
+    const fake = Object.assign(new EventTarget(), view(844));
+    vi.stubGlobal('visualViewport', fake);
+    vi.stubGlobal('innerHeight', 844);
+    stop = watchViewport();
+    const field = document.body.appendChild(document.createElement('textarea'));
+    field.focus();
+    Object.assign(fake, view(508, 336));
+    fake.dispatchEvent(new Event('resize'));
+    return { fake, field };
+  }
+
+  it('slides the frame while the keyboard opens, for as long as iOS slides the page', () => {
+    vi.useFakeTimers();
+    const { field } = typing();
+    expect(root.getAttribute('data-viewport-moving')).toBe('open');
+    expect(root.style.getPropertyValue('--app-top')).toBe('336px');
+    vi.advanceTimersByTime(SLIDE.open + 60);
+    expect(root.hasAttribute('data-viewport-moving')).toBe(false);
+    field.remove();
+  });
+
+  it('starts closing as the field loses its focus, before iOS says so, and then follows iOS again', () => {
+    vi.useFakeTimers();
+    const { fake, field } = typing();
+    field.blur();
+    vi.advanceTimersByTime(1);
+    // iOS still reports the keyboard for a moment: the frame is already on its way back.
+    fake.dispatchEvent(new Event('resize'));
+    expect(root.getAttribute('data-viewport-moving')).toBe('close');
+    expect(root.style.getPropertyValue('--app-top')).toBe('');
+    expect(root.style.getPropertyValue('--app-height')).toBe('');
+    expect(root.hasAttribute('data-keyboard')).toBe(false);
+    // Later iOS has left an offset behind: that is followed.
+    Object.assign(fake, view(820, 24));
+    vi.advanceTimersByTime(800);
+    expect(root.style.getPropertyValue('--app-top')).toBe('24px');
+    field.remove();
+  });
+
+  it('does not close when the focus goes from one field to another', () => {
+    vi.useFakeTimers();
+    const { field } = typing();
+    const other = document.body.appendChild(document.createElement('input'));
+    other.focus();
+    vi.advanceTimersByTime(1);
+    expect(root.hasAttribute('data-keyboard')).toBe(true);
+    expect(root.style.getPropertyValue('--app-top')).toBe('336px');
+    field.remove();
+    other.remove();
   });
 
   it('follows iOS: the visible part moves down although the page has not scrolled, and goes back', () => {
