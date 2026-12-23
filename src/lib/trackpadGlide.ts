@@ -64,9 +64,11 @@ export class TrackpadGlide {
       const back = delta * Math.sign(this.lifted.velocity) < 0;
       // Fingers put down stop the glide: a gap and a slow start. A push on top of it goes further than the glide would,
       // twice within a few events, since fingers are uneven.
-      const stopped = dt > 30 && last.d >= 3 && d < last.d * 0.6;
+      // Only events that come on time say anything: after the page was busy, the browser hands over many in one.
+      const onTime = Math.abs(dt - this.every) <= this.every / 2;
+      const stopped = dt > 30 && last.d >= 3 && d < last.d * 0.6 && d < this.pace;
       const frames = Math.max(1, Math.round(dt / this.every));
-      const pushed = d / frames > this.pace * 1.3 + 2;
+      const pushed = onTime && d > this.pace * 1.3 + 2;
       this.rising = pushed ? this.rising + 4 : Math.max(0, this.rising - 1);
       if (!pushed && frames === 1) this.pace = Math.min(this.pace, d); // a glide never picks up: uneven fingers show against their slowest
       this.samples = [last, next];

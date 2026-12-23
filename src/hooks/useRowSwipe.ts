@@ -266,7 +266,9 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
         if (row.by === 'touch') row.pull = row.from + dx - row.slop;
         else {
           const step = dx - row.path[row.path.length - 1].dx;
-          const { pull, flung } = trackpadPull(row.pull, onlyCloses(row.pull + step) - row.pull, speed, row.flung);
+          // Only a flick from closed is held at the buttons: from an open row, a fast swipe on is meant to go on.
+          const fromClosed = Math.abs(row.from) < OPEN / 2;
+          const { pull, flung } = trackpadPull(row.pull, onlyCloses(row.pull + step) - row.pull, fromClosed ? speed : 0, row.flung);
           // A flick does not slam it open or shut: it glides there as if let go, and slower fingers take it on from where it is.
           if (flung && !row.flung) row.at.v = calmed(row.at.x, Math.sign(step) * Math.abs(speed), pull, SWIPE.glide.response);
           row.pull = row.flung && !flung ? row.at.x + step : pull;

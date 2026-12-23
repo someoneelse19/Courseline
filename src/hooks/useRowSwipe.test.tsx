@@ -98,3 +98,12 @@ it('stays open on a shorter pull, its edge button grown in first', async () => {
   expect(at()).toBe(-OPEN);
   expect(host.querySelector<HTMLElement>('[aria-label="Archive"]')!.style.transform).toContain('scale(1)');
 });
+
+it('follows a fast swipe on from an open row, as far as the fingers take it', async () => {
+  await swipe(pull(80));
+  expect(did).toEqual(['right']);
+  const fast = [22, 38, 30, 17, 43, 24, 34, 41, 19, 33, 28, 36].map((px): [number, number] => [8, px]); // about 3800 px/s, uneven, as the owner's
+  const [, most] = await swipe(fast);
+  expect(most).toBeGreaterThan(220);
+  expect(did).toEqual(['right', 'full right', 'closed']);
+});
