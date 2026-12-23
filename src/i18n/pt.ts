@@ -473,6 +473,7 @@ export const pt: Record<string, string> = {
   'Email': 'E-mail',
   'Search people…': 'Buscar pessoas…',
   'No people found.': 'Nenhuma pessoa encontrada.',
+  '{n} person': '{n} pessoa',
   '{n} people': '{n} pessoas',
   'you': 'você',
   'Message {name}': 'Enviar mensagem a {name}',

@@ -252,9 +252,15 @@ export function CoursePagesPage() {
           <ErrorMessage error={partError} onRetry={partRetry} />
         </div>
       )}
-      {writable && (
-        <div className="mb-4 flex justify-end">
-          <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />
+      {/* One row of tools over the sections: on a phone also the order, so neither has a row to itself. */}
+      {(writable || (phone && sections.length > 1)) && (
+        <div className="mb-4 flex justify-end gap-2">
+          {phone && sections.length > 1 && (
+            <button type="button" aria-pressed={ordering} aria-label={t('Change the order')} title={t('Change the order')} onClick={() => setOrdering(!ordering)} className={`${iconButtonClass()} ${ordering ? 'bg-fill text-label' : ''}`}>
+              <UiIcon name={ordering ? 'check' : 'grip'} />
+            </button>
+          )}
+          {writable && !ordering && <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />}
         </div>
       )}
       {phone && ordering ? (
@@ -281,13 +287,6 @@ export function CoursePagesPage() {
           </SectionCard>
         ))}
       </div>
-      )}
-      {phone && sections.length > 1 && (
-        <div className="mt-2 flex justify-end">
-          <button type="button" aria-pressed={ordering} aria-label={t('Change the order')} title={t('Change the order')} onClick={() => setOrdering(!ordering)} className={`${iconButtonClass()} ${ordering ? 'bg-fill text-label' : ''}`}>
-            <UiIcon name={ordering ? 'check' : 'grip'} />
-          </button>
-        </div>
       )}
       <CutNote list={pages.data} />
     </>
