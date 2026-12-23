@@ -303,11 +303,12 @@ html[data-keyboard] {
 }
 /* While the keyboard comes or goes, the frame and what follows it (`data-follows-viewport`) slide on iOS's own curves,
    measured on an iPhone (lib/viewport.ts): put there in one step, they would jump and slide back with the page. */
+/* The negative delays: how long iOS has been sliding when the page hears of it. */
 html[data-viewport-moving='open'] {
-  --slide: 210ms cubic-bezier(0.4, 0.3, 0.5, 1);
+  --slide: 210ms cubic-bezier(0.4, 0.3, 0.5, 1) -12ms;
 }
 html[data-viewport-moving='close'] {
-  --slide: 320ms cubic-bezier(0.2, 0.2, 0.1, 1);
+  --slide: 320ms cubic-bezier(0.2, 0.2, 0.1, 1) -44ms;
 }
 html[data-viewport-moving] {
   transition: --safe-bottom var(--slide);

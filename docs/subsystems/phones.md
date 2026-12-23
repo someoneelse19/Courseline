@@ -35,7 +35,8 @@ page down (`visualViewport.offsetTop`) without scrolling it: `position: fixed` s
 iOS knows where the keyboard ends at once but slides the page there (about 210 ms opening, 320 ms closing, measured
 on an iPhone recording), so while the keyboard comes or goes `data-viewport-moving` on `<html>` makes the frame,
 `--safe-bottom` and what is marked `data-follows-viewport` (sheets, overlays) slide on the same curves (index.css).
-Closing starts when the field loses its focus, about 50 ms before iOS reports it. Something new that follows
+Closing starts when the field loses its focus, about 50 ms before iOS reports it. The page hears of each slide
+late (some 12 ms opening, 44 ms closing, from a second recording), so each starts that far into its curve. Something new that follows
 `--app-top` or `--app-height` needs `data-follows-viewport`, or it jumps while the rest slides.
 
 No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
