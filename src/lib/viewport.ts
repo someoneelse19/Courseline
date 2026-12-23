@@ -12,7 +12,10 @@
 // keyboard's height and slides back with it. So while the keyboard comes or goes, `data-viewport-moving` on <html> has
 // index.css move the frame on the same curves, and the closing starts with the focus leaving. A second recording, of
 // that, showed the page hears of it late: some 12 ms opening and 44 ms closing (the frame fell 172 px below the top
-// and caught up), so each slide starts that far into its curve.
+// and caught up), so each slide starts that far into its curve. While the keyboard is up, a finger cannot drag the
+// page around either (keyboardDrag.ts).
+
+import { holdPage } from './keyboardDrag';
 
 /** Less than this much shorter is the browser's own bars coming and going, not a keyboard. */
 const KEYBOARD_FROM = 120;
@@ -56,6 +59,8 @@ export function watchViewport(): () => void {
   let still: ReturnType<typeof setTimeout> | undefined;
   let reveal: ReturnType<typeof setTimeout> | undefined;
   let after: ReturnType<typeof setTimeout> | undefined;
+  /** Lets the page be dragged again, while the keyboard is up. */
+  let release: (() => void) | undefined;
   /** The frame slides to where it goes next, on the curve of the keyboard opening or closing. */
   const slide = (way: keyof typeof SLIDE) => {
     root.setAttribute('data-viewport-moving', way);
@@ -69,6 +74,11 @@ export function watchViewport(): () => void {
     set('--app-height', height);
     set('--app-top', top);
     root.toggleAttribute('data-keyboard', keyboard);
+    if (keyboard && !release) release = holdPage();
+    else if (!keyboard && release) {
+      release();
+      release = undefined;
+    }
   };
   const set = (name: string, px: number | null) => {
     const value = px === null ? '' : `${px}px`;
@@ -131,6 +141,7 @@ export function watchViewport(): () => void {
     clearTimeout(still);
     clearTimeout(reveal);
     clearTimeout(after);
+    release?.();
     root.removeAttribute('data-viewport-moving');
     view.removeEventListener('resize', moving);
     view.removeEventListener('scroll', update);

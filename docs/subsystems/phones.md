@@ -39,6 +39,12 @@ Closing starts when the field loses its focus, about 50 ms before iOS reports it
 late (some 12 ms opening, 44 ms closing, from a second recording), so each starts that far into its curve. Something new that follows
 `--app-top` or `--app-height` needs `data-follows-viewport`, or it jumps while the rest slides.
 
+While the keyboard is up iOS also lets a finger drag the visible part of the page, and the frame with it (a third
+recording: up to 100 px down, black above the header, then a spring back). `touch-action: none` on the frame stops at
+the nearest scroll area, and one with nothing left to scroll that way (a conversation with one message) hands the drag
+to the page. So `lib/keyboardDrag.ts` cancels a one-finger drag, while the keyboard is up, unless something under the
+finger can still scroll that way (`scrollsUnder`). A new area that scrolls is found by its `overflow` and needs nothing.
+
 No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
 (`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open.
 
