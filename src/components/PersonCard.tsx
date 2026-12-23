@@ -3,7 +3,7 @@ import type { CoursePerson } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { usePersonProfile } from '../hooks/useCanvasData';
 import { t } from '../i18n';
-import { Avatar } from '../pages/CoursePeoplePage';
+import { PersonAvatar } from './PersonAvatar';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass, ExternalLabel, Spinner } from './ui';
 
@@ -38,7 +38,7 @@ export function PersonCard({
       <div className="mx-auto max-w-md">
         <OverlayPanel title={t('Profile')} onClose={onClose} bodyClassName="p-4">
           <div className="flex items-start gap-4">
-            <Avatar person={{ name: person.name, avatar_url: avatar }} large />
+            <PersonAvatar person={{ name: person.name, avatar_url: avatar }} size="lg" />
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-semibold">
                 {person.name}

@@ -17,7 +17,7 @@ import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, use
 import { useRecordVisit } from '../hooks/useRecordVisit';
 import { formatDue } from '../lib/format';
 import { splitGroups } from '../lib/groups';
-import { Avatar } from './CoursePeoplePage';
+import { PersonAvatar } from '../components/PersonAvatar';
 import { t, tn } from '../i18n';
 import { useLeaveTo } from '../context/TrailContext';
 
@@ -181,7 +181,7 @@ function GroupSections({ group }: { group: Group }) {
           <ul className={rowsClass(2)}>
             {list.map((m) => (
               <li key={m.id} className="flex items-center gap-2.5 py-2 text-sm">
-                <Avatar person={m} />
+                <PersonAvatar person={m} />
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {m.name}
                   {m.pronouns && <span className="ml-1.5 text-xs font-normal text-muted">({m.pronouns})</span>}

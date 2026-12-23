@@ -118,6 +118,7 @@ A row ending in `/` is a folder: a large component or module split by topic, imp
 | `SubmittedFiles.tsx` | The Files tab's "Your submitted files": what the student handed in to the course (`useSubmittedFiles`), each with its assignment, attempt and date. |
 | `CutNote.tsx` | The note under a list Canvas had more of than was read (`isCut`), with a link to it in Canvas when given. |
 | `Composer.tsx` | The box a message is written in (the message being answered with a × to drop it, attach, text that sends on Enter, Send) and `useAttachments` (the limits). Used by Messages (reply and New message) and `TopicReplies`; goes inside a `<form>`. |
+| `PersonAvatar.tsx` | A person's photo in a circle (`object-cover`), or their initials when Canvas has only its placeholder (`lib/avatar.ts`) or the photo does not load. The People tab, a person's card, group members and Settings → Account. |
 | `MessageInput.tsx` | The text box of `Composer`: Enter sends, it grows with the text, and in a discussion typing **@** offers the people who can be named (arrow keys, Enter or a click; `lib/mentions.ts`). |
 | `SignatureNote.tsx` | Under a message being written: the Canvas signature that will go with it, with a tick to leave it out this once. |
 | `NewPage.tsx`, `NewGroup.tsx` | Making a page (a title and the formatted editor) in a course or group, and a group of the whole school (name, what it is for, who can join, invitations by email), with the way to Canvas's own page for a group inside a course. |

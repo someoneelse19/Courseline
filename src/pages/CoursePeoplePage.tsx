@@ -11,6 +11,7 @@ import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
 import { t, tn } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
+import { PersonAvatar } from '../components/PersonAvatar';
 import { useSettled } from '../hooks/useSettled';
 import { useKept } from '../context/TrailContext';
 
@@ -41,25 +42,6 @@ function RoleChip({ label, n, active, onClick }: { label: string; n: number | st
     >
       {label} <span className="tabular-nums opacity-70">{n}</span>
     </button>
-  );
-}
-
-/** A photo, or initials when Canvas has only its placeholder. Also used for group members. */
-export function Avatar({ person, large }: { person: Pick<CoursePerson, 'name' | 'avatar_url'>; large?: boolean }) {
-  const initials = person.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('');
-  // Canvas's placeholder picture says nothing: initials instead.
-  const real = person.avatar_url && !/avatar-50\.png|\/images\/messages\//.test(person.avatar_url);
-  return real ? (
-    <img src={person.avatar_url} alt="" className={`${large ? 'h-16 w-16' : 'h-8 w-8'} shrink-0 rounded-full object-cover`} loading="lazy" />
-  ) : (
-    <span aria-hidden className={`flex ${large ? 'h-16 w-16 text-lg' : 'h-8 w-8 text-xs'} shrink-0 items-center justify-center rounded-full bg-fill-strong font-semibold text-muted`}>
-      {initials}
-    </span>
   );
 }
 
@@ -233,7 +215,7 @@ function PeopleList() {
                 <tr key={p.id}>
                   <td className="py-2 pr-3">
                     <span className="flex items-center gap-2.5">
-                      <Avatar person={p} />
+                      <PersonAvatar person={p} />
                       <span className="min-w-0">
                         <button
                           type="button"

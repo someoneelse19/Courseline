@@ -8,6 +8,7 @@ import type { CanvasProfileChange } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
+import { PersonAvatar } from '../../components/PersonAvatar';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
@@ -78,11 +79,7 @@ function CanvasProfile() {
         {t('How you appear to your teachers and classmates in Canvas. What you can change here is what your school lets you change.')}
       </p>
       <div className="mb-4 flex items-center gap-3">
-        {data.avatar_url ? (
-          <img src={data.avatar_url} alt="" className="h-14 w-14 shrink-0 rounded-full bg-fill object-cover" />
-        ) : (
-          <span aria-hidden className="h-14 w-14 shrink-0 rounded-full bg-fill" />
-        )}
+        <PersonAvatar person={{ name: data.name ?? data.short_name ?? '', avatar_url: data.avatar_url }} size="md" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{data.short_name || data.name}</p>
           {data.canUpdateAvatar ? (
