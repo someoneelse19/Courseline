@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
@@ -14,6 +14,7 @@ import { useCourseKinds, useFreshOnOpen, useHiddenCommunities } from '../lib/com
 import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
+import { useBack, useKept } from '../context/TrailContext';
 
 // One community, on one page. A class is split into tabs (assignments, grades, files…) because each is a different job;
 // a community is mostly read top to bottom: what it posted, what it keeps for you, where people talk. Sections it does
@@ -29,7 +30,7 @@ function News({ courseId }: { courseId: number }) {
   const ids = useMemo(() => [courseId], [courseId]);
   const news = useCommunityNews(ids);
   const fresh = useFreshOnOpen(news.data, NO_HIDDEN);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useKept('news', false);
   const posts = news.data?.[0]?.posts;
 
   if (news.data && posts === null) return null; // not synced, or the school hides it: the page says so once, below
@@ -65,7 +66,7 @@ const matches = (text: string | undefined, needle: string) => !!text && text.toL
 function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) {
   const files = useCourseFiles(courseId);
   const fileById = useMemo(() => new Map((files.data ?? []).map((f) => [f.id, f])), [files.data]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('search', '');
   const needle = query.trim().toLocaleLowerCase();
 
   // A group whose title matches stays whole; otherwise only its matching entries are kept.
@@ -146,6 +147,7 @@ export function CommunityPage() {
   const navigate = useNavigate();
   const { source, baseUrl } = useAuth();
   const pull = usePull();
+  const back = useBack('/communities');
 
   // The home page first and open (it is usually the community's welcome and main links), then units, then pages.
   const groups = useMemo<Group[]>(() => {
@@ -177,9 +179,9 @@ export function CommunityPage() {
   return (
     <>
       <Header courseId={courseId} name={name}>
-        <Link to="/communities" className={action}>
+        <Link to={back.to} onClick={back.onClick} className={action}>
           <UiIcon name="chevronLeft" />
-          {t('Communities')}
+          {back.label ?? t('Communities')}
         </Link>
         {baseUrl && (
           <a href={`${baseUrl}/courses/${courseId}`} target="_blank" rel="noreferrer" className={action}>

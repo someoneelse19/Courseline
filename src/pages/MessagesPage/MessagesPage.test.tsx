@@ -54,6 +54,7 @@ beforeEach(() => {
   gone = refuse = false;
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
+  sessionStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('courseline.welcome', 'done'); // past the first run
   localStorage.setItem('theme', 'light');
@@ -149,6 +150,23 @@ describe('Messages', () => {
     await until(() => inboxPages().length > before, 'reloaded the list');
     expect(inboxPages().slice(before)).toEqual([1]); // one page, as shown, not the whole mailbox
   }, 15_000);
+
+  it("has an arrow back to the screen the thread was opened from, and to the list when it was opened directly", async () => {
+    const arrow = () => host.querySelector('main header a.md\\:hidden, main a.md\\:hidden');
+    sessionStorage.setItem('courseline.trail', JSON.stringify({ steps: [{ key: 'k', path: '/calendar' }, { key: 'default', path: '/messages/1' }], at: 1 }));
+    await show('/messages/1');
+    await until(() => !!arrow(), 'showed the arrow');
+    expect(arrow()!.getAttribute('href')).toBe('/calendar');
+    expect(arrow()!.getAttribute('aria-label')).toBe('Calendar');
+    act(() => root.unmount());
+    sessionStorage.clear();
+    root = createRoot(host);
+    localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
+    await show('/messages/1');
+    await until(() => !!arrow(), 'showed the arrow');
+    expect(arrow()!.getAttribute('href')).toBe('/messages');
+    expect(arrow()!.getAttribute('aria-label')).toBe('Back to conversations');
+  });
 
   it('shows a forwarded message under the one it came with; a private conversation offers no Add people', async () => {
     await show('/messages/2');

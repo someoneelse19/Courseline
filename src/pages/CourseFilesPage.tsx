@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CourseFolders } from '../components/CourseFolders';
 import { EpubDownload } from '../components/EpubDownload';
@@ -20,6 +20,7 @@ import { ToolCard } from '../components/ToolCard';
 import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
 import { ItemRequirement, lockText, ModuleBadge, ModuleNote, useMarkViewed } from '../components/ModuleProgress';
+import { useKept } from '../context/TrailContext';
 
 // The "Files" tab (grouped by unit). Header + tabs come from CourseLayout.
 // "Units" are Canvas modules. Unit order and item order are the instructor's own
@@ -61,7 +62,7 @@ export function CourseFilesPage() {
       },
       { replace: true },
     );
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useKept('search', '');
 
   const controls = (
     <div className="mb-4 flex flex-wrap items-center gap-2 max-md:gap-0">

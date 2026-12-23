@@ -12,6 +12,7 @@ import { t } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
 import { useSettled } from '../hooks/useSettled';
+import { useKept } from '../context/TrailContext';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -94,9 +95,9 @@ export function CoursePeoplePage() {
 function PeopleList() {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
-  const [query, setQuery] = useState('');
-  const [role, setRole] = useState<Role | null>(null);
-  const [limit, setLimit] = useState(ROWS_PAGE);
+  const [query, setQuery] = useKept('search', '');
+  const [role, setRole] = useKept<Role | null>('role', null);
+  const [limit, setLimit] = useKept('limit', ROWS_PAGE);
   const [card, setCard] = useState<(CoursePerson & { self: boolean }) | null>(null); // courses-groups: the open profile card
 
   // A big course comes back cut short (the first STUDENTS_FIRST students with a token; with the extension, whoever

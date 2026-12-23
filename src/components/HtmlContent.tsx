@@ -222,6 +222,19 @@ export function HtmlContent({ html, onPageLink }: { html: string; onPageLink?: (
       openFile(file.getAttribute('data-canvas-file') ?? '', fileLinkName(file) || 'File');
       return;
     }
+    // A link to a part of the same text scrolls there, without a step in the history that Back would have to undo.
+    const part = target.closest('a')?.getAttribute('href');
+    if (part && /^#./.test(part)) {
+      e.preventDefault();
+      const names = [part.slice(1)];
+      try {
+        names.push(decodeURIComponent(names[0]));
+      } catch {
+        /* a stray "%": only the name as written */
+      }
+      [...e.currentTarget.querySelectorAll('[id], a[name]')].find((el) => names.includes(el.id) || names.includes(el.getAttribute('name') ?? ''))?.scrollIntoView({ block: 'start' });
+      return;
+    }
     // Assignments, quizzes, pages, posts and course lists open in the app. A modified click keeps the browser's own behavior (new tab…).
     const link = target.closest('a[data-canvas-kind]');
     if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

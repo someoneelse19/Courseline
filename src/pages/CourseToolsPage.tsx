@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult, Quiz } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
@@ -12,6 +12,7 @@ import { conferenceState, externalTools, isAttendanceTool, isQuiz, unmappedTabs 
 import { formatDue, formatPoints } from '../lib/format';
 import { quizTakePath } from '../lib/quizTaking';
 import { t } from '../i18n';
+import { useKept } from '../context/TrailContext';
 
 // The "Tools" tab: the course's quizzes (graded ones from the assignments, practice quizzes and surveys from the quiz
 // list, which Canvas refuses when the Quizzes tab is hidden), its outcomes, conferences and collaborations (when its Canvas menu has them),
@@ -73,7 +74,7 @@ const pill = 'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium';
 
 function Outcomes({ courseId, list }: { courseId: number; list: OutcomeResult[] }) {
   // The outcome whose past results are open (one at a time).
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useKept<number | null>('outcome', null);
   if (!list.length) return <EmptyState>{t('This course has no outcomes.')}</EmptyState>;
   return (
     <ul className={rowsClass(2)}>

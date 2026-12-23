@@ -11,6 +11,7 @@ import { CommentList } from './CommentList';
 import { Thread } from './Thread';
 import { NewMessage } from './NewMessage';
 import { DeleteWithUndo } from './undoDelete';
+import { useKept } from '../../context/TrailContext';
 
 // Messages, made to feel like texting: every conversation (received or sent) in one list on the left, the open one as a thread of bubbles on the right
 // (yours on the right), and a reply box that sends on Enter. Canvas conversations also have a subject: it heads the
@@ -71,7 +72,7 @@ export function MessagesPage() {
   const phone = usePhone();
   const paneOpen = composing || openId !== null;
   // Kept here, so it stays while conversations are opened (the routes share this screen).
-  const [choice, setChoice] = useState<ListChoice>({ view: 'all', courseId: null, personId: null, query: '' });
+  const [choice, setChoice] = useKept<ListChoice>('list', { view: 'all', courseId: null, personId: null, query: '' });
 
   return (
     <DeleteWithUndo>
