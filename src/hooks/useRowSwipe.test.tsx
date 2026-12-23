@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SwipeButton } from '../components/SwipeButton';
 import { OPEN, type RowSide } from '../lib/swipeMotion';
 import { useRowSwipe } from './useRowSwipe';
@@ -28,7 +28,10 @@ function Row() {
     </div>
   );
 }
+// The clock is the test's: the swipe's quiet (40 ms), its springs and its frames go exactly as far as the events say,
+// however slow the machine (a real 20 ms wait once took over 40 on CI, and the swipe ended halfway).
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
   did.length = 0;
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -38,21 +41,22 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.useRealTimers();
 });
 
 const row = () => host.querySelector<HTMLElement>('#row')!;
 const at = () => Number(/translate3d\((-?[\d.]+)/.exec(row().style.transform)?.[1] ?? 0);
-const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+const wait = async (ms: number) => act(() => void vi.advanceTimersByTime(ms));
 let clock = 0;
 /** Two fingers' events, [ms since the one before, px]: to the right as positive, like the row. */
 async function swipe(events: [number, number][]) {
   clock += 1000;
   let seen = [at(), at()];
-  for (const [i, [dt, px]] of events.entries()) {
+  for (const [dt, px] of events) {
+    await wait(dt); // the time since the event before passes, frames and all
     const e = new WheelEvent('wheel', { deltaX: -px, bubbles: true, cancelable: true });
     Object.defineProperty(e, 'timeStamp', { value: (clock += dt) });
     act(() => void row().dispatchEvent(e));
-    if (i % 4 === 0) await wait(20);
     seen = [Math.min(seen[0], at()), Math.max(seen[1], at())];
   }
   await wait(200);
