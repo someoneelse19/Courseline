@@ -16,8 +16,11 @@ export const changeProblem = (err: unknown): string =>
 export function OpenCanvasSettings({ path = '/profile/settings' }: { path?: string }) {
   const { baseUrl } = useAuth();
   return (
-    <a href={`${baseUrl ?? ''}${path}`} target="_blank" rel="noreferrer" className={`text-sm ${linkClass}`}>
-      <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
+    // On a phone only its icon, so the card's title keeps the row (the words are still there for a screen reader).
+    <a href={`${baseUrl ?? ''}${path}`} target="_blank" rel="noreferrer" title={t('Open in Canvas')} className={`shrink-0 text-sm whitespace-nowrap max-md:-m-2 max-md:p-2 ${linkClass}`}>
+      <ExternalLabel>
+        <span className="max-md:sr-only">{t('Open in Canvas')}</span>
+      </ExternalLabel>
     </a>
   );
 }

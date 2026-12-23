@@ -53,7 +53,7 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose, page }: Fi
   }, [zoom, restore]);
 
   // A pinch goes no smaller than the whole width, except on a sheet, which has no such size.
-  usePinchZoom(bodyRef, zoom, setZoomRaw, category === 'xlsx' ? undefined : 1, !!readyFile);
+  const live = usePinchZoom(bodyRef, zoom, setZoomRaw, category === 'xlsx' ? undefined : 1, !!readyFile);
 
   // + / - / 0 zoom the open file (Ctrl/Cmd combinations are left to the browser's own page zoom).
   // Ignored while typing in a field, so entering "150" in the zoom box doesn't also press 0.
@@ -99,7 +99,7 @@ export function FileViewer({ fileUrl, fileName, contentType, onClose, page }: Fi
   const { url, downloadUrl, name } = state.file;
   const previewable = PREVIEWABLE.includes(category);
   const pageControls = pages.paged && pages.total > 0 && <PageControls label={pages.label} current={pages.current} total={pages.total} goTo={pages.goTo} />;
-  const zoomControls = !UNZOOMED.includes(category) && <ZoomControls zoom={zoom} setZoom={setZoom} />;
+  const zoomControls = !UNZOOMED.includes(category) && <ZoomControls zoom={zoom} live={live} setZoom={setZoom} />;
   /* The only way a file is ever saved: an explicit click. Saves the local copy under its real name. */
   const download = previewable && (
     <a href={downloadUrl} download={name} title={t('Download')} className={page ? iconButtonClass() : buttonClass('primary', 'sm')}>

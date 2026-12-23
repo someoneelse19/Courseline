@@ -7,6 +7,8 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
 - **Pages** shows its sections open, as on a computer. The button under them leaves only their names, each with a handle
   to drag it by (`SectionOrder`); `PullDown` ignores a touch on a handle (`data-drag-handle`).
 - **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
+  Settings' "Open in Canvas" is only its icon, so the card's title keeps the row.
+- **All assignments** gives each row's course a line of its own: beside the date it was cut to a few letters.
 - **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
   at its top, or on focus.
 - **Grades** opens on the grade card, with links to Work status, Grade over time and Assignments, each a screen
@@ -40,7 +42,7 @@ of the width is there: that is why `Header` is `sticky top-0` with a solid backg
 
 `FileViewerContext` puts the open file in the history entry's `state.file`, so Back closes it, and `FilePage` draws it over
 `<main>` under the course's name and tabs. `PagePanel` has the bars: back, name and download; zoom and page; the sheets
-of a workbook. `usePinchZoom` stretches the document while two fingers move and draws it at the new zoom once they lift;
+of a workbook. `usePinchZoom` stretches the document while two fingers move and draws it at the new zoom once they lift (the number in the bar follows them all along);
 the page's own zoom is off there, so the bars keep their size.
 
 ## The calendar (`components/PhoneCalendar/`)
@@ -52,8 +54,8 @@ out one step. It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/cal
 | --- | --- |
 | `index.tsx` | The place in the address, the bars, and which screen or sheet is open |
 | `CalendarContext.ts` | What every part needs; `useMonthItems(month)`: data is asked for one calendar month at a time, so views share it |
-| `MonthView.tsx` | Months scrolled without end (only those near are drawn, and one scrolled past asks for nothing): Compact, Stacked, Details, or List with the day's items below; pinching changes the first three |
+| `MonthView.tsx` | Months scrolled without end (only those near are drawn, and one scrolled past asks for nothing): Compact, Details, or List with the day's items below; pinching goes between the first two |
 | `YearView.tsx`, `ListView.tsx`, `SearchView.tsx` | Small months; every day with something on it; a search half a year each way |
 | `DayView.tsx`, `Timeline.tsx` | One or two days by the hour. Work due and notes are in the strip on top. Pinch for taller hours; hold a free hour to add an event |
-| `Pager.tsx` | Three pages side by side that the browser scrolls and snaps: days and weeks |
+| `Pager.tsx` | Three pages side by side, moved by its own touch handling: days and weeks. A swipe counts when the finger lifts, so quick ones in a row all count (the browser's snapping loses them) |
 | `DetailView.tsx`, `EventSheet.tsx`, `CalendarSheets.tsx` | An event's or note's screen; adding or changing one; which calendars show, and undated work and sign-ups |
