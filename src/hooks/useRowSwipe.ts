@@ -170,7 +170,8 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       row.then = null;
       row.spread = 1;
       if (row.by === 'trackpad') row.at.v = calmed(row.at.x, row.at.v, row.target, SWIPE.glide.response);
-      row.spring = settleSpring(row.at.x, row.at.v, row.target);
+      // A trackpad's row settles in 0.35 s, as the owner set it: the spec's 0.8 s from rest left a strip of the button showing.
+      row.spring = row.by === 'trackpad' ? SWIPE.glide : settleSpring(row.at.x, row.at.v, row.target);
       run();
     },
     [row, run],

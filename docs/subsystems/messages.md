@@ -129,7 +129,9 @@ Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and
   Messages were tried and dropped (Dec 23, 2026): the owner wanted these, as on phones.
 - **It settles** as WhatsApp's rows do (Dec 23, 2026, from a spec of its Mac app): one critically damped spring that
   starts at the release speed and takes 0.3 to 0.8 s, chosen by that speed over the distance left (`settleSpring`); a
-  fast flick close to its place passes it once and comes back. Closed by a tap or from outside, it takes 0.8 s.
+  fast flick close to its place passes it once and comes back. Closed by a tap or from outside, it takes 0.8 s. On a
+  trackpad it settles in 0.35 s instead (the owner's choice): from rest, the 0.8 s spring left a strip of the button
+  showing for its last third of a second.
 - **One offset, written a frame at a time** to the row's `transform`, never through React state or a CSS transition:
   neither can start at the finger's speed or be caught halfway. A touch on a moving row stops it there and goes on.
 - **Tracking.** A touch is a swipe or a scroll once it has moved 10 px, decided once. The row starts moving from that

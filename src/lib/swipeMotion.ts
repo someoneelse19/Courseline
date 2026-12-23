@@ -31,7 +31,7 @@ export const SWIPE = {
   give: 6,
   flung: 2000,
   settle: { damping: 1, response: 0.5 },
-  /** A trackpad's flick on its way open or shut, before it is let go. */
+  /** A trackpad's row, settling, and a flick on its way open or shut before it is let go (the owner's 350 ms, Dec 23, 2026). */
   glide: { damping: 1, response: 0.35 },
   expand: { damping: 0.8, response: 0.25 },
   /** All of them under prefers-reduced-motion. */

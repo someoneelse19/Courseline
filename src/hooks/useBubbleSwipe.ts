@@ -146,7 +146,7 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
       const finger = s.by === 'touch';
       const armed = finger ? s.armed : shownAt(s.from + dx) >= replyAt(); // where the fingers left it
       s.at.v = cancelled ? 0 : finger ? (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000 : calmed(s.at.x, velocity, 0, SWIPE.glide.response);
-      s.spring = settleSpring(s.at.x, s.at.v, 0);
+      s.spring = finger ? settleSpring(s.at.x, s.at.v, 0) : SWIPE.glide;
       s.dragging = false;
       s.armed = false;
       run();
