@@ -3,9 +3,17 @@
 // whole frame up to 100 px down, black above the header and the message box under the keyboard, and it sprang back
 // when let go. `touch-action: none` on the frame stops at the nearest scroll area, and a scroll area with nothing left
 // to scroll that way hands the drag on to the page; `overscroll-behavior` does not stop it there. So a one-finger drag
-// is cancelled unless something under the finger can still scroll that way (chat web apps do the same).
+// is cancelled unless something under the finger can still scroll that way (chat web apps do the same). A finger on
+// a field or anything editable is left alone: it may be moving the caret or a selection handle, or scrolling a long
+// draft.
 
 const SCROLLS = /^(auto|scroll)$/;
+
+/** Whether `target` is in a field or editable text (an input, a textarea, the Tiptap editor). */
+export function inEditable(target: Element | null): boolean {
+  const el = target instanceof HTMLElement ? target : target?.parentElement;
+  return !!el && (el.isContentEditable || !!el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
+}
 
 /** Whether a finger moving by `dx`, `dy` px (+ is right and down) on `target` scrolls something inside the page. */
 export function scrollsUnder(target: Element | null, dx: number, dy: number): boolean {
@@ -40,7 +48,8 @@ export function holdPage(): () => void {
     // Two fingers are a pinch: the page's own handlers and iOS keep those.
     if (!from || e.touches.length !== 1) return;
     const touch = e.touches[0];
-    hold ??= !scrollsUnder(e.target as Element | null, touch.clientX - from.x, touch.clientY - from.y);
+    const target = e.target as Element | null;
+    hold ??= !inEditable(target) && !scrollsUnder(target, touch.clientX - from.x, touch.clientY - from.y);
     if (hold && e.cancelable) e.preventDefault();
   };
   document.addEventListener('touchstart', start, { passive: true, capture: true });

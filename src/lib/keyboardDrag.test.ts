@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { holdPage, scrollsUnder } from './keyboardDrag';
+import { holdPage, inEditable, scrollsUnder } from './keyboardDrag';
 
 /** A scroll area `content` px tall shown `shown` px at a time, scrolled `at` px down. */
 function area(content: number, shown: number, at = 0) {
@@ -39,6 +39,21 @@ describe('scrollsUnder()', () => {
   });
 });
 
+describe('inEditable()', () => {
+  it('is true inside a field or editable text, and false elsewhere', () => {
+    const input = document.body.appendChild(document.createElement('input'));
+    const editor = document.body.appendChild(document.createElement('div'));
+    editor.setAttribute('contenteditable', 'true');
+    const inside = editor.appendChild(document.createElement('strong'));
+    const locked = editor.appendChild(document.createElement('span'));
+    locked.setAttribute('contenteditable', 'false');
+    expect(inEditable(input)).toBe(true);
+    expect(inEditable(inside)).toBe(true);
+    expect(inEditable(document.body.appendChild(document.createElement('p')))).toBe(false);
+    expect(inEditable(null)).toBe(false);
+  });
+});
+
 describe('holdPage()', () => {
   let release = () => {};
   afterEach(() => release());
@@ -55,6 +70,17 @@ describe('holdPage()', () => {
     release = holdPage();
     expect(drag(area(300, 400).inside, 40)).toBe(true);
     expect(drag(area(1200, 400, 0).inside, -40)).toBe(false);
+  });
+  it('leaves a finger on a field or editable text alone: caret, selection handles, a long draft', () => {
+    release = holdPage();
+    const box = document.body.appendChild(document.createElement('textarea'));
+    expect(drag(box, 40)).toBe(false);
+    const editor = document.body.appendChild(document.createElement('div'));
+    editor.setAttribute('contenteditable', 'true');
+    const line = editor.appendChild(document.createElement('p'));
+    line.textContent = 'draft';
+    expect(drag(line, 40)).toBe(false);
+    expect(drag(line.firstChild as unknown as Element, -40)).toBe(false); // the text itself
   });
   it('lets go once released', () => {
     holdPage()();
