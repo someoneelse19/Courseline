@@ -7,6 +7,8 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
 - **Pages** shows its sections open, as on a computer. The button under them leaves only their names, each with a handle
   to drag it by (`SectionOrder`); `PullDown` ignores a touch on a handle (`data-drag-handle`).
 - **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
+  Settings' "Open in Canvas" is only its icon, so the card's title keeps the row.
+- **All assignments** gives each row's course a line of its own: beside the date it was cut to a few letters.
 - **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
   at its top, or on focus.
 - **Grades** opens on the grade card, with links to Work status, Grade over time and Assignments, each a screen
