@@ -28,6 +28,12 @@ export function useAttachments(max = MAX_FILES) {
   return { files, add, remove, clear: () => setFiles([]), problem, max };
 }
 
+/**
+ * A round icon button of the composer's row. The first one of the row is pulled out by its inner space, so its icon is
+ * as far from the edge as the Send button is at the other end.
+ */
+const iconSlot = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-label disabled:opacity-50';
+
 export function AttachButton({ onPick, disabled, multiple }: { onPick: (files: FileList | null) => void; disabled: boolean; multiple: boolean }) {
   const label = multiple ? t('Attach files') : t('Attach a file');
   const input = useRef<HTMLInputElement>(null);
@@ -39,7 +45,7 @@ export function AttachButton({ onPick, disabled, multiple }: { onPick: (files: F
         onClick={() => input.current?.click()}
         aria-label={label}
         title={label}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-label disabled:opacity-50"
+        className={`${iconSlot} first:-ml-2.5`}
       >
         <UiIcon name="paperclip" className="h-5 w-5" />
       </button>
@@ -127,7 +133,7 @@ export function Composer({
             onClick={onFormat}
             aria-label={t('Write with formatting')}
             title={t('Write with formatting')}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted hover:bg-fill hover:text-label disabled:opacity-50"
+            className={`${iconSlot} first:-ml-2.5`}
           >
             <UiIcon name="pencil" className="h-5 w-5" />
           </button>

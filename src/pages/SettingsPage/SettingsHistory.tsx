@@ -108,25 +108,28 @@ export function RecentHistory() {
           ))}
         </ul>
       )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {rows.length > SHORT && (
-          <button type="button" onClick={() => setAll(!all)} className={buttonClass('secondary', 'sm')}>
-            {all ? t('Show less') : t('Show all ({n})', { n: rows.length })}
-          </button>
-        )}
-        {owner && visits.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              clearVisits(owner);
-              setVisits([]);
-            }}
-            className={buttonClass('ghost', 'sm')}
-          >
-            {t('Clear Courseline’s record')}
-          </button>
-        )}
-      </div>
+      {/* Only with a button in it: empty, its margin would make the card's bottom deeper than its top. */}
+      {(rows.length > SHORT || (owner && visits.length > 0)) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {rows.length > SHORT && (
+            <button type="button" onClick={() => setAll(!all)} className={buttonClass('secondary', 'sm')}>
+              {all ? t('Show less') : t('Show all ({n})', { n: rows.length })}
+            </button>
+          )}
+          {owner && visits.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                clearVisits(owner);
+                setVisits([]);
+              }}
+              className={buttonClass('ghost', 'sm')}
+            >
+              {t('Clear Courseline’s record')}
+            </button>
+          )}
+        </div>
+      )}
     </Card>
   );
 }

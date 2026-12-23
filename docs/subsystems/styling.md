@@ -29,6 +29,9 @@
 - **Even padding in a card:** what is seen sits the same distance from all four edges (`p-4`). Rows have padding of
   their own, so a list inside a card takes `rowsClass(2 | 2.5 | 3)` (the rows' `py-`), which takes it off at the list's
   ends; a ghost button that ends a card takes `ghostEndClass`, so its text lines up with the text above.
+  The same for a round icon button at the start of a row (the composer's attach or formatting button): it is pulled out
+  by its inner space (`-ml-2.5`), so the icon is as far from the edge as the Send button at the other end. A row or
+  wrapper that is there only for buttons is not drawn when it has none: its margin alone would make one edge deeper.
 - Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch
