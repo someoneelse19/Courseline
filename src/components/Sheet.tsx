@@ -48,7 +48,7 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
   };
 
   return createPortal(
-    <div className="fixed inset-x-0 top-[var(--app-top,0px)] z-50 flex h-[var(--app-height,100dvh)] flex-col justify-end bg-black/40 pt-[calc(2.5rem+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && !typed() && onClose()}>
+    <div data-follows-viewport className="fixed inset-x-0 top-[var(--app-top,0px)] z-50 flex h-[var(--app-height,100dvh)] flex-col justify-end bg-black/40 pt-[calc(2.5rem+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && !typed() && onClose()}>
       <div
         ref={panel}
         role="dialog"
