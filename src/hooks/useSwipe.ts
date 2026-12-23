@@ -46,6 +46,13 @@ function keepsSideways(target: EventTarget | null, el: HTMLElement, dx: number):
  * could. `overscroll-behavior-x: none` on the root is what Chrome reads; counted, so the last one to go restores it.
  */
 let holders = 0;
+
+/**
+ * The element a trackpad swipe is on, while it or its glide goes on. The browser sends wheel events to whatever is under
+ * the pointer, so a pointer moved mid-swipe would swipe every row it passed: they go on to this one instead. `take`
+ * answers false when the event begins something new, which is then for the element under the pointer.
+ */
+let latched: { take: (e: WheelEvent) => boolean; at: number } | null = null;
 function holdBrowserSwipe(): () => void {
   if (holders++ === 0) for (const el of [document.documentElement, document.body]) el.style.overscrollBehaviorX = 'none';
   return () => {
@@ -148,26 +155,42 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       if (done?.on && !done.over && done.glide.unsure) latest.current.onMove(done.dx, 0); // it was the fingers after all
       if (done?.on && !done.over) latest.current.onEnd(done.dx, 0, false);
     };
-    const onWheel = (e: WheelEvent) => {
+    const take = (e: WheelEvent) => onWheel(e, true);
+    const mine = (e: WheelEvent) => {
+      latched = { take, at: e.timeStamp };
+      if (e.cancelable) e.preventDefault();
+    };
+    /** `away`: the event is over another element; only what goes on with this one's swipe is taken (true). */
+    const onWheel = (e: WheelEvent, away = false): boolean => {
+      if (!away && latched && latched.take !== take && e.timeStamp - latched.at < 250) {
+        if (latched.take(e)) return true;
+        latched = null;
+      }
       if (!wheel && glided) {
         const still = e.timeStamp - glided.at < 250 && glided.glide.push(e.timeStamp, e.deltaX) === 'glide';
         glided = still ? { glide: glided.glide, at: e.timeStamp } : null;
         if (still) {
-          if (e.cancelable) e.preventDefault();
-          return;
+          mine(e);
+          return true;
         }
       }
+      if (away && !wheel?.on) return false;
       wheel ??= { dx: 0, timer: 0, on: null, glide: new TrackpadGlide(), over: false, last: 0 };
       wheel.last = e.timeStamp;
       window.clearTimeout(wheel.timer);
       wheel.timer = window.setTimeout(endWheel, TRACKPAD.pause);
-      if (wheel.on === false) return;
+      if (wheel.on === false) return false;
       const push = wheel.on ? wheel.glide.push(e.timeStamp, e.deltaX) : null;
       if (wheel.over) {
         const scrolls = Math.abs(e.deltaY) > Math.abs(e.deltaX) + 1;
         if (push !== 'again' && !scrolls) {
-          if (e.cancelable) e.preventDefault();
-          return;
+          mine(e);
+          return true;
+        }
+        if (away) {
+          window.clearTimeout(wheel.timer);
+          wheel = null;
+          return false;
         }
         wheel = { dx: 0, timer: wheel.timer, on: null, glide: new TrackpadGlide(), over: false, last: e.timeStamp }; // the next one, from here
       }
@@ -176,26 +199,28 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
         const upDown = Math.abs(e.deltaY);
         if (sideways === upDown) {
           if (e.cancelable) e.preventDefault();
-          return;
+          return true;
         }
         if (sideways < upDown || !e.cancelable || keepsSideways(e.target, el, -e.deltaX) || latest.current.onStart?.(e.target, 'trackpad') === false) {
           wheel.on = false;
-          return;
+          return false;
         }
         wheel.on = true;
         wheel.glide.push(e.timeStamp, e.deltaX);
       }
-      if (e.cancelable) e.preventDefault();
+      mine(e);
       const { speed } = TRACKPAD;
       if (push === 'lift') {
         wheel.over = true;
         const { dx, velocity } = wheel.glide.lifted;
         latest.current.onEnd(-dx * speed, -velocity * speed, false);
-        return;
+        return true;
       }
       wheel.dx -= e.deltaX * speed;
       if (!wheel.glide.unsure) latest.current.onMove(wheel.dx, wheel.glide.speed * speed);
+      return true;
     };
+    const wheelEvent = (e: WheelEvent) => void onWheel(e);
 
     const release = holdBrowserSwipe();
     el.addEventListener('pointerdown', down);
@@ -204,7 +229,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     el.addEventListener('pointercancel', up);
     el.addEventListener('touchmove', hold, { passive: false });
     el.addEventListener('click', click, true);
-    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('wheel', wheelEvent, { passive: false });
     return () => {
       if (wheel) window.clearTimeout(wheel.timer);
       release();
@@ -214,7 +239,8 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       el.removeEventListener('pointercancel', up);
       el.removeEventListener('touchmove', hold);
       el.removeEventListener('click', click, true);
-      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('wheel', wheelEvent);
+      if (latched?.take === take) latched = null;
     };
   }, [ref, enabled]);
 }

@@ -178,4 +178,35 @@ describe('useSwipe', () => {
     send('#field', 'pointermove', 160);
     expect(moves).toEqual([]);
   });
+
+  it('keeps a trackpad swipe on the element it began on when the pointer moves over another, until its glide is over', async () => {
+    const got: Record<string, number[]> = { a: [], b: [] };
+    function Two() {
+      const a = useRef<HTMLDivElement>(null);
+      const b = useRef<HTMLDivElement>(null);
+      useSwipe(a, { onMove: (dx) => got.a.push(dx), onEnd: () => {} });
+      useSwipe(b, { onMove: (dx) => got.b.push(dx), onEnd: () => {} });
+      return (
+        <>
+          <div ref={a} id="a" />
+          <div ref={b} id="b" />
+        </>
+      );
+    }
+    await act(async () => root.render(<Two />));
+    let t = 1000;
+    const wheel = (id: string, dt: number, deltaX: number) => {
+      const e = new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'timeStamp', { value: (t += dt) });
+      host.querySelector(`#${id}`)!.dispatchEvent(e);
+    };
+    for (const d of [3, 8, 7, 14]) wheel('a', 8, d);
+    for (const d of [12, 24, 29, 25, 33]) wheel('b', 8, d); // the pointer is over the next row now
+    for (let i = 0; i < 20; i++) wheel('b', i ? 16.7 : 25, 60 * 0.93 ** i); // and the glide
+    expect(got.a.length).toBeGreaterThan(6);
+    expect(got.b).toEqual([]);
+    act(() => vi.advanceTimersByTime(500));
+    for (const d of [2, 6, 9, 12]) wheel('b', 600, d); // a new swipe, over the other row
+    expect(got.b.length).toBeGreaterThan(0);
+  });
 });
