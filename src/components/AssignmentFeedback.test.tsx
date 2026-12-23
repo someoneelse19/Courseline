@@ -178,7 +178,9 @@ describe('FeedbackCard', () => {
     expect(host.textContent).toContain('draft.pdf');
     const reply = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Reply')!;
     expect(reply.disabled).toBe(false); // a file alone can be sent
-    await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(host.querySelector('form')).toBeNull(); // iOS may show its bar above the keyboard for a field in one
+    expect(reply.type).toBe('button');
+    await act(async () => void [...host.querySelectorAll('button')].find((b) => b.textContent === 'Reply')!.click());
     expect(api.uploadSubmissionCommentFile).toHaveBeenCalledWith(1, 5, 9, file);
     expect(api.postSubmissionComment).toHaveBeenCalledWith(1, 5, 9, '', [77], { group: false });
     expect(onSent).toHaveBeenCalled();
@@ -203,7 +205,7 @@ describe('FeedbackCard', () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, 'Done my part');
         area.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+      await act(async () => void [...host.querySelectorAll('button')].find((b) => b.textContent === 'Reply')!.click());
     };
     await send(false);
     expect(api.postSubmissionComment).toHaveBeenLastCalledWith(1, 5, 9, 'Done my part', [], { group: true });
@@ -222,7 +224,7 @@ describe('FeedbackCard', () => {
       Object.defineProperty(input, 'files', { value: [new File(['x'], 'draft.pdf')], configurable: true });
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    await act(async () => void [...host.querySelectorAll('button')].find((b) => b.textContent === 'Reply')!.click());
     expect(api.postSubmissionComment).not.toHaveBeenCalled();
     expect(host.textContent).toContain('draft.pdf');
   });

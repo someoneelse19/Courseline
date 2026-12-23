@@ -47,6 +47,11 @@ finger can still scroll that way (`scrollsUnder`). A finger on a field or editab
 textareas, the Tiptap editor) is left alone, for the caret, selection handles and a long draft. A new area that
 scrolls is found by its `overflow` and needs nothing.
 
+The bar iOS puts above the keyboard (up and down arrows, ✓) cannot be turned off from a web page or a home-screen
+app: only native apps can. One report (Sep 2026, unconfirmed) says it comes from a `<form>` around the field, so the
+conversation box, the discussion reply and the assignment reply are not in one (Enter and Send work without it). If
+the bar still shows there on a phone, that report is wrong, and nothing else can be done about it.
+
 To try once the phone is on iOS 27.3 or later (the readout shows the version): Safari 27.3 (Dec 14, 2026) added
 `interactive-widget=resizes-content` to the viewport meta tag, which makes iOS shrink the layout above the keyboard
 itself, so there would be nothing to keep in step. Apple does not say whether iOS still slides the page with it,

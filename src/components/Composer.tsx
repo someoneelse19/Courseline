@@ -79,7 +79,9 @@ export function AttachedFiles({ files, onRemove, disabled }: { files: File[]; on
 }
 
 /**
- * The whole box, to put inside a <form> whose onSubmit sends (the Send button); `onSend` is for Enter. `attach` (from useAttachments) left out: no files can be added. `canSend`: anything else the caller
+ * The whole box: `onSend` sends, on Enter and from the Send button. Inside a <form>, the button submits it instead, so the form's
+ * onSubmit sends. Without one (a conversation, a discussion reply: iOS may then leave out its bar above the keyboard,
+ * see docs/subsystems/phones.md) the button calls `onSend`. `attach` (from useAttachments) left out: no files can be added. `canSend`: anything else the caller
  * needs before sending (recipients). `answering`: the message being answered, quoted above with a × to drop it. `focusOn`: the text gets the focus when this changes to something.
  */
 export function Composer({
@@ -141,6 +143,9 @@ export function Composer({
         <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
+          onClick={(e) => {
+            if (!e.currentTarget.form) onSend();
+          }}
           disabled={sending || !canSend || !text.trim()}
           title={t('Send')}
           // As tall as the attach button and one line of the box, so the three line up; on a phone, a round icon.

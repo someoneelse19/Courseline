@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SubmissionMarks } from './SubmissionMarks';
 import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
@@ -163,8 +163,7 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
   const [error, setError] = useState<Error | null>(null);
   const canSend = !!text.trim() || !!file;
 
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
+  const send = async () => {
     if (!canSend || !user) return;
     setSending(true);
     setError(null);
@@ -183,7 +182,8 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
   };
 
   return (
-    <form onSubmit={send} className="mt-4 space-y-2 border-t border-separator pt-4">
+    // Not a <form>: iOS may show its bar above the keyboard for a field in one (docs/subsystems/phones.md).
+    <div className="mt-4 space-y-2 border-t border-separator pt-4">
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -196,6 +196,8 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
       {error && <ErrorMessage error={error} />}
       <div className="flex items-center gap-2">
         <button
+          type="button"
+          onClick={() => void send()}
           disabled={sending || !canSend}
           className={buttonClass('primary')}
         >
@@ -209,7 +211,7 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
           </label>
         )}
       </div>
-    </form>
+    </div>
   );
 }
 

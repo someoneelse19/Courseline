@@ -34,6 +34,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/GroupTools.test.tsx` | Joining a self sign-up group and the refresh; asking to join; leaving only after a confirm; nothing in a teacher's group; a refusal; group uploads one by one with a failure named; a group's new discussion opening on the group's address. |
 | `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
 | `components/NewPageAndGroup.test.tsx` | A page made in a course and a group; a group made, then its invitations, and what shows when those fail. |
+| `components/Composer.test.tsx` | Enter sends and Shift+Enter is a new line, Send works with or without a `<form>` around the box (once, never twice), and screen readers still find the box and the button. |
 | `components/MessageInput.test.tsx`, `lib/mentions.test.ts` | The @ list by keyboard and mouse, Enter picking a name instead of sending; names with spaces, names inside links left alone. |
 | `lib/pace.test.ts` | Work put in its unit (also by page links), work in none, days behind, what is next. |
 | `lib/plannerWork.test.ts`, `pages/plannerPages.test.tsx` | Planner items as assignments; All assignments and the Calendar reading the planner, falling back to each course's list where it is refused, scores added, undated work on request. |
