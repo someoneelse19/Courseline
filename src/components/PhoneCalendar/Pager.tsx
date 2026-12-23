@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 
-/** The current page in the middle: the strip is one page to the left. */
-const MIDDLE = 'translateX(-100%)';
+/** The pages in sight in the middle: the strip is as many pages to the left (as wide as what is in sight). */
+export const MIDDLE = 'translateX(-100%)';
 const SLIDE = 'transform 320ms cubic-bezier(0.2, 0.8, 0.3, 1)';
 /** The finger has to go this far, in px, to tell a swipe from a scroll or a tap. */
 const START = 8;
@@ -10,13 +10,28 @@ const START = 8;
 const FAST = 0.3;
 /** Only the last moments before the finger lifts say how fast it went, in ms. */
 const RECENT = 100;
+/** With more than one page in sight, a swipe goes on this long at the speed it had, in ms, before it stops on a page. */
+const THROW = 150;
 
-/** Which page a swipe ends on: the one before (-1), the same (0) or the one after (1). `offset`: how far the page is moved. */
-export function swipeEnd(speed: number, offset: number, width: number): -1 | 0 | 1 {
-  if (Math.abs(speed) > FAST) return speed > 0 ? -1 : 1;
-  if (width > 0 && Math.abs(offset) > width / 2) return offset > 0 ? -1 : 1;
-  return 0;
+/**
+ * How many pages a swipe turns: back (negative), none or on. `offset`: how far the strip is moved; `width`: what is in
+ * sight, `visible` pages. One page in sight: one at most, for a fast swipe or one past the middle. More: the page the
+ * strip would stop on if it went on a moment, at least one for a fast swipe, and no more than are in sight.
+ */
+export function swipeEnd(speed: number, offset: number, width: number, visible = 1): number {
+  const fast = Math.abs(speed) > FAST ? (speed > 0 ? -1 : 1) : 0;
+  const page = width / visible;
+  if (visible === 1 || !(page > 0)) {
+    if (fast) return fast;
+    if (width > 0 && Math.abs(offset) > width / 2) return offset > 0 ? -1 : 1;
+    return 0;
+  }
+  const by = -Math.round((offset + speed * THROW) / page) || 0;
+  return Math.max(-visible, Math.min(visible, fast && Math.sign(by) !== fast ? fast : by));
 }
+
+/** The pages a strip holds for `at`: `visible` before, those in sight, `visible` after. */
+export const stripPages = (at: string, step: (page: string, by: number) => string, visible: number) => Array.from({ length: 3 * visible }, (_, i) => step(at, i - visible));
 
 /**
  * Three pages side by side, moved with a finger: the one before `page`, itself and the one after (`step`). A swipe
@@ -24,40 +39,65 @@ export function swipeEnd(speed: number, offset: number, width: number): -1 | 0 |
  * scrolls and snaps would take a quick second swipe as part of the first. The address follows a moment later, so the
  * pager has its own current page and `onPage` tells the others.
  */
-export function Pager({ page, step, render, onPage, className = '' }: { page: string; step: (page: string, by: -1 | 1) => string; render: (page: string) => ReactNode; onPage: (page: string) => void; className?: string }) {
+export function Pager({
+  page,
+  step,
+  render,
+  strips,
+  visible = 1,
+  onPage,
+  className = '',
+}: {
+  page: string;
+  step: (page: string, by: number) => string;
+  /** One page, for a pager whose strip is its own. */
+  render?: (page: string) => ReactNode;
+  /**
+   * Or the pager's content, laid out by the caller: each element marked `data-strip` (as wide as what is in sight, its
+   * pages `100% / visible` wide, `transform: MIDDLE`) holds `pages` and moves together with the others.
+   */
+  strips?: (pages: string[]) => ReactNode;
+  /** How many pages are in sight at once. With more than one, a swipe turns as many as it went over. */
+  visible?: number;
+  onPage: (page: string) => void;
+  className?: string;
+}) {
   const frame = useRef<HTMLDivElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(page);
   /** The pages told to the others and not come back as `page` yet. */
   const told = useRef<string[]>([]);
-  const latest = useRef({ at, step, onPage });
-  latest.current = { at, step, onPage };
+  const latest = useRef({ at, step, onPage, visible });
+  latest.current = { at, step, onPage, visible };
+  const all = () => [...(frame.current?.querySelectorAll<HTMLElement>('[data-strip]') ?? [])];
 
   useLayoutEffect(() => {
     const i = told.current.indexOf(page);
     told.current = i < 0 ? [] : told.current.slice(i + 1);
     if (i >= 0) return;
     // Someone else changed it (Today, a day of the week's strip): there at once.
-    if (strip.current) Object.assign(strip.current.style, { transition: 'none', transform: MIDDLE });
+    for (const el of all()) Object.assign(el.style, { transition: 'none', transform: MIDDLE });
     setAt(page);
   }, [page]);
 
   useEffect(() => {
     const area = frame.current;
-    const el = strip.current;
-    if (!area || !el) return;
+    const el = all()[0];
+    // What is in sight: the strips' box (beside the hours in the 2-day view), else the whole pager.
+    const box = el?.parentElement;
+    if (!area || !el || !box) return;
     let swipe: { x: number; y: number; from: number; way: 'x' | 'y' | null; points: { x: number; t: number }[] } | null = null;
     /** How far the page is from its place now, also halfway through a slide. */
-    const offset = () => el.getBoundingClientRect().left - area.getBoundingClientRect().left + area.clientWidth;
+    const offset = () => el.getBoundingClientRect().left - box.getBoundingClientRect().left + box.clientWidth;
     const hold = (px: number) => {
-      const most = area.clientWidth;
-      Object.assign(el.style, { transition: 'none', transform: `translateX(calc(-100% + ${Math.min(most, Math.max(-most, px))}px))` });
+      const most = box.clientWidth;
+      const transform = `translateX(calc(-100% + ${Math.min(most, Math.max(-most, px))}px))`;
+      for (const s of all()) Object.assign(s.style, { transition: 'none', transform });
     };
     const slide = () => {
       const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      Object.assign(el.style, { transition: still ? 'none' : SLIDE, transform: MIDDLE });
+      for (const s of all()) Object.assign(s.style, { transition: still ? 'none' : SLIDE, transform: MIDDLE });
     };
-    const turn = (by: -1 | 0 | 1) => {
+    const turn = (by: number) => {
       if (by) {
         const from = offset();
         const next = latest.current.step(latest.current.at, by);
@@ -65,7 +105,7 @@ export function Pager({ page, step, render, onPage, className = '' }: { page: st
         flushSync(() => setAt(next));
         latest.current.onPage(next);
         // The new page is now in the middle: first where it was seen, then to its place.
-        hold(from + by * area.clientWidth);
+        hold(from + (by * box.clientWidth) / latest.current.visible);
         void el.offsetWidth;
       }
       slide();
@@ -102,7 +142,7 @@ export function Pager({ page, step, render, onPage, className = '' }: { page: st
       const recent = points.filter((p) => e.timeStamp - p.t <= RECENT);
       const [first, last] = [recent[0], recent[recent.length - 1]];
       const speed = first && last.t > first.t ? (last.x - first.x) / (last.t - first.t) : 0;
-      turn(swipeEnd(speed, offset(), area.clientWidth));
+      turn(swipeEnd(speed, offset(), box.clientWidth, latest.current.visible));
     };
     const cancel = () => {
       if (swipe) slide();
@@ -138,14 +178,18 @@ export function Pager({ page, step, render, onPage, className = '' }: { page: st
 
   return (
     <div ref={frame} className={`flex touch-pan-y overflow-clip ${className}`}>
-      <div ref={strip} className="flex w-full" style={{ transform: MIDDLE }}>
-        {[step(at, -1), at, step(at, 1)].map((p, i) => (
-          // `inert`: the pages out of sight are not for the keyboard or a screen reader.
-          <div key={p} ref={(el) => void (el && (el.inert = i !== 1))} className="min-w-full max-w-full">
-            {render(p)}
-          </div>
-        ))}
-      </div>
+      {strips ? (
+        strips(stripPages(at, step, visible))
+      ) : (
+        <div data-strip="" className="flex w-full" style={{ transform: MIDDLE }}>
+          {stripPages(at, step, 1).map((p, i) => (
+            // `inert`: the pages out of sight are not for the keyboard or a screen reader.
+            <div key={p} ref={(el) => void (el && (el.inert = i !== 1))} className="min-w-full max-w-full">
+              {render?.(p)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

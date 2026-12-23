@@ -72,7 +72,40 @@ describe('Pager', () => {
   });
 });
 
+describe('Pager with two pages in sight', () => {
+  const two = (page: string) =>
+    act(async () =>
+      root.render(
+        <Pager page={page} step={(p, by) => String(Number(p) + by)} visible={2} onPage={onPage} strips={(pages) => <div data-strip="">{pages.map((p, i) => <p key={p} ref={(el) => void (el && (el.inert = i < 2 || i > 3))}>{p}</p>)}</div>} />,
+      ),
+    );
+  const inSight = () => [...host.querySelectorAll('p')].filter((p) => !(p as HTMLElement).inert).map((p) => p.textContent);
+
+  it('holds the pages before, in sight and after, and turns one at a time for quick swipes', async () => {
+    await two('10');
+    expect([...host.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['8', '9', '10', '11', '12', '13']);
+    expect(inSight()).toEqual(['10', '11']);
+    swipe([-120, 5], 80);
+    swipe([-120, 5], 80);
+    expect(onPage.mock.calls.flat()).toEqual(['11', '12']);
+    expect(inSight()).toEqual(['12', '13']);
+  });
+});
+
 describe('swipeEnd()', () => {
+  it('with two days in sight, stops on the day the swipe would reach, a day for a flick, and no more than two', () => {
+    const width = 340; // a day is 170
+    expect(swipeEnd(0, -60, width, 2)).toBe(0); // a slow short drag springs back
+    expect(swipeEnd(0, -100, width, 2)).toBe(1); // past half a day
+    expect(swipeEnd(0, -260, width, 2)).toBe(2);
+    expect(swipeEnd(0, 200, width, 2)).toBe(-1);
+    expect(swipeEnd(-0.5, -20, width, 2)).toBe(1); // a flick: at least one
+    expect(swipeEnd(-1.2, -150, width, 2)).toBe(2); // a long fast one: two, not more
+    expect(swipeEnd(-3, -300, width, 2)).toBe(2);
+    expect(swipeEnd(0.6, -100, width, 2)).toBe(-1); // flicked back the other way
+  });
+
+
   it('turns the page for a fast swipe, or one past the middle', () => {
     expect(swipeEnd(-1, -20, 390)).toBe(1);
     expect(swipeEnd(1, -20, 390)).toBe(-1);

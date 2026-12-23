@@ -3,27 +3,28 @@ import { addDays, dateKey, weekOf } from '../../lib/calendar';
 import { usePhoneCalendar } from './CalendarContext';
 import { dayText } from './ItemViews';
 import { Pager } from './Pager';
-import { Timeline, useSharedScroll } from './Timeline';
+import { DaysTimeline, Timeline, useSharedScroll } from './Timeline';
 
-/** One day, or two side by side: the week above, the hours below, and a swipe to the ones before and after. */
+/**
+ * One day, or two side by side: the week above, the hours below. A swipe shows the day before or after; with two, as
+ * many days as it went over, so any two days in a row can be shown.
+ */
 export function DayView({ day, days: count, onDay }: { day: string; days: 1 | 2; onDay: (day: string) => void }) {
   const scroll = useSharedScroll();
   const from = (page: string) => Array.from({ length: count }, (_, i) => addDays(page, i));
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <WeekStrip day={day} shown={from(day)} onDay={onDay} />
-      <h2 aria-live="polite" className="border-b border-separator pb-2 text-center text-[15px] font-medium">
-        {count === 1 ? (
-          dayText(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-        ) : (
-          <span className="ml-12 grid grid-cols-2">
-            {from(day).map((d) => (
-              <span key={d}>{dayText(d, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-            ))}
-          </span>
-        )}
-      </h2>
-      <Pager key={count} className="min-h-0 flex-1" page={day} step={(d, by) => addDays(d, by * count)} onPage={onDay} render={(page) => <Timeline days={from(page)} scroll={scroll} />} />
+      {count === 1 ? (
+        <>
+          <h2 aria-live="polite" className="border-b border-separator pb-2 text-center text-[15px] font-medium">
+            {dayText(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+          </h2>
+          <Pager key={count} className="min-h-0 flex-1" page={day} step={addDays} onPage={onDay} render={(page) => <Timeline days={[page]} scroll={scroll} />} />
+        </>
+      ) : (
+        <Pager key={count} className="min-h-0 flex-1" page={day} step={addDays} visible={2} onPage={onDay} strips={(days) => <DaysTimeline days={days} shown={days.slice(2, 4)} scroll={scroll} />} />
+      )}
     </div>
   );
 }
