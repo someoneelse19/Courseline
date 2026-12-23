@@ -5,7 +5,7 @@
 // data-message (a bubble's place), and in it data-slide, data-time, data-arrow, data-still and data-action.
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { calmed, resist, springOf, springStep, SWIPE, type Spring } from '../lib/swipeMotion';
+import { calmed, resist, settleSpring, springStep, SWIPE, type Spring } from '../lib/swipeMotion';
 import { TRACKPAD } from '../lib/swipeSettings';
 import { reducedMotion } from './useRowSwipe';
 import { rubberBand, SLOP, useSwipe } from './useSwipe';
@@ -52,6 +52,7 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
     shown: [] as Parts[],
     on: null as Parts | null,
     armed: false,
+    spring: SWIPE.settle as { damping: number; response: number },
     frame: 0,
     last: 0,
   }).current;
@@ -85,8 +86,7 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
       let moving = false;
       if (!s.dragging) {
         const before = s.at.x;
-        const { settle, bounce } = TRACKPAD;
-        const spring = s.by === 'touch' ? SWIPE.settle : springOf(settle, bounce);
+        const spring = s.spring;
         // It stops at its place: past it would be the other swipe.
         if (springStep(s.at, 0, dt, reducedMotion() ? SWIPE.reduced : spring) || before * s.at.x < 0) s.at = { x: 0, v: 0 };
         else moving = true;
@@ -145,11 +145,12 @@ export function useBubbleSwipe(area: RefObject<HTMLElement | null>, onReply: ((i
       const { on } = s;
       const finger = s.by === 'touch';
       const armed = finger ? s.armed : shownAt(s.from + dx) >= replyAt(); // where the fingers left it
-      s.at.v = cancelled ? 0 : finger ? (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000 : calmed(s.at.x, velocity, 0, TRACKPAD.settle / 1000);
+      s.at.v = cancelled ? 0 : finger ? (shownAt(s.pull + velocity / 1000) - s.at.x) * 1000 : calmed(s.at.x, velocity, 0, SWIPE.glide.response);
+      s.spring = settleSpring(s.at.x, s.at.v, 0);
       s.dragging = false;
       s.armed = false;
       run();
-      if (!armed || cancelled || !on || velocity < -SWIPE.flick) return; // flicked back: changed their mind
+      if (!armed || cancelled || !on || velocity < -SWIPE.hard) return; // flicked back: changed their mind
       // At once, not in React's own time: iOS opens the keyboard only for a focus made while the finger's event is handled.
       flushSync(() => answer.current?.(on.id));
     },

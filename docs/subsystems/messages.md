@@ -128,13 +128,17 @@ Interfaces* (WWDC 2018, session 803). `lib/swipeMotion.ts` has the decisions and
   a pill; once letting go would do its action, the other button dims and, on the left side, the icon goes to the pill's
   far end. They have no text (a name for screen readers, and a tooltip). Messages has one button on the right side;
   Courseline has two (Star).
-- **It settles** with one spring, 0.5 s and no bounce, whichever way it goes.
+- **It settles** as WhatsApp's rows do (Dec 23, 2026, from a spec of its Mac app): one critically damped spring that
+  starts at the release speed and takes 0.3 to 0.8 s, chosen by that speed over the distance left (`settleSpring`); a
+  fast flick close to its place passes it once and comes back. Closed by a tap or from outside, it takes 0.8 s.
 - **One offset, written a frame at a time** to the row's `transform`, never through React state or a CSS transition:
   neither can start at the finger's speed or be caught halfway. A touch on a moving row stops it there and goes on.
 - **Tracking.** A touch is a swipe or a scroll once it has moved 10 px, decided once. The row starts moving from that
-  point, so it does not jump, and then follows the finger exactly.
-- **Letting go.** The row goes to the resting place nearest to where it would coast (`project`). Faster than 300 px/s it
-  goes the way it was flicked; flicked back, it always closes, and never opens the other side.
+  point, so it does not jump, and then follows the finger exactly up to where the long swipe arms, and slower and slower past it, on WhatsApp's log
+  curve (`stretch`).
+- **Letting go.** Faster than 50 px/s the row goes the way it was flicked. Slower, it stays open once 55% of its open
+  width is uncovered, wherever it was heading (WhatsApp's rule). Flicked back faster than 300 px/s it closes even armed,
+  and it never opens the other side.
 - **A long swipe** does the edge button's action (left Archive, right Read / Unread) once it is past half the row's width,
   and at least 30 px past the open buttons; Android gives a tick. Dragged back, it is off again. A finger's fast swipe of
   at least 40% of the width in one go does it too; a light flick never does. If the system takes the touch away, nothing is

@@ -77,7 +77,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     let touch: { id: number; x: number; y: number; on: boolean | null; path: Sample[] } | null = null;
     let swiped = false;
     let left = 0; // when the finger did
-    let wheel: { dx: number; timer: number; on: boolean | null; glide: TrackpadGlide; over: boolean } | null = null;
+    let wheel: { dx: number; timer: number; on: boolean | null; glide: TrackpadGlide; over: boolean; last: number } | null = null;
 
     const down = (e: PointerEvent) => {
       if (touch) return;
@@ -139,14 +139,26 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     // a swipe never starts from an event that can no longer be cancelled: Chrome would act on it too.
     // The swipe ends when the fingers leave (lib/trackpadGlide.ts); the glide after it is held and moves nothing, until
     // it is quiet or the fingers are back for another. Fingers that stop first leave no glide: then the quiet ends it.
+    // A glide that outlasts the quiet (the page was busy) is still the glide, not a swipe of its own.
+    let glided: { glide: TrackpadGlide; at: number } | null = null;
     const endWheel = () => {
       const done = wheel;
       wheel = null;
+      glided = done?.over ? { glide: done.glide, at: done.last } : null;
       if (done?.on && !done.over && done.glide.unsure) latest.current.onMove(done.dx, 0); // it was the fingers after all
       if (done?.on && !done.over) latest.current.onEnd(done.dx, 0, false);
     };
     const onWheel = (e: WheelEvent) => {
-      wheel ??= { dx: 0, timer: 0, on: null, glide: new TrackpadGlide(), over: false };
+      if (!wheel && glided) {
+        const still = e.timeStamp - glided.at < 250 && glided.glide.push(e.timeStamp, e.deltaX) === 'glide';
+        glided = still ? { glide: glided.glide, at: e.timeStamp } : null;
+        if (still) {
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+      }
+      wheel ??= { dx: 0, timer: 0, on: null, glide: new TrackpadGlide(), over: false, last: 0 };
+      wheel.last = e.timeStamp;
       window.clearTimeout(wheel.timer);
       wheel.timer = window.setTimeout(endWheel, TRACKPAD.pause);
       if (wheel.on === false) return;
@@ -157,7 +169,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
           if (e.cancelable) e.preventDefault();
           return;
         }
-        wheel = { dx: 0, timer: wheel.timer, on: null, glide: new TrackpadGlide(), over: false }; // the next one, from here
+        wheel = { dx: 0, timer: wheel.timer, on: null, glide: new TrackpadGlide(), over: false, last: e.timeStamp }; // the next one, from here
       }
       if (wheel.on === null) {
         const sideways = Math.abs(e.deltaX);

@@ -3,7 +3,7 @@
 // transition: neither can be caught halfway, and a catch goes on from where the row is. The decisions are in
 // lib/swipeMotion.ts.
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { armedSide, buttonFit, buttonsIn, calmed, OPEN, resist, rowRelease, springOf, springStep, SWIPE, trackpadPull, unresist, type RowSide, type Spring } from '../lib/swipeMotion';
+import { armAt, armedSide, buttonFit, buttonsIn, calmed, OPEN, resist, rowRelease, settleSpring, springStep, stretch, SWIPE, trackpadPull, unresist, unstretch, type RowSide, type Spring } from '../lib/swipeMotion';
 import { TRACKPAD } from '../lib/swipeSettings';
 import { SLOP, useSwipe } from './useSwipe';
 
@@ -71,6 +71,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
   const row = useRef({
     at: { x: 0, v: 0 } as Spring,
     fill: { x: 0, v: 0 } as Spring,
+    spring: SWIPE.settle as { damping: number; response: number },
     grown: [{ x: 0, v: 0 }, { x: 0, v: 0 }] as [Spring, Spring],
     mode: 'rest' as 'rest' | 'drag' | 'settle' | 'leave' | 'gone',
     target: 0,
@@ -95,16 +96,17 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
   /** An open row stops at closed, however far the swipe goes: the other side's buttons take another one. */
   const onlyCloses = useCallback((pull: number) => (row.from < -OPEN / 2 ? Math.min(pull, 0) : row.from > OPEN / 2 ? Math.max(pull, 0) : pull), [row]);
   /**
-   * Where the row shows for a pull: exactly there, up to its whole width. With no long swipe that way, it only gives a
-   * little past its buttons.
+   * Where the row shows for a pull: exactly there up to where the long swipe arms, slower and slower past it. With no
+   * long swipe that way, it only gives a little past its buttons.
    */
+  const limit = useCallback(() => armAt(row.width, row.by === 'touch' ? undefined : TRACKPAD.longAt), [row]);
   const shownAt = useCallback(
     (pull: number) => {
       pull = onlyCloses(pull);
-      if (pull > -OPEN || canFull()) return Math.max(-row.width, Math.min(row.width, pull));
+      if (pull > -OPEN || canFull()) return Math.sign(pull) * Math.min(row.width, stretch(Math.abs(pull), limit()));
       return -OPEN - resist(-OPEN - pull, SWIPE.give);
     },
-    [row, canFull, onlyCloses],
+    [row, canFull, onlyCloses, limit],
   );
 
   const leave = useCallback(() => {
@@ -126,9 +128,8 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       row.last = now;
       const reduced = reducedMotion();
       let moving = false;
-      const { settle, bounce } = TRACKPAD;
-      const spring = row.by === 'touch' || row.mode === 'leave' ? SWIPE.settle : springOf(settle, bounce);
-      if (row.mode === 'drag' && row.flung) moving = !springStep(row.at, shownAt(row.pull), dt, reduced ? SWIPE.reduced : spring);
+      const spring = row.mode === 'leave' ? SWIPE.settle : row.spring;
+      if (row.mode === 'drag' && row.flung) moving = !springStep(row.at, shownAt(row.pull), dt, reduced ? SWIPE.reduced : SWIPE.glide);
       else if (row.mode === 'drag') row.at.x = shownAt(row.pull);
       else if (row.mode === 'settle' || row.mode === 'leave') {
         const before = row.at.x;
@@ -180,7 +181,8 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
       row.armed = null;
       row.then = null;
       row.spread = 1;
-      if (row.by === 'trackpad') row.at.v = calmed(row.at.x, row.at.v, row.target, TRACKPAD.settle / 1000);
+      if (row.by === 'trackpad') row.at.v = calmed(row.at.x, row.at.v, row.target, SWIPE.glide.response);
+      row.spring = settleSpring(row.at.x, row.at.v, row.target);
       run();
     },
     [row, run],
@@ -210,7 +212,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
   const grab = () => {
     measure();
     const x = row.at.x;
-    row.pull = x >= -OPEN || canFull() ? x : -OPEN - unresist(Math.min(-OPEN - x, SWIPE.give * 0.9), SWIPE.give);
+    row.pull = x >= -OPEN || canFull() ? Math.sign(x) * unstretch(Math.abs(x), limit()) : -OPEN - unresist(Math.min(-OPEN - x, SWIPE.give * 0.9), SWIPE.give);
     row.from = row.pull;
     row.slop = null;
     row.path = [{ dx: 0, pull: row.pull }];
@@ -230,7 +232,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
     if (!row.flung) row.at.v = v;
     row.flung = false;
     // The system taking the touch away (a call, a notification) is not the student letting go: nothing is done.
-    const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, flings: row.by === 'touch', openAt: row.by === 'touch' ? undefined : TRACKPAD.openAt });
+    const end = rowRelease({ x, v, from: shownAt(row.from), width: row.width, armed: cancelled ? null : row.armed, flings: row.by === 'touch' });
     if (end === 'fullLeft' && (leaves || row.then)) return leaveNow();
     const full = end === 'fullLeft' || end === 'fullRight';
     if (full) latest.current.onFull(end === 'fullLeft' ? 'left' : 'right');
@@ -266,7 +268,7 @@ export function useRowSwipe(parts: RowParts, { open, onOpen, onFull, leaves, onG
           const step = dx - row.path[row.path.length - 1].dx;
           const { pull, flung } = trackpadPull(row.pull, onlyCloses(row.pull + step) - row.pull, speed, row.flung);
           // A flick does not slam it open or shut: it glides there as if let go, and slower fingers take it on from where it is.
-          if (flung && !row.flung) row.at.v = calmed(row.at.x, Math.sign(step) * Math.abs(speed), pull, TRACKPAD.settle / 1000);
+          if (flung && !row.flung) row.at.v = calmed(row.at.x, Math.sign(step) * Math.abs(speed), pull, SWIPE.glide.response);
           row.pull = row.flung && !flung ? row.at.x + step : pull;
           row.flung = flung;
           row.path = [...row.path.slice(-40), { dx, pull: row.pull }];

@@ -12,8 +12,12 @@ export const SWIPE = {
   gap: 10,
   /** Friction per ms when projecting where a released row would coast to; nearer 1 coasts further. */
   deceleration: 0.998,
-  /** A release faster than this is a flick: the row goes the way it was flicked, wherever it is. */
-  flick: 300,
+  /** A release faster than this is a flick: the row goes the way it was flicked, wherever it is (WhatsApp's 50). */
+  flick: 50,
+  /** Flicked back faster than this, even an armed long swipe is called off; and a finger's long swipe can be this fast instead of far. */
+  hard: 300,
+  /** Slower, a row stays open once this part of its open width is uncovered, wherever it was heading (WhatsApp's 55%). */
+  openAt: 0.55,
   /** Past these parts of the row's width a long swipe is armed, and back before them it is not; the gap stops flicker. */
   arm: 0.5,
   disarm: 0.45,
@@ -28,6 +32,8 @@ export const SWIPE = {
   give: 6,
   flung: 2000,
   settle: { damping: 1, response: 0.5 },
+  /** A trackpad's flick on its way open or shut, before it is let go. */
+  glide: { damping: 1, response: 0.35 },
   /** A button growing in, a little behind the row. */
   appear: { damping: 0.85, response: 0.35 },
   expand: { damping: 0.8, response: 0.25 },
@@ -60,6 +66,16 @@ const MAX_STEP = 0.008;
 
 /** Moves a spring (mass 1) `dt` seconds toward `target`, in place. True once it has settled, within `rest` of it. */
 export function springStep(s: Spring, target: number, dt: number, { damping, response }: { damping: number; response: number }, rest = { x: 0.5, v: 5 }): boolean {
+  if (damping === 1) {
+    // Critically damped, which every row's settling is: exactly, at any frame rate.
+    const w = (2 * Math.PI) / response;
+    const off = s.x - target;
+    const b = s.v + w * off;
+    const fade = Math.exp(-w * dt);
+    s.x = target + (off + b * dt) * fade;
+    s.v = (s.v - w * b * dt) * fade;
+    return Math.abs(s.x - target) < rest.x && Math.abs(s.v) < rest.v;
+  }
   const k = ((2 * Math.PI) / response) ** 2;
   const c = (4 * Math.PI * damping) / response;
   for (let left = dt; left > 0; left -= MAX_STEP) {
@@ -98,6 +114,14 @@ export function trackpadPull(pull: number, step: number, speed: number, flung: b
   return { pull: held ? Math.sign(next) * Math.max(OPEN, Math.abs(pull)) : next, flung: fast };
 }
 
+/** Where a long swipe arms, in px from closed: `longAt` past the open buttons on a trackpad, else half the row's width. */
+export const armAt = (width: number, longAt?: number) => OPEN + (longAt ?? Math.max(SWIPE.armPast, width * SWIPE.arm - OPEN));
+
+/** Where a row pulled `x` px shows, past `limit` (where the long swipe arms): slower and slower, on WhatsApp's log curve. */
+export const stretch = (x: number, limit: number) => (x <= limit ? x : limit * (1 + Math.log(x / limit) / Math.log(20)));
+/** The pull that shows a row `shown` px: grabbing a stretched row goes on from where it is. */
+export const unstretch = (shown: number, limit: number) => (shown <= limit ? shown : limit * 20 ** (shown / limit - 1));
+
 /** Which way a row was swiped: 'left' shows what is behind its right edge. */
 export type RowSide = 'left' | 'right';
 
@@ -109,7 +133,7 @@ export type RowSide = 'left' | 'right';
 export function armedSide(x: number, width: number, was: RowSide | null, canFull: boolean, longAt?: number): RowSide | null {
   const side: RowSide = x < 0 ? 'left' : 'right';
   if (side === 'left' && !canFull) return null;
-  const at = OPEN + (longAt ?? Math.max(SWIPE.armPast, width * SWIPE.arm - OPEN));
+  const at = armAt(width, longAt);
   return Math.abs(x) >= at - (was === side ? width * (SWIPE.arm - SWIPE.disarm) : 0) ? side : null;
 }
 
@@ -117,22 +141,22 @@ export function armedSide(x: number, width: number, was: RowSide | null, canFull
 export type RowEnd = RowSide | 'fullLeft' | 'fullRight' | null;
 
 /**
- * Let go at `x` with velocity `v`: momentum says where the row was meant to go. `from` is where this swipe
- * took the row up, so a light flick of an open row does not count its open width as a long swipe. `openAt`: how far it
- * has to have come to stay open. `flings`: a fast swipe of most of the way does the first action too (a finger's; a
+ * Let go at `x` with velocity `v`: a flick goes its way, else how far it came says (not where it would coast). `from` is
+ * where this swipe took the row up, so a light flick of an open row does not count its open width as a long swipe. `flings`: a fast swipe of most of the way does the first action too (a finger's; a
  * trackpad's covers that distance by itself).
  */
-export function rowRelease({ x, v, from, width, armed, flings, openAt = OPEN / 2 }: { x: number; v: number; from: number; width: number; armed: RowSide | null; flings: boolean; openAt?: number }): RowEnd {
+export function rowRelease({ x, v, from, width, armed, flings }: { x: number; v: number; from: number; width: number; armed: RowSide | null; flings: boolean }): RowEnd {
   const side: RowSide = (x || v) < 0 ? 'left' : 'right';
   const out = side === 'left' ? -1 : 1;
   if (from * out < -OPEN / 2) return null; // it was open on the other side: closing it does not open this one
-  const fast = Math.abs(v) > SWIPE.flick;
-  if (fast && Math.sign(v) !== out) return null; // flicked back: closed, even from deep open or armed
+  const hard = Math.abs(v) > SWIPE.hard;
+  if (hard && Math.sign(v) !== out) return null; // flicked back: closed, even from deep open or armed
   if (armed) return armed === 'left' ? 'fullLeft' : 'fullRight';
-  const coast = project(x, v);
+  const fast = Math.abs(v) >= SWIPE.flick;
+  if (fast && Math.sign(v) !== out) return null;
   const reach = Math.max(width * SWIPE.travel, OPEN);
-  if (flings && fast && x * out >= reach && (x - from) * out >= reach && coast * out > width * SWIPE.coast) return side === 'left' ? 'fullLeft' : 'fullRight';
-  return fast || coast * out > openAt ? side : null;
+  if (flings && hard && x * out >= reach && (x - from) * out >= reach && project(x, v) * out > width * SWIPE.coast) return side === 'left' ? 'fullLeft' : 'fullRight';
+  return fast || x * out > OPEN * SWIPE.openAt ? side : null;
 }
 
 /** The last `VELOCITY_WINDOW` ms of a movement. */
@@ -147,8 +171,27 @@ export function velocityOf(samples: readonly Sample[]): number {
   return ((last.x - first.x) / (last.t - first.t)) * 1000;
 }
 
-/** The spring for a student's "settles in" (ms) and "bounce" (0 none). */
-export const springOf = (settle: number, bounce: number) => ({ damping: 1 - bounce, response: settle / 1000 });
+/** How long a let-go row takes, in s, by its speed over the distance left (per s): WhatsApp's, measured. */
+const DURATIONS: [below: number, seconds: number][] = [[-487, 0.8], [-75, 0.7], [1.85, 0.6], [17, 0.5], [20.8, 0.4], [22.4, 0.3], [24.5, 0.4], [38.7, 0.5], [115, 0.6], [527, 0.7]];
+
+/**
+ * The spring that takes a row let go at `x`, moving `v` px/s, to `target`: critically damped, as stiff as leaves 0.1% of
+ * the way when its time is up (WhatsApp's). A fast flick close to its place passes it once and comes back.
+ */
+export function settleSpring(x: number, v: number, target: number): { damping: number; response: number } {
+  const distance = target - x;
+  const rel = Math.abs(distance) >= 0.5 ? v / distance : 0;
+  const duration = v === 0 ? 0.8 : (DURATIONS.find(([below]) => rel < below)?.[1] ?? 0.8);
+  // Solve |1 + u - s| * e^-u = 0.001 for u = omega * duration: from below the target, or after passing it.
+  const s = rel * duration;
+  let [low, high, sign] = s < 4.85 ? [Math.max(s, 0), 60, 1] : [0, s - 1, -1];
+  for (let i = 0; i < 60; i++) {
+    const u = (low + high) / 2;
+    if (sign * (1 + u - s) * Math.exp(-u) > 0.001) low = u;
+    else high = u;
+  }
+  return { damping: 1, response: (2 * Math.PI * duration) / Math.max(low, 1e-3) };
+}
 
 /**
  * The speed a spring may start with to reach `target` from `x` without passing it. A trackpad's flick is many times

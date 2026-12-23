@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armedSide, buttonFit, buttonsIn, calmed, OPEN, project, resist, rowRelease, springStep, SWIPE, trackpadPull, unresist, velocityOf } from './swipeMotion';
+import { armedSide, buttonFit, buttonsIn, calmed, settleSpring, stretch, unstretch, OPEN, project, resist, rowRelease, springStep, SWIPE, trackpadPull, unresist, velocityOf } from './swipeMotion';
 
 /** A phone's row, let go; what is not said is a swipe from closed, by a finger. */
 const letGo = (x: number, v = 0, more: Partial<Parameters<typeof rowRelease>[0]> = {}) => rowRelease({ x, v, from: 0, width: 390, armed: null, flings: true, ...more });
@@ -49,8 +49,6 @@ describe('arming', () => {
     expect(armedSide(-OPEN - 20, 390, 'left', true, 30)).toBe('left');
     expect(armedSide(-OPEN - 20, 390, null, true, 30)).toBeNull();
     expect(armedSide(OPEN + 40, 390, null, true, 60)).toBeNull();
-    expect(letGo(-40, 0, { openAt: 30 })).toBe('left');
-    expect(letGo(-100, 0, { openAt: 120 })).toBeNull();
   });
 
   it('leaves room past the open buttons on a narrow row', () => {
@@ -130,5 +128,44 @@ describe("a trackpad's flick", () => {
     }
     expect(furthest).toBeGreaterThan(-OPEN - 1);
     expect(calmed(-155, -20000, -OPEN, 0.35)).toBe(0); // away from its place
+  });
+});
+
+describe("WhatsApp's dynamics", () => {
+  it('stretches past the long-swipe point on a log curve, and is grabbed where it is', () => {
+    const A = 206.7;
+    for (const [x, shown] of [[100, 100], [250, 219.8], [300, 232.4], [390, 250.5]]) expect(stretch(x, A)).toBeCloseTo(shown, 1);
+    expect(unstretch(stretch(330, A), A)).toBeCloseTo(330);
+  });
+
+  it('opens past 55% of its open width when let go slowly, and on any flick of 50 px/s', () => {
+    expect(letGo(-0.54 * OPEN)).toBeNull();
+    expect(letGo(-0.56 * OPEN)).toBe('left');
+    expect(letGo(-5, -50)).toBe('left');
+    expect(letGo(-OPEN + 10, 50, { from: -OPEN })).toBeNull();
+    expect(letGo(-0.56 * OPEN, 60)).toBeNull(); // flicked back
+  });
+
+  it('settles as WhatsApp does: critically damped, 0.3 to 0.8 s by speed, a fast flick near its place passing it once', () => {
+    // From the spec: start, target, speed, then the offset at 0.05, 0.1 and 0.2 s, and the furthest it goes.
+    const cases = [
+      [100, 148, 0, 105.5, 115.4, 132.2, 148],
+      [100, 148, 300, 116.8, 130.4, 143.4, 148],
+      [120, 148, 800, 143.0, 148.8, 149.2, 149.6],
+      [60, 0, 0, 53.1, 40.8, 19.7, 0],
+      [60, 0, -400, 38.5, 21.7, 5.7, 0],
+    ];
+    for (const [x, target, v, ...expected] of cases) {
+      const spring = settleSpring(x, v, target);
+      const s = { x, v };
+      const seen: number[] = [];
+      let furthest = x;
+      for (let i = 1; i <= 200; i++) {
+        springStep(s, target, 0.005, spring);
+        furthest = target > x ? Math.max(furthest, s.x) : Math.min(furthest, s.x);
+        if (i === 10 || i === 20 || i === 40) seen.push(s.x);
+      }
+      [...seen, furthest].forEach((at, k) => expect(Math.abs(at - expected[k])).toBeLessThan(0.15));
+    }
   });
 });
