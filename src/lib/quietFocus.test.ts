@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { LEAST, MOST, NO_KEYBOARD, QUIET, watchQuietFocus } from './quietFocus';
+import { isIOS, LEAST, MOST, NO_KEYBOARD, onQuietFocus, QUIET, watchQuietFocus } from './quietFocus';
 
 const root = document.documentElement;
 let stop = () => {};
+let deaf = () => {};
 let notes: string[] = [];
 let field: HTMLTextAreaElement;
 /** Where the bottom of the field is, in px. */
@@ -19,12 +20,15 @@ beforeEach(() => {
   field.setAttribute('aria-label', 'Message');
   field.value = 'a draft';
   field.getBoundingClientRect = () => ({ bottom }) as DOMRect;
-  stop = watchQuietFocus((what) => notes.push(what));
+  stop = watchQuietFocus(true);
+  deaf = onQuietFocus((what) => notes.push(what));
 });
 afterEach(() => {
   stop();
+  deaf();
   document.body.replaceChildren();
   root.removeAttribute('data-keyboard');
+  root.removeAttribute('data-viewport-moving');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -49,7 +53,7 @@ it('hides the field as it gets the focus, with a copy of it that nothing reaches
   expect(copy.style.opacity).not.toBe('0');
   expect(document.activeElement).toBe(field);
   field.value = 'a draft, and more';
-  field.dispatchEvent(new Event('input', { bubbles: true }));
+  vi.advanceTimersByTime(20);
   expect(copy.value).toBe('a draft, and more');
 });
 
@@ -128,4 +132,42 @@ it('leaves other fields alone', () => {
   other.focus();
   expect(other.style.opacity).toBe('');
   expect(notes).toEqual([]);
+});
+
+it('takes a field in a scroll area up with the edge of the area, until the frame rests', () => {
+  const area = field.parentElement!;
+  area.style.overflowY = 'auto';
+  let edge = 812;
+  area.getBoundingClientRect = () => ({ top: 60, bottom: edge }) as DOMRect;
+  field.getBoundingClientRect = () => ({ top: 500 - area.scrollTop, bottom: 570 - area.scrollTop }) as DOMRect;
+  field.focus();
+  vi.advanceTimersByTime(100);
+  root.setAttribute('data-keyboard', '');
+  root.setAttribute('data-viewport-moving', 'open');
+  vi.advanceTimersByTime(20);
+  expect(area.scrollTop).toBe(0); // still in view
+  edge = 500;
+  vi.advanceTimersByTime(20);
+  expect(area.scrollTop).toBe(82);
+  edge = 416;
+  vi.advanceTimersByTime(40);
+  expect(area.scrollTop).toBe(166);
+  root.removeAttribute('data-viewport-moving');
+  vi.advanceTimersByTime(40);
+  area.scrollTop = 0; // the student scrolls: it is left there
+  vi.advanceTimersByTime(MOST);
+  expect(area.scrollTop).toBe(0);
+});
+
+it('does nothing but on an iPhone or iPad', () => {
+  stop();
+  stop = watchQuietFocus(false);
+  field.focus();
+  expect(hidden()).toBe(false);
+  const nav = (userAgent: string, platform: string, maxTouchPoints: number) => ({ userAgent, platform, maxTouchPoints });
+  expect(isIOS(nav('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)', 'iPhone', 5))).toBe(true);
+  expect(isIOS(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 5))).toBe(true); // an iPad
+  expect(isIOS(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 0))).toBe(false);
+  expect(isIOS(nav('Mozilla/5.0 (Linux; Android 16; Pixel 10)', 'Linux armv81', 5))).toBe(false);
+  expect(isIOS(nav('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Win32', 10))).toBe(false);
 });

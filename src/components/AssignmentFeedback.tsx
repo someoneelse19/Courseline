@@ -184,12 +184,13 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
   };
 
   return (
-    <form onSubmit={send} className="mt-4 space-y-2 border-t border-separator pt-4">
+    <form onSubmit={send} className="relative mt-4 space-y-2 border-t border-separator pt-4">
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={3}
         placeholder={t('Write a reply…')}
+        data-quiet-focus="" // iOS does not slide the page to it (lib/quietFocus.ts); needs the form's `relative`
         className={`w-full px-3 py-2 ${fieldClass}`}
       />
       <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />

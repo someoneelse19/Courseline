@@ -366,7 +366,6 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
         label={to ? t('Reply to {name}', { name: to.name }) : t('Message')}
         answering={to && { quoted: to, cancelLabel: t('Cancel reply'), onCancel: onCancelTo }}
         focusOn={to}
-        quietFocus
       />
       <SignatureNote signature={signature} on={sign} onChange={setSign} />
     </form>

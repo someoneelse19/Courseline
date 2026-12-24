@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { watchQuietFocus } from '../lib/quietFocus';
+import { onQuietFocus } from '../lib/quietFocus';
 import { VERSION } from '../lib/version';
 
 // For finding out what a real iPhone does with the keyboard, which nothing else here can show: tap "Courseline" in the
@@ -8,8 +8,8 @@ import { VERSION } from '../lib/version';
 // a timeline (ms since it opened) of iOS's height and offset next to the frame's own --app-top, and of the focus. English only, and not in the menus: it is
 // for whoever fixes the app. The first line starts with the commit of the build.
 //
-// While it is open, the message box of a conversation is also hidden for a moment as it gets the focus (HIDE and SHOW in
-// the timeline), a trial to keep iOS from sliding the page: lib/quietFocus.ts.
+// HIDE and SHOW in the timeline: a message or reply box made transparent for a moment as it gets the focus, so that iOS
+// does not slide the page (lib/quietFocus.ts).
 
 const px = (n: number | undefined) => (n === undefined ? '-' : Math.round(n * 10) / 10);
 
@@ -42,7 +42,7 @@ export function ViewportReadout() {
   useEffect(() => {
     const focus = (e: FocusEvent) => note(`${e.type === 'focusin' ? 'IN' : 'OUT'} ${(e.target as Element | null)?.tagName?.toLowerCase() ?? ''}`);
     document.addEventListener('focusin', focus);
-    const stop = watchQuietFocus(note);
+    const stop = onQuietFocus(note);
     document.addEventListener('focusout', focus);
     return () => {
       stop();

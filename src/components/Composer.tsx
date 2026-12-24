@@ -95,7 +95,6 @@ export function Composer({
   focusOn,
   onFormat,
   mentions,
-  quietFocus,
 }: {
   text: string;
   onText: (v: string) => void;
@@ -111,8 +110,6 @@ export function Composer({
   onFormat?: () => void;
   /** Typing @ names someone (discussion replies). */
   mentions?: MentionSupport;
-  /** See MessageInput. */
-  quietFocus?: boolean;
 }) {
   const problem = error ?? attach?.problem;
   return (
@@ -141,7 +138,7 @@ export function Composer({
             <UiIcon name="pencil" className="h-5 w-5" />
           </button>
         )}
-        <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} quietFocus={quietFocus} />
+        <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
           disabled={sending || !canSend || !text.trim()}

@@ -199,6 +199,7 @@ describe('FeedbackCard', () => {
       expect(box.checked).toBe(!individually);
       if (untick) await act(async () => box.click());
       const area = host.querySelector('textarea')!;
+      expect(area.matches('.relative > [data-quiet-focus]')).toBe(true); // lib/quietFocus.ts
       await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, 'Done my part');
         area.dispatchEvent(new Event('input', { bubbles: true }));

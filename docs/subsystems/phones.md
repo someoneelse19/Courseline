@@ -56,23 +56,31 @@ app, only by native apps. Tried and dropped, on iOS 27.2 (a recording, Dec 23, 2
   (react-native-keyboard-controller does this, tested on iOS 27.3): iOS still slid, and closing got worse, the frame
   up to 150 px above the top for 0.3 s, as iOS started sliding back later than usual.
 
-On trial (`lib/quietFocus.ts`), only while the five-tap readout is open and only for the message box of a conversation:
-WebKit centers a focused field above the keyboard, even one already in view, but its source skips that while the
-field's text is transparent. So the box is transparent from the moment it gets the focus until it is above the keyboard
-(150 ms at least; 300 ms if no keyboard comes; 700 ms at most), with an inert copy drawn in its place. It also comes
-back on blur, when the page is hidden and when the box or the readout goes away. If iOS then leaves `offsetTop` at 0,
-the header has nothing to keep in step with; if not, `lib/viewport.ts` follows as before. Not yet seen on a phone.
+So for the boxes one writes messages in, iOS is kept from sliding at all (`lib/quietFocus.ts`, on iPhone and iPad only).
+WebKit centers a focused field above the keyboard, even one already in view, but not while the field's text is
+transparent. A textarea marked `data-quiet-focus` (every `MessageInput`, and the assignment reply box) is therefore
+transparent from the moment it gets the focus until it is above the keyboard, some 300 ms, with an inert copy drawn in
+its place. `offsetTop` then stays 0 and only the frame's bottom moves. On a recording (iOS 27.2, Dec 24, 2026) the header
+did not move by a pixel, opening or closing, against some 20 px and off the screen without it on the same build.
+- The text always comes back: 150 ms at least, 300 ms if no keyboard comes (a hardware one), 700 ms at most, and at once
+  on blur, when the page is hidden and when the box goes away.
+- iOS no longer brings the field into view either, so in a page that scrolls `rideUp` scrolls it up with the frame's edge.
+- To add a field: mark it, and give it a positioned parent for the copy. Only textareas for now. Other fields still make
+  iOS slide, and `lib/viewport.ts` follows it with the curves above; it also does if this ever stops working.
 
-To try once the phone is on iOS 27.3 or later (the readout shows the version): Safari 27.3 (Dec 14, 2026) added
-`interactive-widget=resizes-content` to the viewport meta tag, which makes iOS shrink the layout above the keyboard
-itself, so there would be nothing to keep in step. Apple does not say whether iOS still slides the page with it,
-whether the resize is animated, or whether it applies to home-screen apps; keep `lib/viewport.ts` as the fallback for
-older iOS. A sticky header or a fixed frame that only pads its bottom does not help: iOS slides them off the screen too.
+This relies on how WebKit behaves, seen on iOS 27.2, not on anything promised. Check it again on iOS 27.3 or later (the
+readout shows the version): Safari 27.3 (Dec 14, 2026) added `interactive-widget=resizes-content`, which `index.html`
+already asks for, so iOS shrinks the layout itself. With a box focused and then left, look in the readout for:
+- `offTop` still 0 with the keyboard up, and the header still;
+- `inner` and `client` back at their full height once the keyboard has gone (another project saw them stay small; then
+  ask for `resizes-visual` on iOS before the first layout);
+- `kb 1` while the keyboard is up: `viewport.ts` compares with the tallest height seen, so it should still tell.
+A sticky header or a fixed frame that only pads its bottom does not help: iOS slides them off the screen too.
 
 No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
 (`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open. Its last line
 is a timeline (ms since it opened) of iOS's height and offset next to the frame's `--app-top`, and of the focus coming
-and going (IN / OUT), and of the trial above (HIDE / SHOW): left open during a screen recording, it shows when iOS moves compared with the frame.
+and going (IN / OUT), and of `quietFocus.ts` (HIDE / SHOW): left open during a screen recording, it shows when iOS moves compared with the frame.
 
 Opened from the home screen, iOS fades the top of the page unless something fixed or sticky, opaque and at least 90%
 of the width is there: that is why `Header` is `sticky top-0` with a solid background. Do not make it translucent.
