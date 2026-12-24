@@ -83,7 +83,8 @@ if (!(await ask({ text: t('Delete this reply? This cannot be undone.'), action: 
 - `askWhich` has several ways to go on (which events of a series). `discardFirst(typed, leave)` leaves at once when nothing
   was typed and asks "Discard what you typed?" otherwise; `Sheet`, `Popover` and `RichTextOverlay` use it.
 - It is over everything, a file or another dialog included. Cancel has the focus, so Enter alone deletes nothing; Escape,
-  Close and a click outside are a no, and close only the question. It needs no provider. In tests: `test/question.ts`.
+  Close and a click outside are a no, and close only the question. So is leaving the page (Back, a swipe, any other change of
+  address, signing out): nothing asked there may still be answered on the next one. It needs no provider. In tests: `test/question.ts`.
 - What went wrong afterwards is shown in the page. No question where there is an Undo instead (a conversation deleted from
   the list) or where nothing is lost (a file taken out of a message not sent yet).
 

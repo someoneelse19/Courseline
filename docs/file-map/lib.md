@@ -63,6 +63,7 @@
 | `quietFocus.ts` | iPhone and iPad: keeps iOS from sliding the page as the keyboard opens. Every field one types in (not passwords, dates or the rich text editor) is transparent, with a copy in its place, until it is above the keyboard, and rides up in its scroll area; started in `main.tsx`. |
 | `version.ts` | The commit of the build (`VERSION`), for crash reports and the readout. |
 | `leaveMotion.ts` | `useLeaveMotion(ref, 'dialog' \| 'menu')`: a dialog or menu fades out after React has taken it away, as an inert picture ([Motion](../subsystems/styling.md#motion)). |
+| `openQuestion.ts` | The question on screen now (`components/Question.tsx`), so that leaving the page can say no to it (`dropQuestion`). |
 | `keyboardDrag.ts` | Phones, while the keyboard is up (turned on by `viewport.ts`): `holdPage` cancels a one-finger drag that would move the whole page, `scrollsUnder` says whether something under the finger can still scroll that way; a finger on a field or editable text (`inEditable`) is left alone. See [The keyboard and the home screen](../subsystems/phones.md#the-keyboard-and-the-home-screen). |
 | `welcome.ts` | Where the first run is (`useWelcome`, `openWelcome(step)`, `closeWelcome`) and whether it is due (`needsWelcome`: not for a browser with Courseline visits or course choices already saved); key `courseline.welcome`. |
 | `courseIcons.ts` | The icon keys/names a course can use (drawings are in `components/icons.tsx`). |

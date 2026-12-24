@@ -1,4 +1,6 @@
 import { act } from 'react';
+import { ask } from '../components/Question';
+import { question } from '../test/question';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BrowserRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
@@ -97,6 +99,37 @@ describe('BackLink', () => {
     expect(link().textContent).toBe('Grades');
     await moving(() => link().click());
     expect(where).toBe('/courses/1/grades');
+  });
+});
+
+describe('a question', () => {
+  const asking = async () => {
+    const given: boolean[] = [];
+    await act(async () => void ask({ text: 'Delete it?', action: 'Delete' }).then((yes) => given.push(yes)));
+    expect(question()).toBe('Delete it?');
+    return given;
+  };
+
+  it('is a no when the student goes back, and gone from the screen before', async () => {
+    await render('/courses/1/discussions');
+    await act(async () => go('/courses/1/discussions/5'));
+    const given = await asking();
+    await moving(() => history.back());
+    expect(where).toBe('/courses/1/discussions');
+    expect(question()).toBeNull();
+    expect(given).toEqual([false]);
+  });
+
+  it('is a no at any other change of address, and when the app goes (signing out)', async () => {
+    await render('/courses/1/discussions/5');
+    let given = await asking();
+    await act(async () => go('/calendar'));
+    expect(question()).toBeNull();
+    expect(given).toEqual([false]);
+    given = await asking();
+    await act(async () => root.render(null));
+    expect(question()).toBeNull();
+    expect(given).toEqual([false]);
   });
 });
 
