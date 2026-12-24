@@ -32,11 +32,13 @@ page down (`visualViewport.offsetTop`) without scrolling it: `position: fixed` s
 `--app-height`, used by `.app-shell`, overlays and sheets. Anything new that is fixed to the top of a phone needs both.
 `--safe-bottom` is the room for the home bar, 0 while the keyboard is up.
 
-iOS knows where the keyboard ends at once but slides the page there (about 210 ms opening, 320 ms closing, measured
-on an iPhone recording), so while the keyboard comes or goes `data-viewport-moving` on `<html>` makes the frame,
+iOS knows where the keyboard ends at once but slides the page there (about 250 ms opening, 300 ms closing, measured
+on iPhone recordings), so while the keyboard comes or goes `data-viewport-moving` on `<html>` makes the frame,
 `--safe-bottom` and what is marked `data-follows-viewport` (sheets, overlays) slide on the same curves (index.css).
-Closing starts when the field loses its focus, about 50 ms before iOS reports it. The page hears of each slide
-late (some 12 ms opening, 44 ms closing, from a second recording), so each starts that far into its curve. Something new that follows
+Closing starts when the field loses its focus, which is when iOS starts sliding back, 50-70 ms before iOS reports it.
+Opening, iOS starts sliding about 80 ms after the focus arrives and reports it some 20 ms later. What the page changes
+reaches the screen about 45 ms later, so each slide starts that far into iOS's curve (-42 ms opening, -37 ms closing),
+fitted to two recordings with the five-tap readout open (iOS 27.2). The first 2 or 3 frames still trail iOS. Something new that follows
 `--app-top` or `--app-height` needs `data-follows-viewport`, or it jumps while the rest slides.
 
 While the keyboard is up iOS also lets a finger drag the visible part of the page, and the frame with it (a third

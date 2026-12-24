@@ -7,12 +7,16 @@
 // touched.
 //
 // iOS knows where the keyboard ends at once, but takes a moment to get there: opening, it slides the visible part down
-// for about 210 ms; closing, back up for about 320 ms, starting as the field loses its focus and telling the page only
-// some 50 ms later. Measured on an iPhone screen recording (iOS 27), the frame put there in one step jumps by the
+// for about 250 ms; closing, back up for about 300 ms, starting as the field loses its focus and telling the page only
+// some 50-70 ms later. Measured on an iPhone screen recording (iOS 27), the frame put there in one step jumps by the
 // keyboard's height and slides back with it. So while the keyboard comes or goes, `data-viewport-moving` on <html> has
 // index.css move the frame on the same curves, and the closing starts with the focus leaving. A second recording, of
-// that, showed the page hears of it late: some 12 ms opening and 44 ms closing (the frame fell 172 px below the top
-// and caught up), so each slide starts that far into its curve. While the keyboard is up, a finger cannot drag the
+// that, showed the page hears of it late, so each slide starts some way into its curve. A third, with the five-tap
+// readout open (iOS 27.2, Dec 23, 2026), gave iOS's curves to the frame and the timing: iOS starts sliding about 80 ms
+// after the focus arrives and tells the page some 20 ms later; it starts sliding back as the focus leaves; and what
+// the page changes reaches the screen about 45 ms after that. Hence index.css's curves and how far in each starts
+// (-42 ms opening, -37 ms closing). The first 2 or 3 frames of each slide still trail iOS: nothing reaches the screen
+// sooner. While the keyboard is up, a finger cannot drag the
 // page around either (keyboardDrag.ts).
 
 import { holdPage } from './keyboardDrag';
@@ -24,7 +28,7 @@ const LEAST = 100;
 /** How long after a field gets or loses the focus the keyboard may still be moving, in ms. Its events can come late. */
 const MOVING = 700;
 /** How long iOS takes to slide the page as the keyboard opens and closes, in ms: the transitions in index.css. */
-export const SLIDE = { open: 210, close: 320 } as const;
+export const SLIDE = { open: 248, close: 304 } as const;
 /** A move of the frame's top by more than this, in px, is iOS sliding the page to a field: it slides too. */
 const SLIDES_FROM = 40;
 
@@ -106,7 +110,7 @@ export function watchViewport(): () => void {
   };
   /**
    * The field lost its focus: unless another one gets it, the keyboard is closing, so the frame goes with it at once
-   * (iOS has been sliding for some 44 ms already: index.css starts the slide that far in). Should a field still get the
+   * (by the time that reaches the screen, iOS has been sliding for some 37 ms: index.css starts the slide that far in). Should a field still get the
    * focus without saying so here, its focusin opens the frame again.
    */
   const left = (e: FocusEvent) => {
