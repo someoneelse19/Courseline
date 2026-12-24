@@ -7,7 +7,7 @@ import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
 import { PullDown } from '../components/PullDown';
 import { Select } from '../components/Select';
-import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner, FoldTitle, Count } from '../components/ui';
+import { cardClass, EmptyState, ErrorMessage, Spinner, FoldTitle, Count } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
 import { SubmittedFiles } from '../components/SubmittedFiles';
@@ -22,6 +22,7 @@ import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
 import { ItemRequirement, lockText, ModuleBadge, ModuleNote, useMarkViewed } from '../components/ModuleProgress';
 import { useKept } from '../context/TrailContext';
+import { SearchField } from '../components/SearchField';
 
 // The "Files" tab (grouped by unit). Header + tabs come from CourseLayout.
 // "Units" are Canvas modules. Unit order and item order are the instructor's own
@@ -68,12 +69,7 @@ export function CourseFilesPage() {
   const controls = (
     <div className="mb-4 flex flex-wrap items-center gap-2 max-md:gap-0">
       <PullDown className="min-w-0 flex-1 max-md:mb-2 max-md:basis-full">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Search…')}
-          className={`w-full px-3 py-1.5 ${fieldClass}`}
-        />
+        <SearchField label={t('Search files')} value={query} onChange={setQuery} />
       </PullDown>
       <Select
         label={t('Files to show')}

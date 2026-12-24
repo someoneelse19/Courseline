@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass, linkClass } from '../components/ui';
+import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
@@ -14,6 +14,7 @@ import { PersonCard } from '../components/PersonCard';
 import { PersonAvatar } from '../components/PersonAvatar';
 import { useSettled } from '../hooks/useSettled';
 import { useKept } from '../context/TrailContext';
+import { SearchField } from '../components/SearchField';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -40,7 +41,7 @@ function RoleChip({ label, n, active, onClick }: { label: string; n: number | st
       aria-pressed={active}
       className={pillClass(active)}
     >
-      {label} <span className="tabular-nums opacity-70">{n}</span>
+      {label} · {n}
     </button>
   );
 }
@@ -147,13 +148,7 @@ function PeopleList() {
       action={<span className="text-xs text-muted">{more ? t('{n} people', { n: plus(rows.length) }) : tn(rows.length, '{n} person', '{n} people')}</span>}
     >
       <PullDown>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('Search people…')}
-          aria-label={t('Search people…')}
-          className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
-        />
+        <SearchField label={t('Search people')} value={query} onChange={setQuery} className="mb-3" />
       </PullDown>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Role')}>
         <RoleChip label={t('Everyone')} n={plus(rows.length)} active={role === null} onClick={() => setRole(null)} />

@@ -5,7 +5,7 @@ import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
 import { CourseIconShape, UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, rowsClass, Spinner, FoldTitle, linkClass } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner, FoldTitle, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -15,6 +15,7 @@ import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
 import { useBack, useKept } from '../context/TrailContext';
+import { SearchField } from '../components/SearchField';
 
 // One community, on one page. A class is split into tabs (assignments, grades, files…) because each is a different job;
 // a community is mostly read top to bottom: what it posted, what it keeps for you, where people talk. Sections it does
@@ -86,14 +87,7 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
     <Card title={t('Resources')}>
       {groups.length >= FILTER_FROM && (
         <PullDown>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('Search resources')}
-            aria-label={t('Search resources')}
-            className={`mb-3 w-full px-3 py-1.5 ${fieldClass}`}
-          />
+          <SearchField label={t('Search resources')} value={query} onChange={setQuery} className="mb-3" />
         </PullDown>
       )}
       {shown.length === 0 ? (

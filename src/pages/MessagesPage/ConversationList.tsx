@@ -4,7 +4,7 @@ import { isCut } from '../../api/cutList';
 import type { Conversation } from '../../api/types';
 import { UiIcon } from '../../components/icons';
 import { PullDown } from '../../components/PullDown';
-import { ErrorMessage, Spinner, fieldClass, linkClass } from '../../components/ui';
+import { ErrorMessage, Spinner, linkClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { usePhone } from '../../hooks/usePhone';
@@ -14,6 +14,7 @@ import { ListFilter } from './ListFilter';
 import type { RowSide } from '../../lib/swipeMotion';
 import { SwipeRow } from './SwipeRow';
 import { useBeingDeleted } from './undoDelete';
+import { SearchField } from '../../components/SearchField';
 
 // Messages: the list of conversations on the left, with its search and filter menu.
 
@@ -44,14 +45,7 @@ export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoic
   return (
     <PullDown className="border-b border-separator px-4 py-2">
       <div className="flex items-center gap-2">
-        <input
-          type="search"
-          value={choice.query}
-          onChange={(e) => onChoice({ ...choice, query: e.target.value })}
-          placeholder={t('Search messages')}
-          aria-label={t('Search messages')}
-          className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
-        />
+        <SearchField label={t('Search messages')} value={choice.query} onChange={(query) => onChoice({ ...choice, query })} className="min-w-0 flex-1" />
         {!phone && <ListFilterMenu choice={choice} onChoice={onChoice} />}
       </div>
     </PullDown>

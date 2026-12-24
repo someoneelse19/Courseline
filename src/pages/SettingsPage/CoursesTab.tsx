@@ -10,6 +10,7 @@ import { t } from '../../i18n';
 import { UiIcon } from '../../components/icons';
 import { CanvasSyncControls, useCanvasSync } from './CanvasSync';
 import { CANVAS_NICKNAME_MAX } from '../../lib/courseSync';
+import { SearchField } from '../../components/SearchField';
 
 // Settings → Courses: which courses show, and their order, nicknames, colors and icons.
 
@@ -43,12 +44,7 @@ export function CoursePicker() {
         {t('Only ticked courses appear on the dashboard, courses, assignments and grades pages. A class you are enrolled in later is ticked by itself. Saved in this browser.')}
       </p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('Search courses…')}
-            className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}
-          />
+          <SearchField label={t('Search courses')} value={query} onChange={setQuery} className="min-w-0 flex-1" />
           {/* Select all / none act on the search results, so you can bulk-pick e.g. a term. */}
           <button className={btn} onClick={() => setSelected([...current, ...shown.map((c) => c.id)])}>
             {q ? t('Select matching') : t('Select all')}

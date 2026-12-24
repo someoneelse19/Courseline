@@ -12,6 +12,7 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { useKept } from '../context/TrailContext';
+import { SearchField } from '../components/SearchField';
 
 // The course list (the student's selection, from Settings, in their order): starred courses first, then one group per
 // term, with a filter box. On demand, their past and future courses; a future course the student is invited to can be
@@ -179,14 +180,7 @@ export function CoursesPage() {
       <PageTitle>{t('Courses')}</PageTitle>
       {!!data && data.length >= FILTER_FROM && (
         <PullDown>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('Filter courses')}
-            aria-label={t('Filter courses')}
-            className={`mb-4 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
-          />
+          <SearchField label={t('Search courses')} value={query} onChange={setQuery} className="mb-4 sm:max-w-xs" />
         </PullDown>
       )}
       {error ? (

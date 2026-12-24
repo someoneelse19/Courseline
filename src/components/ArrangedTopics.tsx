@@ -4,8 +4,9 @@ import { t } from '../i18n';
 import { arrangeTopics, topicSearchText, type TopicOrder } from '../lib/discussions';
 import { PullDown } from './PullDown';
 import { Select } from './Select';
-import { EmptyState, fieldClass } from './ui';
+import { EmptyState } from './ui';
 import { useKept } from '../context/TrailContext';
+import { SearchField } from './SearchField';
 
 /** From how many topics a list offers search and sort. */
 const TOOLS_FROM = 4;
@@ -26,14 +27,7 @@ export function ArrangedTopics<T extends DiscussionTopic>({ topics, children }: 
       {topics.length >= TOOLS_FROM && (
         <div className="mb-3 flex flex-wrap items-center gap-2 max-md:gap-0">
           <PullDown className="min-w-0 flex-1 max-md:mb-2 max-md:basis-full">
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('Search discussions')}
-              aria-label={t('Search discussions')}
-              className={`w-full px-3 py-1.5 ${fieldClass}`}
-            />
+            <SearchField label={t('Search discussions')} value={query} onChange={setQuery} />
           </PullDown>
           <Select
             label={t('Sort discussions')}

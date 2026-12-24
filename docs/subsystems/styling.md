@@ -54,7 +54,10 @@
   picked from a list, is a checkbox.
 - **What folds open** is a `<details>` with `FoldTitle` (`ui.tsx`) as its title, so it has the app's arrow, never the
   browser's black triangle. A title with more to it draws its own `<summary>` with `Disclosure` in it.
-- **How many** there are, beside a name, is `Count` (`ui.tsx`): "Undated · 3", muted. Not "(3)".
+- **How many** there are, beside a name, is `Count` (`ui.tsx`): "Undated · 3", muted; a filter pill writes the same in its own color.
+  Not "(3)", but for the words of a button ("Show all (12)"). At the right end of a phone's row the number stands alone.
+- **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
+  its results in a panel under it, `SearchBox`.
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
   hover, in no other shade. A name that opens its page keeps the text's color and underlines on hover; a link in a status box
   or a message bubble takes that box's color, always underlined.

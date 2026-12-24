@@ -11,7 +11,8 @@ import { useCourseCatalogue } from '../hooks/useCanvasData';
 import { useSettled } from '../hooks/useSettled';
 import { formatDay } from '../lib/format';
 import { t } from '../i18n';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, linkClass, rowsClass, Spinner } from './ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, rowsClass, Spinner } from './ui';
+import { SearchField } from './SearchField';
 
 /** "Sep 1, 2026 – Jan 31, 2027", "From Sep 1, 2026", or nothing. */
 function datesText(c: CatalogueCourse): string {
@@ -59,14 +60,7 @@ export function CourseCatalogue({ enrolled }: { enrolled: ReadonlySet<number> })
   const found = useCourseCatalogue(search);
   return (
     <Card title={t('Course catalogue')}>
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={t('Search the catalogue')}
-        aria-label={t('Search the catalogue')}
-        className={`mb-2 w-full px-3 py-1.5 sm:max-w-xs ${fieldClass}`}
-      />
+      <SearchField label={t('Search the catalogue')} value={query} onChange={setQuery} className="mb-2 sm:max-w-xs" />
       {found.error ? (
         <ErrorMessage error={found.error} onRetry={found.refetch} />
       ) : !found.data ? (

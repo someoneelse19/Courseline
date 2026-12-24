@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Group, Recipient } from '../../api/types';
 import { Select } from '../../components/Select';
-import { ErrorMessage, pillClass, RemoveButton, Spinner, fieldClass } from '../../components/ui';
+import { ErrorMessage, pillClass, RemoveButton, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useClassmates, useConversations, useCourseRecipients, useCourseStaff, useVisibleCourses } from '../../hooks/useCanvasData';
 import { contactedIds, foldName, pickRecipients, type ComposeTarget } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useSettled } from '../../hooks/useSettled';
+import { SearchField } from '../../components/SearchField';
 
 // Messages: choosing who a message goes to, shared by New message, Forward and Add people.
 
@@ -165,14 +166,7 @@ export function RecipientPicker({
         <Spinner />
       ) : (
         <>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('Search people in this course')}
-            aria-label={t('Search people in this course')}
-            className={`w-full px-3 py-1.5 ${fieldClass}`}
-          />
+          <SearchField label={t('Search people in this course')} value={query} onChange={setQuery} />
           {groups && groupsHere.length > 0 && (
             <div>
               <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{t('Your groups')}</p>

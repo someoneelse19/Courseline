@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, tabClass } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, tabClass, Count } from '../components/ui';
 import { TabBar } from '../components/TabBar';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useAuth } from '../context/AuthContext';
@@ -70,9 +70,9 @@ function AllAssignments({ courses }: { courses: Course[] }) {
             onClick={() => setTab(tb.id)}
             className={tabClass(tab === tb.id)}
           >
-            {tb.label}{' '}
+            {tb.label}
             {/* Missing work counts in red, so it is seen from any tab. */}
-            <span className={tb.id === 'missing' && tb.count > 0 ? 'text-red-600 dark:text-red-400' : ''}>({tb.count})</span>
+            <Count n={tb.count} alert={tb.id === 'missing' && tb.count > 0} />
             {tb.unread && (
               <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-accent-600 align-middle dark:bg-accent-400" title={t('New feedback')}>
                 <span className="sr-only">{t('New feedback')}</span>

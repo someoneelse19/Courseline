@@ -7,6 +7,7 @@ import { foldName } from '../lib/messages';
 import { UiIcon } from './icons';
 import { Sheet } from './Sheet';
 import { fieldClass } from './ui';
+import { SearchField } from './SearchField';
 
 // The app's one dropdown, in place of the browser's <select>: a button that opens a list under it, or on a phone a sheet
 // from the bottom. Focus goes to the list and back to the button. Arrows, Home, End and Page Up / Down move, typing goes
@@ -198,7 +199,7 @@ function PhoneList<T extends Value>({ title, ...list }: ListProps<T> & { title: 
   return (
     <Sheet title={title} onClose={list.onClose}>
       {list.options.length >= SEARCH_FROM && (
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search…')} aria-label={t('Search…')} className={`mb-3 w-full px-3 py-2 ${fieldClass}`} />
+        <SearchField label={t('Search')} value={query} onChange={setQuery} className="mb-3" />
       )}
       {shown.length === 0 && <p className="px-4 text-sm text-muted">{t('Nothing matches “{query}”.', { query: query.trim() })}</p>}
       <div className="overflow-hidden rounded-xl bg-surface">
