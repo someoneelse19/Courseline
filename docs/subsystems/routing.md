@@ -52,7 +52,7 @@ so Back never steps through them, and steps with the same address as this screen
   the same address. So there (`display-mode: standalone`) the trail is also in localStorage, for a day, and `resume`
   goes on from it. The screens in it are then no longer in the browser's history: when the app has too few
   entries of its own there (React Router's `history.state.idx`), or going back does nothing within 400 ms, the screen
-  opens in this one's place (`stepBack`).
+  opens in this one's place (`stepBack`), unless the student has opened something else meanwhile.
 - **Leaving a screen that is finished with** (a conversation archived, a post deleted): `useLeaveTo()`, not
   `navigate('/messages')`, which would leave the list in the history twice.
 - **A link one level up** (a folder's): `useUp(to)`, a step back when the student came from there.

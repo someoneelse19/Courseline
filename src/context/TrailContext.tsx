@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from 'react';
 import { useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { pageLeft } from '../lib/pageLeft';
+import { onPageLeft, pageLeft } from '../lib/pageLeft';
 import { advance, loadTrail, placeName, resume, saveTrail, type Trail } from '../lib/trail';
 
 interface TrailValue {
@@ -39,12 +39,15 @@ function stepBack(navigate: NavigateFunction, n: number, path: string): void {
   // React Router numbers the app's own entries, from 0. Never go back past the first: that would leave the app.
   const own = (window.history.state as { idx?: number } | null)?.idx;
   if (typeof own === 'number' && own < n) return open();
-  const moved = () => {
+  // It moved, or the student opened something else meanwhile: then that stays.
+  const settled = onPageLeft(() => {
     clearTimeout(timer);
-    window.removeEventListener('popstate', moved);
-  };
-  const timer = setTimeout(() => (moved(), open()), STUCK);
-  window.addEventListener('popstate', moved);
+    settled();
+  });
+  const timer = setTimeout(() => {
+    settled();
+    open();
+  }, STUCK);
   void navigate(-n);
 }
 

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { ask } from '../components/Question';
 import { question } from '../test/question';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { BackLink } from '../components/ui';
 import { TrailProvider, useKept, useLeaveTo, useUp } from './TrailContext';
@@ -90,6 +90,17 @@ describe('BackLink', () => {
     expect(where).toBe('/courses/1/assignments');
     await act(async () => go('/courses/1/assignments/6'));
     expect(link().textContent).toBe('All assignments');
+  });
+
+  it('leaves the student on what they opened next, when the browser did not go back', async () => {
+    await render('/calendar');
+    await act(async () => go('/courses/1/assignments/5'));
+    const stuck = vi.spyOn(history, 'go').mockImplementation(() => {});
+    await act(async () => link().click());
+    await act(async () => go('/messages'));
+    await act(() => new Promise((r) => setTimeout(r, 450)));
+    stuck.mockRestore();
+    expect(where).toBe('/messages');
   });
 
   it('passes over steps within the same screen', async () => {
