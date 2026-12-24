@@ -108,6 +108,11 @@
 @utility animate-menu {
   animation: grow var(--motion-menu) var(--motion-ease);
 }
+/* On its way out, nothing in it starts its own opening again. */
+[data-leaving],
+[data-leaving] * {
+  animation: none !important;
+}
 @keyframes fade {
   from {
     opacity: 0;

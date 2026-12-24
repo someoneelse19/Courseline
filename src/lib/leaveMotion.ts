@@ -31,6 +31,10 @@ function leave(el: HTMLElement, kind: Kind) {
   if (!duration) return;
   // Taking an element out loses how far it is scrolled, and the rich text editor takes its text with it.
   const scrolled = [el, ...el.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e, e.scrollTop, e.scrollLeft] as const);
+  // From where it is now, which may be halfway through opening.
+  const inner = el.firstElementChild;
+  const { opacity, scale } = getComputedStyle(el);
+  const from = inner && { translate: getComputedStyle(inner).translate, transform: getComputedStyle(inner).transform };
   const texts = [...el.querySelectorAll('.ProseMirror')].map((e) => [e.parentElement!, e.cloneNode(true)] as const);
   // Once React has taken it out, and before the next frame is drawn.
   queueMicrotask(() => {
@@ -39,13 +43,13 @@ function leave(el: HTMLElement, kind: Kind) {
     el.setAttribute('aria-hidden', 'true');
     for (const e of [el, ...el.querySelectorAll('[id], [role], [aria-label]')]) for (const name of ['id', 'role', 'aria-label']) e.removeAttribute(name);
     el.style.pointerEvents = 'none';
-    el.style.animation = 'none';
+    el.dataset.leaving = ''; // or it would come in again, as it is put back (index.css)
     for (const [box, text] of texts) if (!box.querySelector('.ProseMirror')) box.append(text);
     parent.insertBefore(el, next?.parentNode === parent ? next : null);
     for (const [e, top, left] of scrolled) [e.scrollTop, e.scrollLeft] = [top, left];
-    const how = { duration, easing: 'ease-out', fill: 'forwards' } as const;
-    const fading = el.animate(kind === 'menu' ? { opacity: 0, scale: 0.95 } : { opacity: 0 }, how);
-    if (kind === 'dialog') el.firstElementChild?.animate({ translate: '0 0.5rem' }, how);
+    const how = { duration, easing: getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim() || 'ease-out', fill: 'forwards' } as const;
+    const fading = el.animate(kind === 'menu' ? [{ opacity, scale }, { opacity: 0, scale: 0.95 }] : [{ opacity }, { opacity: 0 }], how);
+    if (kind === 'dialog' && from) inner.animate([from, { translate: '0 0.5rem', transform: 'none' }], how);
     fading.onfinish = fading.oncancel = () => el.remove();
   });
 }
