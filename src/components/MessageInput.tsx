@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
 import { insertMention, mentionAt, type Mentionable } from '../lib/mentions';
+import { RIDES } from '../lib/quietFocus';
 
 /** Naming people with @ in the box: who matches what is typed, and who was picked so far. */
 export interface MentionSupport {
@@ -34,7 +35,8 @@ export function MessageInput({
   const [typing, setTyping] = useState<{ start: number; term: string } | null>(null);
   const [active, setActive] = useState(0);
   useEffect(() => {
-    if (focusOn) ref.current?.focus();
+    // Where the box scrolls itself into view (hooks/useCardBox.ts), without the browser's jump to it.
+    if (focusOn) ref.current?.focus({ preventScroll: !!ref.current.closest(`[${RIDES}]`) });
   }, [focusOn]);
   useEffect(() => {
     const el = ref.current;

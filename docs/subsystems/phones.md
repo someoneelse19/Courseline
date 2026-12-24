@@ -73,6 +73,8 @@ did not move by a pixel, opening or closing, against some 20 px and off the scre
   (`hooks/useCardBox.ts`). There the whole Replies card comes over the keyboard, heading to end, a part of the way with
   each frame. A card too tall for that has its box stuck over the replies, and moves only while its heading is still
   under the tabs, or to keep its end in view. Whether it fits is decided on the frame's final height, so the box changes once.
+  **Reply** on a message focuses that box with `preventScroll`, or the browser jumps to it in one frame; without a keyboard
+  coming (a computer) the hook then scrolls the card into view.
 - Only the looks change: the value, the events, the selection, the label and the form are left alone, so nothing typed is
   lost or sent twice (a quiz answer is saved as usual). The copy stands outside the field's `<label>` and in no form.
 - It is one rule for the whole app (`isQuiet`), so a new field needs nothing: every textarea, and inputs of type text,

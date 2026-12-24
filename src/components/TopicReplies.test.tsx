@@ -190,6 +190,29 @@ it('becomes stuck in step with the keyboard when the card no longer fits, and lo
   expect(loose()).toBe(true);
 });
 
+it('comes into view smoothly after "Reply" on a message, without the browser jumping to it', async () => {
+  replies = [{ id: 900, author_id: 5, author: 'Ana Perez', created_at: '2026-10-02T10:00:00Z', message: '', attachments: [] }];
+  card.top = 700; // the box is under the fold
+  await render();
+  const scrollBy = vi.fn();
+  main().scrollBy = scrollBy as unknown as typeof scrollBy & Element['scrollBy'];
+  const focus = vi.spyOn(HTMLTextAreaElement.prototype, 'focus');
+  await act(async () => [...host.querySelectorAll('button')].find((b) => b.getAttribute('aria-label')?.startsWith('Reply to '))!.click());
+  expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  await act(async () => vi.advanceTimersByTime(0));
+  expect(scrollBy).toHaveBeenCalledWith({ top: cardEnd() - edge(), behavior: 'smooth' });
+});
+
+it('does not move the page for a box in view on a computer', async () => {
+  card.top = 60; // the heading is behind the tabs
+  await render();
+  const scrollBy = vi.fn();
+  main().scrollBy = scrollBy as unknown as typeof scrollBy & Element['scrollBy'];
+  await tap();
+  await act(async () => vi.advanceTimersByTime(1000));
+  expect(scrollBy).not.toHaveBeenCalled();
+});
+
 it('stays as it was in an opened post of a list', async () => {
   await render(true);
   expect(box()).toBeNull();

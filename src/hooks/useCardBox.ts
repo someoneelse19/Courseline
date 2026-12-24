@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
+import { NO_KEYBOARD } from '../lib/quietFocus';
 
 // The reply box at the end of a card (components/TopicReplies.tsx), in the page's scroll area (`main`).
 //
@@ -124,16 +125,27 @@ export function useCardBox(): { ref: (el: HTMLElement | null) => void; showCard:
     place();
     const watch = new ResizeObserver(place);
     for (const el of [main, card, parts.header]) if (el) watch.observe(el);
-    // Tapped with the keyboard already up for another field: nothing changes size.
-    const focused = () => {
-      if (!keyboard() || moving()) return;
-      const by = needed(card, roomIn(parts, null), false);
+    // Focused with nothing changing size: the keyboard is already up for another field, or there is none (a computer).
+    // Then a box out of sight, as after "Reply" on a message, comes into view with its card; in a card too tall it is stuck, so in sight.
+    let waiting: ReturnType<typeof setTimeout> | undefined;
+    const reveal = () => {
+      if (moving() || !typing()) return;
+      const room = roomIn(parts, null);
+      const at = box.getBoundingClientRect();
+      if (!keyboard() && (!fitsIn(card, room) || (at.top >= room.top && at.bottom <= room.edge + 1))) return;
+      const by = needed(card, room, false);
       if (by) main.scrollBy({ top: by, behavior: 'smooth' });
+    };
+    const focused = () => {
+      clearTimeout(waiting);
+      if (keyboard()) reveal();
+      else waiting = setTimeout(reveal, matchMedia('(pointer: coarse)').matches ? NO_KEYBOARD : 0); // a keyboard may be coming, and brings it up
     };
     box.addEventListener('focusin', focused);
     return () => {
       watch.disconnect();
       clearTimeout(moved);
+      clearTimeout(waiting);
       box.removeEventListener('focusin', focused);
     };
   }, [box]);
