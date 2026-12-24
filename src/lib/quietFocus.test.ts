@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { isIOS, isQuiet, LEAST, MOST, NO_KEYBOARD, onQuietFocus, QUIET, watchQuietFocus } from './quietFocus';
+import { isIOS, isQuiet, LEAST, MOST, NO_KEYBOARD, onQuietFocus, watchQuietFocus } from './quietFocus';
 
 const root = document.documentElement;
 let stop = () => {};
@@ -126,15 +126,17 @@ it('leaves no copy or timer behind when the box goes away', () => {
   expect(notes).toEqual(['HIDE', 'SHOW']);
 });
 
-it('looks after every text area and the marked inputs, but not in the rich text editor', () => {
+it('looks after every field one types in, but not in the rich text editor or a form with a password', () => {
   const add = (html: string) => {
     const box = document.body.appendChild(document.createElement('div'));
     box.innerHTML = html;
     return box.querySelector('input, textarea, select, [contenteditable]')!;
   };
   expect(isQuiet(add('<textarea></textarea>'))).toBe(true);
-  expect(isQuiet(add(`<input ${QUIET}>`))).toBe(true);
-  for (const html of ['<input>', '<textarea readonly></textarea>', '<div data-own-focus><p><textarea></textarea></p></div>', '<select></select>', '<div contenteditable></div>'])
+  for (const type of ['', 'text', 'search', 'email', 'tel', 'url', 'number']) expect(isQuiet(add(`<input type="${type}">`))).toBe(true);
+  for (const type of ['password', 'date', 'time', 'datetime-local', 'checkbox', 'radio', 'range', 'color', 'file', 'button', 'submit'])
+    expect(isQuiet(add(`<input type="${type}">`))).toBe(false);
+  for (const html of ['<input readonly>', '<input disabled>', '<form><input><input type="password"></form>', '<textarea readonly></textarea>', '<div data-own-focus><p><textarea></textarea></p></div>', '<select></select>', '<div contenteditable></div>'])
     expect(isQuiet(add(html))).toBe(false);
 });
 
@@ -154,7 +156,7 @@ it('puts the copy over the field, wherever its closest positioned element is', (
 
 it('leaves the label, the form and the value of a field as they are', () => {
   const form = document.body.appendChild(document.createElement('form'));
-  form.innerHTML = `<label><span>[1]</span><input name="blank" required ${QUIET} style="opacity: 0.9; transition: opacity 1s"></label>`;
+  form.innerHTML = `<label><span>[1]</span><input name="blank" required style="opacity: 0.9; transition: opacity 1s"></label>`;
   const input = form.querySelector('input')!;
   input.value = 'mitosis';
   const events: string[] = [];
@@ -176,6 +178,13 @@ it('leaves the label, the form and the value of a field as they are', () => {
   expect(input.style.transition).toBe('opacity 1s');
   expect(document.activeElement).toBe(input);
   expect(events).toEqual([]);
+});
+
+it('puts the copy under what is drawn over the field', () => {
+  const box = document.body.appendChild(document.createElement('div'));
+  box.innerHTML = '<label>Search</label><span style="position: absolute">🔍</span><input type="search">';
+  box.querySelector('input')!.focus();
+  expect([...box.children].map((el) => el.tagName + (el.hasAttribute('inert') ? ' copy' : ''))).toEqual(['LABEL', 'INPUT copy', 'SPAN', 'INPUT']);
 });
 
 it('brings back a field out of sight above, and leaves one in view', () => {

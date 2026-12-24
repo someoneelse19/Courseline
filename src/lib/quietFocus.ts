@@ -3,9 +3,9 @@
 // When a field gets the focus, iOS slides the whole page to center it above the keyboard, and the app's frame has to
 // slide the other way to keep the header in place (viewport.ts): the two are never quite in step. WebKit does not slide
 // to a field whose text is transparent (seen on iOS 27.2: `offsetTop` stays 0 and the header does not move at all). So
-// every text area, and an input marked `data-quiet-focus`, is made transparent as it gets the focus, and shown again
-// once it is above the keyboard; until then a copy that nothing can reach is drawn in its place. The tap, the caret and
-// the selection stay iOS's own. Should iOS slide anyway, viewport.ts still follows it.
+// every field one types in (`isQuiet`) is made transparent as it gets the focus, and shown again once it is above the
+// keyboard; until then a copy that nothing can reach is drawn in its place. The tap, the caret and the selection stay
+// iOS's own. Should iOS slide anyway, viewport.ts still follows it.
 //
 // As iOS no longer brings the field into view, one inside a scroll area rides up on the area's bottom edge (`rideUp`).
 //
@@ -13,15 +13,16 @@
 
 type Field = HTMLTextAreaElement | HTMLInputElement;
 
-/** Marks an input for it. */
-export const QUIET = 'data-quiet-focus';
+/** The inputs one types in. Not a password, which is not to be copied, nor those iOS opens a picker or nothing for. */
+const TYPED = ['text', 'search', 'email', 'tel', 'url', 'number'];
 /** Where iOS is left to itself: the rich text editor with its menus, and the code viewer. */
 const NOT_IN = '[data-own-focus], .monaco-editor';
 
 /** Whether the keyboard opens for `el` and it is a field this looks after. */
 export function isQuiet(el: EventTarget | null): el is Field {
-  if (!(el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && el.hasAttribute(QUIET)))) return false;
-  return !el.readOnly && !el.disabled && !el.closest(NOT_IN);
+  if (!(el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && TYPED.includes(el.type)))) return false;
+  if (el.readOnly || el.disabled || el.closest(NOT_IN)) return false;
+  return !el.form?.querySelector('[type="password"]'); // signing in: iOS may fill in the whole form
 }
 /** The least time a field is hidden, in ms: iOS decides whether to slide up to some 125 ms after the focus arrives. */
 export const LEAST = 150;
@@ -73,8 +74,11 @@ export function watchQuietFocus(ios = isIOS()): () => void {
       copy.style.left = `${parseFloat(copy.style.left) + at.left - is.left}px`;
       copy.style.top = `${parseFloat(copy.style.top) + at.top - is.top}px`;
     };
-    // Outside a label: in it, the copy would be the field the label names.
-    (field.closest('label') ?? field).before(copy);
+    // Outside a label: in it, the copy would be the field the label names. And under what is drawn over the field, such
+    // as the magnifying glass of a search box.
+    let next: Element = field.closest('label') ?? field;
+    while (next.previousElementSibling && getComputedStyle(next.previousElementSibling).position === 'absolute') next = next.previousElementSibling;
+    next.before(copy);
     sync();
     // At once, whatever the field's own transition says.
     const { opacity, transition } = field.style;
@@ -172,7 +176,7 @@ const LOOKS = [
 /** What is drawn where the hidden field is: the same text and looks, out of reach of everything. */
 function standIn(field: Field): Field {
   const copy = field.cloneNode() as Field;
-  for (const name of ['id', 'name', 'aria-label', 'autofocus', 'required', QUIET]) copy.removeAttribute(name);
+  for (const name of ['id', 'name', 'aria-label', 'autofocus', 'required']) copy.removeAttribute(name);
   copy.setAttribute('form', ''); // in no form: it is not sent, checked, or counted
   copy.setAttribute('aria-hidden', 'true');
   copy.setAttribute('inert', '');

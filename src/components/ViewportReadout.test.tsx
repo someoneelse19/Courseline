@@ -27,7 +27,6 @@ it('says which build this is, and when a box is hidden and shown', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
   const stop = watchQuietFocus(true);
   const box = document.body.appendChild(document.createElement('div')).appendChild(document.createElement('textarea'));
-  box.setAttribute('data-quiet-focus', '');
   const root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => root.render(<ViewportReadout />));
   expect(document.body.textContent).toContain('dev · browser');

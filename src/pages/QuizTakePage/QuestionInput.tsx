@@ -74,7 +74,6 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
       return (
         <input
           type="text"
-          data-quiet-focus="" // lib/quietFocus.ts
           value={str(value)}
           onChange={(e) => onChange(e.target.value, true)}
           aria-label={t('Your answer')}
@@ -88,7 +87,6 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
         <div>
           <input
             type="text"
-            data-quiet-focus="" // lib/quietFocus.ts
             inputMode="decimal"
             value={text}
             onChange={(e) => onChange(e.target.value, true)}
@@ -111,7 +109,6 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
               <span className="w-8 shrink-0 text-muted">[{i + 1}]</span>
               <input
                 type="text"
-                data-quiet-focus="" // lib/quietFocus.ts
                 value={filled[blank] ?? ''}
                 onChange={(e) => onChange({ ...filled, [blank]: e.target.value }, true)}
                 aria-label={t('Blank {n}', { n: i + 1 })}
