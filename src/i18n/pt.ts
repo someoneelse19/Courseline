@@ -21,7 +21,7 @@ export const pt: Record<string, string> = {
   'Music': 'Música',
   'Health': 'Saúde',
   'Physics': 'Física',
-  'History': 'História',
+  'History': 'Histórico',
   'Writing': 'Escrita',
   'Business': 'Negócios',
   'Nature': 'Natureza',
