@@ -44,10 +44,10 @@ export function Topic({ where, to, topic, fresh = false, context }: { where: Top
         {context && <div className="pt-3">{context}</div>}
         <Link to={to} className="-mx-4 flex items-center gap-2 px-4 py-3 active:bg-fill">
           <span className="min-w-0 flex-1">
-            <span className="flex items-start justify-between gap-2">
-              <span className="font-medium">{topic.title}</span>
+            <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+              <span className="min-w-0 grow basis-40 font-medium">{topic.title}</span>
               {(fresh || unread > 0) && (
-                <span className="flex shrink-0 flex-col items-end gap-1">
+                <span className="flex flex-wrap gap-1">
                   {fresh && <NewPill small>{t('New')}</NewPill>}
                   {unread > 0 && <NewPill small>{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
                 </span>

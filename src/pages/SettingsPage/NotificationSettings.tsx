@@ -83,9 +83,9 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
     }
   };
 
-  const cellClass = 'align-top max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-1 md:px-2 md:py-2';
+  const cellClass = 'align-top max-md:block max-md:py-1 md:px-2 md:py-2';
   const address = (c: (typeof channels)[number]) => (
-    <span aria-hidden className="min-w-0 truncate text-xs text-muted md:hidden">
+    <span aria-hidden className="mb-0.5 block truncate text-xs text-muted md:hidden">
       {channelLabel(c)}
     </span>
   );
@@ -96,7 +96,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
           {problem}
         </p>
       )}
-      {/* On a phone each category is a block, with a line for each address under it: columns would not fit. */}
+      {/* On a phone each category is a block, with each address and its choice under it: columns would not fit. */}
       <div className="md:overflow-x-auto">
         <table className="w-full border-collapse text-sm max-md:block md:min-w-[30rem]">
           <caption className="sr-only">{t('Notifications')}</caption>
@@ -142,7 +142,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                           label={t('How often to send {category} to {channel}', { category: name, channel: channelLabel(c) })}
                           title={name}
                           size="sm"
-                          className="w-full min-w-[8.5rem] max-md:w-40 max-md:shrink-0"
+                          className="w-full min-w-[8.5rem]"
                           value={frequency}
                           onChange={(f) => void change(c, row.key, f as NotificationFrequency)}
                           options={[...(frequency === 'mixed' ? [{ value: 'mixed', label: t('Mixed'), disabled: true }] : []), ...FREQUENCIES.map((f) => ({ value: f, label: t(FREQUENCY_LABELS[f]) }))]}
