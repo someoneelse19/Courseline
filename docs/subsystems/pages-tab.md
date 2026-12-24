@@ -40,9 +40,9 @@ invisible.
   Canvas. A page link anywhere else in the app (another course, an assignment's instructions) goes to
   `/courses/<id>?page=<slug>`, which does the same on arrival and then drops the parameter.
 - **Editing and history** (token mode): a page whose `editing_roles` include students (or members in a group) or
-  `public`, and that is not `locked_for_user`, shows **Edit page** and **History** (`components/PageTools.tsx`,
+  `public`, and that is not `locked_for_user`, shows **Edit page** and **Page history** (`components/PageTools.tsx`,
   `canEditPage` in `lib/pageEditing.ts`). Edit opens the rich text overlay on the page's body and saves it with
-  `updatePage` (`PUT …/pages/:slug`, only `wiki_page[body]`; the title and roles stay the teacher's). History lists
+  `updatePage` (`PUT …/pages/:slug`, only `wiki_page[body]`; the title and roles stay the teacher's). Page history lists
   the versions (`getPageRevisions`, key `pageRevisions:<context>:<slug>`), reads one (`getPageRevision`, key
   `pageRevision:<context>:<slug>:<id>`) and restores it (`revertPage`, `POST …/revisions/:id`); Canvas keeps the
   current text as a version too. After either, the tab's pages and that page's versions refresh (`changedByPageEdit`).

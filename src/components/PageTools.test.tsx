@@ -81,7 +81,7 @@ describe('PageTools', () => {
 
   it('lists the versions, shows one, and restores an older one', async () => {
     await show(page({ editing_roles: 'members' }), 'group');
-    await click('History');
+    await click('Page history');
     const dialog = document.querySelector('[role=dialog]')!;
     expect(dialog.textContent).toContain('Ana · Current');
     expect(dialog.textContent).toContain('Prof Ruiz');

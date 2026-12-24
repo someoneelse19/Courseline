@@ -122,6 +122,8 @@ export const es: Record<string, string> = {
   'Opening the document (compatibility mode)…': 'Abriendo el documento (modo de compatibilidad)…',
   'No courses to show. Pick some under “Choose courses”.': 'No hay cursos para mostrar. Elige algunos en “Elegir cursos”.',
   'Pending': 'Pendientes',
+  // One English word, two meanings (reported, not settled yet): 'Done' is a tab of finished work and also a button that
+  // closes the editor; 'View' is a verb and also the name of a menu.
   'Done': 'Hechas',
   'Remove the files with the wrong type, then submit again.': 'Quita los archivos de tipo incorrecto y vuelve a entregar.',
   'Not an allowed file type (allowed: {allowed})': 'Tipo de archivo no permitido (permitidos: {allowed})',
@@ -1244,6 +1246,7 @@ export const es: Record<string, string> = {
   'Edit {title}': 'Editar {title}',
   'Page text': 'Texto de la página',
   'Save page': 'Guardar página',
+  'Page history': 'Historial',
   'History of {title}': 'Historial de {title}',
   'Canvas has no earlier versions of this page.': 'Canvas no tiene versiones anteriores de esta página.',
   'Versions': 'Versiones',

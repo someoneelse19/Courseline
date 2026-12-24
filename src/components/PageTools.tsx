@@ -54,7 +54,7 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
         {t('Edit page')}
       </button>
       <button type="button" onClick={() => setHistory(true)} className={buttonClass('ghost', 'sm')}>
-        {t('History')}
+        {t('Page history')}
       </button>
       {where === 'group' && (
         <button type="button" disabled={busy} onClick={() => void remove()} className={buttonClass('ghost', 'sm')}>

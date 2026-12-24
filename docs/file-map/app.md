@@ -104,7 +104,7 @@ A row ending in `/` is a folder: a large component or module split by topic, imp
 | `CourseFolders.tsx` | The course Files tab's **Folders** view: one folder of the Files area at a time (`useFolder`), the path with a link up, the search filtering it. |
 | `FolderRows.tsx` | `FolderRows` (folders that open in place, with their counts) and `folderTrail` (a folder's path as names), for My files and a course's folders. |
 | `MyFilesTools.tsx` | My files' storage bar (`StorageUsed`), **Upload files** / **New folder** (`FolderTools`) and each item's rename, move and delete (`ItemActions`). |
-| `PageTools.tsx` | **Edit page** and **History** above a wiki page the teacher lets students edit: the rich text overlay, the versions list and Restore this version. |
+| `PageTools.tsx` | **Edit page** and **Page history** above a wiki page the teacher lets students edit: the rich text overlay, the versions list and Restore this version. |
 | `ModuleProgress.tsx` | Canvas's module progress (modules-links): `ModuleBadge` beside a unit's name (**Completed** or "n of m done", only for a unit the teacher gave completion requirements to, since Canvas calls one without any completed from the start; **locked** either way), `ModuleNote` (why a unit is locked, items in order), `ItemRequirement` and **Mark as done** on a row, `useMarkViewed`, and `ModuleItemNav` (Previous / Next under an item's page). Pages and Files tabs. |
 | `MasteryPath.tsx` | `MasteryPathRow`: under a unit item with mastery paths, what the score unlocks and the choice between sets (Pages tab). |
 | `RubricCard.tsx` | The assignment page's **Rubric** card: the teacher's, your own or a classmate's filled-in rubric (a picker when several), and **Assess yourself** while Canvas takes a self-assessment. |
