@@ -223,7 +223,8 @@ export function CalendarFeedButton() {
 
   return (
     <>
-      <button type="button" onClick={copy} disabled={busy} className={buttonClass()}>
+      {/* Its words take two lines in the narrow panel beside the calendar in Spanish and Portuguese. */}
+      <button type="button" onClick={copy} disabled={busy} className={`max-w-full text-left whitespace-normal! ${buttonClass()}`}>
         {t('Calendar feed')}
       </button>
       {(state || failed) && (
