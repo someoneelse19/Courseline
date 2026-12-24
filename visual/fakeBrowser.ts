@@ -3,6 +3,7 @@
 // so the screens are the same every day. Nothing is sent anywhere: every Canvas request is answered here, and one the
 // fake Canvas has no answer for gets a 404, as a school's Canvas does for something it has off.
 import { canvasPath, essay, fakeCanvasAnswer, lab, quiz } from '../src/test/fakeCanvas';
+import { letters, more, moreGraphql } from './moreData';
 
 /** "Today" on every screen: a Monday in the fake course's term. */
 const TODAY = Date.parse('2026-10-05T09:00:00Z');
@@ -22,7 +23,11 @@ globalThis.Date = FixedDate as DateConstructor;
 
 localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'visual-check' }));
 // Past the first run, unless the address asks for it (/?welcome).
-if (!new URLSearchParams(location.search).has('welcome')) localStorage.setItem('courseline.welcome', 'done');
+localStorage.setItem('courseline.welcome', new URLSearchParams(location.search).has('welcome') ? 'open' : 'done');
+
+/** `?more`: more of everything, for the dropdowns (moreData.ts). */
+const asked = new URLSearchParams(location.search).get('more');
+const added = asked === null ? {} : asked === 'letters' ? letters : more;
 
 const conversation = {
   id: 501,
@@ -115,6 +120,8 @@ const extra: Record<string, unknown> = {
 
 function answer(url: URL): unknown {
   const path = canvasPath(url);
+  if (path in added && !url.searchParams.has('only_announcements')) return added[path];
+  if (path === '/api/v1/planner/items' && asked !== null && !url.searchParams.has('context_codes[]')) return []; // To do: nothing, but notes can be added
   if (path === '/api/v1/calendar_events') return url.searchParams.get('undated') === 'true' ? [] : [lecture];
   if (path === '/api/v1/planner/items' && url.searchParams.has('context_codes[]')) {
     const [from, to] = ['start_date', 'end_date'].map((k) => url.searchParams.get(k) ?? '');
@@ -138,7 +145,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
   // The writes of the open quiz attempt (an answer, a flag) are taken; any other write is refused.
   if (url.pathname.endsWith('/api/graphql')) {
-    const data = graphqlAnswer(String(init?.body ?? ''));
+    const data = (asked !== null && moreGraphql(String(init?.body ?? ''))) || graphqlAnswer(String(init?.body ?? ''));
     if (data) return new Response(JSON.stringify({ data }), { headers: { 'Content-Type': 'application/json' } });
   }
   const body = method === 'GET' ? answer(url) : canvasPath(url).startsWith('/api/v1/quiz_submissions/900/') ? {} : undefined;
