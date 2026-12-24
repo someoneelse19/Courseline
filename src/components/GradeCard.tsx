@@ -52,13 +52,14 @@ function RingFill({ center, r, width, share, color }: { center: number; r: numbe
   );
 }
 
-/** A value inside a ring filled to `share` (1 = full; more goes round again), with whatever goes beside it. */
-export function ScoreRing({ share, value, unit, children }: { share: number; value: string; unit?: string; children?: ReactNode }) {
+/** A value inside a ring filled to `share` (1 = full; more goes round again), with whatever goes beside it. `column`: it is in
+ * the narrow right column of Grades, where just over 1024 px a smaller ring leaves room for a long word. */
+export function ScoreRing({ share, value, unit, column, children }: { share: number; value: string; unit?: string; column?: boolean; children?: ReactNode }) {
   const r = 52;
   const big = value.length > 4 ? 'text-2xl' : 'text-3xl';
   return (
-    <div className="flex items-center gap-5">
-      <div className="relative h-32 w-32 shrink-0">
+    <div className={`flex items-center gap-5 ${column ? 'lg:max-[1100px]:gap-2' : ''}`}>
+      <div className={`relative h-32 w-32 shrink-0 ${column ? 'lg:max-[1100px]:h-29 lg:max-[1100px]:w-29' : ''}`}>
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" className="stroke-fill-strong" />
           <RingFill center={60} r={r} width={8} share={share} />
@@ -215,14 +216,14 @@ export function CourseGradeCard({
   const lettersOnly = isLettersOnly(course);
 
   const body = lettersOnly ? (
-    <ScoreRing share={letterFloor(letter, scheme) ?? 0} value={letter || '—'}>
+    <ScoreRing column share={letterFloor(letter, scheme) ?? 0} value={letter || '—'}>
       <p>{letter ? t('graded work only') : t('No grade yet')}</p>
       <p className="mt-1 text-xs">{t('This course shows letter grades only.')}</p>
       {enrollment?.estimated && <p className="mt-1 text-xs">{t('Worked out by Courseline from the scores it has seen')}</p>}
     </ScoreRing>
   ) : (
     <>
-      <ScoreRing share={(headline ?? 0) / 100} value={pct(headline)}>
+      <ScoreRing column share={(headline ?? 0) / 100} value={pct(headline)}>
         {letter && <p className="text-lg font-semibold text-label">{letter}</p>}
         <p>{headline == null ? t('No grade yet') : t('graded work only')}</p>
         {mismatch && <p className="mt-1 text-xs">{t('Rebuilt here from your scores: {value}', { value: pct(rebuilt) })}</p>}
