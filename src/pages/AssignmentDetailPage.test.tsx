@@ -93,6 +93,18 @@ describe('AssignmentDetailPage: the submit card', () => {
     const el = await render();
     expect(el.querySelector('[data-testid=form]')).not.toBeNull();
   });
+
+  it('is blue to Canvas only when that is the only way to hand in', async () => {
+    const toCanvas = (el: HTMLElement) => [...el.querySelectorAll('a')].find((a) => a.href === data.assignment!.html_url)!;
+    data.assignment = assignment();
+    data.sub = { workflow_state: 'unsubmitted' } as Submission;
+    const open = toCanvas(await render());
+    expect([open.textContent, open.className.includes('bg-accent-600')]).toEqual(['Open in Canvas', false]);
+    cleanup!();
+    data.assignment = assignment({ submission_types: ['media_recording'] });
+    const only = toCanvas(await render());
+    expect([only.textContent, only.className.includes('bg-accent-600')]).toEqual(['Submit in Canvas', true]);
+  });
 });
 
 describe('AssignmentDetailPage: history', () => {
