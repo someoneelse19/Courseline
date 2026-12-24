@@ -7,6 +7,7 @@
 //                                          picture of each change next to it (<screen>.diff.png, changes in red) and
 //                                          exits with 1 when one changed
 //   npm run visual -- --only=grades,calendar   only the screens whose name has one of these in it
+//   npm run visual -- --dropdowns          every dropdown open instead of the main screens (with any of the others)
 //   npm run visual -- --serve              only serve the app on the fake Canvas, to click through it in a browser
 //   npm run visual -- --phone              no screenshots: on each screen at 320 and 390 px wide, lists what is wider
 //                                          than the phone (sideways scrolling) and the text fields under 16 px (iOS
@@ -55,6 +56,31 @@ const SCREENS = [
   ['dropdown-quiz', '/courses/1/quizzes/70/take', ['Resume attempt', 'Match for Ribosome']],
   ['dropdown-calendar', '/calendar', ['New event', 'Repeats']],
 ];
+/**
+ * With --dropdowns, these instead: every other dropdown open, on a fake Canvas with more in it (`?more`, moreData.ts).
+ * A name to press ending in "?" is skipped where it is not on the screen (a phone's way there).
+ */
+const DROPDOWNS = [
+  ['period', '/courses/1/grades?more', ['Grading period']],
+  ['what-if-letter', '/courses/1/grades?more=letters', ['What-if letter for Lab report'], { phone: false }],
+  ['attempt', '/courses/1/assignments/5?more', ['Attempt']],
+  ['rubric', '/courses/1/assignments/5?more', ['Whose assessment']],
+  ['book-for', '/calendar?more', ['Undated and sign-ups?', 'Book for']],
+  ['move-file', '/files?more', ['Move Notes.pdf', 'Move to']],
+  ['notifications', '/settings?tab=notifications&more', ['How often to send Grading to sam@school.test']],
+  ['new-group', '/groups?more', ['New group', 'Who can join']],
+  ['recipient-course', '/messages/new?more', ['Course']],
+  ['todo-note', '/?more', ['Add a note', 'Course']],
+  ['calendar-note', '/calendar?more', ['New event', 'Note', 'Course']],
+  ['discussions-order', '/courses/1/discussions?more', ['Sort discussions']],
+  ['welcome', '/?welcome&more', ['Language']],
+  // Closed again on a long name.
+  ['long-period', '/courses/1/grades?more', ['Grading period', 'Second term, with the project and the final exam (closed)']],
+  ['long-folder', '/files?more', ['Move Notes.pdf', 'Move to', 'My files / Biology / Lab reports and drafts from the first term']],
+  ['long-group', '/calendar?more', ['Undated and sign-ups?', 'Book for', 'Project team: how plants make and store energy']],
+  ['long-course', '/?more', ['Add a note', 'Course', 'Introduction to Cell Biology, Genetics and Biochemistry for Health Sciences (Group B)']],
+  ['long-course-event', '/calendar?more', ['New event', 'Note', 'Course', 'Introduction to Cell Biology, Genetics and Biochemistry for Health Sciences (Group B)']],
+];
 const VARIANTS = [
   { name: 'light', theme: 'light', width: 1280, height: 800, mobile: false },
   { name: 'dark', theme: 'dark', width: 1280, height: 800, mobile: false },
@@ -74,7 +100,9 @@ const only = args
   ?.slice('--only='.length)
   .split(',')
   .filter(Boolean);
-const screens = only ? SCREENS.filter(([name]) => only.some((o) => name.includes(o))) : SCREENS;
+const all = flag('dropdowns') ? DROPDOWNS : SCREENS;
+const screens = only ? all.filter(([name]) => only.some((o) => name.includes(o))) : all;
+if (flag('dropdowns')) VARIANTS.push({ name: 'phone-dark', theme: 'dark', width: 390, height: 844, mobile: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- The app on the fake Canvas -----------------------------------------------------------------------------------
@@ -108,6 +136,23 @@ function chromePath() {
   const found = known.find((p) => existsSync(p));
   if (!found) throw new Error('Google Chrome was not found: set CHROME_PATH=/path/to/chrome');
   return found;
+}
+
+/**
+ * Removes Chrome's temporary profile. Its helper processes can still be writing there for a moment after Chrome itself
+ * has gone (ENOTEMPTY; rmSync still fails with it after its own `maxRetries`), so it is tried for some seconds. A profile that
+ * stays is only said: it is in the system's temporary folder, and what the check found counts, not this.
+ */
+async function removeProfile(profile) {
+  let problem;
+  for (const until = Date.now() + 5000; Date.now() < until; await sleep(200)) {
+    try {
+      return rmSync(profile, { recursive: true, force: true });
+    } catch (e) {
+      problem = e;
+    }
+  }
+  console.warn(`Could not remove Chrome's temporary profile ${profile}: ${problem.message}`);
 }
 
 async function startChrome(origin) {
@@ -156,7 +201,7 @@ async function startChrome(origin) {
     close: async () => {
       proc.kill();
       await exited;
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      await removeProfile(profile);
     },
   };
 }
@@ -253,15 +298,16 @@ async function shoot(cdp, origin, variant, path, { probe, presses = [] } = {}) {
     await send('Page.navigate', { url: origin + path });
     await Promise.race([loaded, sleep(SETTLE_MS)]);
     const settled = await settle(send);
-    for (const name of presses) {
+    for (const asked of presses) {
+      const name = asked.replace(/\?$/, '');
       const press = `(() => {
-        const button = [...document.querySelectorAll('button')].find((b) => [b.getAttribute('aria-label'), b.textContent.trim()].includes(${JSON.stringify(name)}));
+        const button = [...document.querySelectorAll('button, [role=option]')].find((b) => [b.getAttribute('aria-label'), b.textContent.trim()].includes(${JSON.stringify(name)}));
         button?.scrollIntoView({ block: 'center' });
         button?.click();
         return !!button;
       })()`;
       const { result } = await send('Runtime.evaluate', { expression: press, returnByValue: true });
-      if (!result?.value) errors.push(`No button "${name}" on the page`);
+      if (!result?.value && name === asked) errors.push(`No button "${name}" on the page`);
       await sleep(300);
       await settle(send);
     }
@@ -428,7 +474,8 @@ if (flag('phone')) {
     await shoot(cdp, origin, VARIANTS[0], '/', { probe: 'true' });
     for (const width of [320, 390]) {
       const variant = { name: `phone-${width}`, theme: 'light', width, height: 700, mobile: true };
-      for (const [name, path, presses] of screens) {
+      for (const [name, path, presses, { phone = true } = {}] of screens) {
+        if (!phone) continue;
         const { found, settled } = await shoot(cdp, origin, variant, path, { probe: PHONE_PROBE, presses });
         const lines = [
           ...(found.page ? [`the page is ${found.page} px wide`] : []),
@@ -460,7 +507,8 @@ if (flag('phone')) {
     const unsettled = [];
     const taken = [];
     for (const variant of VARIANTS) {
-      for (const [name, path, presses] of screens) {
+      for (const [name, path, presses, { phone = true } = {}] of screens) {
+        if (variant.mobile && !phone) continue;
         const file = `${name}.${variant.name}.png`;
         const { png, settled, errors } = await shoot(cdp, origin, variant, path, { presses });
         writeFileSync(join(SCREENS_DIR, file), png);
@@ -475,8 +523,8 @@ if (flag('phone')) {
 
     if (flag('update')) {
       mkdirSync(BASELINE_DIR, { recursive: true });
-      // A full run replaces the baseline; one with --only, just its screens.
-      if (!only) for (const file of readdirSync(BASELINE_DIR)) rmSync(join(BASELINE_DIR, file), { force: true });
+      // A full run replaces the baseline; one with --only or --dropdowns, just its screens.
+      if (!only && !flag('dropdowns')) for (const file of readdirSync(BASELINE_DIR)) rmSync(join(BASELINE_DIR, file), { force: true });
       for (const file of taken) copyFileSync(join(SCREENS_DIR, file), join(BASELINE_DIR, file));
       console.log(`Kept as the baseline in ${BASELINE_DIR}`);
     } else if (flag('compare')) {

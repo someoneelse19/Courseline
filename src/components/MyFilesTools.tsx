@@ -173,7 +173,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
         {button('delete', 'trash', t('Delete {name}', { name }))}
       </span>
       {mode && (
-        <div className="basis-full space-y-2 pb-1 pl-7">
+        <div className="min-w-0 basis-full space-y-2 pb-1 pl-7">
           {mode === 'rename' && (
             <form onSubmit={rename} className="flex flex-wrap items-center gap-2">
               <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label={t('New name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
@@ -189,7 +189,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
             <form onSubmit={move} className="flex flex-wrap items-center gap-2">
               <Select
                 label={t('Move to')}
-                className="flex-1"
+                className="flex-1 max-md:basis-full"
                 value={target}
                 onChange={setTarget}
                 options={[{ value: '', label: folders.data ? t('Choose a folder') : t('Loading…') }, ...targets.map((f) => ({ value: String(f.id), label: folderTrail(f).join(' / ') }))]}

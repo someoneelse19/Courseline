@@ -111,6 +111,7 @@ describe('SubmissionCard attempt switcher', () => {
     expect(attempts).toEqual([expect.stringContaining('Attempt 2 (latest)'), expect.stringContaining('Attempt 1')]);
     expect(host.textContent).toContain('second draft');
     expect(host.textContent).toContain('quiz results');
+    expect(select.textContent).toBe('Attempt 2'); // the rest only in the list
     await choose(select, attempts[1]!);
     expect(host.textContent).toContain('first draft');
     expect(host.textContent).toContain('An earlier attempt');
