@@ -304,6 +304,7 @@ describe('calendar views', () => {
     };
     flick(1); // fingers to the left: the next week
     expect(firstDay()).toBe(key(new Date(new Date(`${start}T12:00`).getTime() + 7 * 86_400_000)));
+    await act(() => new Promise((r) => setTimeout(r, 300))); // a second swipe right after a turn turns nothing
     flick(-1);
     expect(firstDay()).toBe(start);
   }, 15_000);
