@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
-import { CourseIconShape, UiIcon } from '../components/icons';
+import { CourseIconShape } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -14,7 +14,8 @@ import { useCourseKinds, useFreshOnOpen, useHiddenCommunities } from '../lib/com
 import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
-import { useBack, useKept } from '../context/TrailContext';
+import { useKept } from '../context/TrailContext';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 import { SearchField } from '../components/SearchField';
 
 // One community, on one page. A class is split into tabs (assignments, grades, files…) because each is a different job;
@@ -113,22 +114,22 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
   );
 }
 
+/** Back, the community's banner in its color with its icon and name, then what can be done with it, as on a group's page. */
 function Header({ courseId, name, children }: { courseId: number; name: string; children: ReactNode }) {
   const colorOf = useCourseColors();
   const iconOf = useCourseIcons();
   return (
-    <header className="mb-6 overflow-hidden rounded-xl border border-edge bg-surface">
-      <div className="flex items-center gap-3 px-4 py-5 text-white" style={{ backgroundColor: colorOf(courseId) }}>
+    <header className="mb-6">
+      <BackLink to="/communities">{t('Communities')}</BackLink>
+      <div className="mt-1 flex items-center gap-3 rounded-xl px-4 py-5 text-white" style={{ backgroundColor: colorOf(courseId) }}>
         {/* White, as the name: in its own color it would not show on the banner, which is that color. */}
         <CourseIconShape iconKey={iconOf(courseId)} className="h-8 w-8 shrink-0 opacity-90" />
-        <h1 className="text-xl font-bold tracking-tight">{name}</h1>
+        <h1 className={`min-w-0 wrap-break-word ${pageTitleClass}`}>{name}</h1>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">{children}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
     </header>
   );
 }
-
-const action = `inline-flex items-center gap-0.5 disabled:opacity-50 ${linkClass}`;
 
 export function CommunityPage() {
   const courseId = Number(useParams().courseId);
@@ -143,7 +144,6 @@ export function CommunityPage() {
   const navigate = useNavigate();
   const { source, baseUrl } = useAuth();
   const pull = usePull();
-  const back = useBack('/communities');
 
   // The home page first and open (it is usually the community's welcome and main links), then units, then pages.
   const groups = useMemo<Group[]>(() => {
@@ -175,35 +175,28 @@ export function CommunityPage() {
   return (
     <>
       <Header courseId={courseId} name={name}>
-        <Link to={back.to} onClick={back.onClick} className={action}>
-          <UiIcon name="chevronLeft" />
-          {back.label ?? t('Communities')}
-        </Link>
-        {baseUrl && (
-          <a href={`${baseUrl}/courses/${courseId}`} target="_blank" rel="noreferrer" className={action}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
-        )}
         {canSync && (
-          <button onClick={() => pull.syncCommunities([{ id: courseId, name }])} disabled={pull.running} className={action}>
+          <button type="button" onClick={() => pull.syncCommunities([{ id: courseId, name }])} disabled={pull.running} className={buttonClass()}>
             {t('Sync')}
           </button>
         )}
-        <button onClick={() => setHidden(courseId, !isHidden)} className={action}>
+        <button type="button" onClick={() => setHidden(courseId, !isHidden)} className={buttonClass()}>
           {isHidden ? t('Show in feed') : t('Hide from feed')}
         </button>
         <button
+          type="button"
           onClick={() => {
             setKind(courseId, 'class');
             navigate('/communities');
           }}
-          className="ml-auto text-xs text-muted hover:underline"
+          className={buttonClass()}
         >
           {t('Not a community')}
         </button>
-        <Link to={`/courses/${courseId}`} className="text-xs text-muted hover:underline">
+        <Link to={`/courses/${courseId}`} className={buttonClass()}>
           {t('Course view')}
         </Link>
+        {baseUrl && <OpenInCanvas href={`${baseUrl}/courses/${courseId}`} button />}
       </Header>
 
       {nothing ? (
