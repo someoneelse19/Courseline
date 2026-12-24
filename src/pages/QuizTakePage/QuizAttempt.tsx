@@ -24,21 +24,23 @@ export function QuizAttempt(props: Props) {
   return <AttemptBody {...props} questions={inOrder(questions.data)} />;
 }
 
-/** Seconds left by Canvas's clock, then counted here; null for an attempt with no end. */
+/** Milliseconds left by Canvas's clock, then counted here; null for an attempt with no end, and until Canvas has said. */
 function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): number | null {
   const api = useApi();
-  const [end, setEnd] = useState<number | null>(sub.end_at ? Date.parse(sub.end_at) : null);
+  const [end, setEnd] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!sub.end_at) return;
+    const byThisClock = Date.parse(sub.end_at);
     let gone = false;
-    // The computer's clock may be off: Canvas says how long is left, and the end is counted from that.
+    // The computer's clock may be off: Canvas says how long is left, and the end is counted from that. Nothing is counted
+    // before: with a clock that is ahead, the attempt would look over and be handed in as it opens.
     api
       .getQuizTimeLeft(courseId, quizId, sub.id)
       .then((r) => {
-        if (!gone && typeof r.time_left === 'number') setEnd(Date.now() + r.time_left * 1000);
+        if (!gone) setEnd(typeof r.time_left === 'number' ? Date.now() + r.time_left * 1000 : byThisClock);
       })
-      .catch(() => {});
+      .catch(() => !gone && setEnd(byThisClock));
     return () => {
       gone = true;
     };
@@ -94,7 +96,11 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     }
   };
 
+  // Never two at once: time can run out while the student's own hand-in is on its way.
+  const onItsWay = useRef(false);
   const handIn = async () => {
+    if (onItsWay.current) return;
+    onItsWay.current = true;
     setHandingIn(true);
     setProblem(null);
     try {
@@ -105,6 +111,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
       onDone(result);
     } catch (err) {
       setProblem(err instanceof Error ? err : new Error(String(err)));
+      onItsWay.current = false;
       setHandingIn(false);
     }
   };
@@ -113,7 +120,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const expired = timeLeft != null && timeLeft <= 0;
   const handedInForTime = useRef(false);
   useEffect(() => {
-    if (expired && !handedInForTime.current) {
+    if (expired && !handingIn && !handedInForTime.current) {
       handedInForTime.current = true;
       void handIn();
     }
@@ -141,7 +148,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
             onFlag={() => void flag(q)}
             state={saver.states[String(q.id)]}
           >
-            <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} />
+            <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} note={<SaveNote state={saver.states[String(q.id)]} />} handingIn={handingIn} />
           </QuestionCard>
         ))}
         {oneAtATime && (

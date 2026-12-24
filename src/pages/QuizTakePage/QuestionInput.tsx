@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { QuizQuestion } from '../../api/types';
 import { HtmlContent } from '../../components/HtmlContent';
 import { UiIcon } from '../../components/icons';
@@ -18,6 +18,10 @@ type Props = {
   onChange: (value: Answer, typing: boolean) => void;
   courseId: number;
   quizId: number;
+  /** Whether the answer is saved, shown again in the essay's editor (it covers the question). */
+  note?: ReactNode;
+  /** The attempt is being handed in: the essay's editor closes. */
+  handingIn?: boolean;
 };
 
 const str = (v: unknown) => (v == null ? '' : String(v));
@@ -35,7 +39,7 @@ function AnswerLabel({ a }: { a: NonNullable<QuizQuestion['answers']>[number] })
   return a.html ? <HtmlContent html={a.html} /> : <span>{a.text ?? ''}</span>;
 }
 
-export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
+export function QuestionInput({ q, value, onChange, courseId, quizId, note, handingIn = false }: Props) {
   const name = useId();
   const answers = q.answers ?? [];
   switch (kindOf(q)) {
@@ -99,7 +103,7 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
       );
     }
     case 'essay':
-      return <Essay value={str(value)} onChange={(html) => onChange(html, false)} />;
+      return <Essay value={str(value)} onChange={(html) => onChange(html, true)} note={note} handingIn={handingIn} />;
     case 'blanks': {
       const filled = record(value);
       return (
@@ -166,9 +170,15 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
   }
 }
 
-/** An essay: what is written so far, and the editor in the overlay to write it. */
-function Essay({ value, onChange }: { value: string; onChange: (html: string) => void }) {
+/**
+ * An essay: what is written so far, and the editor in the overlay to write it. What is typed there is the answer at once,
+ * as in the plain fields, so nothing is lost however the editor closes or the attempt is handed in.
+ */
+function Essay({ value, onChange, note, handingIn }: { value: string; onChange: (html: string) => void; note: ReactNode; handingIn: boolean }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (handingIn) setOpen(false);
+  }, [handingIn]);
   const written = value.replace(/<[^>]*>/g, '').trim() !== '' || /<img\b/i.test(value);
   return (
     <div>
@@ -186,11 +196,9 @@ function Essay({ value, onChange }: { value: string; onChange: (html: string) =>
           title={t('Your answer')}
           initial={value}
           ariaLabel={t('Your answer')}
-          saveLabel={t('Save answer')}
-          onSave={async (html) => {
-            onChange(html);
-            setOpen(false);
-          }}
+          saveLabel={t('Back to the quiz')}
+          note={note}
+          onTyped={onChange}
           onClose={() => setOpen(false)}
         />
       )}

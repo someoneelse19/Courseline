@@ -26,13 +26,17 @@ vi.mock('../../context/DataContext', () => ({ useQueryStore: () => store }));
 vi.mock('../../hooks/useRecordVisit', () => ({ useRecordVisit: () => {} }));
 vi.mock('../../components/HtmlContent', () => ({ HtmlContent: ({ html }: { html: string }) => <div>{html.replace(/<[^>]*>/g, '')}</div> }));
 vi.mock('../../components/ToolCard', () => ({ ToolCard: ({ url }: { url: string }) => <a href={url}>open in canvas</a> }));
-vi.mock('../../components/RichTextOverlay', () => ({ RichTextOverlay: () => null }));
+// The real editor (Tiptap) has its own tests; a plain box that holds HTML stands in for it.
+vi.mock('../../components/RichTextEditor', () => ({
+  RichTextEditor: ({ value, onChange }: { value: string; onChange: (html: string) => void }) => <textarea data-testid="editor" defaultValue={value} onChange={(e) => onChange(e.target.value)} />,
+}));
 
 const loaded = <T,>(data: T) => ({ data, error: undefined, loading: false, refetch: vi.fn() });
 let quiz: Quiz;
 let subs: QuizSubmission[];
 // The same array on every render, as the query store gives it.
-const questions: QuizQuestion[] = [
+let questions: QuizQuestion[];
+const twoQuestions: QuizQuestion[] = [
   { id: 101, position: 1, question_type: 'multiple_choice_question', question_text: '<p>Two plus two?</p>', points_possible: 1, answers: [{ id: 1, text: 'Three' }, { id: 2, text: 'Four' }] },
   { id: 102, position: 2, question_type: 'short_answer_question', question_text: '<p>Name a gas</p>', points_possible: 1 },
 ];
@@ -47,6 +51,7 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   source = 'token';
+  questions = twoQuestions;
   quiz = { id: 40, title: 'Gases', assignment_id: 7, allowed_attempts: 2, question_count: 2, points_possible: 2, question_types: ['multiple_choice_question', 'short_answer_question'] };
   subs = [];
   host = document.createElement('div');
@@ -166,6 +171,116 @@ describe('QuizTakePage', () => {
     expect(host.textContent).toContain('Name a gas');
     expect(button('Previous').disabled).toBe(true);
     expect(localStorage.getItem('courseline.quizReached.900.1')).toBe('1');
+  });
+
+  describe('a written answer', () => {
+    const essay: QuizQuestion[] = [{ id: 103, position: 1, question_type: 'essay_question', question_text: '<p>Why?</p>', points_possible: 1 }];
+    const editor = () => document.querySelector<HTMLTextAreaElement>('[data-testid=editor]');
+    const write = (html: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(editor()!, html);
+        editor()!.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    const sent = () => (api.answerQuizQuestions.mock.calls as unknown as [unknown, { answer: unknown }[]][]).map(([, [w]]) => w.answer);
+    const inDialog = (text: string) => [...document.querySelectorAll<HTMLElement>('[role=dialog] button')].find((b) => b.textContent === text);
+    const openEditor = async (sub: Partial<QuizSubmission> = {}) => {
+      questions = essay;
+      subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', ...sub } as QuizSubmission];
+      await render();
+      await click(button('Resume attempt'));
+      await click(button('Write your answer'));
+      await later(0);
+      await later(0); // the editor loads when it is first opened
+      expect(editor()).not.toBeNull();
+    };
+    beforeEach(() => {
+      vi.useFakeTimers();
+      api.completeQuizAttempt.mockResolvedValue({ id: 900, attempt: 1, workflow_state: 'pending_review' });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('is handed in as it stands in the open editor when time runs out, once', async () => {
+      api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 5 });
+      await openEditor({ end_at: new Date(Date.now() + 5000).toISOString() });
+      await later(3800);
+      await write('<p>half a <b>thought</b><script>x()</script></p>');
+      await later(1300); // the end comes before the pause that would have sent it
+      await later(5000);
+      expect(sent()).toEqual(['<p>half a <b>thought</b></p>']);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(api.answerQuizQuestions.mock.invocationCallOrder[0]).toBeLessThan(api.completeQuizAttempt.mock.invocationCallOrder[0]);
+      expect(editor()).toBeNull();
+      expect(host.textContent).toContain('Handed in');
+    });
+
+    it('is saved once typing pauses, and closing the editor never asks or loses it', async () => {
+      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await openEditor();
+      await write('<p>one</p>');
+      await later(TYPING_PAUSE_MS - 100);
+      await write('<p>one two</p>');
+      await later(TYPING_PAUSE_MS - 100);
+      expect(sent()).toEqual([]);
+      await later(100);
+      expect(sent()).toEqual(['<p>one two</p>']);
+      expect(document.querySelector('[role=dialog]')!.textContent).toContain('Saved');
+      expect(inDialog('Cancel')).toBeUndefined();
+
+      await write('<p>one two three</p>');
+      await click(document.querySelector<HTMLElement>('button[aria-label=Close]')!);
+      expect(editor()).toBeNull();
+      expect(ask).not.toHaveBeenCalled();
+      expect(host.textContent).toContain('one two three');
+      await later(TYPING_PAUSE_MS);
+      expect(sent()).toEqual(['<p>one two</p>', '<p>one two three</p>']);
+      ask.mockRestore();
+    });
+
+    it('says in the editor that Canvas refused it, and a cleared answer is sent empty', async () => {
+      await openEditor();
+      api.answerQuizQuestions.mockRejectedValueOnce(new Error('no'));
+      await write('<p>one</p>');
+      await later(TYPING_PAUSE_MS);
+      expect(document.querySelector('[role=dialog]')!.textContent).toContain('Not saved');
+      await write('<p> </p>');
+      await later(TYPING_PAUSE_MS);
+      expect(sent()).toEqual(['<p>one</p>', '']);
+      expect(document.querySelector('[role=dialog]')!.textContent).not.toContain('Not saved');
+      await click(inDialog('Back to the quiz')!);
+      expect(editor()).toBeNull();
+    });
+  });
+
+  it('is handed in once when time runs out while the hand-in is on its way', async () => {
+    vi.useFakeTimers();
+    try {
+      let answer!: (sub: unknown) => void;
+      api.completeQuizAttempt.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+      api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 3 });
+      subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(Date.now() + 3000).toISOString() } as QuizSubmission];
+      await render();
+      await click(button('Resume attempt'));
+      await click(button('Hand in quiz'));
+      await click(button('Hand in'));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(6000)));
+      expect(host.textContent).toContain('Time is up');
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      await act(async () => answer({ id: 900, attempt: 1, workflow_state: 'complete' }));
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('Handed in');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('with the computer\'s clock ahead of Canvas\'s, goes by the time Canvas says is left', async () => {
+    api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 1500 });
+    subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(Date.now() - 2_100_000).toISOString() } as QuizSubmission];
+    await render();
+    await click(button('Resume attempt'));
+    expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+    expect(host.querySelector('[role=timer]')!.textContent).toMatch(/Time left: 2[45]:/);
   });
 
   it('says when every attempt is used', async () => {
