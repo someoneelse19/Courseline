@@ -89,7 +89,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
   const html = () => withMentions(textToHtml(text), picked);
 
   const post = async (html: string) => {
-    const sent = await api.postReply(context, topic.id, html, { parentId: to?.id, file: attach.files[0] });
+    const sent = await draft.send(() => api.postReply(context, topic.id, html, { parentId: to?.id, file: attach.files[0] }));
     draft.restart();
     attach.clear();
     setFormatting(false);

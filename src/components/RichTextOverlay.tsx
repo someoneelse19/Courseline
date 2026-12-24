@@ -76,8 +76,7 @@ export function RichTextOverlay({
     setSaving(true);
     setError(null);
     try {
-      await onSave(cleanEditorHtml(html), text.value.heading.trim());
-      text.forget();
+      await text.send(() => onSave(cleanEditorHtml(html), text.value.heading.trim()));
     } catch (e) {
       setError(e as Error);
       setSaving(false);
@@ -107,7 +106,8 @@ export function RichTextOverlay({
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-col">
+        {/* Nothing more is typed in what is being sent: it would be neither sent nor kept. */}
+        <div {...(saving && { inert: '' })} className="flex h-full min-h-0 flex-col">
           <TypedBack
             back={text.back}
             restart={() => {

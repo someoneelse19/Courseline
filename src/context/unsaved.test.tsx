@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useNavigate, useParams, type NavigateFunction } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiscussionTopic, Page, TopicReply } from '../api/types';
 import { NewDiscussion } from '../components/NewDiscussion';
 import { NewPage } from '../components/NewPage';
@@ -36,7 +36,7 @@ const topic = (id: number): DiscussionTopic => ({ id, title: 'My question', mess
 function Screen() {
   const { kind, id } = useParams();
   const n = Number(id);
-  if (kind === 'page') return <PageTools key={id} where="course" id={1} page={{ url: `p${id}`, title: 'Cells', body, editing_roles: 'teachers,students' } as Page} />;
+  if (kind === 'page') return <PageTools key={id} where="course" id={1} page={{ url: id === 'new' ? id : `p${id}`, title: 'Cells', body, editing_roles: 'teachers,students' } as Page} />;
   if (kind === 'pages') return <NewPage key={id} where="course" id={n} />;
   if (kind === 'topics') return <NewDiscussion key={id} context={n} />;
   if (kind === 'edit') return <TopicEdit key={id} context={1} topic={topic(n)} onDeleted={() => {}} />;
@@ -84,7 +84,7 @@ const back = async () => {
   expect(editor()).toBeNull();
 };
 const press = async (label: string) => {
-  await act(async () => [...document.querySelectorAll<HTMLElement>('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent) === label).at(-1)!.click());
+  await act(async () => [...document.querySelectorAll<HTMLElement>('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent)?.replace(' Student', '') === label).at(-1)!.click());
   await settle();
 };
 const editor = () => document.querySelector<HTMLTextAreaElement>('[data-testid=editor]');
@@ -271,4 +271,71 @@ it('a reply written with formatting comes back for the same reply only', async (
   await press('Write with formatting');
   expect(editor()!.value).toBe('<p>To Ana</p>');
   expect(note()).toBe('What you typed before is back, in place of what is in the box now. Discard');
+});
+
+/** Each form: where it is, how to open it, write in it and send it, and what it then says. */
+const forms = {
+  'a reply': { at: '/topic/5', call: 'postReply', open: [], write: () => type(box(), 'Mine'), save: 'Send', text: () => box().value, empty: '' },
+  'a formatted reply': { at: '/topic/5', call: 'postReply', open: ['Write with formatting'], write: () => type(editor()!, '<p>Mine</p>'), save: 'Send', text: () => editor()!.value, empty: '' },
+  'a new discussion': { at: '/topics/1', call: 'createDiscussion', open: ['New discussion'], write: async () => (await type(title(), 'Week 3'), await type(box(), 'Mine')), save: 'Send', text: () => title().value + box().value, empty: '' },
+  'a new page': { at: '/pages/1', call: 'createPage', open: ['New page'], write: async () => (await type(title(), 'Notes'), await type(editor()!, '<p>Mine</p>')), save: 'Create page', text: () => title().value + editor()!.value, empty: '' },
+  'a page': { at: '/page/1', call: 'updatePage', open: ['Edit page'], write: () => type(editor()!, '<p>Mine</p>'), save: 'Save page', text: () => editor()!.value, empty: '<p>As it was</p>' },
+  'a discussion': { at: '/edit/5', call: 'updateDiscussion', open: ['Edit'], write: () => type(editor()!, '<p>Mine</p>'), save: 'Save changes', text: () => editor()!.value, empty: '<p>Text</p>' },
+  'an own reply': { at: '/topic/5', call: 'editReply', open: ['More for the reply by Sam', 'Edit'], write: () => type(editor()!, '<p>Mine</p>'), save: 'Save', text: () => editor()!.value, empty: '<p>Mine</p>' },
+} as const;
+forms satisfies Record<string, { call: keyof typeof api }>;
+
+describe.each(Object.entries(forms))('%s, left while it is being sent', (name, form) => {
+  let end: { yes: () => void; no: () => void };
+  const open = async () => {
+    await go(form.at);
+    for (const label of form.open) await press(label);
+  };
+  const leaveSending = async () => {
+    api[form.call].mockImplementation(() => new Promise((yes, no) => (end = { yes: () => yes({ ...replies[0], id: 3 }), no: () => no(new Error('No')) })));
+    await open();
+    await (name === 'an own reply' ? type(editor()!, '<p>Better</p>') : form.write());
+    await press(form.save);
+    expect(api[form.call]).toHaveBeenCalledOnce();
+    await back();
+  };
+
+  it('is not there to be sent again, while it is on its way or after it worked', async () => {
+    await leaveSending();
+    await open();
+    expect([form.text(), note()]).toEqual([form.empty, null]);
+    await act(async () => end.yes());
+    await back();
+    await open();
+    expect([form.text(), note()]).toEqual([form.empty, null]);
+  });
+
+  it('is there again when it failed', async () => {
+    await leaveSending();
+    await act(async () => end.no());
+    await open();
+    expect(form.text()).toContain(name === 'an own reply' ? 'Better' : 'Mine');
+    expect(note()).toBe('What you typed before is back. Discard');
+  });
+
+  it.each(['yes', 'no'] as const)('leaves what is written meanwhile alone (it worked: %s)', async (how) => {
+    await leaveSending();
+    await open();
+    const field = editor() ?? box();
+    await type(field, 'Newer');
+    await act(async () => end[how]());
+    await go('/');
+    await open();
+    expect(form.text()).toContain('Newer');
+  });
+});
+
+it('an unfinished new page is not taken for a page called "New"', async () => {
+  await go('/pages/1');
+  await press('New page');
+  await type(title(), 'Notes');
+  await back();
+  await go('/page/new');
+  await press('Edit page');
+  expect([editor()!.value, note()]).toEqual(['<p>As it was</p>', null]);
 });

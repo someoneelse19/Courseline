@@ -134,8 +134,8 @@ const same = (a: unknown, b: unknown) => {
 
 /**
  * useState for a form's fields that outlives the form: left with something typed (Back, a swipe, a link), the same form
- * opens with it again. `id` says what is written, with its number, so that it never comes back in another one; null keeps
- * nothing. In memory only. Call `forget` once it is saved or discarded. `back`: it came back, and with "changed", what the
+ * opens with it again. `id` says what is written, with its number, so that it never comes back in another one ("new …" for
+ * what has none yet); null keeps nothing. In memory only. Save it through `send`, and call `forget` when it is discarded. `back`: it came back, and with "changed", what the
  * form starts from (`now`) is no longer what it was then; `restart` drops it. Show both with <TypedBack>.
  */
 export function useUnsaved<T extends object>(id: string | null, now: T) {
@@ -152,9 +152,22 @@ export function useUnsaved<T extends object>(id: string | null, now: T) {
     latest.current = next;
     setValue(next);
   };
-  const forget = () => {
-    // Not what was typed in a newer form while this one was being saved.
-    if (key && (kept?.get(key) as Unsaved<T> | undefined)?.value === latest.current) kept?.delete(key);
+  /** What is kept, when this form put it there: not what was typed in a newer one while this one was being saved. */
+  const own = () => {
+    const entry = key ? (kept?.get(key) as Unsaved<T> | undefined) : undefined;
+    return entry?.value === latest.current ? entry : undefined;
+  };
+  const forget = () => void (own() && kept!.delete(key!));
+  /** Runs what saves it. Another form does not start with it meanwhile, or it could be sent twice: only once that failed. */
+  const send = async <R,>(run: () => Promise<R>): Promise<R> => {
+    const entry = own();
+    forget();
+    try {
+      return await run();
+    } catch (e) {
+      if (entry && !kept!.has(key!)) kept!.set(key!, entry);
+      throw e;
+    }
   };
   const change = (part: Partial<T>) => {
     show({ ...latest.current, ...part });
@@ -168,5 +181,5 @@ export function useUnsaved<T extends object>(id: string | null, now: T) {
     show(start);
     setBack(null);
   };
-  return { value, change, typed: !same(value, start), back, restart, forget };
+  return { value, change, typed: !same(value, start), back, restart, forget, send };
 }

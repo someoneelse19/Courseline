@@ -30,7 +30,7 @@ export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; i
           ariaLabel={t('Page text')}
           saveLabel={t('Create page')}
           heading=""
-          keepAs={`page ${pageContext(where, id)} new`}
+          keepAs={`new page ${pageContext(where, id)}`}
           onSave={create}
           onClose={() => setOpen(false)}
         />
