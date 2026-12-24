@@ -23,6 +23,10 @@
 - **Dark mode:** every colored class that is not a color role needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is
   white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made; and
   the text-entry editor's optional white page, which uses `.force-light` to switch every `dark:` style inside it off.
+- **An open conversation on a phone, in dark mode,** has the page's black (`max-md:dark:bg-page`) behind its messages and
+  its message bar, so they run into the black iOS shows around the bar above the keyboard. Its two headers and the message
+  box stay `bg-surface`; received bubbles are `bg-surface-2` there (`ChatBubbles`' `onPage`), as `bg-fill` over black
+  is the same shade as a file card inside the bubble.
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below), and the calendar on a phone: `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
