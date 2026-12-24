@@ -124,6 +124,12 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 - Animate only `opacity`, `translate` and `scale`. A sheet slides up from the bottom (`animate-sheet`) and
   down again, from where the finger let go when it was pulled (`useLeaveMotion(ref, 'sheet')`, as long as a dialog).
 
+## The same thing on every page
+
+- **One word for one thing**, in each language. Handing work in is "Submit" ("Entregar" in Spanish and Portuguese, and what
+  was handed in is "entrega"; "Enviar" is for messages, reviews and files). A grade is "Nota" or "Calificación", so a calendar note is
+  "Recordatorio" / "Lembrete"; a discussion is "Foro" in Spanish. "All assignments" is only the list of every course.
+
 ## Dropdowns
 
 A choice from a list is `components/Select.tsx`, never a `<select>`, whose list each browser draws its own way:
