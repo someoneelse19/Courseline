@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
@@ -11,7 +11,7 @@ const RichTextEditor = lazy(() => import('./RichTextEditor').then((m) => ({ defa
 /**
  * The text-entry editor in the app's overlay, for writing or editing formatted text that is not a submission: a
  * discussion reply, a reply being edited, a new discussion. `onSave` gets the cleaned HTML; when it throws, the error
- * shows and the text stays.
+ * shows and the text stays. Once something is changed, a click outside does nothing and the other ways to close ask first.
  */
 export function RichTextOverlay({
   title,
@@ -21,6 +21,7 @@ export function RichTextOverlay({
   saveLabel,
   canSave = true,
   header,
+  headerChanged = false,
   onSave,
   onClose,
 }: {
@@ -33,6 +34,8 @@ export function RichTextOverlay({
   canSave?: boolean;
   /** Something to fill in above the text (a title). */
   header?: ReactNode;
+  /** Something was typed in `header`: closing asks, as it does for the text. */
+  headerChanged?: boolean;
   onSave: (html: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -41,6 +44,12 @@ export function RichTextOverlay({
   const [html, setHtml] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  // The editor writes the same text its own way as soon as it is touched: that alone is no change.
+  const asOpened = useRef(initial);
+  const changed = headerChanged || (html !== initial && html !== asOpened.current);
+  const leave = () => {
+    if (!changed || window.confirm(t('Discard what you typed?'))) onClose();
+  };
   const save = async () => {
     if (saving || !canSave || isEditorEmpty(html)) return;
     setSaving(true);
@@ -53,17 +62,17 @@ export function RichTextOverlay({
     }
   };
   return (
-    <Overlay onClose={onClose} label={title}>
+    <Overlay onClose={leave} onPressOutside={() => !changed && onClose()} label={title}>
       <OverlayPanel
         tall
         title={title}
-        onClose={onClose}
+        onClose={leave}
         bodyClassName=""
         footer={
           <div className="space-y-2">
             {error && <ErrorMessage error={error} />}
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <button type="button" onClick={onClose} disabled={saving} className={overlayButton}>
+              <button type="button" onClick={leave} disabled={saving} className={overlayButton}>
                 {t('Cancel')}
               </button>
               <button type="button" onClick={() => void save()} disabled={saving || !canSave || isEditorEmpty(html)} className={buttonClass('primary')}>
@@ -77,7 +86,7 @@ export function RichTextOverlay({
           {header && <div className="shrink-0 border-b border-separator px-4 py-2">{header}</div>}
           <div className="min-h-0 flex-1">
             <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
-              <RichTextEditor value={html} onChange={setHtml} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+              <RichTextEditor value={html} onChange={setHtml} onReady={(own) => (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
             </Suspense>
           </div>
         </div>

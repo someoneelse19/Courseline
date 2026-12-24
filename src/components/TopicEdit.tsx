@@ -94,6 +94,7 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
               className={`w-full px-3 py-1.5 ${fieldClass}`}
             />
           }
+          headerChanged={title !== topic.title}
           onSave={save}
           onClose={() => setEditing(false)}
         />

@@ -56,6 +56,18 @@ describe('RichTextEditor', () => {
     expect(host.textContent).toContain('2 words');
   });
 
+  it('says how it writes the HTML it starts with, so that an undone change is not a change', async () => {
+    const onReady = vi.fn<(html: string) => void>();
+    await act(async () => root.render(<RichTextEditor key="own" value="<div>hello <b>world</b></div>" onChange={onChange} onReady={onReady} ariaLabel="Answer" baseUrl="https://school.test" userId={5} />));
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(onReady.mock.calls).toEqual([['<p>hello <strong>world</strong></p>']]);
+    await selectAll();
+    await click('Italic');
+    expect(last()).not.toBe('<p>hello <strong>world</strong></p>');
+    await click('Undo');
+    expect(last()).toBe('<p>hello <strong>world</strong></p>');
+  });
+
   it('formats the selection: bold, then a heading, then centered', async () => {
     await selectAll();
     await click('Bold');

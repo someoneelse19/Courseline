@@ -15,7 +15,18 @@ import { buttonClass } from './ui';
  * used: the page area keeps its layers to itself (`isolate` in Layout.tsx), so in there it would be under the header and
  * the sidebar. It is then not inside a <form> it was opened from either: a submit button in it names it (`form`).
  */
-export function Overlay({ onClose, children, label }: { onClose: () => void; children: ReactNode; label?: string }) {
+export function Overlay({
+  onClose,
+  onPressOutside = onClose,
+  children,
+  label,
+}: {
+  onClose: () => void;
+  /** A press on the backdrop, when it is not to close it as Escape does. */
+  onPressOutside?: () => void;
+  children: ReactNode;
+  label?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [before] = useState(() => document.activeElement as HTMLElement | null);
   // A file opened from inside it (phones) shows in the page: the overlay waits behind it, and is back when it closes.
@@ -52,7 +63,7 @@ export function Overlay({ onClose, children, label }: { onClose: () => void; chi
       tabIndex={-1}
       data-follows-viewport
       className="fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 outline-none max-md:top-[var(--app-top,0px)] max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      onMouseDown={(e) => e.target === e.currentTarget && onPressOutside()}
     >
       <div className="w-full max-w-6xl">{children}</div>
     </div>,

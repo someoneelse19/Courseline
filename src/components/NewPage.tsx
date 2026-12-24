@@ -47,8 +47,12 @@ export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; i
               className={`w-full px-3 py-2 text-sm ${fieldClass}`}
             />
           }
+          headerChanged={title !== ''}
           onSave={create}
-          onClose={() => setOpen(false)}
+          onClose={() => {
+            setOpen(false);
+            setTitle('');
+          }}
         />
       )}
     </>

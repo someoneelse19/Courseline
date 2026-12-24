@@ -109,6 +109,26 @@ describe('New page', () => {
     expect(host.textContent).not.toContain('not in this course’s Pages list');
   });
 
+  it('asks before a title typed for it is thrown away, and starts empty after that', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    await show('/courses/1/pages');
+    await until('Notes', 'New page');
+    await click('New page');
+    const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
+    await fill(title()!, 'Cells');
+    await click('Cancel');
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(title()!.value).toBe('Cells');
+    confirm.mockReturnValue(true);
+    await click('Cancel');
+    expect(title()).toBeNull();
+    await click('New page');
+    expect(title()!.value).toBe('');
+    await click('Cancel');
+    expect(confirm).toHaveBeenCalledTimes(2);
+  });
+
   it('is not offered where only teachers write pages', async () => {
     roles = 'teachers';
     await show('/courses/1/pages');
