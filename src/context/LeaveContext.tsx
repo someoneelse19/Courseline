@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { buttonClass } from '../components/ui';
+import { Overlay, OverlayPanel } from '../components/Overlay';
+import { actionsClass, buttonClass } from '../components/ui';
 import { useAuth } from './AuthContext';
 import { t } from '../i18n';
 
@@ -143,51 +144,32 @@ export function LeaveProvider({ children }: { children: ReactNode }) {
 
 function LeaveDialog({ pending, canvas, onCancel, onProceed }: { pending: Pending; canvas: boolean; onCancel: () => void; onProceed: (remember: boolean) => void }) {
   const [remember, setRemember] = useState(false);
-  // Escape closes this dialog only, not an overlay under it (the file viewer): handled on the window, first.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      onCancel();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onCancel]);
-
   const where = canvas ? t('Canvas') : pending.host;
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="leave-title"
-      aria-describedby="leave-text"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3"
-      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
-    >
-      <div className="w-full max-w-md rounded-xl border border-edge bg-surface p-5 shadow-xl">
-        <h2 id="leave-title" className="text-base font-semibold">
-          {t('Leave Courseline?')}
-        </h2>
-        <p id="leave-text" className="mt-2 text-sm text-muted">
-          {pending.newTab ? t('This link opens {site} in a new tab, outside Courseline.', { site: where }) : t('This link takes you to {site}, outside Courseline.', { site: where })}
-        </p>
-        <p className="mt-3 line-clamp-3 break-all rounded-lg bg-fill px-3 py-2 text-xs text-muted" title={pending.url}>
-          {pending.url}
-        </p>
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-accent-600" />
-          {t('Don’t ask again for {site}', { site: pending.host })}
-        </label>
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className={buttonClass('secondary')}>
-            {t('Stay')}
-          </button>
-          <button type="button" autoFocus onClick={() => onProceed(remember)} className={buttonClass('primary')}>
-            {t('Continue')}
-          </button>
-        </div>
+    <Overlay onClose={onCancel} label={t('Leave Courseline?')} describedBy="leave-text" alert>
+      <div className="mx-auto max-w-md">
+        <OverlayPanel title={t('Leave Courseline?')} onClose={onCancel} bodyClassName="space-y-3 p-4 text-sm">
+          <p id="leave-text">
+            {pending.newTab ? t('This link opens {site} in a new tab, outside Courseline.', { site: where }) : t('This link takes you to {site}, outside Courseline.', { site: where })}
+          </p>
+          <p className="line-clamp-3 break-all rounded-lg bg-fill px-3 py-2 text-xs text-muted" title={pending.url}>
+            {pending.url}
+          </p>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-accent-600" />
+            {t('Don’t ask again for {site}', { site: pending.host })}
+          </label>
+          <div className={actionsClass}>
+            <button type="button" onClick={onCancel} className={buttonClass('secondary')}>
+              {t('Stay')}
+            </button>
+            <button type="button" autoFocus onClick={() => onProceed(remember)} className={buttonClass('primary')}>
+              {t('Continue')}
+            </button>
+          </div>
+        </OverlayPanel>
       </div>
-    </div>
+    </Overlay>
   );
 }
 
