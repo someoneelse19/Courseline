@@ -54,7 +54,13 @@ export function tn(n: number, one: string, other: string, vars?: Record<string, 
   return t(n === 1 ? one : other, { n, ...vars });
 }
 
+/** A value that ends in a period (a Spanish time, "5:00 p. m.") at the end of a sentence takes the sentence's own: never two. */
 export function t(text: string, vars?: Record<string, string | number>): string {
   const translated = dictionaries[current][text] ?? text;
-  return vars ? translated.replace(/\{(\w+)\}/g, (match, key: string) => (key in vars ? String(vars[key]) : match)) : translated;
+  if (!vars) return translated;
+  return translated.replace(/\{(\w+)\}(\.(?!\.))?/g, (match, key: string, period = '') => {
+    if (!(key in vars)) return match;
+    const value = String(vars[key]);
+    return value.endsWith('.') ? value : value + period;
+  });
 }
