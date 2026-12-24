@@ -34,7 +34,7 @@ describe('RichTextOverlay', () => {
   it('edits a reply with its formatting, links, lists and equations kept (bug 11)', async () => {
     const reply = '<p>See <strong>this</strong> <a href="https://example.test">link</a></p><ul><li>one</li></ul><p><img class="equation_image" src="https://school.test/equation_images/x" alt="LaTeX: x"></p>';
     const onSave = vi.fn(async () => {});
-    await act(async () => root.render(<RichTextOverlay title="Edit your reply" initial={reply} ariaLabel="Edit" saveLabel="Save" onSave={onSave} onClose={() => {}} />));
+    await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Edit your reply" initial={reply} ariaLabel="Edit" saveLabel="Save" onSave={onSave} onClose={() => {}} />));
     await settle();
     const editor = document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!;
     expect(editor.value).toBe(reply); // the editor gets the reply as it is, not its plain text
@@ -50,7 +50,7 @@ describe('RichTextOverlay', () => {
     const onSave = vi.fn(async () => {
       throw new Error('Canvas said no');
     });
-    await act(async () => root.render(<RichTextOverlay title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={onSave} onClose={() => {}} />));
+    await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={onSave} onClose={() => {}} />));
     await settle();
     await act(async () => button('Send').click());
     expect(document.body.textContent).toContain('Canvas said no');
@@ -58,12 +58,12 @@ describe('RichTextOverlay', () => {
   });
 
   describe('closing it', () => {
-    const type = (value: string) =>
+    const write = (box: HTMLInputElement | HTMLTextAreaElement, value: string) =>
       act(async () => {
-        const box = document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!;
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, value);
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value')!.set!.call(box, value);
         box.dispatchEvent(new Event('input', { bubbles: true }));
       });
+    const type = (value: string) => write(document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!, value);
     const dialog = () => document.querySelector('[role=dialog]')!;
     const ways = {
       Escape: () => dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
@@ -73,8 +73,8 @@ describe('RichTextOverlay', () => {
     };
     const close = (way: keyof typeof ways) => act(async () => void ways[way]());
     const onClose = vi.fn();
-    const open = async (props: { headerChanged?: boolean; onSave?: () => Promise<void> } = {}) => {
-      await act(async () => root.render(<RichTextOverlay title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={vi.fn()} onClose={onClose} {...props} />));
+    const open = async (props: { heading?: string; onSave?: () => Promise<void> } = {}) => {
+      await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={vi.fn()} onClose={onClose} {...props} />));
       await settle();
     };
     beforeEach(() => void onClose.mockReset());
@@ -94,16 +94,16 @@ describe('RichTextOverlay', () => {
     });
 
     it('a click outside does nothing once something is typed, a title too', async () => {
-      await open({ headerChanged: true });
+      await open({ heading: 'Old' });
+      await write(document.querySelector<HTMLInputElement>('input[aria-label=Title]')!, 'New');
       await close('outside');
-      await open();
+      expect(onClose).not.toHaveBeenCalled();
+      await close('Escape');
+      await answer('Keep working');
       await type('<p>Hi there</p>');
       await close('outside');
       expect(question()).toBeNull();
       expect(onClose).not.toHaveBeenCalled();
-      await open({ headerChanged: true });
-      await close('Escape');
-      await answer('Keep working');
     });
 
     it.each(['Escape', 'Close', 'Cancel', 'outside'] as const)('%s closes at once when nothing changed', async (way) => {
@@ -132,7 +132,10 @@ describe('RichTextOverlay', () => {
   });
 
   it('cannot save while something else is missing (a title)', async () => {
-    await act(async () => root.render(<RichTextOverlay title="New" initial="<p>Hi</p>" ariaLabel="New" saveLabel="Start" canSave={false} onSave={vi.fn()} onClose={() => {}} />));
+    await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="New" initial="<p>Hi</p>" ariaLabel="New" saveLabel="Start" canSave={false} onSave={vi.fn()} onClose={() => {}} />));
+    await settle();
+    expect(button('Start').disabled).toBe(true);
+    await act(async () => root.render(<RichTextOverlay key="own" keepAs="new" title="New" initial="<p>Hi</p>" heading=" " ariaLabel="New" saveLabel="Start" onSave={vi.fn()} onClose={() => {}} />));
     await settle();
     expect(button('Start').disabled).toBe(true);
   });

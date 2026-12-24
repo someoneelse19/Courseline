@@ -5,7 +5,7 @@ import { advance, loadTrail, placeName, resume, saveTrail, type Trail } from '..
 
 interface TrailValue {
   trail: Trail;
-  /** What useKept keeps, by the history entry's key and its name. Gone with the provider, so at signing out too. */
+  /** What useKept keeps, by the history entry's key and its name, and useUnsaved, by what is written. Gone with the provider, so at signing out too. */
   kept: Map<string, unknown>;
 }
 const TrailContext = createContext<TrailValue | null>(null);
@@ -118,4 +118,68 @@ export function useKept<T>(name: string, initial: T): [T, Dispatch<SetStateActio
   const [value, setValue] = useState<T>(() => (type === 'POP' && kept?.has(id) ? (kept.get(id) as T) : initial));
   useEffect(() => void kept?.set(id, value), [kept, id, value]);
   return [value, setValue];
+}
+
+interface Unsaved<T> {
+  value: T;
+  /** What the form started from when it was typed. */
+  from: T;
+}
+/** Kept with the text, but nothing typed by themselves: who a reply answers and who it names. */
+const ASIDE = ['to', 'picked'];
+const same = (a: unknown, b: unknown) => {
+  const text = (v: unknown) => JSON.stringify(v, (key, x: unknown) => (ASIDE.includes(key) ? undefined : x));
+  return text(a) === text(b);
+};
+
+/**
+ * useState for a form's fields that outlives the form: left with something typed (Back, a swipe, a link), the same form
+ * opens with it again. `id` says what is written, with its number, so that it never comes back in another one ("new …" for
+ * what has none yet); null keeps nothing. In memory only. Save it through `send`, and call `forget` when it is discarded. `back`: it came back, and with "changed", what the
+ * form starts from (`now`) is no longer what it was then; `restart` drops it. Show both with <TypedBack>.
+ */
+export function useUnsaved<T extends object>(id: string | null, now: T) {
+  const kept = useContext(TrailContext)?.kept;
+  // Both as they were when the form opened: a form never moves to another thing.
+  const key = useRef(id && `unsaved ${id}`).current;
+  const start = useRef(now).current;
+  const [was] = useState(() => (key ? (kept?.get(key) as Unsaved<T> | undefined) : undefined));
+  const from = useRef(was?.from ?? start);
+  const latest = useRef(was?.value ?? start);
+  const [value, setValue] = useState(latest.current);
+  const [back, setBack] = useState(was ? (same(was.from, start) ? ('same' as const) : ('changed' as const)) : null);
+  const show = (next: T) => {
+    latest.current = next;
+    setValue(next);
+  };
+  /** What is kept, when this form put it there: not what was typed in a newer one while this one was being saved. */
+  const own = () => {
+    const entry = key ? (kept?.get(key) as Unsaved<T> | undefined) : undefined;
+    return entry?.value === latest.current ? entry : undefined;
+  };
+  const forget = () => void (own() && kept!.delete(key!));
+  /** Runs what saves it. Another form does not start with it meanwhile, or it could be sent twice: only once that failed. */
+  const send = async <R,>(run: () => Promise<R>): Promise<R> => {
+    const entry = own();
+    forget();
+    try {
+      return await run();
+    } catch (e) {
+      if (entry && !kept!.has(key!)) kept!.set(key!, entry);
+      throw e;
+    }
+  };
+  const change = (part: Partial<T>) => {
+    show({ ...latest.current, ...part });
+    if (!key) return;
+    if (same(latest.current, start)) kept?.delete(key);
+    else kept?.set(key, { value: latest.current, from: from.current });
+  };
+  const restart = () => {
+    forget();
+    from.current = start;
+    show(start);
+    setBack(null);
+  };
+  return { value, change, typed: !same(value, start), back, restart, forget, send };
 }

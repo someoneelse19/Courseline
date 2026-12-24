@@ -3,10 +3,11 @@ import type { DiscussionTopic, TopicContext } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { t } from '../i18n';
-import { changedByTopic } from '../lib/discussions';
+import { changedByTopic, contextKey } from '../lib/discussions';
 import { RichTextOverlay } from './RichTextOverlay';
 import { ask } from './Question';
-import { buttonClass, fieldClass } from './ui';
+import { changedInCanvas } from './TypedBack';
+import { buttonClass } from './ui';
 
 /**
  * **Edit** and **Delete** on a discussion or announcement the student may change: Canvas says so on the topic
@@ -18,15 +19,14 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
   const api = useApi();
   const store = useQueryStore();
   const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(topic.title);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canEdit = !!topic.permissions?.update;
   const canDelete = !!topic.permissions?.delete;
   if (!canEdit && !canDelete) return null;
 
-  const save = async (html: string) => {
-    await api.updateDiscussion(context, topic.id, { title: title.trim(), message: html });
+  const save = async (html: string, title: string) => {
+    await api.updateDiscussion(context, topic.id, { title, message: html });
     store.refreshMatching((key) => changedByTopic(key, context, topic.id));
     setEditing(false);
   };
@@ -49,10 +49,7 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
       {canEdit && (
         <button
           type="button"
-          onClick={() => {
-            setTitle(topic.title);
-            setEditing(true);
-          }}
+          onClick={() => setEditing(true)}
           className={buttonClass()}
         >
           {t('Edit')}
@@ -74,17 +71,9 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
           initial={topic.message ?? ''}
           ariaLabel={t('Text')}
           saveLabel={t('Save changes')}
-          canSave={!!title.trim()}
-          header={
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              aria-label={t('Title')}
-              placeholder={t('Title')}
-              className={`w-full px-3 py-1.5 ${fieldClass}`}
-            />
-          }
-          headerChanged={title !== topic.title}
+          heading={topic.title}
+          keepAs={`topic ${contextKey(context)} ${topic.id}`}
+          changedNote={changedInCanvas()}
           onSave={save}
           onClose={() => setEditing(false)}
         />

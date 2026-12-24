@@ -1,10 +1,12 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
+import { useUnsaved } from '../context/TrailContext';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
 import { discardFirst } from './Question';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
-import { buttonClass, ErrorMessage, Spinner } from './ui';
+import { TypedBack } from './TypedBack';
+import { buttonClass, ErrorMessage, fieldClass, Spinner } from './ui';
 
 // The editor (and Tiptap with it) loads the first time it is opened.
 const RichTextEditor = lazy(() => import('./RichTextEditor').then((m) => ({ default: m.RichTextEditor })));
@@ -13,6 +15,7 @@ const RichTextEditor = lazy(() => import('./RichTextEditor').then((m) => ({ defa
  * The text-entry editor in the app's overlay, for writing or editing formatted text that is not a submission: a
  * discussion reply, a reply being edited, a new discussion. `onSave` gets the cleaned HTML; when it throws, the error
  * shows and the text stays. Once something is changed, a click outside does nothing and the other ways to close ask first.
+ * Leaving the page asks nothing: the text is kept for `keepAs`, and there again when the same is opened (`useUnsaved`).
  *
  * With `onTyped` instead of `onSave`, the text is kept as it is typed (a quiz's written answer): there is nothing to save or
  * to lose, so there is no Cancel, no way to close asks, and `saveLabel` names the button that closes it.
@@ -24,8 +27,9 @@ export function RichTextOverlay({
   placeholder,
   saveLabel,
   canSave = true,
-  header,
-  headerChanged = false,
+  heading,
+  keepAs,
+  changedNote,
   note,
   onSave,
   onTyped,
@@ -38,34 +42,41 @@ export function RichTextOverlay({
   saveLabel: string;
   /** Something else must be filled in too (a title). */
   canSave?: boolean;
-  /** Something to fill in above the text (a title). */
-  header?: ReactNode;
-  /** Something was typed in `header`: closing asks, as it does for the text. */
-  headerChanged?: boolean;
+  /** The title it has, or '': shows a field for it above the text, which must be filled in to save. */
+  heading?: string;
+  /** What to say when kept text comes back and `initial` or `heading` is no longer what it was (`TypedBack`). */
+  changedNote?: string;
   /** Next to the buttons (whether the text is saved, with `onTyped`). */
   note?: ReactNode;
   onClose: () => void;
-} & ({ onSave: (html: string) => Promise<void>; onTyped?: undefined } | { onTyped: (html: string) => void; onSave?: undefined })) {
+} & ({ onSave: (html: string, heading: string) => Promise<void>; keepAs: string; onTyped?: undefined } | { onTyped: (html: string) => void; keepAs?: undefined; onSave?: undefined })) {
   const api = useApi();
   const { baseUrl, user } = useAuth();
-  const [html, setHtml] = useState(initial);
+  const text = useUnsaved(keepAs ?? null, { html: initial, heading: heading ?? '' });
+  const { html } = text.value;
+  const [round, setRound] = useState(0); // another one: the editor starts over
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   // The editor writes the same text its own way as soon as it is touched: that alone is no change.
   const asOpened = useRef(initial);
-  const changed = !onTyped && (headerChanged || (html !== initial && html !== asOpened.current));
-  const leave = () => discardFirst(changed, onClose);
+  const changed = !onTyped && text.typed;
+  const ready = canSave && !isEditorEmpty(html) && (heading === undefined || !!text.value.heading.trim());
+  const leave = () =>
+    discardFirst(changed, () => {
+      text.forget();
+      onClose();
+    });
   const type = (next: string) => {
-    setHtml(next);
+    text.change({ html: next === asOpened.current ? initial : next });
     onTyped?.(isEditorEmpty(next) ? '' : cleanEditorHtml(next));
   };
   const save = async () => {
     if (!onSave) return onClose();
-    if (saving || !canSave || isEditorEmpty(html)) return;
+    if (saving || !ready) return;
     setSaving(true);
     setError(null);
     try {
-      await onSave(cleanEditorHtml(html));
+      await text.send(() => onSave(cleanEditorHtml(html), text.value.heading.trim()));
     } catch (e) {
       setError(e as Error);
       setSaving(false);
@@ -88,18 +99,40 @@ export function RichTextOverlay({
                   {t('Cancel')}
                 </button>
               )}
-              <button type="button" onClick={() => void save()} disabled={!!onSave && (saving || !canSave || isEditorEmpty(html))} className={buttonClass('primary')}>
+              <button type="button" onClick={() => void save()} disabled={!!onSave && (saving || !ready)} className={buttonClass('primary')}>
                 {saving ? t('Saving…') : saveLabel}
               </button>
             </div>
           </div>
         }
       >
-        <div className="flex h-full min-h-0 flex-col">
-          {header && <div className="shrink-0 border-b border-separator px-4 py-2">{header}</div>}
+        {/* Nothing more is typed in what is being sent: it would be neither sent nor kept. */}
+        <div {...(saving && { inert: '' })} className="flex h-full min-h-0 flex-col">
+          <TypedBack
+            back={text.back}
+            restart={() => {
+              text.restart();
+              setRound(round + 1);
+            }}
+            changed={changedNote}
+            className="shrink-0 border-b border-separator px-4 py-2"
+          />
+          {heading !== undefined && (
+            <div className="shrink-0 border-b border-separator px-4 py-2">
+              <input
+                value={text.value.heading}
+                autoFocus={!heading}
+                maxLength={255}
+                aria-label={t('Title')}
+                placeholder={t('Title')}
+                onChange={(e) => text.change({ heading: e.target.value })}
+                className={`w-full px-3 py-2 text-sm ${fieldClass}`}
+              />
+            </div>
+          )}
           <div className="min-h-0 flex-1">
             <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
-              <RichTextEditor value={html} onChange={type} onReady={(own) => (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+              <RichTextEditor key={round} value={html} onChange={type} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
             </Suspense>
           </div>
         </div>

@@ -109,7 +109,8 @@ if (!(await ask({ text: t('Delete this reply? This cannot be undone.'), action: 
   replaces "Cancel" where that could be taken for the action ("Cancel booking" / "Keep it"). `safe` makes the button the
   accent color, for a question that loses nothing (reserving a place).
 - `askWhich` has several ways to go on (which events of a series). `discardFirst(typed, leave)` leaves at once when nothing
-  was typed and asks "Discard what you typed?" otherwise; `Sheet`, `Popover` and `RichTextOverlay` use it.
+  was typed and asks "Discard what you typed?" otherwise; `Sheet`, `Popover` and `RichTextOverlay` use it. Leaving the
+  page asks nothing; the editors keep the text ([Text left unsaved](routing.md#text-left-unsaved)).
 - It is over everything, a file or another dialog included. Cancel has the focus, so Enter alone deletes nothing; Escape,
   Close and a click outside are a no, and close only the question. So is leaving the page (Back, a swipe, any other change of
   address, signing out): nothing asked there may still be answered on the next one. Any other dialog drawn outside its page, or

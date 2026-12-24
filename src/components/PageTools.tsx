@@ -9,6 +9,7 @@ import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { RichTextOverlay } from './RichTextOverlay';
 import { ask } from './Question';
+import { changedInCanvas } from './TypedBack';
 import { actionsClass, buttonClass, EmptyState, ErrorMessage, Spinner } from './ui';
 import { t } from '../i18n';
 
@@ -68,6 +69,8 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
           initial={page.body ?? ''}
           ariaLabel={t('Page text')}
           saveLabel={t('Save page')}
+          keepAs={`page ${context} ${slug}`}
+          changedNote={changedInCanvas()}
           onSave={save}
           onClose={() => setEditing(false)}
         />
