@@ -7,11 +7,11 @@ import { useLeaveMotion } from './leaveMotion';
 
 let host: HTMLElement;
 let root: Root;
-let animations: { onfinish?: () => void; how: KeyframeAnimationOptions }[];
+let animations: { onfinish?: () => void; frames: unknown; how: KeyframeAnimationOptions }[];
 
-function Box({ extra }: { extra?: string }) {
+function Box({ extra, kind = 'dialog' }: { extra?: string; kind?: 'dialog' | 'sheet' }) {
   const ref = useRef<HTMLDivElement>(null);
-  useLeaveMotion(ref, 'dialog');
+  useLeaveMotion(ref, kind);
   return (
     <div ref={ref} role="dialog" aria-label="Box" className="box">
       <input id="name" defaultValue="" />
@@ -22,8 +22,8 @@ function Box({ extra }: { extra?: string }) {
 
 beforeEach(() => {
   animations = [];
-  Element.prototype.animate = function (_frames: unknown, how: KeyframeAnimationOptions) {
-    const a = { how };
+  Element.prototype.animate = function (frames: unknown, how: KeyframeAnimationOptions) {
+    const a = { frames, how };
     animations.push(a);
     return a as unknown as Animation;
   } as Element['animate'];
@@ -66,4 +66,12 @@ it('is gone at once with reduced motion, and when it holds a page', async () => 
   await show();
   await close();
   expect(box()).toBeNull();
+});
+
+it('slides a sheet down from where it was pulled to', async () => {
+  await act(async () => root.render(<p><Box kind="sheet" /></p>));
+  const inner = box()!.firstElementChild as HTMLElement;
+  inner.style.setProperty('translate', '0px 120px');
+  await close();
+  expect(animations.map((a) => a.frames)).toEqual([{ backgroundColor: 'transparent' }, [expect.objectContaining({ translate: '0px 120px' }), { translate: '0 100%', transform: 'none' }]]);
 });

@@ -3,18 +3,20 @@
 // the same elements put back for a moment, out of reach of everything, until they have faded.
 import { useLayoutEffect, type RefObject } from 'react';
 
-type Kind = 'dialog' | 'menu';
+type Kind = 'dialog' | 'menu' | 'sheet';
 
 /** Reloads or goes silent when it is put back, so there is nothing to fade. */
 const NOT_PUT_BACK = 'iframe, video, audio, embed, object';
 
 /** How long `kind` moves, in ms, as index.css says it: 0 with reduced motion. */
 function lasts(kind: Kind): number {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(`--motion-${kind}`).trim();
+  const value = getComputedStyle(document.documentElement).getPropertyValue(kind === 'menu' ? '--motion-menu' : '--motion-dialog').trim();
   return (parseFloat(value) || 0) * (value.endsWith('ms') ? 1 : 1000);
 }
 
-/** The element in `ref` fades away when its component goes: a `dialog` sinks a little, a `menu` shrinks to its button. */
+/**
+ * The element in `ref` fades away when its component goes: a `dialog` sinks a little, a `menu` shrinks to its button, and a
+ * `sheet` slides down from where it is, which is where the finger let go when it was pulled. */
 export function useLeaveMotion(ref: RefObject<HTMLElement | null>, kind: Kind) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -48,8 +50,10 @@ function leave(el: HTMLElement, kind: Kind) {
     parent.insertBefore(el, next?.parentNode === parent ? next : null);
     for (const [e, top, left] of scrolled) [e.scrollTop, e.scrollLeft] = [top, left];
     const how = { duration, easing: getComputedStyle(document.documentElement).getPropertyValue('--motion-ease').trim() || 'ease-out', fill: 'forwards' } as const;
-    const fading = el.animate(kind === 'menu' ? [{ opacity, scale }, { opacity: 0, scale: 0.95 }] : [{ opacity }, { opacity: 0 }], how);
-    if (kind === 'dialog' && from) inner.animate([from, { translate: '0 0.5rem', transform: 'none' }], how);
+    // A sheet stays solid as it slides: only the dimming behind it fades.
+    const to = { menu: [{ opacity, scale }, { opacity: 0, scale: 0.95 }], dialog: [{ opacity }, { opacity: 0 }], sheet: { backgroundColor: 'transparent' } }[kind];
+    const fading = el.animate(to, how);
+    if (kind !== 'menu' && from) inner.animate([from, { translate: kind === 'sheet' ? '0 100%' : '0 0.5rem', transform: 'none' }], how);
     fading.onfinish = fading.oncancel = () => el.remove();
   });
 }

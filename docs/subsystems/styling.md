@@ -97,7 +97,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 - A menu or a small panel grows from what opened it: `animate-menu`, with the corner it grows from (`origin-top-right`).
 - To leave with motion, call `useLeaveMotion(ref, 'dialog' | 'menu')` (`lib/leaveMotion.ts`) with a ref on the element that
   has the class. The component still goes at once, and only its picture stays to fade, so no tap, focus or keyboard waits.
-- Animate only `opacity`, `translate` and `scale`. A sheet slides up from the bottom (`animate-sheet`).
+- Animate only `opacity`, `translate` and `scale`. A sheet slides up from the bottom (`animate-sheet`) and
+  down again, from where the finger let go when it was pulled (`useLeaveMotion(ref, 'sheet')`, as long as a dialog).
 
 ## Dropdowns
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 're
 import { createPortal } from 'react-dom';
 import { useEscape } from '../hooks/useEscape';
 import { t } from '../i18n';
+import { useLeaveMotion } from '../lib/leaveMotion';
 import { useTyped } from './Calendar/useTyped';
 import { UiIcon } from './icons';
 import { discardFirst } from './Question';
@@ -18,6 +19,8 @@ export const barButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full 
  * outside does nothing and the others ask first.
  */
 export function Sheet({ title, onClose, action, children }: { title: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLeaveMotion(box, 'sheet');
   const panel = useRef<HTMLDivElement>(null);
   const [pull, setPull] = useState(0);
   const from = useRef<number | null>(null);
@@ -42,7 +45,7 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
   };
 
   return createPortal(
-    <div data-follows-viewport className="fixed inset-x-0 top-[var(--app-top,0px)] z-50 flex h-[var(--app-height,100dvh)] flex-col justify-end bg-black/40 pt-[calc(2.5rem+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && !typed() && onClose()}>
+    <div ref={box} data-follows-viewport className="fixed inset-x-0 top-[var(--app-top,0px)] z-50 flex h-[var(--app-height,100dvh)] flex-col justify-end bg-black/40 pt-[calc(2.5rem+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && !typed() && onClose()}>
       <div
         ref={panel}
         role="dialog"
