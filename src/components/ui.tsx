@@ -41,7 +41,7 @@ export function iconButtonClass(size: 'sm' | 'md' = 'md'): string {
   return `inline-grid shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-fill hover:text-label disabled:pointer-events-none disabled:opacity-30 ${size === 'sm' ? 'h-6 w-6' : 'h-8 w-8'}`;
 }
 
-/** A text field, select or text area (add the size and width where it is used). */
+/** A text field or text area (add the size and width where it is used); a dropdown is components/Select.tsx, which looks the same. */
 export const fieldClass = 'rounded-md border border-control bg-surface text-sm';
 
 /** A link inside text or a card: the accent color, underlined on hover. */

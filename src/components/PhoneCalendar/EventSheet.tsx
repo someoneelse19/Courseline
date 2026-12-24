@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { dateKey, inSeries, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, type PersonalEventFields, type Repeat } from '../../lib/calendar';
 import { UiIcon } from '../icons';
 import { barButton, RowGroup, Sheet } from '../Sheet';
+import { Select } from '../Select';
 import { ErrorMessage } from '../ui';
 
 const FORM = 'phone-calendar-form';
@@ -153,13 +154,7 @@ function EventRows({ fields, change, event }: { fields: PersonalEventFields; cha
       {!event && (
         <RowGroup>
           <Row label={t('Repeats')}>
-            <select value={fields.repeat ?? 'none'} onChange={(e) => change({ repeat: e.target.value as Repeat })} className={pick}>
-              {REPEATS.map((r) => (
-                <option key={r} value={r}>
-                  {repeatName(r)}
-                </option>
-              ))}
-            </select>
+            <Select inRow label={t('Repeats')} value={fields.repeat ?? 'none'} onChange={(repeat) => change({ repeat })} options={REPEATS.map((r) => ({ value: r, label: repeatName(r) }))} />
           </Row>
           {fields.repeat && fields.repeat !== 'none' && (
             <Row label={t('times in all')}>
@@ -180,14 +175,7 @@ function NoteRows({ courses, date, onDate, course, onCourse }: { courses: Course
         <input type="date" value={date} onChange={(e) => onDate(e.target.value)} required className={pick} />
       </Row>
       <Row label={t('Course')}>
-        <select value={course} onChange={(e) => onCourse(e.target.value)} className={`${pick} max-w-52`}>
-          <option value="">{t('No course')}</option>
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name ?? c.course_code}
-            </option>
-          ))}
-        </select>
+        <Select inRow label={t('Course')} className="max-w-52" value={course} onChange={onCourse} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
       </Row>
     </RowGroup>
   );

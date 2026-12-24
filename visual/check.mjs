@@ -293,7 +293,7 @@ const PHONE_PROBE = `(() => {
     if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1 && el.clientHeight > 0) strips.push(name(el) + ' (' + el.clientWidth + ' shows ' + el.scrollWidth + ')');
   }
   const small = [];
-  const fields = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]):not([type=button]):not([type=submit]), textarea, select, [contenteditable=""], [contenteditable=true]';
+  const fields = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]):not([type=button]):not([type=submit]), textarea, select, [role=combobox], [contenteditable=""], [contenteditable=true]';
   for (const el of document.querySelectorAll(fields)) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || el.readOnly || el.disabled) continue;

@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useLeave } from '../../context/LeaveContext';
-import { buttonClass, Card, fieldClass, rowsClass } from '../../components/ui';
-import { getLocale, t, LANGUAGES, type Language } from '../../i18n';
+import { Select } from '../../components/Select';
+import { buttonClass, Card, rowsClass } from '../../components/ui';
+import { getLocale, t, LANGUAGES } from '../../i18n';
 import { keepsData, setKeepsData } from '../../lib/savedData';
 import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
 import { clockIsGuessed, loadClockChoice, saveClockChoice, withClock, type ClockChoice } from '../../lib/systemClock';
@@ -19,18 +20,7 @@ export function LanguagePicker() {
       <p className="-mt-1 mb-3 text-sm text-muted">
         {t('Saved in this browser. Defaults to your browser’s language.')}
       </p>
-      <select
-        value={language}
-        onChange={(e) => setLanguage(e.target.value as Language)}
-        aria-label={t('Language')}
-        className={`px-3 py-1.5 ${fieldClass}`}
-      >
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.label}
-          </option>
-        ))}
-      </select>
+      <Select label={t('Language')} value={language} onChange={setLanguage} options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} />
     </Card>
   );
 }
@@ -44,28 +34,30 @@ export function ClockSettings() {
     setChoice(next);
   };
   const weekday = (day: number) => new Date(2023, 0, 1 + day).toLocaleDateString(getLocale(), { weekday: 'long' }); // Jan 1, 2023 was a Sunday
-  const field = `mt-1 block px-3 py-1.5 ${fieldClass}`;
   return (
     <Card title={t('Date and time')}>
       <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <label className="text-sm font-medium">
+        <label className="flex flex-col items-start gap-1 text-sm font-medium">
           {t('Clock')}
-          <select value={choice.hourCycle ?? ''} onChange={(e) => change({ hourCycle: (e.target.value || undefined) as ClockChoice['hourCycle'] })} className={field}>
-            <option value="">{t('Automatic')}</option>
-            <option value="h12">{t('12-hour (3:06 PM)')}</option>
-            <option value="h23">{t('24-hour (15:06)')}</option>
-          </select>
+          <Select
+            label={t('Clock')}
+            value={choice.hourCycle ?? ''}
+            onChange={(hourCycle) => change({ hourCycle: hourCycle || undefined })}
+            options={[
+              { value: '', label: t('Automatic') },
+              { value: 'h12', label: t('12-hour (3:06 PM)') },
+              { value: 'h23', label: t('24-hour (15:06)') },
+            ]}
+          />
         </label>
-        <label className="text-sm font-medium">
+        <label className="flex flex-col items-start gap-1 text-sm font-medium">
           {t('Weeks start on')}
-          <select value={choice.firstDay ?? ''} onChange={(e) => change({ firstDay: e.target.value === '' ? undefined : Number(e.target.value) })} className={field}>
-            <option value="">{t('Automatic')}</option>
-            {[1, 6, 0].map((day) => (
-              <option key={day} value={day}>
-                {weekday(day)}
-              </option>
-            ))}
-          </select>
+          <Select
+            label={t('Weeks start on')}
+            value={choice.firstDay ?? ''}
+            onChange={(day) => change({ firstDay: day === '' ? undefined : day })}
+            options={[{ value: '', label: t('Automatic') }, ...[1, 6, 0].map((day) => ({ value: day, label: weekday(day) }))]}
+          />
         </label>
       </div>
       <p className="mt-3 text-sm text-muted">

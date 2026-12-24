@@ -3,6 +3,7 @@ import type { DiscussionTopic } from '../api/types';
 import { t } from '../i18n';
 import { arrangeTopics, topicSearchText, type TopicOrder } from '../lib/discussions';
 import { PullDown } from './PullDown';
+import { Select } from './Select';
 import { EmptyState, fieldClass } from './ui';
 import { useKept } from '../context/TrailContext';
 
@@ -34,12 +35,17 @@ export function ArrangedTopics<T extends DiscussionTopic>({ topics, children }: 
               className={`w-full px-3 py-1.5 ${fieldClass}`}
             />
           </PullDown>
-          <select value={order} onChange={(e) => setOrder(e.target.value as TopicOrder)} aria-label={t('Sort discussions')} className={`px-3 py-1.5 ${fieldClass}`}>
-            <option value="activity">{t('Recent activity')}</option>
-            <option value="newest">{t('Newest first')}</option>
-            <option value="oldest">{t('Oldest first')}</option>
-            <option value="title">{t('Title')}</option>
-          </select>
+          <Select
+            label={t('Sort discussions')}
+            value={order}
+            onChange={setOrder}
+            options={[
+              { value: 'activity', label: t('Recent activity') },
+              { value: 'newest', label: t('Newest first') },
+              { value: 'oldest', label: t('Oldest first') },
+              { value: 'title', label: t('Title') },
+            ]}
+          />
         </div>
       )}
       {shown.length === 0 ? <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState> : children(shown)}

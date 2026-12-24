@@ -15,8 +15,8 @@
   color-neutral so the accent is the only brand color.
 - **Controls come from `components/ui.tsx`** (`buttonClass`, `iconButtonClass`, `fieldClass`, `tabClass`, `pillClass`,
   `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
-  so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields keep
-  an outline (`border-control`).
+  so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields and
+  dropdowns keep an outline (`border-control`).
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.
@@ -37,7 +37,7 @@
 - Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch
-  screen (`pointer: coarse`) every field you type into or pick from is 16 px, because iOS zooms the page in when a field
+  screen (`pointer: coarse`) every field you type into is 16 px, because iOS zooms the page in when a field
   with smaller text is tapped; a double tap does not zoom (pinching still does); and `html`, `body` and `Layout`'s
   `<main>` never scroll sideways. Something too wide scrolls inside its own box (a tab bar, `.canvas-html`), or loses
   columns on a phone: the grades and people tables move the status and the role under the name below `sm`.
@@ -46,3 +46,27 @@
 - **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
   a field or panel does not start scrolling the page behind it.
+
+## Dropdowns
+
+A choice from a list is `components/Select.tsx`, never a `<select>`, whose list each browser draws its own way:
+
+```tsx
+<Select label={t('Sort discussions')} value={order} onChange={setOrder} options={[{ value: 'newest', label: t('Newest first') }]} />
+```
+
+- `label` names it for screen readers and titles the phone's sheet, so give it even when the words are also beside it.
+  Values are strings or numbers and keep their type; an empty choice is an option with the value `''`.
+- `size` is the height of what it stands beside: `sm` in a card's header or a table, `md` in a toolbar, `lg` in a form of
+  full-width fields (with `className="w-full"`). `inRow` is the gray one for a row of a phone's sheet.
+- **On a phone** the list is a `Sheet`, over the sheet the button is in, if any. From 20 options on it has a search field.
+  On any touch screen the button is at least 44 px high.
+- **Elsewhere** the list opens under the button, or over it where there is more room, in the browser's top layer
+  (`popover`), so nothing cuts it off. In a dialog it is drawn inside that dialog: the calendar's `Popover` closes on a
+  press outside itself.
+- **Keys:** the button is a `combobox` and the list a `listbox`, which has the focus while it is open. Its Escape does not
+  reach the dialog around it. Picking fires an `input` event, as a `<select>` does, so a form that asks before it is
+  discarded knows it was changed (`useTyped`).
+- In tests, use `test/select.ts`.
+
+A menu that does more than pick one value (Messages' filter, a row's actions) stays a menu of its own.

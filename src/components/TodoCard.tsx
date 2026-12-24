@@ -9,6 +9,7 @@ import { isPlannerDone, plannerRoute, plannerTitle, upcomingTodo } from '../lib/
 import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
+import { Select } from './Select';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
 import { useKept } from '../context/TrailContext';
 
@@ -269,14 +270,7 @@ function NoteForm({
       <div className="flex flex-wrap gap-2">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
-        <select value={course} onChange={(e) => setCourse(e.target.value)} aria-label={t('Course')} className={`${fieldClass} px-2 py-1.5`}>
-          <option value="">{t('No course')}</option>
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name ?? c.course_code}
-            </option>
-          ))}
-        </select>
+        <Select label={t('Course')} value={course} onChange={setCourse} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
       </div>
       {failed && <ErrorMessage error={failed} />}
       <div className="flex gap-2">

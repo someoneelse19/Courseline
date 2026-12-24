@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Folder } from '../api/types';
 import { FolderTools, ItemActions, StorageUsed } from './MyFilesTools';
+import { choose, dropdown, optionsOf } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -46,11 +47,6 @@ const type = (el: HTMLInputElement, value: string) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-const choose = (el: HTMLSelectElement, value: string) =>
-  act(async () => {
-    el.value = value;
-    el.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
 describe('StorageUsed', () => {
@@ -96,9 +92,9 @@ describe('ItemActions', () => {
   it('moves a folder, offering no folder inside it or where it is', async () => {
     await show(<li><ItemActions kind="folder" id={2} name="Notes" parentId={1} /></li>);
     await click('Move Notes');
-    const select = host.querySelector<HTMLSelectElement>('select')!;
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Choose a folder', 'My files / Photos']);
-    await choose(select, '4');
+    const select = dropdown('Move to')!;
+    expect(await optionsOf(select)).toEqual(['Choose a folder', 'My files / Photos']);
+    await choose(select, 'My files / Photos');
     await click('Move');
     expect(api.updateFolder).toHaveBeenCalledWith(2, { parent_folder_id: 4 });
   });

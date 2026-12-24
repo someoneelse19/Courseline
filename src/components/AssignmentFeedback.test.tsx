@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, PeerReviewTask, Submission, SubmissionComment } from '../api/types';
 import { FeedbackCard, PeerReviewsCard, SubmissionCard, SubmissionView } from './AssignmentFeedback';
+import { choose, dropdown, optionsOf } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -105,14 +106,12 @@ describe('SubmissionCard attempt switcher', () => {
 
   it('shows the latest attempt first and an earlier one when picked, without the latest-only extras', async () => {
     await renderCard(history);
-    const select = host.querySelector('select')!;
-    expect([...select.options].map((o) => o.textContent)).toEqual([expect.stringContaining('Attempt 2 (latest)'), expect.stringContaining('Attempt 1')]);
+    const select = dropdown('Attempt')!;
+    const attempts = await optionsOf(select);
+    expect(attempts).toEqual([expect.stringContaining('Attempt 2 (latest)'), expect.stringContaining('Attempt 1')]);
     expect(host.textContent).toContain('second draft');
     expect(host.textContent).toContain('quiz results');
-    await act(async () => {
-      select.value = '1';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await choose(select, attempts[1]!);
     expect(host.textContent).toContain('first draft');
     expect(host.textContent).toContain('An earlier attempt');
     expect(host.textContent).not.toContain('second draft');
@@ -122,7 +121,7 @@ describe('SubmissionCard attempt switcher', () => {
 
   it('has no switcher with a single attempt', async () => {
     await renderCard(history.slice(1));
-    expect(host.querySelector('select')).toBeNull();
+    expect(dropdown()).toBeNull();
   });
 });
 

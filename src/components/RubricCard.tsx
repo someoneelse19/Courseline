@@ -5,7 +5,8 @@ import { useQueryStore } from '../context/DataContext';
 import { useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
 import { rubricViews, type RubricViewOption } from '../lib/rubric';
 import { RubricForm, RubricView } from './Rubric';
-import { buttonClass, Card, fieldClass } from './ui';
+import { Select } from './Select';
+import { buttonClass, Card } from './ui';
 import { t } from '../i18n';
 
 // The assignment page's Rubric card. It shows the criteria with one filled-in rubric marked: the teacher's (REST's
@@ -41,13 +42,7 @@ export function RubricCard({ courseId, assignment: a, sub, readOnly }: { courseI
 
   const picker =
     views.length > 1 && !assessing ? (
-      <select value={shown!.key} onChange={(e) => setPicked(e.target.value)} aria-label={t('Whose assessment')} className={`max-w-[12rem] px-2 py-1 text-xs ${fieldClass}`}>
-        {views.map((v) => (
-          <option key={v.key} value={v.key}>
-            {label(v)}
-          </option>
-        ))}
-      </select>
+      <Select label={t('Whose assessment')} size="sm" className="max-w-[12rem]" value={shown!.key} onChange={setPicked} options={views.map((v) => ({ value: v.key, label: label(v) }))} />
     ) : undefined;
 
   return (

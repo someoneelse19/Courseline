@@ -14,6 +14,7 @@ import { MediaComment } from './MediaComment';
 import { AttachButton, AttachedFiles, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
+import { Select } from './Select';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, fieldClass, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
 import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
@@ -78,19 +79,17 @@ export function SubmissionCard({
 function AttemptSwitcher({ attempts, value, onChange }: { attempts: SubmissionAttempt[]; value: number; onChange: (attempt: number) => void }) {
   const latest = attempts[attempts.length - 1]?.attempt;
   return (
-    <select
+    <Select
+      label={t('Attempt')}
+      size="sm"
+      className="max-w-[14rem]"
       value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      aria-label={t('Attempt')}
-      className={`max-w-[14rem] px-2 py-1 text-xs ${fieldClass}`}
-    >
-      {[...attempts].reverse().map((h) => (
-        <option key={h.attempt!} value={h.attempt!}>
-          {h.attempt === latest ? t('Attempt {n} (latest)', { n: h.attempt! }) : t('Attempt {n}', { n: h.attempt! })}
-          {h.submitted_at ? ` · ${formatDue(h.submitted_at)}` : ''}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={[...attempts].reverse().map((h) => ({
+        value: h.attempt!,
+        label: `${h.attempt === latest ? t('Attempt {n} (latest)', { n: h.attempt! }) : t('Attempt {n}', { n: h.attempt! })}${h.submitted_at ? ` · ${formatDue(h.submitted_at)}` : ''}`,
+      }))}
+    />
   );
 }
 

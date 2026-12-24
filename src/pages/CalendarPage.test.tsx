@@ -8,6 +8,7 @@ import { LanguageProvider } from '../context/LanguageContext';
 import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
+import { choose, dropdown } from '../test/select';
 
 // The calendar page against a fake Canvas: its views, the list of calendars, an item's details, personal events (add,
 // edit, delete), sign-up slots (reserve, cancel a booking) and the calendar feed button.
@@ -197,11 +198,7 @@ describe('calendar personal events', () => {
 
       await click('New event');
       await type('Event title', 'Reading group');
-      await act(async () => {
-        const select = document.querySelector<HTMLSelectElement>('select[aria-label="Repeats"]')!;
-        select.value = 'weekly';
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      });
+      await choose(dropdown('Repeats')!, 'Every week');
       await click('Add event');
       expect(body(sent('POST', '/api/v1/calendar_events')[0]).calendar_event).toMatchObject({ title: 'Reading group', rrule: 'FREQ=WEEKLY;INTERVAL=1;COUNT=8' });
 

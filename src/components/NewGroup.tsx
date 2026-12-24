@@ -8,6 +8,7 @@ import { useCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
 import { UiIcon } from './icons';
+import { Select } from './Select';
 import { buttonClass, Card, ExternalLabel, fieldClass, linkClass } from './ui';
 
 /**
@@ -75,11 +76,19 @@ export function NewGroup() {
         </div>
         <div>
           <label htmlFor={`${id}-join`}>{t('Who can join')}</label>
-          <select id={`${id}-join`} value={joinLevel} onChange={(e) => setJoinLevel(e.target.value as NewGroupInput['join_level'])} className={field}>
-            <option value="invitation_only">{t('Only people I invite')}</option>
-            <option value="parent_context_request">{t('Anyone at the school who asks, if I accept')}</option>
-            <option value="parent_context_auto_join">{t('Anyone at the school')}</option>
-          </select>
+          <Select
+            id={`${id}-join`}
+            label={t('Who can join')}
+            size="lg"
+            className="mt-1 w-full"
+            value={joinLevel}
+            onChange={setJoinLevel}
+            options={[
+              { value: 'invitation_only', label: t('Only people I invite') },
+              { value: 'parent_context_request', label: t('Anyone at the school who asks, if I accept') },
+              { value: 'parent_context_auto_join', label: t('Anyone at the school') },
+            ]}
+          />
         </div>
         <div>
           <label htmlFor={`${id}-mails`}>{t('Invite by email (optional)')}</label>
