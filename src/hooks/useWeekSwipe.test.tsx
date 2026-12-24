@@ -46,6 +46,17 @@ async function swipe(events: [number, number][]) {
   }
   act(() => void vi.advanceTimersByTime(500));
 }
+/** The same, without the quiet after it. */
+async function swipeNow(events: [number, number][]) {
+  clock += 1000;
+  for (const [dt, px] of events) {
+    act(() => void vi.advanceTimersByTime(dt));
+    const e = new WheelEvent('wheel', { deltaX: -px, bubbles: true, cancelable: true });
+    Object.defineProperty(e, 'timeStamp', { value: (clock += dt) });
+    act(() => void host.querySelector('#box')!.dispatchEvent(e));
+  }
+  act(() => void vi.advanceTimersByTime(45)); // just past the quiet that ends it
+}
 /** A flick as a Mac sends it, then the glide it adds, which must not turn a second week. */
 const flick = (way: 1 | -1): [number, number][] => [
   ...[3, 8, 7, 14, 12, 24, 29, 25, 33].map((px): [number, number] => [8, way * px]),
@@ -61,6 +72,19 @@ it('turns one week per swipe: left the next, right the one before, the glide aft
   expect(turned).toEqual([1, -1]);
   await swipe(pull(-100));
   expect(turned).toEqual([1, -1, 1]);
+});
+
+it('turns one week for a swipe cut in two, and two for two flicks', async () => {
+  const halves = (gap: number) => async () => {
+    await swipeNow(pull(-100));
+    act(() => void vi.advanceTimersByTime(gap));
+    await swipeNow(pull(-100));
+  };
+  await halves(100)();
+  expect(turned).toEqual([1]);
+  act(() => void vi.advanceTimersByTime(1000));
+  await halves(400)();
+  expect(turned).toEqual([1, 1, 1]);
 });
 
 it('stays on the week for a short slow swipe, and comes back to its place', async () => {
