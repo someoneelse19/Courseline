@@ -5,7 +5,7 @@ import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
 import { CourseIconShape, UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner, FoldTitle, linkClass } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -207,9 +207,9 @@ export function CommunityPage() {
       </Header>
 
       {nothing ? (
-        <EmptyState>
+        <EmptyCard>
           {canSync ? t('Nothing from this community has been synced yet. Sync it to read it here.') : t('This community has nothing to show yet.')}
-        </EmptyState>
+        </EmptyCard>
       ) : (
         <div className="space-y-6">
           <News courseId={courseId} />

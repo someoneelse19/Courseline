@@ -227,6 +227,15 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted">{children}</p>;
 }
 
+/** An empty state that is all a page (or its part under the title) has to say: in a card, as everything else on a page is. */
+export function EmptyCard({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <Card className={className}>
+      <EmptyState>{children}</EmptyState>
+    </Card>
+  );
+}
+
 export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="mb-4 text-2xl font-bold tracking-tight">{children}</h1>;
 }

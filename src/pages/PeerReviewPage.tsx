@@ -5,7 +5,7 @@ import { Attachments } from '../components/Attachments';
 import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -40,7 +40,7 @@ export function PeerReviewPage() {
     return (
       <>
         <BackLink to={back}>{t('Back to the assignment')}</BackLink>
-        <EmptyState>{t('This peer review link is not one Courseline can open.')}</EmptyState>
+        <EmptyCard className="mt-3">{t('This peer review link is not one Courseline can open.')}</EmptyCard>
       </>
     );
   }

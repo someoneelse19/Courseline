@@ -7,7 +7,7 @@ import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
 import { PullDown } from '../components/PullDown';
 import { Select } from '../components/Select';
-import { cardClass, EmptyState, ErrorMessage, Spinner, FoldTitle, Count } from '../components/ui';
+import { cardClass, ErrorMessage, Spinner, FoldTitle, Count, EmptyCard } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
 import { SubmittedFiles } from '../components/SubmittedFiles';
@@ -123,7 +123,7 @@ export function CourseFilesPage() {
       {controls}
 
       {unitsHidden && modules.error && <div className="mb-3"><ErrorMessage error={modules.error} /></div>}
-      {!unitsHidden && moduleList.length === 0 && <EmptyState>{t('This course doesn’t use units (modules), so there’s nothing to group by.')}</EmptyState>}
+      {!unitsHidden && moduleList.length === 0 && <EmptyCard className="mb-3">{t('This course doesn’t use units (modules), so there’s nothing to group by.')}</EmptyCard>}
       {filesNotSynced && (
         <p className="mb-3 rounded-md bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           {t('The Files list has not been synced yet, so only files linked from units are shown. Open Files in Canvas, or press Sync now.')}
@@ -154,10 +154,10 @@ export function CourseFilesPage() {
             </ul>
           </details>
         )}
+        {moduleList.length > 0 && units.length === 0 && loose.length === 0 && <EmptyCard>{t('Nothing matches.')}</EmptyCard>}
         <CutNote list={fileList} canvasUrl={baseUrl ? `${baseUrl}/courses/${courseId}/files` : null} />
       </div>
 
-      {moduleList.length > 0 && units.length === 0 && loose.length === 0 && <EmptyState>{t('Nothing matches.')}</EmptyState>}
       {hiddenUnits > 0 && units.length > 0 && !q && (
         <p className="mt-3 text-xs text-muted">
           {hiddenUnits === 1

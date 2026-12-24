@@ -5,7 +5,7 @@ import { useUp } from '../context/TrailContext';
 import { useFolder } from '../hooks/useCanvasData';
 import { FileRows } from './FileRows';
 import { FolderRows, folderTrail } from './FolderRows';
-import { cardClass, EmptyState, ErrorMessage, linkClass, Spinner } from './ui';
+import { cardClass, EmptyCard, EmptyState, ErrorMessage, linkClass, Spinner } from './ui';
 import { UiIcon } from './icons';
 import { t } from '../i18n';
 
@@ -25,9 +25,9 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
   const { pathname } = useLocation();
   const goUp = useUp(upTo && pathname + upTo);
 
-  if (!token) return <EmptyState>{t('Folders need a Canvas access token.')}</EmptyState>;
+  if (!token) return <EmptyCard>{t('Folders need a Canvas access token.')}</EmptyCard>;
   if (error instanceof CanvasApiError && ['forbidden', 'unauthorized', 'not_found'].includes(error.kind))
-    return <EmptyState>{t('This course hides its Files area, so its folders cannot be shown. Its files are still listed by unit.')}</EmptyState>;
+    return <EmptyCard>{t('This course hides its Files area, so its folders cannot be shown. Its files are still listed by unit.')}</EmptyCard>;
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   if (!data) return <Spinner />;
 

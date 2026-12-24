@@ -4,7 +4,7 @@ import type { Course } from '../api/types';
 import { MiniRing } from '../components/GradeCard';
 import { TodoCard } from '../components/TodoCard';
 import { ActivityCard } from '../components/ActivityCard';
-import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { cardClass, EmptyCard, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
 import { upcomingOf } from '../lib/assignmentState';
@@ -32,7 +32,7 @@ export function DashboardPage() {
       ) : !courses.data ? (
         <Spinner />
       ) : courses.data.length === 0 ? (
-        <EmptyState>{t('No active courses.')}</EmptyState>
+        <EmptyCard>{t('No active courses.')}</EmptyCard>
       ) : (
         <>
           <TodoCard courses={courses.data} />

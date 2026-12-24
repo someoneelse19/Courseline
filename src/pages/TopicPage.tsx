@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -120,10 +120,10 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
       ) : !topic && !query.data ? (
         <Spinner />
       ) : !topic ? (
-        <EmptyState>
+        <EmptyCard className="mt-3">
           {t('This post is not in the course anymore, or you cannot see it.')}{' '}
           <OpenInCanvas href={canvasUrl} inText />
-        </EmptyState>
+        </EmptyCard>
       ) : (
         <>
           <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">

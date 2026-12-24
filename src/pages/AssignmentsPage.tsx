@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, Count } from '../components/ui';
+import { Card, ErrorMessage, ghostEndClass, PageTitle, Spinner, Count, EmptyCard } from '../components/ui';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useAuth } from '../context/AuthContext';
 import { useDatedWork, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
@@ -18,7 +18,7 @@ export function AssignmentsPage() {
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
-  if (courses.data.length === 0) return <EmptyState>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyState>;
+  if (courses.data.length === 0) return <EmptyCard>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyCard>;
 
   return (
     <>

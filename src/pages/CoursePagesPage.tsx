@@ -8,7 +8,7 @@ import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { SectionOrder } from '../components/SectionOrder';
-import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count } from '../components/ui';
+import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -185,7 +185,7 @@ export function CoursePagesPage() {
   const modulesHidden = modules.error instanceof CanvasApiError && ['not_found', 'forbidden', 'unauthorized'].includes(modules.error.kind);
   const partError = pages.error ?? (modulesHidden ? undefined : modules.error);
   const partRetry = pages.error ? pages.refetch : modules.refetch;
-  if (sections.length === 0) return partError ? <ErrorMessage error={partError} onRetry={partRetry} /> : <EmptyState>{t('No pages or units found for this course.')}</EmptyState>;
+  if (sections.length === 0) return partError ? <ErrorMessage error={partError} onRetry={partRetry} /> : <EmptyCard>{t('No pages or units found for this course.')}</EmptyCard>;
 
   // Canvas does not say whether students write pages here; that a page is theirs to edit says it.
   const writable = token && (pages.data ?? []).some((p) => canEditPage(p, 'course'));

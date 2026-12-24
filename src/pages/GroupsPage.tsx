@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -35,8 +35,8 @@ export function groupHas(group: Pick<Group, 'tabs'>, tab: string): boolean {
   return !group.tabs || group.tabs.some((x) => x.id === tab && !x.hidden);
 }
 
-function NeedsToken() {
-  return <EmptyState>{t('Groups need a Canvas access token.')}</EmptyState>;
+function NeedsToken({ className }: { className?: string }) {
+  return <EmptyCard className={className}>{t('Groups need a Canvas access token.')}</EmptyCard>;
 }
 
 function GroupCard({ group, courseName }: { group: Group; courseName?: string }) {
@@ -73,7 +73,7 @@ export function GroupsPage() {
       ) : !groups.data ? (
         <Spinner />
       ) : groups.data.length === 0 ? (
-        <EmptyState>{t('You are not in any groups.')}</EmptyState>
+        <EmptyCard>{t('You are not in any groups.')}</EmptyCard>
       ) : (
         <div className="space-y-6">
           {current.length > 0 && (
@@ -147,7 +147,7 @@ function GroupSections({ group }: { group: Group }) {
   const settled = parts.every((q) => q.data !== undefined || q.error);
   const nothing = settled && parts.every((q) => !q.error && !q.data);
 
-  if (nothing) return <EmptyState>{t('This group has nothing you can see here. Open it in Canvas.')}</EmptyState>;
+  if (nothing) return <EmptyCard>{t('This group has nothing you can see here. Open it in Canvas.')}</EmptyCard>;
   return (
     <div className="space-y-6">
       {group.description && (
@@ -227,7 +227,7 @@ export function GroupPage() {
     <>
       <BackLink to="/groups">{t('Groups')}</BackLink>
       {source !== 'token' ? (
-        <NeedsToken />
+        <NeedsToken className="mt-3" />
       ) : group.error ? (
         <ErrorMessage error={group.error} onRetry={group.refetch} />
       ) : !group.data ? (

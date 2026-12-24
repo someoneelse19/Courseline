@@ -6,7 +6,7 @@ import { SignupSlotsCard } from '../components/CalendarTools';
 import { UiIcon } from '../components/icons';
 import { PhoneCalendar } from '../components/PhoneCalendar';
 import { discardFirst } from '../components/Question';
-import { buttonClass, cardClass, EmptyState, ErrorMessage, iconButtonClass, Spinner } from '../components/ui';
+import { buttonClass, cardClass, ErrorMessage, iconButtonClass, Spinner, EmptyCard } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hooks/useCalendarRange';
 import { useVisibleCourses } from '../hooks/useCanvasData';
@@ -33,7 +33,7 @@ export function CalendarPage() {
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
-  if (courses.data.length === 0) return <EmptyState>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyState>;
+  if (courses.data.length === 0) return <EmptyCard>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyCard>;
   return (
     // What is typed in a sheet or a popover drawn over the page comes through here too: React passes it up its own tree.
     <div className="contents" onInput={onInput}>

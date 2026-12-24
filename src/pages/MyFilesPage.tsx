@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackLink, Card, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { BackLink, Card, ErrorMessage, PageTitle, Spinner, EmptyCard } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
 import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
@@ -35,7 +35,7 @@ export function MyFilesPage() {
         )}
       </div>
       {!token ? (
-        <EmptyState>{t('My files need a Canvas access token.')}</EmptyState>
+        <EmptyCard>{t('My files need a Canvas access token.')}</EmptyCard>
       ) : error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : !data ? (
@@ -47,7 +47,7 @@ export function MyFilesPage() {
             {quota.data && <StorageUsed quota={quota.data} />}
             {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} />}
           </div>
-          {data.folders.length === 0 && data.files.length === 0 && <EmptyState>{t('This folder is empty.')}</EmptyState>}
+          {data.folders.length === 0 && data.files.length === 0 && <EmptyCard>{t('This folder is empty.')}</EmptyCard>}
           {data.folders.length > 0 && (
             <Card title={t('Folders')}>
               <FolderRows
