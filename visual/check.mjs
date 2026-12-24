@@ -31,7 +31,7 @@ const BASELINE_DIR = join(HERE, 'baseline');
 // The app's vite.config.ts finds PDF.js and the .env files from the working folder.
 process.chdir(ROOT);
 
-/** The screens: a name (for the file) and an address. Course 1 is the fake Canvas's course, assignment 5 its lab. */
+/** The screens: a name (for the file), an address, and for some what to press first (a button's text or name), to photograph a dropdown (components/Select.tsx) open. Course 1 is the fake Canvas's course, assignment 5 its lab. */
 const SCREENS = [
   ['dashboard', '/'],
   ['courses', '/courses'],
@@ -50,6 +50,10 @@ const SCREENS = [
   ['groups', '/groups'],
   ['settings', '/settings'],
   ['settings-account', '/settings?tab=account'],
+  ['dropdown-language', '/settings', ['Language']],
+  ['dropdown-long', '/settings?tab=account', ['Time zone']],
+  ['dropdown-quiz', '/courses/1/quizzes/70/take', ['Resume attempt', 'Match for Ribosome']],
+  ['dropdown-calendar', '/calendar', ['New event', 'Repeats']],
 ];
 const VARIANTS = [
   { name: 'light', theme: 'light', width: 1280, height: 800, mobile: false },
@@ -219,7 +223,7 @@ async function settle(send) {
 }
 
 /** Opens one screen in a new tab and photographs it. Also returns what the page logged as errors. */
-async function shoot(cdp, origin, variant, path, probe) {
+async function shoot(cdp, origin, variant, path, { probe, presses = [] } = {}) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => cdp.send(method, params, sessionId);
@@ -249,6 +253,18 @@ async function shoot(cdp, origin, variant, path, probe) {
     await send('Page.navigate', { url: origin + path });
     await Promise.race([loaded, sleep(SETTLE_MS)]);
     const settled = await settle(send);
+    for (const name of presses) {
+      const press = `(() => {
+        const button = [...document.querySelectorAll('button')].find((b) => [b.getAttribute('aria-label'), b.textContent.trim()].includes(${JSON.stringify(name)}));
+        button?.scrollIntoView({ block: 'center' });
+        button?.click();
+        return !!button;
+      })()`;
+      const { result } = await send('Runtime.evaluate', { expression: press, returnByValue: true });
+      if (!result?.value) errors.push(`No button "${name}" on the page`);
+      await sleep(300);
+      await settle(send);
+    }
     if (probe) {
       const { result } = await send('Runtime.evaluate', { expression: probe, returnByValue: true });
       return { found: result?.value, settled, errors };
@@ -293,7 +309,7 @@ const PHONE_PROBE = `(() => {
     if ((o === 'auto' || o === 'scroll') && el.scrollWidth > el.clientWidth + 1 && el.clientHeight > 0) strips.push(name(el) + ' (' + el.clientWidth + ' shows ' + el.scrollWidth + ')');
   }
   const small = [];
-  const fields = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]):not([type=button]):not([type=submit]), textarea, select, [contenteditable=""], [contenteditable=true]';
+  const fields = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=hidden]):not([type=button]):not([type=submit]), textarea, select, [role=combobox], [contenteditable=""], [contenteditable=true]';
   for (const el of document.querySelectorAll(fields)) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || el.readOnly || el.disabled) continue;
@@ -409,11 +425,11 @@ if (flag('phone')) {
   const chrome = await startChrome(origin);
   try {
     const cdp = await connect(chrome.ws);
-    await shoot(cdp, origin, VARIANTS[0], '/', 'true');
+    await shoot(cdp, origin, VARIANTS[0], '/', { probe: 'true' });
     for (const width of [320, 390]) {
       const variant = { name: `phone-${width}`, theme: 'light', width, height: 700, mobile: true };
-      for (const [name, path] of screens) {
-        const { found, settled } = await shoot(cdp, origin, variant, path, PHONE_PROBE);
+      for (const [name, path, presses] of screens) {
+        const { found, settled } = await shoot(cdp, origin, variant, path, { probe: PHONE_PROBE, presses });
         const lines = [
           ...(found.page ? [`the page is ${found.page} px wide`] : []),
           ...found.wide.map((w) => `wider than the phone: ${w}`),
@@ -444,9 +460,9 @@ if (flag('phone')) {
     const unsettled = [];
     const taken = [];
     for (const variant of VARIANTS) {
-      for (const [name, path] of screens) {
+      for (const [name, path, presses] of screens) {
         const file = `${name}.${variant.name}.png`;
-        const { png, settled, errors } = await shoot(cdp, origin, variant, path);
+        const { png, settled, errors } = await shoot(cdp, origin, variant, path, { presses });
         writeFileSync(join(SCREENS_DIR, file), png);
         taken.push(file);
         if (!settled) unsettled.push(file);

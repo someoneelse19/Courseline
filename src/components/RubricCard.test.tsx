@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, RubricAssessmentRecord, RubricSelfAssessment, Submission } from '../api/types';
 import { RubricCard } from './RubricCard';
+import { choose, dropdown, optionsOf } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -57,7 +58,7 @@ describe('RubricCard', () => {
     await render(sub({ rubric_assessment: { _a: { points: 0, rating_id: 'a0' } } }));
     expect(asked.records).toBe(70);
     expect(marked()).toBe('Weak · 0');
-    expect(host.querySelector('select')).toBeNull(); // one rubric only: no picker
+    expect(dropdown()).toBeNull(); // one rubric only: no picker
     await act(async () => void button('Assess yourself')!.click());
     expect(host.textContent).toContain('Canvas takes one self-assessment');
     await act(async () => void button('Strong · 4')!.click());
@@ -76,19 +77,13 @@ describe('RubricCard', () => {
     ];
     await render(sub({ rubric_assessment: { _a: { points: 0, rating_id: 'a0' } } }));
     expect(button('Assess yourself')).toBeUndefined(); // already done: Canvas takes one
-    const select = host.querySelector('select')!;
-    expect([...select.options].map((o) => o.textContent)).toEqual(['Teacher', 'You', 'Classmate 1']);
+    const select = dropdown('Whose assessment')!;
+    expect(await optionsOf(select)).toEqual(['Teacher', 'You', 'Classmate 1']);
     expect(host.textContent).toContain("Your teacher's assessment");
-    await act(async () => {
-      select.value = 'self';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await choose(select, 'You');
     expect(host.textContent).toContain('Your self-assessment');
     expect(marked()).toBe('Strong · 4');
-    await act(async () => {
-      select.value = 'peer-41';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await choose(select, 'Classmate 1');
     expect(host.textContent).toContain('Add sources');
   });
 

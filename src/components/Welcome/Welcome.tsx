@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { t, LANGUAGES, type Language } from '../../i18n';
+import { t, LANGUAGES } from '../../i18n';
 import { closeWelcome, openWelcome, useWelcome } from '../../lib/welcome';
 import { UiIcon } from '../icons';
 import { Overlay, OverlayPanel } from '../Overlay';
-import { buttonClass, fieldClass } from '../ui';
+import { Select } from '../Select';
+import { buttonClass } from '../ui';
 import { Tour } from './Tour';
 
 // The first run (lib/welcome.ts), over whatever screen is open: "show me around" (Tour) or "I know my way around"
@@ -52,13 +53,7 @@ function Choice() {
           {option('search', t('Show me around'), t('A short tour of the screens, then your courses.'), () => openWelcome('tour'))}
           {option('check', t('I know my way around'), t('Import your settings, or set up the essentials.'), () => openWelcome('import'))}
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} aria-label={t('Language')} className={`px-2 py-1 ${fieldClass}`}>
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
+            <Select label={t('Language')} value={language} onChange={setLanguage} options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} />
             <button type="button" onClick={closeWelcome} className={buttonClass('ghost')}>
               {t('Skip for now')}
             </button>

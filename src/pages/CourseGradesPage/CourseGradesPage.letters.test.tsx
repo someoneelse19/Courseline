@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, AssignmentGroup, Course } from '../../api/types';
 import { DataProvider } from '../../context/DataContext';
 import { CourseGradesPage } from './CourseGradesPage';
+import { choose, dropdown, optionsOf } from '../../test/select';
 
 // Grades area: letter grades on the Grades screen. A letters-only course (restrict_quantitative_data) shows letters
 // instead of points and percentages, with a what-if by letter; otherwise the what-if shows the letter beside the percent.
@@ -59,13 +60,6 @@ const groupsOf = (assignments: Assignment[]): AssignmentGroup[] => [{ id: 90, na
 const courseWith = (more: object, enrollment: object) =>
   ({ id: 9, name: 'Bio', apply_assignment_group_weights: false, ...more, enrollments: [{ type: 'student', enrollment_state: 'active', ...enrollment }] }) as unknown as Course;
 
-function choose(select: HTMLSelectElement, value: string) {
-  act(() => {
-    select.value = value;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
-}
-
 function type(input: HTMLInputElement, value: string) {
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
@@ -92,9 +86,9 @@ describe('a letters-only course on the Grades screen', () => {
     const card = [...el.querySelectorAll('section')].find((x) => x.textContent?.startsWith('Current grade'))!;
     expect(card.querySelector('.tabular-nums')?.textContent).toBe('B');
 
-    const select = el.querySelector<HTMLSelectElement>('select[aria-label="What-if letter for Lab 2"]')!;
-    expect([...select.options].map((o) => o.value)).toContain('A-');
-    choose(select, 'A');
+    const select = dropdown('What-if letter for Lab 2')!;
+    expect(await optionsOf(select)).toContain('A-');
+    await choose(select, 'A');
     const bar = el.querySelector('[role="status"]')?.textContent ?? '';
     expect(bar).toContain('What-if: current A');
     expect(bar).not.toContain('%');

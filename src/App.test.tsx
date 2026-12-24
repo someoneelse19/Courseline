@@ -15,6 +15,7 @@ import { resetSeen } from './lib/seen';
 import { resetReadHere } from './lib/canvasRead';
 import { resetFeedbackSeen } from './lib/feedback';
 import { resetWelcome } from './lib/welcome';
+import { choose, dropdown } from './test/select';
 
 // Smoke test for the screens: every route renders against a small fake Canvas, through the real providers,
 // cache and lazy-loaded pages. It checks the screens come up with their data, not how they look.
@@ -488,11 +489,7 @@ describe('language', () => {
   it('switching language in Settings translates the page and is remembered', async () => {
     await show('/settings');
     await until('Date and time');
-    const picker = host.querySelector<HTMLSelectElement>('select[aria-label="Language"]')!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(picker, 'es');
-      picker.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await choose(dropdown('Language')!, 'Español');
     await until('Fecha y hora');
     expect(localStorage.getItem('courseline.language')).toBe('es');
   });

@@ -76,7 +76,7 @@ describe('CourseGradesPage on a phone', () => {
 
   it('filters the assignments from a menu', async () => {
     await click(link('Assignments'));
-    expect(el.querySelector('select')).toBeNull();
+    expect(el.querySelector('[role="combobox"]')).toBeNull();
     const button = el.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')!;
     expect(button.getAttribute('aria-label')).toBe('Filter assignments: All (2)');
     await click(button);

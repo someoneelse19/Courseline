@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Group, Recipient } from '../../api/types';
+import { Select } from '../../components/Select';
 import { ErrorMessage, pillClass, RemoveButton, Spinner, fieldClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useClassmates, useConversations, useCourseRecipients, useCourseStaff, useVisibleCourses } from '../../hooks/useCanvasData';
@@ -100,14 +101,14 @@ export function CourseSelect({ value, onChange }: { value: number | null; onChan
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-xs font-medium text-muted">{t('Course')}</span>
-      <select value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={`w-full px-3 py-2 ${fieldClass}`}>
-        <option value="">{t('Choose a course')}</option>
-        {(courses ?? []).map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+      <Select
+        label={t('Course')}
+        size="lg"
+        className="w-full"
+        value={value ?? ''}
+        onChange={(id) => onChange(id || null)}
+        options={[{ value: '', label: t('Choose a course') }, ...(courses ?? []).map((c) => ({ value: c.id, label: c.name ?? '' }))]}
+      />
     </label>
   );
 }

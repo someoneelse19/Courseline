@@ -3,6 +3,7 @@ import type { QuizQuestion } from '../../api/types';
 import { HtmlContent } from '../../components/HtmlContent';
 import { UiIcon } from '../../components/icons';
 import { RichTextOverlay } from '../../components/RichTextOverlay';
+import { Select } from '../../components/Select';
 import { buttonClass, ErrorMessage, fieldClass } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { t } from '../../i18n';
@@ -125,19 +126,12 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
           {blanksOf(q).map((blank, i) => (
             <label key={blank} className="flex items-center gap-2 text-sm">
               <span className="w-8 shrink-0 text-muted">[{i + 1}]</span>
-              <select
+              <Select
+                label={t('Blank {n}', { n: i + 1 })}
                 value={chosen[blank] ?? ''}
-                onChange={(e) => onChange({ ...chosen, [blank]: e.target.value }, false)}
-                aria-label={t('Blank {n}', { n: i + 1 })}
-                className={`max-w-full px-2 py-1.5 ${fieldClass}`}
-              >
-                <option value="">{t('Choose…')}</option>
-                {optionsFor(q, blank).map((a) => (
-                  <option key={a.id} value={str(a.id)}>
-                    {a.text ?? ''}
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => onChange({ ...chosen, [blank]: id }, false)}
+                options={[{ value: '', label: t('Choose…') }, ...optionsFor(q, blank).map((a) => ({ value: str(a.id), label: a.text ?? '' }))]}
+              />
             </label>
           ))}
         </div>
@@ -152,19 +146,12 @@ export function QuestionInput({ q, value, onChange, courseId, quizId }: Props) {
           {answers.map((a) => (
             <label key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="min-w-0 flex-1 basis-40">{a.left ?? a.text ?? ''}</span>
-              <select
+              <Select
+                label={t('Match for {item}', { item: a.left ?? a.text ?? '' })}
                 value={pairs[str(a.id)] ?? ''}
-                onChange={(e) => onChange({ ...pairs, [str(a.id)]: e.target.value }, false)}
-                aria-label={t('Match for {item}', { item: a.left ?? a.text ?? '' })}
-                className={`max-w-full px-2 py-1.5 ${fieldClass}`}
-              >
-                <option value="">{t('Choose…')}</option>
-                {matches.map((m) => (
-                  <option key={m.match_id} value={str(m.match_id)}>
-                    {m.text}
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => onChange({ ...pairs, [str(a.id)]: id }, false)}
+                options={[{ value: '', label: t('Choose…') }, ...matches.map((m) => ({ value: str(m.match_id), label: m.text }))]}
+              />
             </label>
           ))}
         </div>

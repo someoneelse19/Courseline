@@ -8,6 +8,7 @@ import { ContactsCard } from './ContactsCard';
 import { InboxCard } from './InboxCard';
 import { RegionCard } from './RegionCard';
 import { TokensCard } from './TokensCard';
+import { choose, dropdown, optionsOf } from '../../test/select';
 
 // The cards that change the student's Canvas account, over the real requests and a fake Canvas.
 
@@ -78,20 +79,20 @@ const click = async (text: string, n = 0) => {
   await act(async () => [...host.querySelectorAll('button')].filter((b) => b.textContent === text)[n].click());
   await settle();
 };
-const set = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string) =>
+const set = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, value);
-    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
 describe('RegionCard', () => {
   it('shows and saves the Canvas time zone and language', async () => {
     await show(<RegionCard />);
-    const [zone, locale] = host.querySelectorAll('select');
-    expect(zone.value).toBe('America/Denver');
-    expect(locale.value).toBe('');
-    await set(zone, 'Europe/Madrid');
-    await set(locale, 'pt-BR');
+    const [zone, locale] = [dropdown('Time zone')!, dropdown('Language')!];
+    expect(zone.textContent).toBe('America/Denver');
+    expect(locale.textContent).toContain('The school’s');
+    await choose(zone, 'Europe/Madrid');
+    await choose(locale, (await optionsOf(locale)).find((l) => l?.includes('Brasil'))!);
     expect(writes()).toEqual([
       ['PUT', '/users/self', { user: { time_zone: 'Europe/Madrid' } }],
       ['PUT', '/users/self', { user: { locale: 'pt-BR' } }],
@@ -100,9 +101,9 @@ describe('RegionCard', () => {
   it('goes back to the old one when the school refuses', async () => {
     refuse = true;
     await show(<RegionCard />);
-    await set(host.querySelector('select')!, 'Europe/Madrid');
+    await choose(dropdown('Time zone')!, 'Europe/Madrid');
     await settle();
-    expect(host.querySelector('select')!.value).toBe('America/Denver');
+    expect(dropdown('Time zone')!.textContent).toBe('America/Denver');
     expect(host.querySelector('[role=alert]')!.textContent).toContain('did not allow this change');
   });
 });

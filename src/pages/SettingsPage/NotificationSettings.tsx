@@ -7,7 +7,8 @@ import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useChannelNotificationPreferences, useNotificationChannels } from '../../hooks/useCanvasData';
 import { categoryLabel, FREQUENCIES, notificationRows } from '../../lib/notifications';
-import { Card, EmptyState, ErrorMessage, Spinner, fieldClass } from '../../components/ui';
+import { Select } from '../../components/Select';
+import { Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { OpenCanvasSettings, refusedByCanvas } from './AccountShared';
 
@@ -128,23 +129,14 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                     const frequency = picked ?? cell.frequency;
                     return (
                       <td key={c.id} className="px-2 py-2 align-top">
-                        <select
+                        <Select
+                          label={t('How often to send {category} to {channel}', { category: name, channel: channelLabel(c) })}
+                          size="sm"
+                          className="w-full min-w-[8.5rem]"
                           value={frequency}
-                          onChange={(e) => void change(c, row.key, e.target.value as NotificationFrequency)}
-                          aria-label={t('How often to send {category} to {channel}', { category: name, channel: channelLabel(c) })}
-                          className={`w-full min-w-[8.5rem] px-2 py-1 ${fieldClass}`}
-                        >
-                          {frequency === 'mixed' && (
-                            <option value="mixed" disabled>
-                              {t('Mixed')}
-                            </option>
-                          )}
-                          {FREQUENCIES.map((f) => (
-                            <option key={f} value={f}>
-                              {t(FREQUENCY_LABELS[f])}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(f) => void change(c, row.key, f as NotificationFrequency)}
+                          options={[...(frequency === 'mixed' ? [{ value: 'mixed', label: t('Mixed'), disabled: true }] : []), ...FREQUENCIES.map((f) => ({ value: f, label: t(FREQUENCY_LABELS[f]) }))]}
+                        />
                       </td>
                     );
                   })}

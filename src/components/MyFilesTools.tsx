@@ -7,6 +7,7 @@ import { formatBytes } from '../lib/format';
 import { changedByMyFiles, moveTargets, quotaShare } from '../lib/myFiles';
 import { folderTrail } from './FolderRows';
 import { UiIcon } from './icons';
+import { Select } from './Select';
 import { buttonClass, ErrorMessage, fieldClass, iconButtonClass } from './ui';
 import { t } from '../i18n';
 
@@ -186,14 +187,13 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
           )}
           {mode === 'move' && (
             <form onSubmit={move} className="flex flex-wrap items-center gap-2">
-              <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label={t('Move to')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`}>
-                <option value="">{folders.data ? t('Choose a folder') : t('Loading…')}</option>
-                {targets.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {folderTrail(f).join(' / ')}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label={t('Move to')}
+                className="flex-1"
+                value={target}
+                onChange={setTarget}
+                options={[{ value: '', label: folders.data ? t('Choose a folder') : t('Loading…') }, ...targets.map((f) => ({ value: String(f.id), label: folderTrail(f).join(' / ') }))]}
+              />
               <button disabled={busy || !target} className={buttonClass('primary', 'sm')}>
                 {t('Move')}
               </button>

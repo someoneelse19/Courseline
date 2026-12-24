@@ -4,6 +4,7 @@ import { usePhone } from '../../hooks/usePhone';
 import type { Assignment } from '../../api/types';
 import { CourseGradeCard } from '../../components/GradeCard';
 import type { TrendDatum } from '../../components/GradeTrendChart';
+import { Select } from '../../components/Select';
 import { BackLink, buttonClass, Card, chipClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../../components/ui';
 import { Disclosure } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
@@ -390,20 +391,15 @@ export function CourseGradesPage() {
                         )}
                         <td className={cell(`border-r ${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right ${isOpen ? `rounded-tr-lg ${OPEN_BORDER.r}` : 'rounded-r-lg border-r-transparent'}`)}>
                           {showWhatIf && lettersOnly && (
-                            <select
-                              aria-label={t('What-if letter for {name}', { name: i.name })}
+                            <Select
+                              label={t('What-if letter for {name}', { name: i.name })}
+                              size="sm"
+                              className="w-16 sm:w-20"
                               value={chosenLetter(i.id)}
                               disabled={i.excused || i.omitted || i.points <= 0}
-                              onChange={(e) => setLetter(i.id, i.points, e.target.value)}
-                              className={`${input} w-16 disabled:opacity-40 sm:w-20`}
-                            >
-                              <option value="">—</option>
-                              {(scheme ?? []).map((r) => (
-                                <option key={r.name} value={r.name}>
-                                  {r.name}
-                                </option>
-                              ))}
-                            </select>
+                              onChange={(name) => setLetter(i.id, i.points, name)}
+                              options={[{ value: '', label: '—' }, ...(scheme ?? []).map((r) => ({ value: r.name, label: r.name }))]}
+                            />
                           )}
                           {showWhatIf && !lettersOnly && <input
                             type="number"

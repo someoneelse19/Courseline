@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationSettings } from './NotificationSettings';
+import { choose, dropdown } from '../../test/select';
 
 // Settings → Notifications: one row per category, one column per channel (email and push).
 
@@ -45,7 +46,6 @@ afterEach(() => {
 const render = async (el: React.ReactElement) => {
   await act(async () => root.render(el));
 };
-const picker = (label: string) => host.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
 
 describe('notification table', () => {
   it('has a row per category with its explanation, and a column per channel', async () => {
@@ -59,19 +59,16 @@ describe('notification table', () => {
 
   it('shows each channel\'s frequency, and a dash where the channel is not offered a category', async () => {
     await render(<NotificationSettings />);
-    expect(picker('How often to send Due date to ana@school.test').value).toBe('daily');
-    expect(picker('How often to send Grading to Push notifications').value).toBe('never');
-    expect(picker('How often to send Due date to Push notifications')).toBeNull();
+    expect(dropdown('How often to send Due date to ana@school.test')!.textContent).toBe('Daily summary');
+    expect(dropdown('How often to send Grading to Push notifications')!.textContent).toBe('Off');
+    expect(dropdown('How often to send Due date to Push notifications')).toBeNull();
     expect(host.textContent).toContain('—');
   });
 
   it('sends a changed frequency for that channel and category, then reads the list again', async () => {
     api.setNotificationCategory.mockResolvedValue(undefined);
     await render(<NotificationSettings />);
-    await act(async () => {
-      picker('How often to send Grading to Push notifications').value = 'weekly';
-      picker('How often to send Grading to Push notifications').dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    await choose(dropdown('How often to send Grading to Push notifications')!, 'Weekly summary');
     expect(api.setNotificationCategory).toHaveBeenCalledWith(2, 'grading', 'weekly');
     expect(store.refreshStartingWith).toHaveBeenCalledWith('notificationPrefs');
   });

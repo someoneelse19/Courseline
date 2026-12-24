@@ -100,7 +100,7 @@
     outline: 2px solid rgb(var(--accent-500) / 0.6);
     outline-offset: 2px;
   }
-  :where(input, textarea, select):focus-visible {
+  :where(input, textarea, [role='combobox']):focus-visible {
     outline-offset: 0;
   }
 
@@ -258,30 +258,16 @@
 
 
 /*
- * A dropdown's arrow is drawn here: the browser's own sits against the right edge, whatever the padding. Outside the
- * layers, so a `px-*` on the select does not put its text under the arrow.
- */
-select:not([multiple], [size]) {
-  appearance: none;
-  padding-inline-end: 1.75rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-position: right 0.5rem center;
-  background-repeat: no-repeat;
-  background-size: 1rem;
-}
-
-/*
  * Phones and tablets (a touch screen as the main pointer). Outside every @layer on purpose, so these win over the
  * text-sm and text-xs that fields carry.
  * - iOS zooms the whole page in when a field whose text is smaller than 16 px is tapped (and leaves it zoomed): every
- *   field you type into or pick from is 16 px here, whatever the screen's width. `npm run visual -- --phone` checks it.
+ *   field you type into is 16 px here, whatever the screen's width. `npm run visual -- --phone` checks it.
  * - A double tap does not zoom either (pinching still does, for anyone who needs it), and taps answer at once.
  * - Nothing makes the page itself scroll sideways: what is too wide scrolls inside its own box (a table, the tab bars).
  */
 @media (pointer: coarse) {
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='button'], [type='submit'], [type='reset'], [type='image']),
   textarea,
-  select,
   [contenteditable='true'],
   [contenteditable=''] {
     font-size: 16px;

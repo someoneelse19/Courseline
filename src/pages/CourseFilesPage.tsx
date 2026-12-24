@@ -6,6 +6,7 @@ import type { CourseFile, MasteryPaths, Module, ModuleItem } from '../api/types'
 import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
 import { PullDown } from '../components/PullDown';
+import { Select } from '../components/Select';
 import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
@@ -74,15 +75,16 @@ export function CourseFilesPage() {
           className={`w-full px-3 py-1.5 ${fieldClass}`}
         />
       </PullDown>
-      <select
+      <Select
+        label={t('Files to show')}
         value={mode}
-        onChange={(e) => setMode(e.target.value as Mode)}
-        className={`px-3 py-1.5 ${fieldClass}`}
-      >
-        <option value="files">{t('Files only')}</option>
-        <option value="all">{t('Everything in each unit')}</option>
-        <option value="folders">{t('Folders')}</option>
-      </select>
+        onChange={setMode}
+        options={[
+          { value: 'files', label: t('Files only') },
+          { value: 'all', label: t('Everything in each unit') },
+          { value: 'folders', label: t('Folders') },
+        ]}
+      />
     </div>
   );
   // The folder view needs neither the units nor the file list.

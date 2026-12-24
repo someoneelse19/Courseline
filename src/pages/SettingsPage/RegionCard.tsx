@@ -4,7 +4,8 @@ import { useState, type ReactNode } from 'react';
 import { useApi } from '../../context/AuthContext';
 import { useRegion } from '../../hooks/useCanvasData';
 import { canvasLocales, computerTimeZone, localeName, timeZones } from '../../lib/accountSettings';
-import { buttonClass, Card, ErrorMessage, fieldClass, Spinner } from '../../components/ui';
+import { Select } from '../../components/Select';
+import { buttonClass, Card, ErrorMessage, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
@@ -44,14 +45,14 @@ export function RegionCard() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t('Time zone')}>
-            <select value={zone} disabled={busy} onChange={(e) => void save({ time_zone: e.target.value })} className={`w-full px-2.5 py-1.5 ${fieldClass}`}>
-              {!zone && <option value="">{t('Not set')}</option>}
-              {timeZones(zone || null).map((z) => (
-                <option key={z} value={z}>
-                  {z.replace(/_/g, ' ')}
-                </option>
-              ))}
-            </select>
+            <Select
+              label={t('Time zone')}
+              className="w-full"
+              value={zone}
+              disabled={busy}
+              onChange={(time_zone) => void save({ time_zone })}
+              options={[...(zone ? [] : [{ value: '', label: t('Not set') }]), ...timeZones(zone || null).map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))]}
+            />
             {here && here !== zone && (
               <button type="button" disabled={busy} onClick={() => void save({ time_zone: here })} className={`mt-2 ${buttonClass('ghost', 'sm')}`}>
                 {t('Use this computer’s ({zone})', { zone: here.replace(/_/g, ' ') })}
@@ -59,14 +60,17 @@ export function RegionCard() {
             )}
           </Field>
           <Field label={t('Language')}>
-            <select value={locale} disabled={busy} onChange={(e) => void save({ locale: e.target.value })} className={`w-full px-2.5 py-1.5 ${fieldClass}`}>
-              <option value="">{data.effectiveLocale && !data.locale ? t('The school’s ({language})', { language: localeName(data.effectiveLocale) }) : t('The school’s')}</option>
-              {canvasLocales(locale || null).map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              label={t('Language')}
+              className="w-full"
+              value={locale}
+              disabled={busy}
+              onChange={(to) => void save({ locale: to })}
+              options={[
+                { value: '', label: data.effectiveLocale && !data.locale ? t('The school’s ({language})', { language: localeName(data.effectiveLocale) }) : t('The school’s') },
+                ...canvasLocales(locale || null).map((l) => ({ value: l.code, label: l.name })),
+              ]}
+            />
           </Field>
         </div>
       )}

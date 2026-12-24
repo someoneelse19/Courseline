@@ -1258,6 +1258,7 @@ export const es: Record<string, string> = {
   'Pick a version to read it.': 'Elige una versión para leerla.',
   'Search discussions': 'Buscar en los foros',
   'Sort discussions': 'Ordenar los foros',
+  'Files to show': 'Archivos que se muestran',
   'Newest first': 'Más recientes primero',
   'Oldest first': 'Más antiguos primero',
   'Delete “{title}”? Its replies go too, and Canvas cannot bring it back.': '¿Eliminar «{title}»? Sus respuestas también se eliminan y Canvas no puede recuperarlo.',

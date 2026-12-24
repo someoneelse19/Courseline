@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, Course, PlannerItem } from '../api/types';
+import { dropdown } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -78,7 +79,7 @@ describe('To do: notes', () => {
     await act(async () => (host.querySelector('button[aria-label="Edit note Buy lab goggles"]') as HTMLButtonElement).click());
     const title = host.querySelector('input[aria-label="Note"]') as HTMLInputElement;
     expect(title.value).toBe('Buy lab goggles');
-    expect((host.querySelector('select') as HTMLSelectElement).value).toBe('1');
+    expect(dropdown('Course')!.textContent).toBe('Biology');
     act(() => type(title, 'Buy goggles and gloves'));
     await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click());
     expect(api.updatePlannerNote).toHaveBeenCalledWith(55, expect.objectContaining({ title: 'Buy goggles and gloves', course_id: 1 }));

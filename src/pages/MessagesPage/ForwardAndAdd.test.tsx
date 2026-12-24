@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Conversation } from '../../api/types';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 import { NewMessage } from './NewMessage';
+import { dropdown } from '../../test/select';
 
 // Forward, Add people and writing to a whole group, on mocked hooks (the Messages screen test covers the list).
 
@@ -84,7 +85,7 @@ const thread: Conversation = {
 describe('Forward', () => {
   it("sends the whole thread along to the people chosen, from the conversation's course, then opens it", async () => {
     await render('/messages/1', <ForwardForm conversation={thread} onClose={vi.fn()} />);
-    expect(host.querySelector('select')!.value).toBe('7');
+    expect(dropdown('Course')!.textContent).toBe('Physics');
     expect(host.textContent).toContain('The 2 messages of this conversation go along with yours.');
     await click('Luis Gil');
     await type('Add a message', 'FYI');

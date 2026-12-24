@@ -3,6 +3,7 @@ import type { AppointmentGroup, CalendarEvent, Group } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { getLocale, t } from '../i18n';
 import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
+import { Select } from './Select';
 import { buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
 
 // calendar-dashboard (finish): the calendar's scheduler sign-ups, personal event form and calendar feed button.
@@ -71,13 +72,7 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
               {byGroup && teams.length > 1 && (
                 <label className="mt-1 flex items-center gap-2 text-xs text-muted">
                   {t('Book for')}
-                  <select value={team?.id} onChange={(e) => setForGroup((m) => ({ ...m, [group.id]: Number(e.target.value) }))} className={`${fieldClass} px-2 py-1`}>
-                    {teams.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
+                  <Select label={t('Book for')} size="sm" value={team?.id} onChange={(to) => setForGroup((m) => ({ ...m, [group.id]: to }))} options={teams.map((g) => ({ value: g.id, label: g.name }))} />
                 </label>
               )}
               {byGroup && teams.length === 1 && <p className="mt-1 text-xs text-muted">{t('Booked for your group, {group}.', { group: teams[0].name })}</p>}
@@ -166,13 +161,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       )}
       {!event && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <select value={fields.repeat ?? 'none'} onChange={(e) => setFields((f) => ({ ...f, repeat: e.target.value as Repeat }))} aria-label={t('Repeats')} className={`${fieldClass} px-2 py-1.5`}>
-            {REPEATS.map((r) => (
-              <option key={r} value={r}>
-                {repeatLabel(r)}
-              </option>
-            ))}
-          </select>
+          <Select label={t('Repeats')} value={fields.repeat ?? 'none'} onChange={(repeat) => setFields((f) => ({ ...f, repeat }))} options={REPEATS.map((r) => ({ value: r, label: repeatLabel(r) }))} />
           {fields.repeat && fields.repeat !== 'none' && (
             <label className="flex items-center gap-2">
               <input
