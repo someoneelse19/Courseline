@@ -7,7 +7,7 @@ import { useQueryStore } from '../context/DataContext';
 import { useMentionable, useTopicReplies } from '../hooks/useCanvasData';
 import { useCardBox } from '../hooks/useCardBox';
 import { useFreshReplies } from '../hooks/useReadState';
-import { htmlText } from '../lib/html';
+import { previewText } from '../lib/html';
 import { RIDES } from '../lib/quietFocus';
 import { canRate, contextKey, groupCopyOf } from '../lib/discussions';
 import { withMentions, type Mentionable } from '../lib/mentions';
@@ -33,7 +33,7 @@ import { Menu } from './Menu';
 const nameOf = (r: TopicReply) => r.author ?? t('Unknown author');
 
 /** A reply as the quote on top of its answers. */
-const quoteOf = (r: TopicReply): QuotedMessage => ({ name: nameOf(r), text: htmlText(r.message).slice(0, 140) || (r.attachments[0]?.display_name ?? '') });
+const quoteOf = (r: TopicReply): QuotedMessage => ({ name: nameOf(r), text: previewText(r.message, 140) || (r.attachments[0]?.display_name ?? '') });
 
 /**
  * May the student reply here? Not when it is closed, nor on a course's group discussion, where each group talks in its
