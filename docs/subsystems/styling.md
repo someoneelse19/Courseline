@@ -48,6 +48,16 @@
   wrapper that is there only for buttons is not drawn when it has none: its margin alone would make one edge deeper.
   `Spinner` is centred in the space it fills, with the same room above and below it (`py-6`), so the box it is in
   needs nothing more around it.
+- **Checkboxes and switches:** `index.css` draws every checkbox and radio button (16 px, the accent color), so give one no
+  size or color of its own; at most `mt-0.5` beside text of several lines. A setting that is on or off and changes at once
+  is `components/Switch.tsx`, at the right end of its row, and so is on/off in a phone's sheet. What is part of a form, or
+  picked from a list, is a checkbox.
+- **What folds open** is a `<details>` with `FoldTitle` (`ui.tsx`) as its title, so it has the app's arrow, never the
+  browser's black triangle. A title with more to it draws its own `<summary>` with `Disclosure` in it.
+- **How many** there are, beside a name, is `Count` (`ui.tsx`): "Undated · 3", muted. Not "(3)".
+- **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
+  hover, in no other shade. A name that opens its page keeps the text's color and underlines on hover; a link in a status box
+  or a message bubble takes that box's color, always underlined.
 - Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch

@@ -9,8 +9,8 @@ import { UiIcon } from '../icons';
 import { RowGroup, Sheet } from '../Sheet';
 import { ErrorMessage, Spinner } from '../ui';
 import { usePhoneCalendar } from './CalendarContext';
-import { Switch } from './EventSheet';
 import { ItemRow } from './ItemViews';
+import { Switch } from '../Switch';
 
 /** Which calendars show: tick a course, the student's own events, a group or their notes on or off. */
 export function CalendarsSheet({ token, onHidden, onShowDone, onClose }: { token: boolean; onHidden: (next: Iterable<string>) => void; onShowDone: (show: boolean) => void; onClose: () => void }) {

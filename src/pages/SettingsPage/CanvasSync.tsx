@@ -6,6 +6,7 @@ import { useCourseStyles } from '../../context/CourseStyleContext';
 import { useQueryStore } from '../../context/DataContext';
 import { t } from '../../i18n';
 import { canvasNickname, fromCanvas, setSyncWithCanvas, syncWithCanvas } from '../../lib/courseSync';
+import { Switch } from '../../components/Switch';
 
 // Settings → Courses: keeping the courses' nicknames, colors and order in step with Canvas (lib/courseSync.ts).
 
@@ -73,12 +74,12 @@ export function CanvasSyncControls({ sync, courseIds }: { sync: ReturnType<typeo
   const problem = sync.error ?? state.error;
   return (
     <div className="mb-4 rounded-lg border border-edge p-3">
-      <label className="flex cursor-pointer items-start gap-2 text-sm">
-        <input type="checkbox" checked={sync.on} onChange={(e) => sync.setOn(e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent-600" />
-        <span>
+      <label className="flex cursor-pointer items-center gap-3 text-sm">
+        <span className="min-w-0 flex-1">
           <span className="font-medium">{t('Keep in step with Canvas')}</span>
           <span className="block text-xs text-muted">{t('Nicknames (under 60 characters), colors and the order change in Canvas too, so its own pages and app show them.')}</span>
         </span>
+        <Switch checked={sync.on} onChange={sync.setOn} />
       </label>
       <div className={`mt-2 text-xs ${confirming ? actionsClass : 'flex flex-wrap items-center gap-2'}`}>
         {confirming ? (

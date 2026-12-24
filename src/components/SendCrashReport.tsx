@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { t } from '../i18n';
 import { crashReport, REPORTS_URL, reportText, sendCrashReport } from '../lib/crashReport';
+import { FoldTitle } from './ui';
 
 /** On the crash screen: shows what a report says, and sends it (or copies it, in a build with nowhere to send it). */
 export function SendCrashReport({ error, url = REPORTS_URL }: { error: Error; url?: string }) {
@@ -23,7 +24,7 @@ export function SendCrashReport({ error, url = REPORTS_URL }: { error: Error; ur
     <div className="mt-5 border-t border-red-200 pt-4 text-sm dark:border-red-900">
       <p>{url ? t('You can send a report of this crash, so it can be fixed. It does not say who you are.') : t('You can copy the details of this crash, to report it.')}</p>
       <details className="mt-2">
-        <summary className="cursor-pointer font-medium">{t('What the report says')}</summary>
+        <FoldTitle>{t('What the report says')}</FoldTitle>
         <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface p-3 text-xs text-label">{text}</pre>
       </details>
       <div className="mt-3 flex flex-wrap items-center gap-3" aria-live="polite">

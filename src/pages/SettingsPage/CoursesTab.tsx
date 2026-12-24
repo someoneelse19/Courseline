@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, MoveButtons, rowsClass, Spinner } from '../../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, MoveButtons, rowsClass, Spinner, linkClass } from '../../components/ui';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../../context/CourseStyleContext';
@@ -72,7 +72,7 @@ export function CoursePicker() {
             {shown.map((c) => (
               <li key={c.id}>
                 <label className="flex cursor-pointer items-center gap-3 py-2.5">
-                  <input type="checkbox" checked={checked(c.id)} onChange={() => toggle(c.id)} className="h-4 w-4 accent-accent-600" />
+                  <input type="checkbox" checked={checked(c.id)} onChange={() => toggle(c.id)} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{c.name}</span>
                     <span className="block truncate text-xs text-muted">
@@ -120,7 +120,7 @@ function NicknameField({ nickname, canvasName, max, onSave }: { nickname: string
           className={`w-full max-w-sm px-2.5 py-1.5 placeholder:text-faint ${fieldClass}`}
         />
         {nickname && (
-          <button type="button" onClick={() => onSave('')} className="shrink-0 text-xs text-accent-700 hover:underline dark:text-accent-300">
+          <button type="button" onClick={() => onSave('')} className={`shrink-0 text-xs ${linkClass}`}>
             {t('Use Canvas’s name')}
           </button>
         )}
@@ -313,7 +313,7 @@ export function CourseStylePicker() {
                     })}
                   </div>
                   {(styles[c.id]?.color || styles[c.id]?.icon) && (
-                    <button type="button" onClick={() => reset(c.id)} className="text-xs text-accent-700 hover:underline dark:text-accent-300">
+                    <button type="button" onClick={() => reset(c.id)} className={`text-xs ${linkClass}`}>
                       {t('Back to the automatic color and icon')}
                     </button>
                   )}

@@ -158,7 +158,7 @@ function LeaveDialog({ pending, canvas, onCancel, onProceed }: { pending: Pendin
             {pending.url}
           </p>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-accent-600" />
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             {t('Don’t ask again for {site}', { site: pending.host })}
           </label>
           <div className={actionsClass}>

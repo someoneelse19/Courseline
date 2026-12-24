@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -121,7 +121,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
       ) : !topic ? (
         <EmptyState>
           {t('This post is not in the course anymore, or you cannot see it.')}{' '}
-          <a href={canvasUrl} target="_blank" rel="noreferrer" className="underline">
+          <a href={canvasUrl} target="_blank" rel="noreferrer" className={linkClass}>
             <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
           </a>
         </EmptyState>

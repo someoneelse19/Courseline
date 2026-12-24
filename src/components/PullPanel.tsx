@@ -80,7 +80,7 @@ export function PullPanel() {
           )}
           {state.depthChoice && (
             <label className="flex items-start gap-2 text-xs">
-              <input type="checkbox" checked={state.depth === 'essential'} onChange={(e) => setDepth(e.target.checked ? 'essential' : 'everything')} className="mt-0.5" />
+              <input type="checkbox" checked={state.depth === 'essential'} onChange={(e) => setDepth(e.target.checked ? 'essential' : 'everything')} />
               <span>{t('Essentials only (faster): assignments, grades, units, pages and files; no linked pages')}</span>
             </label>
           )}

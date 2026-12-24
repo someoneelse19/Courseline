@@ -5,7 +5,7 @@ import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
 import { CourseIconShape, UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, rowsClass, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, rowsClass, Spinner, FoldTitle, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -48,7 +48,7 @@ function News({ courseId }: { courseId: number }) {
             ))}
           </ul>
           {!all && posts.length > NEWS_FIRST && (
-            <button onClick={() => setAll(true)} className="mt-2 text-sm text-accent-700 hover:underline dark:text-accent-300">
+            <button onClick={() => setAll(true)} className={`mt-2 text-sm ${linkClass}`}>
               {t('Show all ({n})', { n: posts.length })}
             </button>
           )}
@@ -103,7 +103,7 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
           {shown.map((g) => (
             // Keyed on the search too, so a search opens what it found and clearing it restores the defaults.
             <details key={`${g.key}:${needle}`} open={g.open} className="py-2">
-              <summary className="cursor-pointer font-medium">{g.title}</summary>
+              <FoldTitle className="font-medium">{g.title}</FoldTitle>
               <div className="mt-2">
                 {g.kind === 'page' ? (
                   g.page.body ? <HtmlContent html={g.page.body} /> : <EmptyState>{t('This page is empty.')}</EmptyState>
@@ -134,7 +134,7 @@ function Header({ courseId, name, children }: { courseId: number; name: string; 
   );
 }
 
-const action = 'inline-flex items-center gap-0.5 text-accent-600 hover:underline disabled:opacity-50 dark:text-accent-400';
+const action = `inline-flex items-center gap-0.5 disabled:opacity-50 ${linkClass}`;
 
 export function CommunityPage() {
   const courseId = Number(useParams().courseId);

@@ -202,7 +202,7 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
       />
       {group && (
         <label className="flex w-fit items-center gap-2 text-xs text-muted">
-          <input type="checkbox" checked={toGroup} disabled={sending} onChange={(e) => setToGroup(e.target.checked)} className="h-4 w-4 accent-accent-600" />
+          <input type="checkbox" checked={toGroup} disabled={sending} onChange={(e) => setToGroup(e.target.checked)} />
           {t('Send to the whole group')}
         </label>
       )}
@@ -264,7 +264,7 @@ export function SubmissionView({
         <>
           {truncatedBody && <p className="text-label">{truncatedBody}</p>}
           {sub.attachments?.length ? <p className="text-muted">{t('+ {n} attachment(s)', { n: sub.attachments.length })}</p> : null}
-          <button type="button" onClick={() => setFull(true)} className="text-accent-600 hover:underline dark:text-accent-400">
+          <button type="button" onClick={() => setFull(true)} className={linkClass}>
             {t('...view full submission')}
           </button>
         </>
@@ -292,7 +292,7 @@ function SubmittedWork({ sub }: { sub: Submission }) {
       {sub.url && sub.submission_type === 'basic_lti_launch' ? (
         <ToolCard url={sub.url} name={t('Your answers')} icon="quiz" />
       ) : sub.url && (
-        <a href={sub.url} target="_blank" rel="noreferrer" className="block break-all text-accent-600 underline dark:text-accent-400">
+        <a href={sub.url} target="_blank" rel="noreferrer" className={`block break-all ${linkClass}`}>
           {sub.url}
         </a>
       )}

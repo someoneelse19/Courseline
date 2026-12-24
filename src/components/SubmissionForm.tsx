@@ -5,7 +5,7 @@ import { cleanEditorHtml, countWords, draftOwner, isEditorEmpty, loadDraft, save
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { TabBar } from './TabBar';
-import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass } from './ui';
+import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass, linkClass } from './ui';
 import { htmlText } from '../lib/html';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
@@ -238,7 +238,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
                 <span>
                   {t('{n} words', { n: countWords(htmlText(text)) })} · {t('Draft kept in this browser')}
                 </span>
-                <button type="button" onClick={() => setEditorOpen(true)} className="inline-flex items-center gap-1 font-medium text-accent-600 hover:underline dark:text-accent-400">
+                <button type="button" onClick={() => setEditorOpen(true)} className={`inline-flex items-center gap-1 font-medium ${linkClass}`}>
                   <UiIcon name="pencil" className="h-3.5 w-3.5" />
                   {t('Continue editing')}
                 </button>

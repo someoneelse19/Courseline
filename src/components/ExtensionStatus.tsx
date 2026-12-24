@@ -7,7 +7,7 @@ import { discoverLinks, pendingLinks } from '../extension/linkDiscovery';
 import { issueSummary } from '../extension/valueChecks';
 import { formatAgo, formatAgoShort } from '../lib/format';
 import { t, tn } from '../i18n';
-import { buttonClass } from './ui';
+import { buttonClass, linkClass } from './ui';
 import { Disclosure, UiIcon } from './icons';
 
 const STALE_MS = 24 * 3600e3;
@@ -230,7 +230,7 @@ export function ExtensionStatus() {
           {issues.length > 0 && <ValueIssues issues={issues} names={names} />}
 
           <p className="text-muted">{t('Grades are Canvas’s own total when its Grades page shows one; otherwise Courseline works them out from the scores it has seen.')}</p>
-          <Link to="/settings?tab=account" className="inline-block text-accent-700 underline dark:text-accent-300">
+          <Link to="/settings?tab=account" className={`inline-block ${linkClass}`}>
             {t('Connection settings')}
           </Link>
         </div>

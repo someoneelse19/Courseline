@@ -140,6 +140,13 @@
   textarea::placeholder {
     color: var(--ui-faint);
   }
+  /* Every checkbox and radio button: 16 px and the accent color, with nothing to add where one is used. */
+  input:where([type='checkbox'], [type='radio']) {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    accent-color: rgb(var(--accent-600));
+  }
   /* One focus ring everywhere (keyboard focus, and a text field being typed in): the accent, as on a Mac, instead of
      each browser's own. Elements that draw their own (outline-none plus a ring) are unaffected. */
   :focus-visible {

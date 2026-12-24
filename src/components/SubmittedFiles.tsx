@@ -5,8 +5,8 @@ import { useAssignments, useSubmittedFiles } from '../hooks/useCanvasData';
 import { formatBytes, formatDay } from '../lib/format';
 import { t } from '../i18n';
 import { fileIcon } from './Attachments';
-import { Disclosure, UiIcon } from './icons';
-import { cardClass } from './ui';
+import { UiIcon } from './icons';
+import { cardClass, FoldTitle, Count } from './ui';
 
 /**
  * A course's Files tab: "Your submitted files", what the student handed in to its assignments (every attempt, newest
@@ -22,12 +22,10 @@ export function SubmittedFiles({ courseId, query }: { courseId: number; query: s
   if (!shown.length) return null;
   return (
     <details className={`group ${cardClass}`}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-        <Disclosure />
-        <span>
-          {t('Your submitted files')} <span className="font-normal text-muted">· {shown.length}</span>
-        </span>
-      </summary>
+      <FoldTitle className="px-4 py-3 font-semibold">
+        {t('Your submitted files')}
+        <Count n={shown.length} />
+      </FoldTitle>
       <ul className="divide-y divide-separator px-4">
         {shown.map((f) => (
           <SubmittedRow key={String(f.file.id)} courseId={courseId} item={f} assignment={nameOf.get(f.assignmentId)} />

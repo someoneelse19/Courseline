@@ -5,6 +5,7 @@ import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../../lib/accent';
 import { t } from '../../i18n';
 import { UiIcon } from '../../components/icons';
 import { loadA11y, saveA11y, type A11ySettings } from '../../lib/a11y';
+import { Switch } from '../../components/Switch';
 
 // Settings → Appearance: how Courseline looks (theme, accent color, accessibility).
 
@@ -81,12 +82,12 @@ export function AccessibilitySettings() {
     setSettings(next);
   };
   const option = (key: keyof A11ySettings, label: string, detail: string) => (
-    <label className="flex cursor-pointer items-start gap-3 py-2">
-      <input type="checkbox" checked={settings[key]} onChange={(e) => change({ [key]: e.target.checked })} className="mt-0.5 h-4 w-4 accent-accent-600" />
-      <span className="text-sm">
+    <label className="flex cursor-pointer items-center gap-3 py-2">
+      <span className="min-w-0 flex-1 text-sm">
         <span className="font-medium">{label}</span>
         <span className="block text-xs text-muted">{detail}</span>
       </span>
+      <Switch checked={settings[key]} onChange={(on) => change({ [key]: on })} />
     </label>
   );
   return (

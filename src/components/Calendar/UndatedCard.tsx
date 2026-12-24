@@ -6,8 +6,7 @@ import { useUndatedEvents, useUndatedWork } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
 import type { PlannedAssignment } from '../../lib/plannerWork';
 import { AssignmentList } from '../AssignmentList';
-import { Disclosure } from '../icons';
-import { cardClass, EmptyState, ErrorMessage, Spinner } from '../ui';
+import { cardClass, EmptyState, ErrorMessage, Spinner, FoldTitle, Count } from '../ui';
 import { EventDetails } from './ItemDetails';
 
 const NO_WORK: PlannedAssignment[] = [];
@@ -28,12 +27,10 @@ export function UndatedCard({ courseIds, sources }: { courseIds: number[]; sourc
   if (!token && !n) return null;
   return (
     <details className={`group ${cardClass}`} onToggle={(e) => e.currentTarget.open && setOpened(true)}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-        <Disclosure />
-        <span>
-          {t('Undated')} {asked && data && <span className="font-normal text-muted">· {n}</span>}
-        </span>
-      </summary>
+      <FoldTitle className="px-4 py-3 font-semibold">
+        {t('Undated')}
+        {asked && data && <Count n={n} />}
+      </FoldTitle>
       <div className="px-4 pb-4">
         {events.length > 0 && (
           <ul className="mb-4 space-y-3" aria-label={t('Undated events')}>

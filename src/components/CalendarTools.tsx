@@ -149,7 +149,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <input type="date" value={fields.date} onChange={set('date')} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={!!fields.allDay} onChange={(e) => setFields((f) => ({ ...f, allDay: e.target.checked }))} className="h-4 w-4 accent-accent-600" />
+          <input type="checkbox" checked={!!fields.allDay} onChange={(e) => setFields((f) => ({ ...f, allDay: e.target.checked }))} />
           {t('All day')}
         </label>
       </div>

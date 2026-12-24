@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, rowsClass, Spinner } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, rowsClass, Spinner, FoldTitle, Count } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -83,7 +83,10 @@ export function GroupsPage() {
           )}
           {past.length > 0 && (
             <details open={current.length === 0}>
-              <summary className="cursor-pointer text-sm font-semibold text-muted">{t('Past groups ({n})', { n: past.length })}</summary>
+              <FoldTitle className="text-sm font-semibold text-muted">
+                {t('Past groups')}
+                <Count n={past.length} />
+              </FoldTitle>
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {past.map((g) => (
                   <GroupCard key={g.id} group={g} />
@@ -163,7 +166,7 @@ function GroupSections({ group }: { group: Group }) {
           <div className={rowsClass(2)}>
             {list.map((p) => (
               <details key={p.url ?? p.page_id} open={!!p.front_page} className="py-2">
-                <summary className="cursor-pointer font-medium">{p.title ?? p.url ?? t('Untitled page')}</summary>
+                <FoldTitle className="font-medium">{p.title ?? p.url ?? t('Untitled page')}</FoldTitle>
                 <div className="mt-2">
                   <PageTools where="group" id={id} page={p} />
                   {p.body ? <HtmlContent html={p.body} /> : <EmptyState>{t('This page is empty.')}</EmptyState>}

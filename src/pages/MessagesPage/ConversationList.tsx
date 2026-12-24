@@ -4,7 +4,7 @@ import { isCut } from '../../api/cutList';
 import type { Conversation } from '../../api/types';
 import { UiIcon } from '../../components/icons';
 import { PullDown } from '../../components/PullDown';
-import { ErrorMessage, Spinner, fieldClass } from '../../components/ui';
+import { ErrorMessage, Spinner, fieldClass, linkClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { usePhone } from '../../hooks/usePhone';
@@ -157,7 +157,7 @@ function LoadOlder({ loading, onLoad }: { loading: boolean; onLoad: () => void }
   }, [loading]);
   return (
     <li className="p-3 text-center">
-      <button ref={ref} type="button" disabled={loading} onClick={onLoad} className="text-sm font-medium text-accent-700 hover:underline disabled:opacity-60 dark:text-accent-300">
+      <button ref={ref} type="button" disabled={loading} onClick={onLoad} className={`text-sm font-medium disabled:opacity-60 ${linkClass}`}>
         {loading ? t('Loading…') : t('Load older conversations')}
       </button>
     </li>

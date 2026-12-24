@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
 import { useBack } from '../context/TrailContext';
 import { t } from '../i18n';
-import { UiIcon } from './icons';
+import { Disclosure, UiIcon } from './icons';
 
 // The shared pieces every screen is built from, so the same kind of control looks the same everywhere. Colors are the
 // roles in index.css (bg-surface, bg-fill, text-muted…), never neutral-*.
@@ -197,6 +197,24 @@ export function Card({ title, action, children, className = '' }: { title?: stri
       {children}
     </section>
   );
+}
+
+/**
+ * The title of a <details>, with the app's arrow instead of the browser's triangle. Never a bare
+ * <summary>. `className`: its size, weight and padding.
+ */
+export function FoldTitle({ children, className = 'text-sm font-medium' }: { children: ReactNode; className?: string }) {
+  return (
+    <summary className={`flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden ${className}`}>
+      <Disclosure className="h-4 w-4 shrink-0" />
+      <span className="min-w-0 flex-1">{children}</span>
+    </summary>
+  );
+}
+
+/** How many there are, after a title or a tab's name: "Undated · 3". The one way a count is written beside a name. */
+export function Count({ n }: { n: number }) {
+  return <span className="font-normal tabular-nums text-muted"> · {n}</span>;
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {

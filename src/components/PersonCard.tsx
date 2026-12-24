@@ -5,7 +5,7 @@ import { usePersonProfile } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { PersonAvatar } from './PersonAvatar';
 import { Overlay, OverlayPanel } from './Overlay';
-import { actionsClass, buttonClass, ExternalLabel, Spinner } from './ui';
+import { actionsClass, buttonClass, ExternalLabel, Spinner, linkClass } from './ui';
 
 // courses-groups: the card that opens on a person's name in the People tab. It shows what the roster already knows
 // (name, role, pronouns, picture, email where given) at once, then adds their Canvas profile (title, bio) when the
@@ -46,7 +46,7 @@ export function PersonCard({
               </h3>
               <p className="text-sm text-muted">{[role, p?.title].filter(Boolean).join(' · ')}</p>
               {email && (
-                <a href={`mailto:${email}`} className="mt-1 block truncate text-sm text-accent-700 underline dark:text-accent-300">
+                <a href={`mailto:${email}`} className={`mt-1 block truncate text-sm ${linkClass}`}>
                   {email}
                 </a>
               )}

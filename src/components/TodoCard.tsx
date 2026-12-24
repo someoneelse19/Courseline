@@ -143,7 +143,7 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
                 checked={done}
                 onChange={(e) => toggle(item, e.target.checked)}
                 aria-label={done ? t('Mark {name} as not done', { name: title }) : t('Mark {name} as done', { name: title })}
-                className="h-4 w-4 shrink-0 accent-accent-600"
+               
               />
               <div className="min-w-0 flex-1">
                 <p className={`truncate text-sm font-medium ${done ? 'text-muted line-through' : ''}`}>

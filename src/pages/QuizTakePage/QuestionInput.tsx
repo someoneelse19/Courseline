@@ -49,7 +49,7 @@ export function QuestionInput({ q, value, onChange, courseId, quizId, note, hand
           <legend className="sr-only">{t('Your answer')}</legend>
           {answers.map((a) => (
             <label key={a.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-fill">
-              <input type="radio" name={name} checked={value === str(a.id)} onChange={() => onChange(str(a.id), false)} className="mt-1 accent-accent-600" />
+              <input type="radio" name={name} checked={value === str(a.id)} onChange={() => onChange(str(a.id), false)} className="mt-0.5" />
               <span className="min-w-0 flex-1 text-sm">
                 <AnswerLabel a={a} />
               </span>
@@ -65,7 +65,7 @@ export function QuestionInput({ q, value, onChange, courseId, quizId, note, hand
           <legend className="mb-1 text-xs text-muted">{t('Choose every answer that applies.')}</legend>
           {answers.map((a) => (
             <label key={a.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-fill">
-              <input type="checkbox" checked={picked.includes(str(a.id))} onChange={(e) => toggle(str(a.id), e.target.checked)} className="mt-1 accent-accent-600" />
+              <input type="checkbox" checked={picked.includes(str(a.id))} onChange={(e) => toggle(str(a.id), e.target.checked)} className="mt-0.5" />
               <span className="min-w-0 flex-1 text-sm">
                 <AnswerLabel a={a} />
               </span>

@@ -6,7 +6,7 @@ import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
 import { ask } from '../components/Question';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, rowsClass, Spinner } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, rowsClass, Spinner, linkClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
@@ -195,7 +195,7 @@ export function CoursesPage() {
         <Spinner />
       ) : data.length === 0 ? (
         <EmptyState>
-          {t('No courses to show.')} <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
+          {t('No courses to show.')} <Link to="/settings?tab=courses" className={linkClass}>{t('Choose courses')}</Link>
         </EmptyState>
       ) : groups.length === 0 ? (
         <EmptyState>{t('Nothing matches.')}</EmptyState>

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentTeammates } from '../hooks/useCanvasData';
 import { t } from '../i18n';
-import { Card, ErrorMessage, rowsClass, Spinner } from './ui';
+import { Card, ErrorMessage, rowsClass, Spinner, linkClass } from './ui';
 
 /**
  * A group assignment's "Your group": who hands it in with the student (one submission for the group), each with a
@@ -30,7 +30,7 @@ export function TeammatesCard({ courseId, assignmentId, individually }: { course
                 {m.name}
                 {m.pronouns && <span className="ml-1.5 text-xs font-normal text-muted">({m.pronouns})</span>}
               </span>
-              <Link to={`/messages/new?context_id=course_${courseId}&user_id=${m.id}`} className="text-xs font-medium text-accent-700 hover:underline dark:text-accent-300">
+              <Link to={`/messages/new?context_id=course_${courseId}&user_id=${m.id}`} className={`text-xs font-medium ${linkClass}`}>
                 {t('Message')}
               </Link>
             </li>

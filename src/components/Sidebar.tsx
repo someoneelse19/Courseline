@@ -13,7 +13,7 @@ import { CourseIcon, navIcons } from './icons';
 import { MiniRing } from './GradeCard';
 import { getGrade } from '../lib/format';
 import { courseLetter, lettersOnly } from '../lib/letterGrades';
-import { Spinner } from './ui';
+import { Spinner, linkClass } from './ui';
 import { t, tn } from '../i18n';
 
 // Layout: Dashboard (+ cross-course views) at the top, your courses in the middle,
@@ -163,7 +163,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               <Spinner label="" />
             ) : courses.length === 0 ? (
               <p className="px-3 text-xs text-muted">
-                {t('None selected.')} <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
+                {t('None selected.')} <Link to="/settings?tab=courses" className={linkClass}>{t('Choose courses')}</Link>
               </p>
             ) : (
               courses.map((c) => (

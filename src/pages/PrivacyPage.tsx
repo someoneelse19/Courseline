@@ -59,7 +59,7 @@ export function PrivacyPage() {
             </a>
           </p>
         </Section>
-        <Link to="/" className="inline-block text-accent-700 underline dark:text-accent-300">
+        <Link to="/" className={`inline-block ${linkClass}`}>
           {t('Back to Courseline')}
         </Link>
       </div>

@@ -6,7 +6,7 @@ import { useCourseGroups, useMyGroups } from '../hooks/useCanvasData';
 import { t, tn } from '../i18n';
 import { MembershipButton } from './GroupTools';
 import { navIcons } from './icons';
-import { Card, chipClass, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner } from './ui';
+import { Card, chipClass, EmptyState, ErrorMessage, ExternalLabel, rowsClass, Spinner, linkClass } from './ui';
 
 // courses-groups: the People tab's "Groups" view (token mode). The course's groups with their member counts, the
 // student's own first and marked; each opens on Courseline's group page, and a self sign-up group can be joined or
@@ -25,7 +25,7 @@ export function CourseGroups({ courseId }: { courseId: number }) {
   const mine = useMemo(() => new Set((myGroups.data ?? []).map((g) => g.id)), [myGroups.data]);
   const ordered = useMemo(() => orderCourseGroups(groups.data ?? [], mine), [groups.data, mine]);
   const canvasLink = baseUrl && (
-    <a href={`${baseUrl}/courses/${courseId}/groups`} target="_blank" rel="noreferrer" className="text-accent-700 underline dark:text-accent-300">
+    <a href={`${baseUrl}/courses/${courseId}/groups`} target="_blank" rel="noreferrer" className={linkClass}>
       <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
     </a>
   );

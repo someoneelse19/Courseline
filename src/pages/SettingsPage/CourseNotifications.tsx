@@ -4,6 +4,7 @@ import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { courseNotificationsKey, useCourseNotifications, useVisibleCourses } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
+import { Switch } from '../../components/Switch';
 
 // Settings → Notifications: muting one course's notifications (Canvas's per-course switch on its Notifications page,
 // GraphQL updateNotificationPreferences). Token mode, as the rest of the tab.
@@ -52,15 +53,7 @@ export function CourseNotifications() {
                 <label className="flex cursor-pointer items-center gap-3 py-2.5 text-sm">
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   <span className="text-xs text-muted">{on ? t('On') : t('Muted')}</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={on}
-                    disabled={c.id in pending}
-                    aria-label={t('Notifications from {name}', { name })}
-                    onChange={(e) => void change(c.id, e.target.checked)}
-                    className="h-4 w-4 accent-accent-600"
-                  />
+                  <Switch checked={on} disabled={c.id in pending} label={t('Notifications from {name}', { name })} onChange={(to) => void change(c.id, to)} />
                 </label>
               </li>
             );

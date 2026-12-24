@@ -7,6 +7,7 @@ import { UiIcon } from '../icons';
 import { barButton, RowGroup, Sheet } from '../Sheet';
 import { Select } from '../Select';
 import { ErrorMessage } from '../ui';
+import { Switch } from '../Switch';
 
 const FORM = 'phone-calendar-form';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -196,15 +197,4 @@ function useSave(onSaved: () => void) {
     }
   };
   return { busy, failed, save };
-}
-
-/** An on/off switch, as on the iPhone. Inside a <label> that names it. */
-export function Switch({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <span className="relative inline-flex h-7 w-12 shrink-0">
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer absolute inset-0 z-10 cursor-pointer opacity-0" />
-      <span aria-hidden className="h-full w-full rounded-full bg-fill-strong transition-colors peer-checked:bg-green-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500 motion-reduce:transition-none" />
-      <span aria-hidden className="absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5 motion-reduce:transition-none" />
-    </span>
-  );
 }

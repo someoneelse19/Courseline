@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner } from '../components/ui';
+import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, PageTitle, Spinner, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
 import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
@@ -30,7 +30,7 @@ export function MyFilesPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageTitle>{trail.length > 1 ? trail[trail.length - 1] : t('My files')}</PageTitle>
         {baseUrl && token && (
-          <a href={`${baseUrl}/files`} target="_blank" rel="noreferrer" className="mt-1 text-sm text-accent-700 underline dark:text-accent-300">
+          <a href={`${baseUrl}/files`} target="_blank" rel="noreferrer" className={`mt-1 text-sm ${linkClass}`}>
             <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
           </a>
         )}

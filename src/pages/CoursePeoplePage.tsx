@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
-import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../components/ui';
+import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, fieldClass, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
@@ -235,7 +235,7 @@ function PeopleList() {
                   {hasEmail && (
                     <td className="hidden px-3 py-2 md:table-cell">
                       {p.email ? (
-                        <a href={`mailto:${p.email}`} className="text-accent-700 underline dark:text-accent-300">
+                        <a href={`mailto:${p.email}`} className={linkClass}>
                           {p.email}
                         </a>
                       ) : (
@@ -261,7 +261,7 @@ function PeopleList() {
             </tbody>
           </table>
           {shown.length > limit && (
-            <button onClick={() => setLimit((n) => n + ROWS_PAGE)} className="mt-2 text-sm text-accent-700 hover:underline dark:text-accent-300">
+            <button onClick={() => setLimit((n) => n + ROWS_PAGE)} className={`mt-2 text-sm ${linkClass}`}>
               {t('Show more ({n} more)', { n: shown.length - limit })}
             </button>
           )}

@@ -9,6 +9,7 @@ import { keepsData, setKeepsData } from '../../lib/savedData';
 import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
 import { clockIsGuessed, loadClockChoice, saveClockChoice, withClock, type ClockChoice } from '../../lib/systemClock';
 import { openWelcome } from '../../lib/welcome';
+import { Switch } from '../../components/Switch';
 
 // Settings → General: how Courseline behaves (language, date and time, sidebar, leaving for other sites) and the tour.
 // Exporting and importing the settings is in SettingsTransfer.tsx.
@@ -85,7 +86,7 @@ export function SidebarEntries() {
         checked={entry ? choices[entry] : true}
         disabled={!entry}
         onChange={(e) => entry && setSidebarChoice(entry, e.target.checked)}
-        className="mt-0.5 h-4 w-4 accent-accent-600"
+        className="mt-0.5"
       />
       <span>
         <span className="block text-sm font-medium">{label}</span>
@@ -118,22 +119,20 @@ export function KeepData() {
   if (source !== 'token') return null;
   return (
     <Card title={t('Faster start')}>
-      <label className="flex items-start gap-3">
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) => {
-            setKeepsData(e.target.checked);
-            setOn(e.target.checked);
-          }}
-          className="mt-0.5 h-4 w-4 accent-accent-600"
-        />
-        <span>
+      <label className="flex cursor-pointer items-center gap-3">
+        <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{t('Keep a copy of your courses in this browser')}</span>
           <span className="block text-sm text-muted">
             {t('Screens open with what they showed last time while the latest loads. The copy is encrypted, never holds your messages, and is deleted after a week or when you log out.')}
           </span>
         </span>
+        <Switch
+          checked={on}
+          onChange={(to) => {
+            setKeepsData(to);
+            setOn(to);
+          }}
+        />
       </label>
     </Card>
   );

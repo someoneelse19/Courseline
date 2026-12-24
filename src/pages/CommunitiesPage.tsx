@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
-import { CourseIcon, Disclosure } from '../components/icons';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner } from '../components/ui';
+import { CourseIcon } from '../components/icons';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -61,19 +61,19 @@ function OtherClasses({ classes }: { classes: Course[] }) {
   return (
     <Card>
       <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-          <Disclosure />
-          {t('Classes not in your list ({n})', { n: classes.length })}
-        </summary>
+        <FoldTitle className="text-sm font-semibold">
+          {t('Classes not in your list')}
+          <Count n={classes.length} />
+        </FoldTitle>
         <p className="mt-2 text-xs text-muted">
           {t('Classes you are enrolled in, like next semester’s, that are not among your courses.')}{' '}
-          <Link to="/settings?tab=courses" className="underline">{t('Choose courses')}</Link>
+          <Link to="/settings?tab=courses" className={linkClass}>{t('Choose courses')}</Link>
         </p>
         <ul className="-mx-2 mt-2">
           {classes.map((c) => (
             <li key={c.id} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-fill">
               <Link to={`/courses/${c.id}`} className="min-w-0 flex-1 truncate text-sm">{c.name}</Link>
-              <button onClick={() => setKind(c.id, 'community')} className="shrink-0 text-xs text-accent-700 hover:underline dark:text-accent-300">
+              <button onClick={() => setKind(c.id, 'community')} className={`shrink-0 text-xs ${linkClass}`}>
                 {t('It’s a community')}
               </button>
             </li>
@@ -152,7 +152,7 @@ export function CommunitiesPage() {
                   ))}
                 </ul>
                 {feed.length > shown && (
-                  <button onClick={() => setShown((n) => n + PAGE)} className="mt-2 text-sm text-accent-700 hover:underline dark:text-accent-300">
+                  <button onClick={() => setShown((n) => n + PAGE)} className={`mt-2 text-sm ${linkClass}`}>
                     {t('Show more')}
                   </button>
                 )}
@@ -170,7 +170,10 @@ export function CommunitiesPage() {
             {active.length === 0 && <EmptyState>{t('You have hidden all of them.')}</EmptyState>}
             {muted.length > 0 && (
               <details className="mt-3 border-t border-separator pt-2">
-                <summary className="cursor-pointer text-xs text-muted">{t('Hidden ({n})', { n: muted.length })}</summary>
+                <FoldTitle className="text-xs text-muted">
+                  {t('Hidden')}
+                  <Count n={muted.length} />
+                </FoldTitle>
                 <ul className="-mx-2 mt-1 opacity-70">
                   {muted.map((c) => (
                     <DirectoryRow key={c.id} course={c} news={newsById.get(c.id)} fresh={0} />

@@ -333,7 +333,7 @@ describe('communities', () => {
     // Biology is one of the student's courses, not a community: no news fetched for it here.
     expect(host.querySelector('a[href="/communities/1"]')).toBeNull();
     // Next semester's class is listed apart, not as a community, and its news is not read.
-    await until('Classes not in your list (1)');
+    await until('Classes not in your list · 1');
     expect(host.querySelector('a[href="/communities/3"]')).toBeNull();
     expect(host.querySelector('a[href="/courses/3"]')?.textContent).toBe('CÁLCULO II (2026PBOK001108M1100)');
     expect(calls.some((c) => path(c).startsWith('/api/v1/courses/3/'))).toBe(false);

@@ -6,7 +6,7 @@ import { usePull } from '../context/PullContext';
 import { useExtensionSetup } from '../extension/useExtensionSetup';
 import { t, tn } from '../i18n';
 import { formatAgo } from '../lib/format';
-import { buttonClass, fieldClass } from './ui';
+import { buttonClass, fieldClass, linkClass } from './ui';
 import { UiIcon } from './icons';
 
 const input = `w-full min-w-0 px-3 py-2 ${fieldClass}`;
@@ -193,7 +193,7 @@ export function CanvasConnection({ variant }: { variant: 'login' | 'settings' })
           {chosen > 0
             ? tn(chosen, '{n} course chosen.', '{n} courses chosen.')
             : t('None chosen yet, so the courses on your Canvas dashboard are used.')}{' '}
-          <Link to="/settings?tab=courses" className="text-accent-700 underline dark:text-accent-300">
+          <Link to="/settings?tab=courses" className={linkClass}>
             {t('Choose your courses')}
           </Link>
         </p>

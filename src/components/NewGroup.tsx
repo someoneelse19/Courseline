@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
 import { UiIcon } from './icons';
 import { Select } from './Select';
-import { actionsClass, buttonClass, Card, ExternalLabel, fieldClass, linkClass } from './ui';
+import { actionsClass, buttonClass, Card, ExternalLabel, fieldClass, linkClass, FoldTitle } from './ui';
 
 /**
  * **New group** on the Groups page (token mode). What Canvas lets a token make is a group of the whole school, not of a
@@ -113,7 +113,7 @@ export function NewGroup() {
       </form>
       {baseUrl && courses.length > 0 && (
         <details className="mt-4 text-sm">
-          <summary className="cursor-pointer text-muted">{t('A group inside a course')}</summary>
+          <FoldTitle className="text-muted">{t('A group inside a course')}</FoldTitle>
           <p className="mt-2 text-muted">{t('Canvas makes these only on its own page, in courses whose teacher lets students create groups.')}</p>
           <ul className="mt-2 space-y-1">
             {courses.map((c) => (

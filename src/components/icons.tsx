@@ -357,10 +357,10 @@ export function UiIcon({ name, className }: { name: UiIconName; className?: stri
 
 /**
  * The arrow on anything that opens and closes in place (a section, a row, a details panel): points right when closed,
- * down when open. The one disclosure arrow in the app. Without `open`, it follows the nearest `group` <details>.
+ * down when open. The one disclosure arrow in the app. Without `open`, it follows the <details> whose title it is in.
  */
 export function Disclosure({ open, className = 'h-4 w-4' }: { open?: boolean; className?: string }) {
-  const turn = open === undefined ? 'group-open:rotate-90' : open ? 'rotate-90' : '';
+  const turn = open === undefined ? '[details[open]>summary_&]:rotate-90' : open ? 'rotate-90' : '';
   return <UiIcon name="chevronRight" className={`${className} text-faint transition-transform ${turn}`} />;
 }
 

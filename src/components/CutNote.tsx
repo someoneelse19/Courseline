@@ -1,5 +1,6 @@
 import { isCut } from '../api/cutList';
 import { t } from '../i18n';
+import { linkClass } from './ui';
 
 /**
  * Under a list Canvas had more of than Courseline read (`isCut`: a list longer than getAll's 50 pages, about 5,000
@@ -11,7 +12,7 @@ export function CutNote({ list, canvasUrl }: { list: unknown; canvasUrl?: string
     <p role="note" className="mt-3 rounded-lg bg-fill px-3 py-2 text-xs text-muted">
       {t('This list is longer than Courseline can load, so some of it is not shown.')}{' '}
       {canvasUrl && (
-        <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-accent-700 hover:underline dark:text-accent-300">
+        <a href={canvasUrl} target="_blank" rel="noopener noreferrer" className={`font-medium ${linkClass}`}>
           {t('See all of it in Canvas')}
         </a>
       )}

@@ -5,8 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { API_ONLY } from '../edition';
 import { extensionInstalled } from '../extension/bridge';
 import { t } from '../i18n';
-import { Disclosure } from '../components/icons';
-import { cardClass } from '../components/ui';
+import { cardClass, FoldTitle, linkClass } from '../components/ui';
 
 export function LoginPage() {
   const { error } = useAuth();
@@ -29,10 +28,7 @@ export function LoginPage() {
           <>
             <CanvasConnection variant="login" />
             <details className="group rounded-lg bg-fill p-3">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                <Disclosure />
-                {t('Sign in with an access token instead')}
-              </summary>
+              <FoldTitle>{t('Sign in with an access token instead')}</FoldTitle>
               <div className="mt-3">
                 <TokenForm />
               </div>
@@ -42,10 +38,7 @@ export function LoginPage() {
           <>
             <TokenForm />
             <details className="group rounded-lg bg-fill p-3">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                <Disclosure />
-                {t('No access token? Use the browser extension')}
-              </summary>
+              <FoldTitle>{t('No access token? Use the browser extension')}</FoldTitle>
               <div className="mt-3">
                 <CanvasConnection variant="login" />
               </div>
@@ -54,7 +47,7 @@ export function LoginPage() {
         )}
 
         <p className="text-center text-xs">
-          <Link to="/privacy" className="text-muted underline hover:text-label">
+          <Link to="/privacy" className={linkClass}>
             {t('Privacy')}
           </Link>
         </p>

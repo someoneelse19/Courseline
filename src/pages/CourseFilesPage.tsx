@@ -7,7 +7,7 @@ import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
 import { PullDown } from '../components/PullDown';
 import { Select } from '../components/Select';
-import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner } from '../components/ui';
+import { cardClass, EmptyState, ErrorMessage, fieldClass, Spinner, FoldTitle, Count } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
 import { SubmittedFiles } from '../components/SubmittedFiles';
@@ -16,7 +16,7 @@ import { useFileViewer } from '../context/FileViewerContext';
 import { formatBytes, formatDay } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
-import { Disclosure, UiIcon, type UiIconName } from '../components/icons';
+import { UiIcon, type UiIconName } from '../components/icons';
 import { ToolCard } from '../components/ToolCard';
 import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
@@ -147,12 +147,10 @@ export function CourseFilesPage() {
 
         {mode === 'files' && loose.length > 0 && (
           <details open className={`group ${cardClass}`}>
-            <summary className={summary}>
-              <Disclosure />
-              <span>
-                {t('Not in a unit')} <span className="font-normal text-muted">· {loose.length}</span>
-              </span>
-            </summary>
+            <FoldTitle className={foldTitle}>
+              {t('Not in a unit')}
+              <Count n={loose.length} />
+            </FoldTitle>
             <ul className="divide-y divide-separator px-4">
               {loose.map((f) => (
                 <FileRow key={f.id} courseId={courseId} title={f.display_name} file={f} />
@@ -177,21 +175,19 @@ export function CourseFilesPage() {
 }
 
 /** A unit's (or the loose files') heading: the disclosure arrow, the name and the count. */
-const summary = 'flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden';
+const foldTitle = 'px-4 py-3 font-semibold';
 
 function Unit({ module, modules, items, courseId, fileById }: { module: Module; modules: Module[]; items: ModuleItem[]; courseId: number; fileById: Map<number, CourseFile> }) {
   const count = items.filter((i) => i.type !== 'SubHeader').length;
   return (
     <details open className={`group ${cardClass}`}>
-      <summary className={summary}>
-        <Disclosure />
-        <span>
-          {module.name} <span className="font-normal text-muted">· {count}</span>
-        </span>
+      <FoldTitle className={foldTitle}>
+        {module.name}
+        <Count n={count} />
         <span className="ml-2">
           <ModuleBadge module={module} />
         </span>
-      </summary>
+      </FoldTitle>
       <ModuleNote module={module} modules={modules} className="mx-4" />
       <UnitItems items={items} courseId={courseId} fileById={fileById} className="px-4" />
     </details>

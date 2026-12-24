@@ -179,7 +179,7 @@ function ClassmateWork({ sub, inCanvas }: { sub: Submission; inCanvas: string })
     <div className="space-y-3 text-sm">
       <p className="text-muted">{t('Submitted {date}', { date: formatDue(sub.submitted_at) })}</p>
       {sub.url && (
-        <a href={sub.url} target="_blank" rel="noreferrer" className="block break-all text-accent-600 underline dark:text-accent-400">
+        <a href={sub.url} target="_blank" rel="noreferrer" className={`block break-all ${linkClass}`}>
           {sub.url}
         </a>
       )}

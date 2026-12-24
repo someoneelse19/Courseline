@@ -3,6 +3,7 @@ import type { QuestionOutcome, QuizResult } from '../lib/quizResults';
 import { formatPoints } from '../lib/format';
 import { Overlay, OverlayPanel } from './Overlay';
 import { t } from '../i18n';
+import { linkClass } from './ui';
 
 // A classic quiz's latest attempt, question by question (lib/quizResults.ts, the same reading as the Claude connector),
 // on the assignment's "Your submission" card: a tally, and the questions in an overlay. The quiz itself opens in Canvas.
@@ -42,7 +43,7 @@ export function QuizResultsSummary({ result }: { result: QuizResult }) {
     <div className="border-t border-separator pt-3">
       <p className="font-medium text-label">{t('Question results')}</p>
       {tally && <p className="text-muted">{tally}</p>}
-      <button type="button" onClick={() => setOpen(true)} className="text-accent-600 hover:underline dark:text-accent-400">
+      <button type="button" onClick={() => setOpen(true)} className={linkClass}>
         {t('...view question by question')}
       </button>
       {open && (

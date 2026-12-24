@@ -3,7 +3,7 @@ import { t } from './i18n';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CourseLayout } from './components/CourseLayout';
 import { Layout } from './components/Layout';
-import { Spinner } from './components/ui';
+import { Spinner, linkClass } from './components/ui';
 import { ExtensionPinnedSync } from './components/ExtensionPinnedSync';
 import { NewCourses } from './components/NewCourses';
 import { API_ONLY } from './edition';
@@ -160,7 +160,7 @@ export default function App() {
             path="*"
             element={
               <p>
-                {t('Page not found.')} <Link to="/" className="text-accent-600 underline">{t('Go home')}</Link>
+                {t('Page not found.')} <Link to="/" className={linkClass}>{t('Go home')}</Link>
               </p>
             }
           />
