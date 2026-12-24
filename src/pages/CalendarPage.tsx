@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
 import { SignupSlotsCard } from '../components/CalendarTools';
@@ -18,6 +18,7 @@ import { getLanguage, getLocale, t } from '../i18n';
 import { addDays, CALENDAR_VIEWS, dateKey, gridRange, keyDate, monthGrid, weekOf, type CalendarView } from '../lib/calendar';
 import { calendarListShown, showCalendarList } from '../lib/calendarFilter';
 import { calItems } from '../lib/calendarLayout';
+import { clickedDay, namingDay, newEventDay, openingDay, placeDay } from '../lib/calendarPlace';
 import { weekStartDay } from '../lib/systemClock';
 
 // The calendar, arranged as Apple's: Day, Week, Month and Year, the calendars to tick on and off at the left, and an
@@ -59,8 +60,6 @@ function useCalendarLayout() {
   return { phone, onInput };
 }
 
-const isDay = (day: string | null): day is string => !!day && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(keyDate(day).getTime());
-
 /** Room for the day's side panel (Tailwind's `lg`), where details open instead of in a popover. */
 const wide = () => typeof matchMedia !== 'function' || matchMedia('(min-width: 64rem)').matches;
 
@@ -71,10 +70,12 @@ function Calendar({ courses }: { courses: Course[] }) {
   const todayKey = dateKey(new Date());
   const askedView = params.get('view') as CalendarView | null;
   const view: CalendarView = askedView && CALENDAR_VIEWS.includes(askedView) ? askedView : 'month';
-  const askedDate = params.get('date');
-  const date = isDay(askedDate) ? askedDate : todayKey;
-  const [selected, setSelected] = useState(date);
-  useEffect(() => setSelected(date), [date]);
+  const date = placeDay(params.get('date'), todayKey);
+  // The computer's first weekday; if the browser can't tell, Spanish starts on Monday and the rest on Sunday.
+  const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
+  const { state, key: move } = useLocation();
+  const clicked = clickedDay(state, view, date, weekStart);
+  const place = { date, clicked, today: todayKey, weekStart };
 
   const [open, setOpen] = useState<{ key: string; at: DOMRect } | null>(null);
   const [adding, setAdding] = useState<{ day: string; time?: string; at: DOMRect } | null>(null);
@@ -84,16 +85,16 @@ function Calendar({ courses }: { courses: Course[] }) {
   const panel = useTyped();
   const leavePanel = (then: () => void) => discardFirst(panel.typed(), then);
 
-  const go = (v: CalendarView, day: string) =>
+  const put = (v: CalendarView, day: string, click: string | null) =>
+    setParams({ ...(v !== 'month' ? { view: v } : {}), ...(day !== todayKey ? { date: day } : {}) }, { replace: true, state: click && { clicked: click } });
+  /** Goes to a view and a day. `click`: the clicked day from then on; a swipe, an arrow or Today leaves none. */
+  const go = (v: CalendarView, day: string, click: string | null = null) =>
     leavePanel(() => {
       setOpen(null);
-      setSelected(day);
-      setParams({ ...(v !== 'month' ? { view: v } : {}), ...(day !== todayKey ? { date: day } : {}) }, { replace: true });
+      put(v, day, click);
     });
 
-  // The computer's first weekday; if the browser can't tell, Spanish starts on Monday and the rest on Sunday.
-  const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
-  const at = keyDate(date);
+  const at = keyDate(namingDay(view, date, weekStart));
   const [year, month] = [at.getFullYear(), at.getMonth()];
   // Every view asks for the whole month on screen, which has the day's week in it: changing view loads nothing.
   const range = gridRange(year, month, weekStart);
@@ -140,7 +141,7 @@ function Calendar({ courses }: { courses: Course[] }) {
       <section ref={weekBox} aria-label={t('Calendar')} className={`${cardClass} flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
         {list && (
           <div className="hidden md:flex">
-            <CalendarList courses={courses} sources={sources} token={token} shown={date} selected={selected} weekStart={weekStart} onDay={(day) => go(view, day)} />
+            <CalendarList courses={courses} sources={sources} token={token} shown={dateKey(at)} clicked={view === 'day' ? date : clicked} week={view === 'week' ? dateKey(weekOf(date, weekStart)[0]) : null} move={move} weekStart={weekStart} onDay={(day) => go(view, day, day)} />
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
@@ -162,7 +163,7 @@ function Calendar({ courses }: { courses: Course[] }) {
                 </button>
               </span>
               {token && sources.userId != null && (
-                <button type="button" aria-label={t('New event')} title={t('New event')} onClick={(e) => add(selected, e.currentTarget.getBoundingClientRect())} className={iconButtonClass()}>
+                <button type="button" aria-label={t('New event')} title={t('New event')} onClick={(e) => add(newEventDay(view, place), e.currentTarget.getBoundingClientRect())} className={iconButtonClass()}>
                   <UiIcon name="plus" />
                 </button>
               )}
@@ -170,7 +171,7 @@ function Calendar({ courses }: { courses: Course[] }) {
             <Segmented
               label={t('View')}
               value={view}
-              onChange={(v) => go(v, selected)}
+              onChange={(v) => go(v, openingDay(view, v, place), clicked)}
               options={[
                 { value: 'day', label: t('Day') },
                 { value: 'week', label: t('Week') },
@@ -210,13 +211,13 @@ function Calendar({ courses }: { courses: Course[] }) {
             </div>
           )}
           {view === 'month' && (
-            <MonthView days={monthGrid(year, month, weekStart)} month={month} items={items} selected={selected} openKey={shown?.key ?? null} onSelect={setSelected} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
+            <MonthView days={monthGrid(year, month, weekStart)} month={month} items={items} clicked={clicked} openKey={shown?.key ?? null} onClick={(day) => put('month', date, day)} onOpen={openItem} onDay={(day) => go('day', day, day)} onNew={add} />
           )}
           {view === 'week' && (
             // Two fingers sideways on a trackpad, anywhere on the calendar: the week before or after (useWeekSwipe).
             <div className="flex min-h-0 flex-1 overflow-hidden">
               <div ref={weekSlide} className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <TimeGrid days={weekOf(date, weekStart)} selected={selected} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
+                <TimeGrid days={weekOf(date, weekStart)} clicked={clicked} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day, day)} onNew={add} />
               </div>
             </div>
           )}
@@ -230,7 +231,7 @@ function Calendar({ courses }: { courses: Course[] }) {
           )}
           {view === 'year' && (
             <div className="flex min-h-0 flex-1 px-4 pb-4">
-              <YearView year={year} weekStart={weekStart} onDay={(day) => go('day', day)} onMonth={(m) => go('month', year === new Date().getFullYear() && m === new Date().getMonth() ? todayKey : dateKey(new Date(year, m, 1)))} />
+              <YearView year={year} weekStart={weekStart} onDay={(day) => go('day', day, day)} onMonth={(m) => go('month', year === new Date().getFullYear() && m === new Date().getMonth() ? todayKey : dateKey(new Date(year, m, 1)))} />
             </div>
           )}
         </div>

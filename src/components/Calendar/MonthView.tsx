@@ -27,15 +27,15 @@ function useLines(weeks: number) {
 
 /**
  * A month in weeks, filling the height it is given. A day shows what fits, then "3 more", which opens the day, as does
- * its number. A click selects a day; a double click on it starts an event.
+ * its number. A click marks a day (`onClick`); a double click on it starts an event.
  */
 export function MonthView({
   days,
   month,
   items,
-  selected,
+  clicked,
   openKey,
-  onSelect,
+  onClick,
   onOpen,
   onDay,
   onNew,
@@ -44,9 +44,10 @@ export function MonthView({
   /** 0 to 11: the other months' days are dimmed. */
   month: number;
   items: readonly CalItem[];
-  selected: string;
+  /** The clicked day, if there is one. */
+  clicked: string | null;
   openKey: string | null;
-  onSelect: (day: string) => void;
+  onClick: (day: string) => void;
   onOpen: OpenItem;
   onDay: (day: string) => void;
   onNew: (day: string, at: DOMRect) => void;
@@ -78,9 +79,9 @@ export function MonthView({
                   <div
                     key={key}
                     data-day={key}
-                    onClick={() => onSelect(key)}
+                    onClick={() => onClick(key)}
                     onDoubleClick={(e) => onNew(key, e.currentTarget.getBoundingClientRect())}
-                    className={`min-w-0 ${i < 6 ? 'border-r border-separator' : ''} ${selected === key ? 'bg-fill' : weekend(d) ? 'bg-surface-2/60' : ''}`}
+                    className={`min-w-0 ${i < 6 ? 'border-r border-separator' : ''} ${clicked === key ? 'bg-fill' : weekend(d) ? 'bg-surface-2/60' : ''}`}
                   >
                     <div className="flex h-7 items-center justify-end px-1">
                       <button
@@ -89,7 +90,7 @@ export function MonthView({
                         aria-current={key === today ? 'date' : undefined}
                         aria-label={`${dayLabel(d)}${count ? `, ${count === 1 ? t('1 item') : t('{n} items', { n: count })}` : ''}`}
                         className={`grid h-6 min-w-6 place-items-center whitespace-nowrap rounded-full px-1 text-xs tabular-nums ${
-                          dayMark(key === today, key === selected) || `hover:bg-fill ${other ? 'text-faint' : ''}`
+                          dayMark(key, today, clicked) || `hover:bg-fill ${other ? 'text-faint' : ''}`
                         }`}
                       >
                         {d.getDate() === 1 && key !== today ? dayLabel(d, { month: 'short', day: 'numeric' }) : d.getDate()}
