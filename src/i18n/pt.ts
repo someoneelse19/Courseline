@@ -1249,6 +1249,7 @@ export const pt: Record<string, string> = {
   'Edit {title}': 'Editar {title}',
   'Page text': 'Texto da página',
   'Save page': 'Salvar página',
+  'Page history': 'Histórico',
   'History of {title}': 'Histórico de {title}',
   'Canvas has no earlier versions of this page.': 'O Canvas não tem versões anteriores desta página.',
   'Versions': 'Versões',

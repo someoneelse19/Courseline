@@ -13,7 +13,7 @@ import { useNewFeedbackKind } from '../../hooks/useReadState';
 import { assignmentTone, TONE_CLASSES } from '../../lib/assignmentState';
 import { startFeedbackRecord } from '../../lib/feedback';
 import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../../lib/grades';
-import { formatDay, formatDue, formatPoints } from '../../lib/format';
+import { formatDue, formatPoints } from '../../lib/format';
 import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../../lib/letterGrades';
 import { t } from '../../i18n';
 import { GradeFilter, type Filter, type FilterOption } from './GradeFilter';
@@ -262,9 +262,10 @@ export function CourseGradesPage() {
             <thead className="text-left text-xs text-muted">
               <tr>
                 <th className="px-3 py-2 font-medium">{t('Assignment')}</th>
-                <th className="hidden px-3 py-2 font-medium md:table-cell">{t('Due')}</th>
+                {/* Under 1024 px, next to the sidebar, there is no room for this column nor the next: the date goes under the name, the status beside it. */}
+                <th className="hidden px-3 py-2 font-medium lg:table-cell">{t('Due')}</th>
                 {/* On a phone the status goes under the assignment's name instead, so the table fits without scrolling sideways. */}
-                <th className="hidden px-3 py-2 font-medium sm:table-cell">{t('Status')}</th>
+                <th className="hidden px-3 py-2 font-medium sm:max-md:table-cell lg:table-cell">{t('Status')}</th>
                 <th className="px-3 py-2 text-right font-medium">{lettersOnly ? t('Grade') : t('Score')}</th>
                 {!lettersOnly && <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>}
                 {hasStats && <th className="hidden px-3 py-2 text-right font-medium lg:table-cell">{t('Class median')}</th>}
@@ -332,11 +333,12 @@ export function CourseGradesPage() {
                       >
                         <td className={cell(`border-l px-3 py-2 ${isOpen ? `rounded-tl-lg ${OPEN_BORDER.l}` : 'rounded-l-lg border-l-transparent'}`)}>
                           {/* One centered row, so the tags line up with the name whatever the arrow icon does to the text baseline. */}
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          {/* Under 1024 px a tag with no room beside the name goes under the name, not under the arrow. */}
+                          <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${a ? 'md:max-lg:pl-5' : ''}`}>
                           {a ? (
                             // The arrow (like the rest of the row) opens the preview; the name is a link to the assignment.
                             // On a phone the whole row goes there.
-                            <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 md:max-lg:-ml-5">
                               {!phone && <button
                                 type="button"
                                 aria-expanded={isOpen}
@@ -355,24 +357,15 @@ export function CourseGradesPage() {
                           ) : (
                             <span className="font-medium">{i.name}</span>
                           )}
-                          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs sm:hidden ${st.className}`}>{st.label}</span>
+                          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs sm:max-md:hidden lg:hidden ${st.className}`}>{st.label}</span>
                           {kind && a && <NewLabels courseId={courseId} assignment={a} kind={kind} />}
                           {isDropped && <span className={chipClass}>{t('dropped')}</span>}
                           {i.omitted && <span className={chipClass}>{t('not in final grade')}</span>}
                           </div>
+                          {i.dueAt && <p className={`mt-0.5 hidden text-xs text-muted md:block lg:hidden ${a ? 'pl-5' : ''}`}>{formatDue(i.dueAt)}</p>}
                         </td>
-                        {/* A narrow window has no room for the time. */}
-                        <td className={cell('hidden whitespace-nowrap px-3 py-2 text-muted md:table-cell')}>
-                          {i.dueAt ? (
-                            <>
-                              <span className="lg:hidden">{formatDay(i.dueAt)}</span>
-                              <span className="max-lg:hidden">{formatDue(i.dueAt)}</span>
-                            </>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className={cell('hidden px-3 py-2 sm:table-cell')}>
+                        <td className={cell('hidden whitespace-nowrap px-3 py-2 text-muted lg:table-cell')}>{i.dueAt ? formatDue(i.dueAt) : '—'}</td>
+                        <td className={cell('hidden px-3 py-2 sm:max-md:table-cell lg:table-cell')}>
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${st.className}`}>{st.label}</span>
                         </td>
                         {lettersOnly ? (

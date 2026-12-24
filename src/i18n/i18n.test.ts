@@ -52,6 +52,19 @@ describe.each([
   });
 });
 
+describe('a value that ends in a period', () => {
+  it('ends the sentence with one period, not two', () => {
+    setLanguage('es');
+    expect(t('This attempt ends {date}.', { date: 'mié, 7 oct, 5:00 p. m.' })).toBe('Este intento termina el mié, 7 oct, 5:00 p. m.');
+    expect(t('This attempt ends {date}.', { date: 'viernes' })).toBe('Este intento termina el viernes.');
+  });
+
+  it('keeps an ellipsis, and a period inside the sentence', () => {
+    expect(t('{name}...', { name: 'Etc.' })).toBe('Etc....');
+    expect(t('Until {time}, then', { time: '5:00 p. m.' })).toBe('Until 5:00 p. m., then');
+  });
+});
+
 describe('Portuguese', () => {
   it('translates, and uses the Brazilian locale for dates', () => {
     setLanguage('pt');

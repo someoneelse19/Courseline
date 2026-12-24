@@ -41,7 +41,7 @@ write that works (through the extension).
 | `deletePage` | `DELETE /groups/:id/pages/:slug` (every member of a group may); `needsToken` in extension mode | a group's page, **Delete page** |
 | `updatePage` | `PUT /courses/:id/pages/:slug` (or `/groups/:id/…`) with `wiki_page[body]`; `needsToken` in extension mode | Pages tab, Edit page |
 | `createPage(context, title, body)` | `POST /courses/:id/pages` (or `/groups/:id/pages`) with `wiki_page[title]` and `[body]`; `needsToken` in extension mode | **New page** on the Pages tab and in a group |
-| `getPageRevisions` / `getPageRevision` | `GET …/pages/:slug/revisions`, `…/revisions/:id`; `needsToken` in extension mode | Pages tab, History |
+| `getPageRevisions` / `getPageRevision` | `GET …/pages/:slug/revisions`, `…/revisions/:id`; `needsToken` in extension mode | Pages tab, Page history |
 | `revertPage` | `POST …/pages/:slug/revisions/:id`; `needsToken` in extension mode | Pages tab, Restore this version |
 | `getMasteryPaths` | `GET /courses/:id/modules/:mid/items?include[]=mastery_paths`, by item id; `needsToken` in extension mode | Pages tab, an open unit with graded items |
 | `selectMasteryPath` | `POST /courses/:id/modules/:mid/items/:iid/select_mastery_path` with `assignment_set_id`; `needsToken` in extension mode | Pages tab, Choose this path |
