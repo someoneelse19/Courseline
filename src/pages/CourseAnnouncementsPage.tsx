@@ -46,7 +46,12 @@ export function Topic({ where, to, topic, fresh = false, context }: { where: Top
           <span className="min-w-0 flex-1">
             <span className="flex items-start justify-between gap-2">
               <span className="font-medium">{topic.title}</span>
-              {fresh ? <NewPill small>{t('New')}</NewPill> : unread > 0 && <NewPill small>{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
+              {(fresh || unread > 0) && (
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  {fresh && <NewPill small>{t('New')}</NewPill>}
+                  {unread > 0 && <NewPill small>{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
+                </span>
+              )}
             </span>
             <span className="block text-xs text-muted">{meta}</span>
             {preview && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{preview}</span>}

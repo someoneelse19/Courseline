@@ -30,12 +30,15 @@ const BUTTON_SIZE: Record<ButtonSize, string> = {
   lg: 'gap-2 px-4 py-2 text-sm',
 };
 
+/** Takes taps a little above and below too, on a touch screen: at least 36 px high in all, looking the same. */
+const tallTapClass = "pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 pointer-coarse:after:content-['']";
+
 /**
  * A button's classes, for <button>, <Link> and <a> alike. The transparent border keeps a button the same height as a
  * text field (which has a visible one) beside it.
  */
 export function buttonClass(kind: ButtonKind = 'secondary', size: ButtonSize = 'md'): string {
-  return `inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_KIND[kind]} ${BUTTON_SIZE[size]}`;
+  return `inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_KIND[kind]} ${BUTTON_SIZE[size]} ${tallTapClass}`;
 }
 
 /**
@@ -70,7 +73,7 @@ export function tabClass(selected: boolean): string {
 
 /** A filter or toggle pill (Grades' All / Graded / Missing, People's roles, picking recipients): accent-filled when on. */
 export function pillClass(on: boolean): string {
-  return `inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+  return `${tallTapClass} pointer-coarse:after:-inset-y-1.5 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
     on ? 'bg-accent-600 text-white' : 'bg-fill text-label hover:bg-fill-strong'
   }`;
 }
@@ -165,7 +168,8 @@ export function Spinner({ label = t('Loading…') }: { label?: string }) {
   );
 }
 
-export function ErrorMessage({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+/** What went wrong. `action`: something the student did failed, so a screen reader says it at once; not for what fails while a page loads. */
+export function ErrorMessage({ error, onRetry, action }: { error: Error; onRetry?: () => void; action?: boolean }) {
   // Not an error: the extension cannot see this part of the course (it is not in the course's Canvas menu).
   if (error instanceof CanvasApiError && error.kind === 'hidden') {
     return <p className="rounded-xl bg-surface p-4 text-sm text-muted">{error.message}</p>;
@@ -175,7 +179,7 @@ export function ErrorMessage({ error, onRetry }: { error: Error; onRetry?: () =>
       ? t('Canvas throttles heavy usage — give it a few seconds.')
       : null;
   return (
-    <div className="rounded-xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950/60 dark:text-red-200">
+    <div role={action ? 'alert' : undefined} className="rounded-xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950/60 dark:text-red-200">
       <p className="font-medium">{t('Something went wrong')}</p>
       <p className="mt-1">{error.message}</p>
       {hint && <p className="mt-1 opacity-80">{hint}</p>}

@@ -161,7 +161,7 @@ export function RubricForm({
           </fieldset>
         );
       })}
-      {error && <ErrorMessage error={error} />}
+      {error && <ErrorMessage action error={error} />}
       <div className="flex flex-wrap items-center gap-2 border-t border-separator pt-4">
         {!hidePoints && (
           <p className="mr-auto text-sm text-muted">

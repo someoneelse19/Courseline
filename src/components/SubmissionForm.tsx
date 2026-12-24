@@ -256,7 +256,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
               bodyClassName=""
               footer={
                 <div className="space-y-2">
-                  {error && <ErrorMessage error={error} />}
+                  {error && <ErrorMessage action error={error} />}
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <p className="mr-auto text-xs text-muted">{t('Your draft is kept in this browser until you submit it.')}</p>
                     <button type="button" onClick={closeEditor} className={overlayButton}>
@@ -289,7 +289,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
           </Overlay>
         )}
 
-        {error && !editorOpen && <ErrorMessage error={error} />}
+        {error && !editorOpen && <ErrorMessage action error={error} />}
 
         <div className={actionsClass}>
           {activeTab === 'upload' && allowed.length > 0 && (

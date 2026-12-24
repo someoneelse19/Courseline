@@ -83,6 +83,12 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
     }
   };
 
+  const cellClass = 'align-top max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-1 md:px-2 md:py-2';
+  const address = (c: (typeof channels)[number]) => (
+    <span aria-hidden className="min-w-0 truncate text-xs text-muted md:hidden">
+      {channelLabel(c)}
+    </span>
+  );
   return (
     <>
       {problem && (
@@ -90,10 +96,11 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
           {problem}
         </p>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[30rem] border-collapse text-sm">
+      {/* On a phone each category is a block, with a line for each address under it: columns would not fit. */}
+      <div className="md:overflow-x-auto">
+        <table className="w-full border-collapse text-sm max-md:block md:min-w-[30rem]">
           <caption className="sr-only">{t('Notifications')}</caption>
-          <thead>
+          <thead className="max-md:sr-only">
             <tr className="border-b border-separator text-left text-xs text-muted">
               <th scope="col" className="py-2 pr-3 font-medium">
                 {t('Category')}
@@ -107,12 +114,12 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-separator">
+          <tbody className="divide-y divide-separator max-md:block">
             {rows.map((row) => {
               const name = t(categoryLabel(row.key));
               return (
-                <tr key={row.key}>
-                  <th scope="row" className="max-w-[16rem] py-2 pr-3 text-left align-top font-normal">
+                <tr key={row.key} className="max-md:block max-md:py-2">
+                  <th scope="row" className="py-2 text-left align-top font-normal max-md:block md:max-w-[16rem] md:pr-3">
                     <span className="block">{name}</span>
                     {row.explanation && <span className="block text-xs text-muted">{t(row.explanation)}</span>}
                   </th>
@@ -120,7 +127,8 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                     const cell = row.cells.get(c.id);
                     if (!cell) {
                       return (
-                        <td key={c.id} className="px-2 py-2 align-top text-muted">
+                        <td key={c.id} className={`${cellClass} text-muted`}>
+                          {address(c)}
                           <span aria-label={t('Not offered for this address')}>—</span>
                         </td>
                       );
@@ -128,12 +136,13 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                     const picked = pending[`${c.id}:${row.key}`] as NotificationFrequency | undefined;
                     const frequency = picked ?? cell.frequency;
                     return (
-                      <td key={c.id} className="px-2 py-2 align-top">
+                      <td key={c.id} className={cellClass}>
+                        {address(c)}
                         <Select
                           label={t('How often to send {category} to {channel}', { category: name, channel: channelLabel(c) })}
                           title={name}
                           size="sm"
-                          className="w-full min-w-[8.5rem]"
+                          className="w-full min-w-[8.5rem] max-md:w-40 max-md:shrink-0"
                           value={frequency}
                           onChange={(f) => void change(c, row.key, f as NotificationFrequency)}
                           options={[...(frequency === 'mixed' ? [{ value: 'mixed', label: t('Mixed'), disabled: true }] : []), ...FREQUENCIES.map((f) => ({ value: f, label: t(FREQUENCY_LABELS[f]) }))]}

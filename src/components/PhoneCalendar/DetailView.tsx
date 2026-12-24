@@ -124,7 +124,7 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
           <p className="px-4 py-3 whitespace-pre-wrap">{item.note.description}</p>
         </RowGroup>
       )}
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       {(own || booked) && (
         <RowGroup>
           <button type="button" disabled={busy} onClick={() => void remove()} className={danger}>

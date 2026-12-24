@@ -48,7 +48,7 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
 
   return (
     <Card title={t('Sign-up slots')}>
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       <ul className="space-y-4">
         {groups.map((group) => {
           const open = openSlots([group], now);
@@ -184,7 +184,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       )}
       {event && inSeries(event) && <p className="text-xs text-muted">{t('Changes this event only, not the rest of the series.')}</p>}
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
         <button type="button" onClick={() => (typed.forget(), onCancel())} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}

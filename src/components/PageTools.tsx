@@ -62,7 +62,7 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
           {t('Delete page')}
         </button>
       )}
-      {error && <ErrorMessage error={error} />}
+      {error && <ErrorMessage action error={error} />}
       {editing && (
         <RichTextOverlay
           title={t('Edit {title}', { title: page.title ?? slug })}
@@ -147,7 +147,7 @@ function PageHistory({ context, slug, title, onRestored, onClose }: { context: s
                   </button>
                 </div>
               )}
-              {error && <ErrorMessage error={error} />}
+              {error && <ErrorMessage action error={error} />}
               {picked != null && revision.error ? (
                 <ErrorMessage error={revision.error} onRetry={revision.refetch} />
               ) : picked != null && !revision.data ? (

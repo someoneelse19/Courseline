@@ -93,7 +93,7 @@ export function QuizIntro({ courseId, quizId, quiz, attempts, onStale, onBegin }
             )}
             {error && (
               <div className="mb-3">
-                <ErrorMessage error={error} />
+                <ErrorMessage action error={error} />
               </div>
             )}
             <button type="button" disabled={busy || (needsCode && !code.trim())} onClick={() => void begin()} className={`${buttonClass('primary')} w-full justify-center`}>

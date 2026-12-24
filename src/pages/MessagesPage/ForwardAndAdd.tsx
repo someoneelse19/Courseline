@@ -122,7 +122,7 @@ export function AddPeopleForm({ conversation, onClose }: { conversation: Convers
         onClose={onClose}
         footer={
           <div className="space-y-2">
-            {error && <ErrorMessage error={error} />}
+            {error && <ErrorMessage action error={error} />}
             <div className="flex items-center justify-end gap-2">
               <p className="mr-auto text-xs text-muted">{t('They see the whole conversation.')}</p>
               <button type="button" onClick={() => void add()} disabled={busy || !to.length} className={buttonClass('primary')}>

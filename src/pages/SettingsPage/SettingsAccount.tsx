@@ -9,7 +9,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
 import { PersonAvatar } from '../../components/PersonAvatar';
-import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner } from '../../components/ui';
+import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner, tapAreaClass } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
 import { CourseNotifications } from './CourseNotifications';
@@ -83,7 +83,7 @@ function CanvasProfile() {
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{data.short_name || data.name}</p>
           {data.canUpdateAvatar ? (
-            <button type="button" onClick={() => setPicking(!picking)} aria-expanded={picking} className={`text-sm ${linkClass}`}>
+            <button type="button" onClick={() => setPicking(!picking)} aria-expanded={picking} className={`text-sm ${linkClass} ${tapAreaClass}`}>
               {picking ? t('Close') : t('Change picture')}
             </button>
           ) : (

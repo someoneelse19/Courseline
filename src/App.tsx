@@ -3,7 +3,7 @@ import { t } from './i18n';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CourseLayout } from './components/CourseLayout';
 import { Layout } from './components/Layout';
-import { Spinner, linkClass } from './components/ui';
+import { EmptyCard, linkClass, PageTitle, Spinner } from './components/ui';
 import { ExtensionPinnedSync } from './components/ExtensionPinnedSync';
 import { NewCourses } from './components/NewCourses';
 import { API_ONLY } from './edition';
@@ -159,9 +159,12 @@ export default function App() {
           <Route
             path="*"
             element={
-              <p>
-                {t('Page not found.')} <Link to="/" className={linkClass}>{t('Go home')}</Link>
-              </p>
+              <>
+                <PageTitle>{t('Page not found')}</PageTitle>
+                <EmptyCard>
+                  {t('There is nothing at this address.')} <Link to="/" className={linkClass}>{t('Go home')}</Link>
+                </EmptyCard>
+              </>
             }
           />
         </Route>

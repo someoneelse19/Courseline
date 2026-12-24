@@ -108,7 +108,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
           </button>
         </form>
       )}
-      {naming && error && <ErrorMessage error={error} />}
+      {naming && error && <ErrorMessage action error={error} />}
       {failed.map((f) => (
         <p key={f.name} role="alert" className="text-xs text-red-700 dark:text-red-300">
           {t('{name} was not uploaded: {reason}', { name: f.name, reason: f.error.message })}
@@ -210,7 +210,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
               </button>
             </form>
           )}
-          {error && <ErrorMessage error={error} />}
+          {error && <ErrorMessage action error={error} />}
         </div>
       )}
     </>

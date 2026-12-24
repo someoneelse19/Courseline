@@ -149,7 +149,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
       <div className="min-w-0 space-y-4">
         {noGoingBack && <p className="text-sm text-muted">{t('One question at a time: once you go on, you cannot come back to a question.')}</p>}
-        {flagError && <ErrorMessage error={flagError} />}
+        {flagError && <ErrorMessage action error={flagError} />}
         {shown.map((q) => (
           <QuestionCard
             key={q.id}
@@ -222,7 +222,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
         <Card>
           {problem && (
             <div className="mb-3">
-              <ErrorMessage error={problem} />
+              <ErrorMessage action error={problem} />
             </div>
           )}
           {handingIn ? (

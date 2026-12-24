@@ -74,7 +74,7 @@ export function MasteryPathRow({ courseId, item, paths }: { courseId: number; it
             </ol>
             {error && (
               <div className="mt-2">
-                <ErrorMessage error={error} />
+                <ErrorMessage action error={error} />
               </div>
             )}
           </>

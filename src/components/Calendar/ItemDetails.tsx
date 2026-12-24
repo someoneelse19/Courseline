@@ -117,7 +117,7 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
           <HtmlContent html={e.description} />
         </div>
       )}
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       {(own || (booked && onClose) || e.html_url) && (
           <div className="flex flex-wrap items-center gap-2">
             {own && (
@@ -196,7 +196,7 @@ function NoteDetails({ note: n, courses, color, course, onClose }: { note: Plann
         <p className="mt-2 first-letter:uppercase">{dayOf(n.todo_date)}</p>
         {n.description && <p className="mt-2 whitespace-pre-wrap">{n.description}</p>}
       </Heading>
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setEditing(true)} aria-label={t('Edit note {name}', { name: n.title })} className={buttonClass('secondary', 'sm')}>
           {t('Edit')}

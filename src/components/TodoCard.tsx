@@ -115,7 +115,7 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
 
   return (
     <>
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       <ul className="-mx-2 space-y-0.5">
         {shown.map((item) => {
           const done = ticked[keyOf(item)] ?? isPlannerDone(item);
@@ -298,7 +298,7 @@ function NoteForm({
         <input type="date" value={date} onChange={(e) => typed.change({ date: e.target.value })} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
         <Select label={t('Course')} value={course} onChange={(course) => typed.change({ course })} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
       </div>
-      {failed && <ErrorMessage error={failed} />}
+      {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
         <button type="button" onClick={() => (typed.forget(), onCancel())} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}

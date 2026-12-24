@@ -91,7 +91,7 @@ export function RichTextOverlay({
         bodyClassName=""
         footer={
           <div className="space-y-2">
-            {error && <ErrorMessage error={error} />}
+            {error && <ErrorMessage action error={error} />}
             <div className="flex flex-wrap items-center justify-end gap-2">
               {note}
               {onSave && (

@@ -127,7 +127,7 @@ export function EventSheet({
           )}
         </RowGroup>
         {kind === 'event' ? <EventRows fields={fields} change={change} event={event} /> : <NoteRows courses={courses} date={fields.date} onDate={(date) => change({ date })} course={course} onCourse={(course) => change({ course })} />}
-        {failed && <ErrorMessage error={failed} />}
+        {failed && <ErrorMessage action error={failed} />}
       </form>
     </Sheet>
   );

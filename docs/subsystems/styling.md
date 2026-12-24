@@ -69,8 +69,9 @@
   title row, round with only an icon on a phone. Two kinds side by side (My files' Upload files and New folder) keep words.
 - **"Open in Canvas"** is `components/OpenInCanvas.tsx`: a gray button in a page's title row (`button`), only its icon on a
   phone; a small link in a card. Blue only when Canvas is the only way to hand in ("Submit in Canvas").
-- **Tap sizes:** on a touch screen an icon button (`iconButtonClass`) is 36 px whatever its `size`, and an `xs` button at
-  least 32 px high. A small control that cannot grow takes `tapAreaClass`.
+- **Tap sizes:** at least 36 px on a touch screen. An icon button (`iconButtonClass`) is that size whatever its `size`; buttons and
+  pills (`buttonClass`, `pillClass`) keep their look and take taps a little above and below. A small control that cannot grow
+  takes `tapAreaClass`.
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
   its results in a panel under it, `SearchBox`.
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
@@ -146,6 +147,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 - **Dates:** when something is due is `formatDue` (day and time) everywhere, but for the Grades table on a window
   under 1024 px, which has no room for the time; `formatDay` is for days that have no time.
 - **Nothing here:** a page with nothing to show says so in a card (`EmptyCard`); inside a card that is already there, `EmptyState`.
+- **Something failed:** `ErrorMessage`. With `action` when it follows something the student did, so a screen reader says it at
+  once (`role="alert"`); without it for what fails while a page loads.
 
 ## Dropdowns
 

@@ -246,7 +246,7 @@ function Files({ ids, onChange, courseId, quizId }: { ids: string[]; onChange: (
         {busy ? t('Uploading…') : t('Upload a file')}
         <input type="file" className="sr-only" disabled={busy} onChange={(e) => void pick(e.target.files?.[0])} />
       </label>
-      {error && <ErrorMessage error={error} />}
+      {error && <ErrorMessage action error={error} />}
     </div>
   );
 }
