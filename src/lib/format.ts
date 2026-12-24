@@ -19,16 +19,16 @@ export function formatDue(iso: string | null | undefined): string {
   return iso ? dateFmt().format(new Date(iso)) : t('No due date');
 }
 
-/**
- * Points as a person writes them: at most two decimals, none when whole. Canvas sends sums like 7.1999999999999975
- * (New Quizzes adds up fractional question scores in floating point).
- */
 /** A time today ("14:30"); on another day, the day too. */
 export function formatEnd(iso: string): string {
   const at = new Date(iso);
   return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' })) : formatDue(iso);
 }
 
+/**
+ * Points as a person writes them: at most two decimals, none when whole. Canvas sends sums like 7.1999999999999975
+ * (New Quizzes adds up fractional question scores in floating point).
+ */
 export function formatPoints(n: number): string {
   return String(Math.round(n * 100) / 100);
 }

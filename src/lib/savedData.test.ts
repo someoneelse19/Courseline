@@ -7,17 +7,21 @@ import { forgetCookieKey, seal, setKeyStore } from './tokenVault';
 /** The records in memory (the browser keeps them in IndexedDB). */
 function memoryRecords() {
   const map = new Map<string, SavedRecord>();
+  let arrived = () => {};
   const store: RecordStore = {
     get: async (id) => map.get(id),
     put: async (records, still) => {
       if (still()) for (const r of records) map.set(r.id, r);
+      arrived();
     },
     clear: async () => map.clear(),
     prune: async (time, owner) => {
       for (const [id, r] of map) if (r.savedAt <= time || !id.startsWith(`${owner}|`)) map.delete(id);
     },
   };
-  return { map, store };
+  /** Resolves with the next save that comes through. */
+  const nextPut = () => new Promise<void>((resolve) => (arrived = resolve));
+  return { map, store, nextPut };
 }
 
 let kept: ReturnType<typeof memoryRecords>;
@@ -35,13 +39,24 @@ afterEach(() => {
   forgetCookieKey();
 });
 
-/** Writes `data` and saves it at once (leaving the page does). */
+/** Writes `data` and saves it at once (leaving the page does); done once it is in the records, however long sealing it takes. */
 async function save(owner: string, key: string, data: unknown) {
   const saved = openSavedData(owner)!;
   const leave = saved.start();
   saved.write(key, data);
+  const put = kept.nextPut();
   leave();
-  await new Promise((r) => setTimeout(r, 30));
+  await put;
+}
+/** The same for data that is not to be saved: anything on its way has arrived once an entry that is kept, saved after it, has. */
+async function saveNothing(owner: string, key: string, data: unknown) {
+  const saved = openSavedData(owner)!;
+  const leave = saved.start();
+  saved.write(key, data);
+  leave();
+  setKeepsData(true);
+  await save(owner, 'groups', []);
+  kept.map.delete(`${owner}|groups`);
 }
 const ME = 'school.test~42';
 
@@ -60,7 +75,7 @@ describe('saved data', () => {
   it('never keeps messages, people or tokens', async () => {
     for (const key of ['conversations:inbox', 'conversation:5', 'commentThreads', 'people:1', 'canvasTokens', 'canvasContacts', 'quizAttempt:1:1', 'gradedScores:none', 'coursesOther']) expect(isKept(key)).toBe(false);
     for (const key of ['courses', 'course:1', 'assignments:1', 'page:1:intro', 'plannerItems:a:b', 'groups']) expect(isKept(key)).toBe(true);
-    await save(ME, 'conversations:inbox', [{ id: 1 }]);
+    await saveNothing(ME, 'conversations:inbox', [{ id: 1 }]);
     expect(kept.map.size).toBe(0);
   });
 
@@ -88,7 +103,7 @@ describe('saved data', () => {
     setKeepsData(false);
     await Promise.resolve();
     expect(kept.map.size).toBe(0);
-    await save(ME, 'courses', [1]);
+    await saveNothing(ME, 'courses', [1]);
     expect(kept.map.size).toBe(0);
   });
 
@@ -121,9 +136,12 @@ describe('the cache with saved data', () => {
 
   it('does not put an old copy over an answer that was faster', async () => {
     await save(ME, 'courses', ['old']);
-    const store = new QueryStore(openSavedData(ME));
+    const saved = openSavedData(ME)!;
+    const read = vi.spyOn(saved, 'read');
+    const store = new QueryStore(saved);
     store.load('courses', async () => ['new']);
-    await new Promise((r) => setTimeout(r, 30));
+    expect(await read.mock.results[0].value).toEqual(['old']); // the copy is there, late
+    await new Promise((r) => setTimeout(r, 0));
     expect(store.get('courses')).toMatchObject({ data: ['new'], loading: false });
   });
 
