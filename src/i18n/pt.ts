@@ -1412,7 +1412,6 @@ export const pt: Record<string, string> = {
   'Courseline cannot answer this kind of question. Answer it in Canvas.': 'O Courseline não consegue responder este tipo de pergunta. Responda no Canvas.',
   'Edit your answer': 'Editar sua resposta',
   'Write your answer': 'Escrever sua resposta',
-  'Save answer': 'Salvar resposta',
   'File {n}': 'Arquivo {n}',
   'Remove': 'Remover',
   'Upload a file': 'Enviar um arquivo',
