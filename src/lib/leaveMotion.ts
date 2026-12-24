@@ -1,0 +1,51 @@
+// Dialogs and menus leave with motion as they came (index.css: `animate-dialog`, `animate-menu`). React takes them out of
+// the page at once, so that nothing waits: not the tap, the focus or the keyboard. What fades is then only the picture:
+// the same elements put back for a moment, out of reach of everything, until they have faded.
+import { useLayoutEffect, type RefObject } from 'react';
+
+type Kind = 'dialog' | 'menu';
+
+/** Reloads or goes silent when it is put back, so there is nothing to fade. */
+const NOT_PUT_BACK = 'iframe, video, audio, embed, object';
+
+/** How long `kind` moves, in ms, as index.css says it: 0 with reduced motion. */
+function lasts(kind: Kind): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(`--motion-${kind}`).trim();
+  return (parseFloat(value) || 0) * (value.endsWith('ms') ? 1 : 1000);
+}
+
+/** The element in `ref` fades away when its component goes: a `dialog` sinks a little, a `menu` shrinks to its button. */
+export function useLeaveMotion(ref: RefObject<HTMLElement | null>, kind: Kind) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el) leave(el, kind);
+    };
+  }, [ref, kind]);
+}
+
+function leave(el: HTMLElement, kind: Kind) {
+  const { parentNode: parent, nextSibling: next } = el;
+  if (!parent || !el.animate || !el.getClientRects().length || el.querySelector(NOT_PUT_BACK)) return;
+  const duration = lasts(kind);
+  if (!duration) return;
+  // Taking an element out loses how far it is scrolled, and the rich text editor takes its text with it.
+  const scrolled = [el, ...el.querySelectorAll('*')].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e, e.scrollTop, e.scrollLeft] as const);
+  const texts = [...el.querySelectorAll('.ProseMirror')].map((e) => [e.parentElement!, e.cloneNode(true)] as const);
+  // Once React has taken it out, and before the next frame is drawn.
+  queueMicrotask(() => {
+    if (el.isConnected || !parent.isConnected) return; // only a second run of the effects (StrictMode), or all of it is gone
+    el.inert = true;
+    el.setAttribute('aria-hidden', 'true');
+    for (const e of [el, ...el.querySelectorAll('[id], [role], [aria-label]')]) for (const name of ['id', 'role', 'aria-label']) e.removeAttribute(name);
+    el.style.pointerEvents = 'none';
+    el.style.animation = 'none';
+    for (const [box, text] of texts) if (!box.querySelector('.ProseMirror')) box.append(text);
+    parent.insertBefore(el, next?.parentNode === parent ? next : null);
+    for (const [e, top, left] of scrolled) [e.scrollTop, e.scrollLeft] = [top, left];
+    const how = { duration, easing: 'ease-out', fill: 'forwards' } as const;
+    const fading = el.animate(kind === 'menu' ? { opacity: 0, scale: 0.95 } : { opacity: 0 }, how);
+    if (kind === 'dialog') el.firstElementChild?.animate({ translate: '0 0.5rem' }, how);
+    fading.onfinish = fading.oncancel = () => el.remove();
+  });
+}

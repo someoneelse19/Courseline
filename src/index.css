@@ -84,6 +84,47 @@
   }
 }
 
+/*
+ * Motion of what opens over the page. Dialogs fade in with a slight rise, menus grow from their button (give them the
+ * corner: `origin-top-right`), and both leave the same way (`useLeaveMotion`, lib/leaveMotion.ts). These are the only
+ * durations for it; with reduced motion they are 0 and everything appears and goes at once.
+ */
+:root {
+  --motion-dialog: 200ms;
+  --motion-menu: 150ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  @media (prefers-reduced-motion: reduce) {
+    --motion-dialog: 0s;
+    --motion-menu: 0s;
+  }
+}
+/* On the backdrop: it fades with what is in it, and the panel in it rises. */
+@utility animate-dialog {
+  animation: fade var(--motion-dialog) var(--motion-ease);
+  & > * {
+    animation: rise var(--motion-dialog) var(--motion-ease);
+  }
+}
+@utility animate-menu {
+  animation: grow var(--motion-menu) var(--motion-ease);
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 0.5rem;
+  }
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
 @layer base {
   /* Tailwind 4 no longer gives buttons a pointer cursor or grays out placeholders; keep the previous look. */
   button:not(:disabled),

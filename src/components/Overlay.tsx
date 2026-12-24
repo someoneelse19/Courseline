@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useFilePage } from '../context/FilePageContext';
 import { useEscape } from '../hooks/useEscape';
 import { t } from '../i18n';
+import { useLeaveMotion } from '../lib/leaveMotion';
 import { UiIcon } from './icons';
 import { buttonClass } from './ui';
 
@@ -28,6 +29,7 @@ export function Overlay({
   label?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  useLeaveMotion(box, 'dialog');
   const [before] = useState(() => document.activeElement as HTMLElement | null);
   // A file opened from inside it (phones) shows in the page: the overlay waits behind it, and is back when it closes.
   // One opened while a file is on screen (logging out) is over that.
@@ -62,7 +64,7 @@ export function Overlay({
       aria-label={label}
       tabIndex={-1}
       data-follows-viewport
-      className="fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 outline-none max-md:top-[var(--app-top,0px)] max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
+      className="animate-dialog fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 outline-none max-md:top-[var(--app-top,0px)] max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
       onMouseDown={(e) => e.target === e.currentTarget && onPressOutside()}
     >
       <div className="w-full max-w-6xl">{children}</div>

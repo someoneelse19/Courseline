@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { useEscape } from '../../hooks/useEscape';
 import { t } from '../../i18n';
+import { useLeaveMotion } from '../../lib/leaveMotion';
 import { useTyped } from './useTyped';
 
 const GAP = 8;
@@ -13,14 +14,17 @@ const GAP = 8;
  */
 export function Popover({ at, label, onClose, children }: { at: DOMRect; label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
+  useLeaveMotion(ref, 'menu');
+  const [place, setPlace] = useState<{ left: number; top: number; transformOrigin: string } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const put = () => {
       const { offsetWidth: w, offsetHeight: h } = el;
       const left = at.right + GAP + w <= innerWidth - GAP ? at.right + GAP : at.left - GAP - w >= GAP ? at.left - GAP - w : Math.max(GAP, Math.min(at.left + at.width / 2 - w / 2, innerWidth - w - GAP));
-      setPlace({ left, top: Math.max(GAP, Math.min(at.top - 12, innerHeight - h - GAP)) });
+      const top = Math.max(GAP, Math.min(at.top - 12, innerHeight - h - GAP));
+      // It grows from what was clicked.
+      setPlace({ left, top, transformOrigin: `${Math.max(0, Math.min(at.left + at.width / 2 - left, w))}px ${at.top + at.height / 2 - top}px` });
     };
     put();
     if (typeof ResizeObserver === 'undefined') return;
@@ -69,7 +73,7 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
       tabIndex={-1}
       onInput={onInput}
       style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
-      className="fixed z-40 max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-separator bg-surface p-4 text-label shadow-xl outline-none"
+      className="animate-menu fixed z-40 max-h-[calc(100dvh-1rem)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-separator bg-surface p-4 text-label shadow-xl outline-none"
     >
       {children}
     </div>,

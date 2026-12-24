@@ -61,6 +61,17 @@
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
   a field or panel does not start scrolling the page behind it.
 
+## Motion
+
+What opens over the page moves in, and out the same way. `index.css` has the only durations, `--motion-dialog` (200 ms) and
+`--motion-menu` (150 ms), and one curve, `--motion-ease`; all of it is 0 when the system asks for reduced motion.
+
+- A dialog fades in and its panel rises a little: `Overlay` does it (`animate-dialog`), so use `Overlay` for every dialog.
+- A menu or a small panel grows from what opened it: `animate-menu`, with the corner it grows from (`origin-top-right`).
+- To leave with motion, call `useLeaveMotion(ref, 'dialog' | 'menu')` (`lib/leaveMotion.ts`) with a ref on the element that
+  has the class. The component still goes at once, and only its picture stays to fade, so no tap, focus or keyboard waits.
+- Animate only `opacity`, `translate` and `scale`. A sheet slides up from the bottom (`animate-sheet`).
+
 ## Dropdowns
 
 A choice from a list is `components/Select.tsx`, never a `<select>`, whose list each browser draws its own way:
