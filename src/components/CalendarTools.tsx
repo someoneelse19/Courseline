@@ -5,7 +5,7 @@ import { getLocale, t } from '../i18n';
 import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
 import { ask } from './Question';
-import { actionsClass, buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
+import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass } from './ui';
 import { OpenInCanvas } from './OpenInCanvas';
 
 // calendar-dashboard (finish): the calendar's scheduler sign-ups, personal event form and calendar feed button.

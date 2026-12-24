@@ -65,6 +65,13 @@ describe('Menu', () => {
     expect(picked).not.toHaveBeenCalled();
   });
 
+  it('closes when the student goes back, also within a page', async () => {
+    await show();
+    await act(async () => void window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(menu()).toBeNull();
+    expect(picked).not.toHaveBeenCalled();
+  });
+
   it('starts on the view in use', async () => {
     await show('Delete');
     expect([...menu()!.querySelectorAll('[role="menuitemradio"]')].map((i) => i.getAttribute('aria-checked'))).toEqual(['false', 'true']);

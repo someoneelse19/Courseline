@@ -6,7 +6,7 @@ import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
 import { ask } from '../components/Question';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, rowsClass, Spinner, linkClass } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, linkClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, useVisibleCourses } from '../hooks/useCanvasData';
