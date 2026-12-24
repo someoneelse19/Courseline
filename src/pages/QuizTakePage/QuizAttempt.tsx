@@ -148,7 +148,12 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
             onFlag={() => void flag(q)}
             state={saver.states[String(q.id)]}
           >
-            <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} note={<SaveNote state={saver.states[String(q.id)]} />} handingIn={handingIn} />
+            <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} note={
+                <>
+                  <TimeLeft ms={timeLeft} tight className="mr-auto" />
+                  <SaveNote state={saver.states[String(q.id)]} />
+                </>
+              } handingIn={handingIn} />
           </QuestionCard>
         ))}
         {oneAtATime && (
@@ -166,12 +171,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 
       {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]">
-        {timeLeft != null && (
-          <div role="timer" className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium ${timeLeft < 60_000 ? 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-300' : 'border-edge'}`}>
-            <UiIcon name="clock" className="h-4 w-4" />
-            {expired ? t('Time is up') : t('Time left: {time}', { time: formatTimeLeft(timeLeft) })}
-          </div>
-        )}
+        <TimeLeft ms={timeLeft} />
         <Card title={t('Questions')}>
           <ol className="grid grid-cols-5 gap-1.5">
             {questions.map((q, i) => {
@@ -240,6 +240,26 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
           <p className="mt-3 text-xs text-muted">{t('Each answer is saved in Canvas as you give it.')}</p>
         </Card>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * The time left, red in the last minute; nothing for an attempt with no end. A `timer` is not read out as it changes.
+ * `tight`: only the clock and the time on a phone, where the words do not fit beside the editor's button.
+ */
+function TimeLeft({ ms, tight = false, className = '' }: { ms: number | null; tight?: boolean; className?: string }) {
+  if (ms == null) return null;
+  const time = formatTimeLeft(ms);
+  return (
+    <div role="timer" className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium tabular-nums ${ms < 60_000 ? 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-300' : 'border-edge'} ${className}`}>
+      <UiIcon name="clock" className="h-4 w-4" />
+      <span className={tight ? 'max-sm:sr-only' : ''}>{ms <= 0 ? t('Time is up') : t('Time left: {time}', { time })}</span>
+      {tight && (
+        <span aria-hidden className="sm:hidden">
+          {time}
+        </span>
+      )}
     </div>
   );
 }

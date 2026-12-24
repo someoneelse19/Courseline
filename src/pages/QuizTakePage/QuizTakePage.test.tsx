@@ -214,9 +214,23 @@ describe('QuizTakePage', () => {
       expect(host.textContent).toContain('Handed in');
     });
 
+    it('has the time left in its editor, not read out as it changes, and red in the last minute', async () => {
+      api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 63 });
+      await openEditor({ end_at: new Date(Date.now() + 63_000).toISOString() });
+      const clock = () => document.querySelector('[role=dialog] [role=timer]')!;
+      expect(clock().textContent).toMatch(/Time left: 1:0\d/);
+      expect(clock().className).not.toContain('text-red');
+      expect(clock().closest('[aria-live], [role=status], [role=alert]')).toBeNull();
+      await later(10_000);
+      expect(clock().textContent).toMatch(/Time left: 0:5\d/);
+      expect(clock().className).toContain('text-red');
+      expect(clock().className.replace(/ mr-auto/, '')).toBe(host.querySelector('[role=timer]')!.className.trimEnd());
+    });
+
     it('is saved once typing pauses, and closing the editor never asks or loses it', async () => {
       const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
       await openEditor();
+      expect(document.querySelector('[role=timer]')).toBeNull(); // no time limit
       await write('<p>one</p>');
       await later(TYPING_PAUSE_MS - 100);
       await write('<p>one two</p>');

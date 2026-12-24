@@ -18,7 +18,7 @@ type Props = {
   onChange: (value: Answer, typing: boolean) => void;
   courseId: number;
   quizId: number;
-  /** Whether the answer is saved, shown again in the essay's editor (it covers the question). */
+  /** The time left and whether the answer is saved, shown again in the essay's editor (it covers them). */
   note?: ReactNode;
   /** The attempt is being handed in: the essay's editor closes. */
   handingIn?: boolean;
