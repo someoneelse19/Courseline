@@ -1,0 +1,25 @@
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
+import type { Assignment } from '../api/types';
+import { CoursePace } from './CoursePace';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+vi.mock('../hooks/useCanvasData', () => ({ useModules: () => ({ data: [] }) }));
+
+it('fades finished work, and only that, as the list by date does', () => {
+  const work = (id: number, name: string, submission: object) => ({ id, name, course_id: 1, due_at: '2020-01-01T10:00:00Z', points_possible: 10, submission }) as unknown as Assignment;
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <MemoryRouter>
+        <CoursePace courseId={1} assignments={[work(1, 'Lab', { workflow_state: 'graded', score: 8 }), work(2, 'Essay', { workflow_state: 'unsubmitted', missing: true })]} />
+      </MemoryRouter>,
+    ),
+  );
+  const faded = [...host.querySelectorAll('li')].filter((li) => li.classList.contains('opacity-50'));
+  expect(faded.map((li) => li.querySelector('a')!.textContent)).toEqual(['Lab']);
+  act(() => root.unmount());
+});
