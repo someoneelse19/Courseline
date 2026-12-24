@@ -57,7 +57,7 @@ export function PullPanel() {
     <aside
       role="dialog"
       aria-label={state.title}
-      className="fixed bottom-4 right-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-separator bg-surface p-4 shadow-lg"
+      className="fixed bottom-[calc(1rem+var(--safe-bottom))] right-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-separator bg-surface p-4 shadow-lg"
     >
       <h2 className="text-sm font-semibold">{state.title}</h2>
 

@@ -93,7 +93,7 @@ export function DeleteWithUndo({ children }: { children: ReactNode }) {
     <DeleteContext.Provider value={{ hidden, remove }}>
       {children}
       {/* Always there, so a screen reader hears what appears in it. */}
-      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center px-4">
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+var(--safe-bottom))] z-40 flex justify-center px-4">
         {toast && (
           // Pointed at or focused, it waits: five seconds may be too short to reach it.
           <div onPointerEnter={hold} onPointerLeave={wait} onFocus={hold} onBlur={wait} className="pointer-events-auto flex items-center gap-3 rounded-lg border border-edge bg-surface py-2 pl-4 pr-2 text-sm shadow-lg">
