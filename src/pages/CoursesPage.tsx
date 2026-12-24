@@ -85,11 +85,11 @@ function Invitation({ course, onAnswered }: { course: OtherCourse; onAnswered: (
   return (
     <span className="flex flex-col items-end gap-1">
       <span className="flex gap-2">
-        <button type="button" disabled={busy} onClick={() => void answer(true)} className={buttonClass('primary', 'xs')}>
-          {t('Accept')}
-        </button>
         <button type="button" disabled={busy} onClick={() => void answer(false)} className={buttonClass('secondary', 'xs')}>
           {t('Decline')}
+        </button>
+        <button type="button" disabled={busy} onClick={() => void answer(true)} className={buttonClass('primary', 'xs')}>
+          {t('Accept')}
         </button>
       </span>
       {error && (

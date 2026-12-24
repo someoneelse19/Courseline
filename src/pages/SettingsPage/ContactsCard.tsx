@@ -6,7 +6,7 @@ import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useContacts } from '../../hooks/useCanvasData';
 import { ask } from '../../components/Question';
-import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, rowsClass, Spinner } from '../../components/ui';
+import { actionsClass, buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
@@ -128,12 +128,12 @@ function AddContact({ onAdded }: { onAdded: () => void }) {
           {problem}
         </p>
       )}
-      <div className="flex gap-2">
-        <button disabled={busy || !valid} className={buttonClass('primary', 'sm')}>
-          {busy ? t('Saving…') : t('Add')}
-        </button>
+      <div className={actionsClass}>
         <button type="button" disabled={busy} onClick={close} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
+        </button>
+        <button disabled={busy || !valid} className={buttonClass('primary', 'sm')}>
+          {busy ? t('Saving…') : t('Add')}
         </button>
       </div>
     </form>

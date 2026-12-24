@@ -38,6 +38,12 @@ export function buttonClass(kind: ButtonKind = 'secondary', size: ButtonSize = '
   return `inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${BUTTON_KIND[kind]} ${BUTTON_SIZE[size]}`;
 }
 
+/**
+ * The row of buttons that ends a form, a question or a dialog: at the right, Cancel (`secondary`) first and the main button
+ * last. Something said beside them takes `mr-auto`.
+ */
+export const actionsClass = 'flex flex-wrap items-center justify-end gap-2';
+
 /** An icon-only button: a square hit area, the icon centered, gray until hovered. Give it an aria-label. */
 export function iconButtonClass(size: 'sm' | 'md' = 'md'): string {
   return `inline-grid shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-fill hover:text-label disabled:pointer-events-none disabled:opacity-30 ${size === 'sm' ? 'h-6 w-6' : 'h-8 w-8'}`;

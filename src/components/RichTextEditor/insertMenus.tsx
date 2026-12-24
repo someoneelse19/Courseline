@@ -42,8 +42,7 @@ export function LinkMenu({ editor, menu, setMenu }: MenuProps) {
         {empty && !editor.isActive('link') && <Field label={t('Text')} value={text} onChange={setText} />}
         <Field label={t('Address')} value={href} onChange={setHref} placeholder="https://…" autoFocus />
         {error && <p className="text-xs text-red-700 dark:text-red-400">{error}</p>}
-        <div className="flex gap-2">
-          <PrimaryButton>{editor.isActive('link') ? t('Update link') : t('Add link')}</PrimaryButton>
+        <div className="flex justify-end gap-2">
           {editor.isActive('link') && (
             <SecondaryButton
               onClick={() => {
@@ -54,6 +53,7 @@ export function LinkMenu({ editor, menu, setMenu }: MenuProps) {
               {t('Remove link')}
             </SecondaryButton>
           )}
+          <PrimaryButton>{editor.isActive('link') ? t('Update link') : t('Add link')}</PrimaryButton>
         </div>
       </Form>
     </Menu>

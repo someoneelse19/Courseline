@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { QuizSubmission } from '../../api/types';
 import { ToolCard } from '../../components/ToolCard';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
+import { actionsClass, BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
 import { HtmlContent } from '../../components/HtmlContent';
 import { useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
@@ -70,15 +70,15 @@ export function QuizTakePage() {
         {score != null && q.hide_results !== 'always' && (
           <p className="mb-3 text-sm">{t('Score: {score}', { score: `${formatPoints(score)}${result.quiz_points_possible != null ? ` / ${formatPoints(result.quiz_points_possible)}` : ''}` })}</p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className={actionsClass}>
+          <button type="button" onClick={() => setResult(null)} className={buttonClass('secondary')}>
+            {t('Back to the quiz')}
+          </button>
           {q.assignment_id != null && (
             <Link to={`/courses/${courseId}/assignments/${q.assignment_id}`} className={buttonClass('primary')}>
               {t('See your results')}
             </Link>
           )}
-          <button type="button" onClick={() => setResult(null)} className={buttonClass('secondary')}>
-            {t('Back to the quiz')}
-          </button>
         </div>
       </Card>
     );

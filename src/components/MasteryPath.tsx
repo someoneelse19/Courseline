@@ -4,7 +4,7 @@ import type { MasteryPaths, ModuleItem } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { changedByPath, pathOptions, pathState, type PathOption } from '../lib/masteryPaths';
-import { buttonClass, ErrorMessage, linkClass } from './ui';
+import { actionsClass, buttonClass, ErrorMessage, linkClass } from './ui';
 import { t } from '../i18n';
 
 // Under a unit item with mastery paths (Canvas's conditional release): what the student's score on it unlocks, and
@@ -55,13 +55,13 @@ export function MasteryPathRow({ courseId, item, paths }: { courseId: number; it
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Option {n}', { n: i + 1 })}</p>
                   <Assignments courseId={courseId} option={o} />
                   {confirming === o.id ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <span className="text-xs text-muted">{t('Canvas may not let you change this later.')}</span>
-                      <button type="button" disabled={sending} onClick={() => void choose(o.id)} className={buttonClass('primary', 'sm')}>
-                        {sending ? t('Choosing…') : t('Choose')}
-                      </button>
+                    <div className={`mt-2 ${actionsClass}`}>
+                      <span className="mr-auto text-xs text-muted">{t('Canvas may not let you change this later.')}</span>
                       <button type="button" disabled={sending} onClick={() => setConfirming(null)} className={buttonClass('secondary', 'sm')}>
                         {t('Cancel')}
+                      </button>
+                      <button type="button" disabled={sending} onClick={() => void choose(o.id)} className={buttonClass('primary', 'sm')}>
+                        {sending ? t('Choosing…') : t('Choose')}
                       </button>
                     </div>
                   ) : (

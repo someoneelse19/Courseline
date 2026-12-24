@@ -5,7 +5,7 @@ import { cleanEditorHtml, countWords, draftOwner, isEditorEmpty, loadDraft, save
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { TabBar } from './TabBar';
-import { buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass } from './ui';
+import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass } from './ui';
 import { htmlText } from '../lib/html';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
@@ -290,7 +290,10 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
 
         {error && !editorOpen && <ErrorMessage error={error} />}
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={actionsClass}>
+          {activeTab === 'upload' && allowed.length > 0 && (
+            <p className="mr-auto text-xs text-muted">{t('Allowed: {allowed}', { allowed: allowed.join(', ') })}</p>
+          )}
           <button
             type="submit"
             disabled={submitting || !canSubmit}
@@ -298,9 +301,6 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
           >
             {submitting ? t('Submitting…') : resubmit ? t('Resubmit') : t('Submit')}
           </button>
-          {activeTab === 'upload' && allowed.length > 0 && (
-            <p className="text-xs text-muted">{t('Allowed: {allowed}', { allowed: allowed.join(', ') })}</p>
-          )}
         </div>
       </form>
     </Card>

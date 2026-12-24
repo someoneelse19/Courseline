@@ -25,7 +25,7 @@ function Pane({ title, onClose, children, footer }: { title: string; onClose: ()
     <>
       <div className="flex items-center justify-between gap-2 border-b border-separator bg-surface px-4 py-2">
         <h3 className="truncate text-sm font-semibold">{title}</h3>
-        <button type="button" onClick={onClose} className={buttonClass('ghost', 'xs')}>
+        <button type="button" onClick={onClose} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
       </div>

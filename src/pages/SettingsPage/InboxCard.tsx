@@ -6,7 +6,7 @@ import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useInboxSettings } from '../../hooks/useCanvasData';
 import { fromInboxForm, INBOX_TEXT_MAX, inboxFormProblem, toInboxForm, type InboxForm } from '../../lib/accountSettings';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, Spinner } from '../../components/ui';
+import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
@@ -109,13 +109,13 @@ function InboxFormFields({ saved }: { saved: InboxSettings }) {
           {problem}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={actionsClass}>
+        <span role="status" className="mr-auto text-xs text-muted">
+          {done ? t('Saved in Canvas.') : changed && missing ? why[missing] : ''}
+        </span>
         <button disabled={busy || !changed || !!missing} className={buttonClass('primary', 'sm')}>
           {busy ? t('Saving…') : t('Save')}
         </button>
-        <span role="status" className="text-xs text-muted">
-          {done ? t('Saved in Canvas.') : changed && missing ? why[missing] : ''}
-        </span>
       </div>
     </form>
   );

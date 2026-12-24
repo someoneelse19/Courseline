@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { buttonClass } from '../../components/ui';
+import { actionsClass, buttonClass } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { useCourseStyles } from '../../context/CourseStyleContext';
@@ -80,15 +80,15 @@ export function CanvasSyncControls({ sync, courseIds }: { sync: ReturnType<typeo
           <span className="block text-xs text-muted">{t('Nicknames (under 60 characters), colors and the order change in Canvas too, so its own pages and app show them.')}</span>
         </span>
       </label>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+      <div className={`mt-2 text-xs ${confirming ? actionsClass : 'flex flex-wrap items-center gap-2'}`}>
         {confirming ? (
           <>
-            <span>{t('This replaces the nicknames, colors and order set here.')}</span>
+            <span className="mr-auto">{t('This replaces the nicknames, colors and order set here.')}</span>
+            <button type="button" onClick={() => setConfirming(false)} disabled={state.busy} className={buttonClass('secondary', 'xs')}>
+              {t('Cancel')}
+            </button>
             <button type="button" onClick={() => void bringIn()} disabled={state.busy} className={buttonClass('primary', 'xs')}>
               {state.busy ? t('Bringing them in…') : t('Bring them in')}
-            </button>
-            <button type="button" onClick={() => setConfirming(false)} disabled={state.busy} className={buttonClass('ghost', 'xs')}>
-              {t('Cancel')}
             </button>
           </>
         ) : (

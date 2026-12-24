@@ -9,7 +9,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
 import { PersonAvatar } from '../../components/PersonAvatar';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner } from '../../components/ui';
+import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { RecentHistory } from './SettingsHistory';
 import { CourseNotifications } from './CourseNotifications';
@@ -192,12 +192,12 @@ export function ProfileField({
               <input id={id} value={draft} onChange={(e) => setDraft(e.target.value)} className={`max-w-sm ${field}`} />
             )}
             {hint && <p className="text-xs text-muted">{hint}</p>}
-            <div className="flex gap-2">
-              <button disabled={busy || (required && !draft.trim()) || draft.trim() === value} className={buttonClass('primary', 'sm')}>
-                {busy ? t('Saving…') : t('Save')}
-              </button>
+            <div className={actionsClass}>
               <button type="button" onClick={() => setDraft(null)} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
+              </button>
+              <button disabled={busy || (required && !draft.trim()) || draft.trim() === value} className={buttonClass('primary', 'sm')}>
+                {busy ? t('Saving…') : t('Save')}
               </button>
             </div>
           </form>

@@ -83,7 +83,7 @@ export function NewDiscussion({ context }: { context: TopicContext }) {
           />
         )}
         <div className="flex justify-end">
-          <button type="button" onClick={() => setOpen(false)} disabled={sending} className={buttonClass('ghost', 'xs')}>
+          <button type="button" onClick={() => setOpen(false)} disabled={sending} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
         </div>

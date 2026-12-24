@@ -61,6 +61,13 @@
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
   a field or panel does not start scrolling the page behind it.
 
+## Buttons that end a form or a dialog
+
+`actionsClass` (`components/ui.tsx`) is their row, in a dialog and in a page alike: at the right, Cancel first and the
+main button last. Cancel is always `secondary` (gray), the same size as the main button, never `ghost`. A form with
+only a main button has it at the right too; something said beside it (a hint, "Saved in Canvas.") takes `mr-auto`. The
+buttons of a page's title row, and a full-width button (signing in, starting a quiz), are not part of this.
+
 ## Asking first
 
 Before anything is deleted, given up or discarded, ask with `components/Question.tsx`, never `window.confirm` or a question

@@ -1,7 +1,7 @@
 import { usePull, type PullRow } from '../context/PullContext';
 import { estimateSeconds } from '../extension/pullPlan';
 import { t, tn } from '../i18n';
-import { buttonClass } from './ui';
+import { actionsClass, buttonClass } from './ui';
 import { UiIcon } from './icons';
 
 const button = buttonClass();
@@ -85,12 +85,12 @@ export function PullPanel() {
             </label>
           )}
           {state.message && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{state.message}</p>}
-          <div className="flex gap-2">
-            <button type="button" className={primary} disabled={state.planCount === null} onClick={start}>
-              {t('Start')}
-            </button>
+          <div className={actionsClass}>
             <button type="button" className={button} onClick={close}>
               {t('Cancel')}
+            </button>
+            <button type="button" className={primary} disabled={state.planCount === null} onClick={start}>
+              {t('Start')}
             </button>
           </div>
         </div>
@@ -139,15 +139,15 @@ export function PullPanel() {
               {tn(state.remaining, '{n} more linked page has not been opened yet (assignment instructions, page bodies, discussions…).', '{n} more linked pages have not been opened yet (assignment instructions, page bodies, discussions…).')}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div className={actionsClass}>
+            <button type="button" className={state.remaining ? button : primary} onClick={close}>
+              {t('Close')}
+            </button>
             {state.remaining !== null && state.remaining > 0 && !state.cancelled && (
               <button type="button" className={primary} onClick={requestDeepSync}>
                 {t('Pull linked pages')}
               </button>
             )}
-            <button type="button" className={state.remaining ? button : primary} onClick={close}>
-              {t('Close')}
-            </button>
           </div>
         </div>
       )}

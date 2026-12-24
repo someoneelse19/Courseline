@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { QuizAttempt as Attempt } from '../../api/canvas';
 import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
 import { UiIcon } from '../../components/icons';
-import { buttonClass, Card, ErrorMessage, Spinner } from '../../components/ui';
+import { actionsClass, buttonClass, Card, ErrorMessage, Spinner } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { useAttemptQuestions } from '../../hooks/useCanvasData';
 import { t, tn } from '../../i18n';
@@ -234,12 +234,12 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
                   ? tn(numbered.length - answered, '{n} of {total} questions is not answered. Hand in anyway?', '{n} of {total} questions are not answered. Hand in anyway?', { total: numbered.length })
                   : t('Hand in this attempt? You cannot change it afterwards.')}
               </p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void handIn()} className={buttonClass('primary', 'sm')}>
-                  {t('Hand in')}
-                </button>
+              <div className={actionsClass}>
                 <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
                   {t('Keep working')}
+                </button>
+                <button type="button" onClick={() => void handIn()} className={buttonClass('primary', 'sm')}>
+                  {t('Hand in')}
                 </button>
               </div>
             </div>

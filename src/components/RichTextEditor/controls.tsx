@@ -198,9 +198,11 @@ const FormContext = createContext<() => void>(() => {});
 export function PrimaryButton({ disabled, children }: { disabled?: boolean; children: ReactNode }) {
   const submit = useContext(FormContext);
   return (
-    <button type="button" disabled={disabled} onClick={submit} className={buttonClass('primary', 'sm')}>
-      {children}
-    </button>
+    <div className="flex justify-end">
+      <button type="button" disabled={disabled} onClick={submit} className={buttonClass('primary', 'sm')}>
+        {children}
+      </button>
+    </div>
   );
 }
 

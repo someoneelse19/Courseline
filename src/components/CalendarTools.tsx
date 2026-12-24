@@ -5,7 +5,7 @@ import { getLocale, t } from '../i18n';
 import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
 import { ask } from './Question';
-import { buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
+import { actionsClass, buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
 
 // calendar-dashboard (finish): the calendar's scheduler sign-ups, personal event form and calendar feed button.
 
@@ -181,12 +181,12 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       {event && inSeries(event) && <p className="text-xs text-muted">{t('Changes this event only, not the rest of the series.')}</p>}
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
       {failed && <ErrorMessage error={failed} />}
-      <div className="flex gap-2">
-        <button type="submit" disabled={busy || !input} className={buttonClass('primary', 'sm')}>
-          {event ? t('Save') : t('Add event')}
-        </button>
+      <div className={actionsClass}>
         <button type="button" onClick={onCancel} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
+        </button>
+        <button type="submit" disabled={busy || !input} className={buttonClass('primary', 'sm')}>
+          {event ? t('Save') : t('Add event')}
         </button>
       </div>
     </form>

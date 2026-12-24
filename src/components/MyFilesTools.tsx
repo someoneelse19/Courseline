@@ -9,7 +9,7 @@ import { folderTrail } from './FolderRows';
 import { UiIcon } from './icons';
 import { Select } from './Select';
 import { ask } from './Question';
-import { buttonClass, ErrorMessage, fieldClass, iconButtonClass } from './ui';
+import { actionsClass, buttonClass, ErrorMessage, fieldClass, iconButtonClass } from './ui';
 import { t } from '../i18n';
 
 // Changing My files (pages/MyFilesPage.tsx): the storage used, uploading into the open folder and making a folder in
@@ -97,13 +97,13 @@ export function FolderTools({ folderId }: { folderId: number }) {
         )}
       </div>
       {naming && (
-        <form onSubmit={create} className="flex flex-wrap items-center gap-2">
+        <form onSubmit={create} className={actionsClass}>
           <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder={t('Folder name')} aria-label={t('Folder name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-          <button disabled={!name.trim()} className={buttonClass('primary', 'sm')}>
-            {t('Create')}
-          </button>
           <button type="button" onClick={() => setNaming(false)} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
+          </button>
+          <button disabled={!name.trim()} className={buttonClass('primary', 'sm')}>
+            {t('Create')}
           </button>
         </form>
       )}
@@ -182,18 +182,18 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
       {(mode || error) && (
         <div className="min-w-0 basis-full space-y-2 pb-1 pl-7">
           {mode === 'rename' && (
-            <form onSubmit={rename} className="flex flex-wrap items-center gap-2">
+            <form onSubmit={rename} className={actionsClass}>
               <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label={t('New name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-              <button disabled={busy || !value.trim() || value.trim() === name} className={buttonClass('primary', 'sm')}>
-                {t('Rename')}
-              </button>
               <button type="button" onClick={() => setMode(null)} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
+              </button>
+              <button disabled={busy || !value.trim() || value.trim() === name} className={buttonClass('primary', 'sm')}>
+                {t('Rename')}
               </button>
             </form>
           )}
           {mode === 'move' && (
-            <form onSubmit={move} className="flex flex-wrap items-center gap-2">
+            <form onSubmit={move} className={actionsClass}>
               <Select
                 label={t('Move to')}
                 className="flex-1 max-md:basis-full"
@@ -201,11 +201,11 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
                 onChange={setTarget}
                 options={[{ value: '', label: folders.data ? t('Choose a folder') : t('Loading…') }, ...targets.map((f) => ({ value: String(f.id), label: folderTrail(f).join(' / ') }))]}
               />
-              <button disabled={busy || !target} className={buttonClass('primary', 'sm')}>
-                {t('Move')}
-              </button>
               <button type="button" onClick={() => setMode(null)} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
+              </button>
+              <button disabled={busy || !target} className={buttonClass('primary', 'sm')}>
+                {t('Move')}
               </button>
             </form>
           )}

@@ -9,7 +9,7 @@ import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { RichTextOverlay } from './RichTextOverlay';
 import { ask } from './Question';
-import { buttonClass, EmptyState, ErrorMessage, Spinner } from './ui';
+import { actionsClass, buttonClass, EmptyState, ErrorMessage, Spinner } from './ui';
 import { t } from '../i18n';
 
 // Edit and History for a page the teacher lets students edit (Canvas's editing_roles): the page's text in the rich
@@ -137,11 +137,11 @@ function PageHistory({ context, slug, title, onRestored, onClose }: { context: s
             </ol>
             <div className="min-w-0 space-y-3">
               {!isCurrent && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={actionsClass}>
+                  <span className="mr-auto text-xs text-muted">{t('Canvas keeps the current text as a version too.')}</span>
                   <button type="button" disabled={restoring} onClick={() => void restore()} className={buttonClass('primary', 'sm')}>
                     {restoring ? t('Restoring…') : t('Restore this version')}
                   </button>
-                  <span className="text-xs text-muted">{t('Canvas keeps the current text as a version too.')}</span>
                 </div>
               )}
               {error && <ErrorMessage error={error} />}

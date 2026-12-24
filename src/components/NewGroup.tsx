@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
 import { UiIcon } from './icons';
 import { Select } from './Select';
-import { buttonClass, Card, ExternalLabel, fieldClass, linkClass } from './ui';
+import { actionsClass, buttonClass, Card, ExternalLabel, fieldClass, linkClass } from './ui';
 
 /**
  * **New group** on the Groups page (token mode). What Canvas lets a token make is a group of the whole school, not of a
@@ -102,12 +102,12 @@ export function NewGroup() {
             {error}
           </p>
         )}
-        <div className="flex gap-2">
-          <button disabled={busy || !name.trim() || invited.invalid.length > 0} className={buttonClass('primary', 'sm')}>
-            {busy ? t('Creating…') : t('Create group')}
-          </button>
+        <div className={actionsClass}>
           <button type="button" disabled={busy} onClick={() => setOpen(false)} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
+          </button>
+          <button disabled={busy || !name.trim() || invited.invalid.length > 0} className={buttonClass('primary', 'sm')}>
+            {busy ? t('Creating…') : t('Create group')}
           </button>
         </div>
       </form>

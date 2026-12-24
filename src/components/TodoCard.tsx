@@ -11,7 +11,7 @@ import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
 import { Select } from './Select';
 import { ask } from './Question';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
+import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
 import { useKept } from '../context/TrailContext';
 
 /** Days the dashboard's To do card looks ahead. */
@@ -290,12 +290,12 @@ function NoteForm({
         <Select label={t('Course')} value={course} onChange={setCourse} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
       </div>
       {failed && <ErrorMessage error={failed} />}
-      <div className="flex gap-2">
-        <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>
-          {submitLabel}
-        </button>
+      <div className={actionsClass}>
         <button type="button" onClick={onCancel} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
+        </button>
+        <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>
+          {submitLabel}
         </button>
       </div>
     </form>

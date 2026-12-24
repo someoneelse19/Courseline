@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { buttonClass, Card } from '../../components/ui';
+import { actionsClass, buttonClass, Card } from '../../components/ui';
 import { exportSettings, importSettings, parseSettingsFile, settingsFileName } from '../../lib/settingsTransfer';
 import { t } from '../../i18n';
 
@@ -35,7 +35,10 @@ export function SettingsImport({ primary, beforeReload }: { primary?: boolean; b
     return (
       <div role="alert" className="w-full rounded-lg bg-surface-2 p-3">
         <p className="text-sm">{t('Replace your settings with the ones in {name}? The page will reload.', { name: pending.name })}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className={`mt-3 ${actionsClass}`}>
+          <button type="button" onClick={() => setPending(null)} className={buttonClass()}>
+            {t('Cancel')}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -46,9 +49,6 @@ export function SettingsImport({ primary, beforeReload }: { primary?: boolean; b
             className={buttonClass('primary')}
           >
             {t('Replace settings')}
-          </button>
-          <button type="button" onClick={() => setPending(null)} className={buttonClass()}>
-            {t('Cancel')}
           </button>
         </div>
       </div>
