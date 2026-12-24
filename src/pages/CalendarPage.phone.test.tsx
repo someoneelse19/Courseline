@@ -153,6 +153,8 @@ describe('the calendar on a phone', () => {
     await click('Lecture');
     await click('Back');
     await click('Calendars');
+    // The names and headings of the computer's list.
+    expect([...document.querySelectorAll('[role=dialog] h3, [role=dialog] [role=checkbox]')].map((e) => e.textContent)).toEqual(['Courses', 'Biology', 'Personal', 'My events', 'Notes']);
     await click('Biology');
     await click('Close');
     await until(() => !find('Lecture'), 'the course’s event hidden');

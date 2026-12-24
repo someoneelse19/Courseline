@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { Assignment, CalendarEvent, PlannerNote, SeriesScope } from '../../api/types';
+import type { Assignment, CalendarEvent, Course, PlannerNote, SeriesScope } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useCalendarRefresh, useRemoveEvent, type CalendarSources } from '../../hooks/useCalendarRange';
 import { t } from '../../i18n';
@@ -10,6 +10,7 @@ import { formatPoints } from '../../lib/format';
 import { assignmentStatus } from '../AssignmentList';
 import { PersonalEventForm } from '../CalendarTools';
 import { HtmlContent } from '../HtmlContent';
+import { EditNoteForm } from '../TodoCard';
 import { buttonClass, ErrorMessage, ExternalLabel, linkClass, NewPill } from '../ui';
 import { clockTime, dayLabel } from './pieces';
 
@@ -18,16 +19,19 @@ const NO_BOOKINGS: ReadonlyMap<number, number> = new Map();
 /**
  * What an item on the calendar is, and what can be done with it: the time, place and description of an event, with Edit
  * and Delete on the student's own and Cancel booking on a sign-up; the standing of a piece of work, with a link to it; a
- * note. For a popover, a side panel or a sheet: it draws no box of its own.
+ * note, with Edit and Delete. For a popover, a side panel or a sheet: it draws no box of its own.
  */
 export function ItemDetails({
   item,
+  courses,
   sources,
   cancels,
   unread,
   onClose,
 }: {
   item: CalItem;
+  /** To choose from when a note is edited. */
+  courses: Course[];
   sources: CalendarSources;
   /** From useCalendarRange: which booking an event cancels. */
   cancels: ReadonlyMap<number, number>;
@@ -37,7 +41,7 @@ export function ItemDetails({
 }) {
   if (item.kind === 'event') return <EventDetails key={item.key} event={item.event} color={item.color} sources={sources} cancels={cancels} onClose={onClose} />;
   if (item.kind === 'work') return <WorkDetails work={item.work} color={item.color} course={sources.names.get(item.work.course_id)} unread={!!unread?.(item.work)} />;
-  return <NoteDetails key={item.key} note={item.note} color={item.color} course={item.note.course_id != null ? sources.names.get(item.note.course_id) : undefined} onClose={onClose} />;
+  return <NoteDetails key={item.key} note={item.note} courses={courses} color={item.color} course={item.note.course_id != null ? sources.names.get(item.note.course_id) : undefined} onClose={onClose} />;
 }
 
 /** The name with its calendar's color and name, then a line of facts. */
@@ -101,7 +105,7 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
     );
   return (
     <div className="space-y-3 text-sm">
-      <Heading title={e.title} color={color} calendar={[booked ? t('Your booking') : null, eventPlace(e) ?? (e.context_code.startsWith('user_') ? t('Personal') : ''), series ? t('Repeats') : null].filter(Boolean).join(' · ')}>
+      <Heading title={e.title} color={color} calendar={[booked ? t('Your booking') : null, eventPlace(e) ?? (e.context_code.startsWith('user_') ? t('My events') : ''), series ? t('Repeats') : null].filter(Boolean).join(' · ')}>
         <p className="mt-2">
           {!dated && t('No date')}
           {day && <span className="block first-letter:uppercase">{last && last !== dateKey(new Date(day)) ? `${shortDay(new Date(day))} – ${shortDay(keyDate(last))}` : dayOf(day)}</span>}
@@ -189,20 +193,25 @@ function WorkDetails({ work: a, color, course, unread }: { work: Assignment; col
   );
 }
 
-function NoteDetails({ note: n, color, course, onClose }: { note: PlannerNote; color: string; course?: string; onClose: () => void }) {
+function NoteDetails({ note: n, courses, color, course, onClose }: { note: PlannerNote; courses: Course[]; color: string; course?: string; onClose: () => void }) {
   const api = useApi();
   const refresh = useCalendarRefresh();
+  const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
+  const changed = () => {
+    refresh();
+    onClose();
+  };
   const remove = async () => {
     setFailed(null);
     try {
       await api.deletePlannerNote(n.id);
-      refresh();
-      onClose();
+      changed();
     } catch (err) {
       setFailed(err as Error);
     }
   };
+  if (editing) return <EditNoteForm courses={courses} note={{ id: n.id, title: n.title, day: dateKey(new Date(n.todo_date)), courseId: n.course_id }} onSaved={changed} onCancel={() => setEditing(false)} />;
   return (
     <div className="space-y-3 text-sm">
       <Heading title={n.title} color={color} calendar={[t('Note'), course].filter(Boolean).join(' · ')}>
@@ -210,9 +219,14 @@ function NoteDetails({ note: n, color, course, onClose }: { note: PlannerNote; c
         {n.description && <p className="mt-2 whitespace-pre-wrap">{n.description}</p>}
       </Heading>
       {failed && <ErrorMessage error={failed} />}
-      <button type="button" onClick={remove} aria-label={t('Delete note {name}', { name: n.title })} className={buttonClass('secondary', 'sm')}>
-        {t('Delete')}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setEditing(true)} aria-label={t('Edit note {name}', { name: n.title })} className={buttonClass('secondary', 'sm')}>
+          {t('Edit')}
+        </button>
+        <button type="button" onClick={remove} aria-label={t('Delete note {name}', { name: n.title })} className={buttonClass('secondary', 'sm')}>
+          {t('Delete')}
+        </button>
+      </div>
     </div>
   );
 }

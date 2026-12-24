@@ -16,14 +16,12 @@ import { ItemRow } from './ItemViews';
 export function CalendarsSheet({ token, onHidden, onShowDone, onClose }: { token: boolean; onHidden: (next: Iterable<string>) => void; onShowDone: (show: boolean) => void; onClose: () => void }) {
   const { sources, hidden, showDone } = usePhoneCalendar();
   const courses = [...sources.names].map(([id, name]) => ({ code: courseCalendar(id), name, color: sources.colorOf(id) }));
-  const others = token
-    ? [
-        ...(sources.userId != null ? [{ code: `user_${sources.userId}`, name: t('Personal'), color: NEUTRAL_COURSE_COLOR }] : []),
-        { code: NOTES_CALENDAR, name: t('Notes'), color: NEUTRAL_COURSE_COLOR },
-        ...sources.groups.map((g) => ({ code: `group_${g.id}`, name: g.name, color: g.course_id != null ? sources.colorOf(g.course_id) : NEUTRAL_COURSE_COLOR })),
-      ]
+  // The same names and headings as on a computer (Calendar/CalendarList.tsx).
+  const groups = token ? sources.groups.map((g) => ({ code: `group_${g.id}`, name: g.name, color: g.course_id != null ? sources.colorOf(g.course_id) : NEUTRAL_COURSE_COLOR })) : [];
+  const personal = token
+    ? [...(sources.userId != null ? [{ code: `user_${sources.userId}`, name: t('My events'), color: NEUTRAL_COURSE_COLOR }] : []), { code: NOTES_CALENDAR, name: t('Notes'), color: NEUTRAL_COURSE_COLOR }]
     : [];
-  const all = [...courses, ...others];
+  const all = [...courses, ...groups, ...personal];
   const some = all.some((c) => hidden.has(c.code));
   const toggle = (code: string) => {
     const next = new Set(hidden);
@@ -44,7 +42,8 @@ export function CalendarsSheet({ token, onHidden, onShowDone, onClose }: { token
   return (
     <Sheet title={t('Calendars')} onClose={onClose}>
       <RowGroup title={t('Courses')}>{courses.map(row)}</RowGroup>
-      {others.length > 0 && <RowGroup title={t('Other')}>{others.map(row)}</RowGroup>}
+      {groups.length > 0 && <RowGroup title={t('Groups')}>{groups.map(row)}</RowGroup>}
+      {personal.length > 0 && <RowGroup title={t('Personal')}>{personal.map(row)}</RowGroup>}
       <RowGroup>
         <label className="flex min-h-12 items-center gap-3 px-4 py-2">
           <span className="flex-1">{t('Show submitted work')}</span>

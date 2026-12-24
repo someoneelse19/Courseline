@@ -53,7 +53,9 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 
+let notes: object[] = [];
 beforeEach(() => {
+  notes = [];
   localStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('courseline.welcome', 'done'); // past the first run
@@ -76,7 +78,8 @@ beforeEach(() => {
       ]);
     if (p === '/api/v1/calendar_events' && method(c) === 'POST') return json({ id: 301, ...body(c).calendar_event });
     if (p.startsWith('/api/v1/calendar_events/')) return json({ id: 1 });
-    if (p === '/api/v1/planner_notes') return json(method(c) === 'POST' ? { id: 1, ...body(c) } : []);
+    if (p === '/api/v1/planner_notes') return json(method(c) === 'POST' ? { id: 1, ...body(c) } : notes);
+    if (p.startsWith('/api/v1/planner_notes/')) return json({ id: 55 });
     return undefined;
   }));
   vi.stubGlobal('confirm', vi.fn(() => true));
@@ -193,6 +196,19 @@ describe('calendar personal events', () => {
     expect(popover()).toBeNull();
     const [created] = sent('POST', '/api/v1/planner_notes');
     expect(body(created)).toMatchObject({ title: 'Buy a lab coat', todo_date: at(0, 12) });
+  }, 15_000);
+
+  it('changes a note from its details', async () => {
+    notes = [{ id: 55, title: 'Buy goggles', todo_date: at(0, 12), course_id: 1 }];
+    await show();
+    await until('Buy goggles');
+    await openItem('Buy goggles');
+    await click('Edit');
+    await type('Note', 'Buy gloves');
+    await click('Save');
+    expect(popover()).toBeNull();
+    const [changed] = sent('PUT', '/api/v1/planner_notes/55');
+    expect(body(changed)).toMatchObject({ title: 'Buy gloves', todo_date: at(0, 12), course_id: 1 });
   }, 15_000);
 
   it('adds a weekly series and an all-day event, and asks which of a series to delete', async () => {

@@ -123,13 +123,11 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
           if (editing === keyOf(item))
             return (
               <li key={keyOf(item)} className="mx-2 my-2 rounded-lg bg-surface-2 p-3">
-                <NoteForm
+                <EditNoteForm
                   courses={courses}
-                  initial={{ title, date: noteDay(item), course: item.course_id != null ? String(item.course_id) : '' }}
-                  submitLabel={t('Save')}
+                  note={{ id: Number(item.plannable_id), title, day: noteDay(item), courseId: item.course_id }}
                   onCancel={() => setEditing(null)}
-                  onSubmit={async (note) => {
-                    await api.updatePlannerNote(Number(item.plannable_id), { title: note.title, todo_date: note.todo_date, course_id: note.course_id ?? null });
+                  onSaved={() => {
                     setEditing(null);
                     onChange();
                   }}
@@ -225,6 +223,23 @@ export function AddNoteForm({ courses, day, onAdded, onCancel }: { courses: Cour
       onSubmit={async (note) => {
         await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
         onAdded();
+      }}
+    />
+  );
+}
+
+/** The form to change a To Do note: here, and in the calendar on a computer. */
+export function EditNoteForm({ courses, note, onSaved, onCancel }: { courses: Course[]; note: { id: number; title: string; day: string; courseId?: number | null }; onSaved: () => void; onCancel: () => void }) {
+  const api = useApi();
+  return (
+    <NoteForm
+      courses={courses}
+      initial={{ title: note.title, date: note.day, course: note.courseId != null ? String(note.courseId) : '' }}
+      submitLabel={t('Save')}
+      onCancel={onCancel}
+      onSubmit={async (to) => {
+        await api.updatePlannerNote(note.id, { title: to.title, todo_date: to.todo_date, course_id: to.course_id ?? null });
+        onSaved();
       }}
     />
   );

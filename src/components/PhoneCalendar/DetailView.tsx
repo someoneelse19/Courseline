@@ -75,7 +75,7 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
   const event = item.kind === 'event' ? item.event : null;
   const series = !!event && inSeries(event);
   const where = event ? [event.location_name, event.location_address].filter(Boolean).join(', ') : '';
-  const calendar = placeOf(item, sources) ?? (item.kind === 'note' ? t('Notes') : t('Personal'));
+  const calendar = placeOf(item, sources) ?? (item.kind === 'note' ? t('Notes') : t('My events'));
 
   const remove = async (which?: SeriesScope) => {
     const question = booked ? t('Cancel your booking “{name}”?', { name: item.title }) : t('Delete the event “{name}”? This cannot be undone.', { name: item.title });

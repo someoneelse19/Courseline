@@ -127,7 +127,7 @@ function Calendar({ courses }: { courses: Course[] }) {
   };
   const add = token && sources.userId != null ? (day: string, rect: DOMRect, time?: string) => setAdding({ day, time, at: rect }) : () => undefined;
   const beside = view === 'day' && wide();
-  const details = shown && <ItemDetails item={shown} sources={sources} cancels={data.cancels} unread={data.unread} onClose={() => setOpen(null)} />;
+  const details = shown && <ItemDetails item={shown} courses={courses} sources={sources} cancels={data.cancels} unread={data.unread} onClose={() => setOpen(null)} />;
 
   // The month's name bold and the rest lighter, in the language's own order.
   const title = new Intl.DateTimeFormat(getLocale(), view === 'year' ? { year: 'numeric' } : { ...(view === 'day' ? { day: 'numeric' } : {}), month: 'long', year: 'numeric' }).formatToParts(at);
