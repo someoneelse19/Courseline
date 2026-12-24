@@ -10,22 +10,40 @@ import { useWentBack } from '../lib/pageLeft';
 /** The look of what floats: put it on nothing else, and give it no other corner, border or shadow. */
 const boxClass = 'rounded-lg border border-edge bg-surface text-sm text-label shadow-lg';
 
+/** Space kept around what floats, in px. */
+const GAP = 8;
+
 /**
  * A floating panel drawn where it is used, inside its `relative` parent (Messages' filter, search results, the text
  * editor's menus). `className`: its place, its size and the corner it grows from (`origin-top-right`).
  */
 export function FloatingBox({ className, children, ...rest }: HTMLAttributes<HTMLDivElement> & { className: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [moved, setMoved] = useState<{ marginLeft: number; transformOrigin: string }>();
   useLeaveMotion(ref, 'menu');
+  // Moved sideways to stay inside what would cut it off. From the layout's own numbers: it is still growing.
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    let clip = el.parentElement;
+    while (clip && getComputedStyle(clip).overflowX === 'visible') clip = clip.parentElement;
+    // A field in it that took the focus has already pulled a dialog sideways.
+    if (clip && getComputedStyle(clip).overflowX === 'hidden') clip.scrollLeft = 0;
+    const edges = clip?.getBoundingClientRect();
+    const min = Math.max(0, edges?.left ?? 0) + GAP;
+    const max = Math.min(innerWidth, edges?.right ?? innerWidth) - GAP;
+    const left = (el.offsetParent?.getBoundingClientRect().left ?? 0) + el.offsetLeft;
+    const by = Math.max(min, Math.min(left, max - el.offsetWidth)) - left;
+    if (!by || !el.offsetWidth) return;
+    const [x, y] = getComputedStyle(el).transformOrigin.split(' ');
+    setMoved({ marginLeft: by, transformOrigin: `${parseFloat(x) - by}px ${y}` });
+  }, []);
   return (
-    <div ref={ref} {...rest} className={`${boxClass} animate-menu ${className}`}>
+    <div ref={ref} style={moved} {...rest} className={`${boxClass} animate-menu ${className}`}>
       {children}
     </div>
   );
 }
 
-/** Space kept around it, in px. */
-const GAP = 8;
 const MAX_HEIGHT = 320;
 
 /** What it opens from: a button, or a place in the window (a right click). */

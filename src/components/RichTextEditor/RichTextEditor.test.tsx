@@ -89,6 +89,18 @@ describe('RichTextEditor', () => {
     expect(last()).toMatch(/^<ol style="list-style-type: upper-roman;"><li><p[^>]*>hello world<\/p><\/li><\/ol>$/);
   });
 
+  it('closes a panel alone on Escape, and gives the focus back to its button', async () => {
+    const reached = vi.fn();
+    document.addEventListener('keydown', reached);
+    await click('Link');
+    expect(host.querySelector('[role=dialog]')!.contains(document.activeElement)).toBe(true);
+    await act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    document.removeEventListener('keydown', reached);
+    expect(host.querySelector('[role=dialog]')).toBeNull();
+    expect(document.activeElement?.getAttribute('title')).toMatch(/^Link/);
+    expect(reached).not.toHaveBeenCalled();
+  });
+
   it('colors text and sets right-to-left', async () => {
     await selectAll();
     await click('Text color');

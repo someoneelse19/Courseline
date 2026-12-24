@@ -44,7 +44,7 @@ export function CoursePicker() {
         {t('Only ticked courses appear on the dashboard, courses, assignments and grades pages. A class you are enrolled in later is ticked by itself. Saved in this browser.')}
       </p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <SearchField label={t('Search courses')} value={query} onChange={setQuery} className="min-w-0 flex-1" />
+          <SearchField label={t('Search courses')} value={query} onChange={setQuery} className="min-w-0 flex-1 max-md:basis-full" />
           {/* Select all / none act on the search results, so you can bulk-pick e.g. a term. */}
           <button className={btn} onClick={() => setSelected([...current, ...shown.map((c) => c.id)])}>
             {q ? t('Select matching') : t('Select all')}

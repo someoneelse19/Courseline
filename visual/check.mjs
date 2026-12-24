@@ -53,6 +53,7 @@ const SCREENS = [
   ['groups', '/groups'],
   ['settings', '/settings'],
   ['settings-account', '/settings?tab=account'],
+  ['settings-courses', '/settings?tab=courses'],
   ['settings-appearance', '/settings?tab=appearance'],
   ['dropdown-language', '/settings', ['Language']],
   ['dropdown-long', '/settings?tab=account', ['Time zone']],
@@ -84,6 +85,8 @@ const DROPDOWNS = [
   ['menu-filter', '/messages', ['All']],
   ['menu-calendar', '/calendar', ['View'], { computer: false }],
   ['menu-editor', '/courses/1/discussions/92?more', ['Write with formatting', 'Blocks']],
+  ['menu-editor-table', '/courses/1/discussions/92?more', ['Write with formatting', 'Table']],
+  ['menu-editor-link', '/courses/1/discussions/92?more', ['Write with formatting', 'Link (⌘+K)']],
   ['group', '/groups/7?more', []],
   // Closed again on a long name.
   ['long-period', '/courses/1/grades?more', ['Grading period', 'Second term, with the project and the final exam (closed)']],

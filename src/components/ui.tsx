@@ -220,7 +220,7 @@ export function FoldTitle({ children, className = 'text-sm font-medium' }: { chi
 
 /** How many there are, after a title or a tab's name: "Undated · 3". The one way a count is written beside a name. `alert`: in red. */
 export function Count({ n, alert }: { n: number; alert?: boolean }) {
-  return <span className={`font-normal tabular-nums ${alert ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}> · {n}</span>;
+  return <span className={`shrink-0 whitespace-pre font-normal tabular-nums ${alert ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}> · {n}</span>;
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {

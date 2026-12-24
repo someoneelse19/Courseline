@@ -55,7 +55,7 @@
 - **What folds open** is a `<details>` with `FoldTitle` (`ui.tsx`) as its title, so it has the app's arrow, never the
   browser's black triangle. A title with more to it draws its own `<summary>` with `Disclosure` in it.
 - **How many** there are, beside a name, is `Count` (`ui.tsx`): "Undated · 3", muted; a filter pill writes the same in its own color.
-  Not "(3)", but for the words of a button ("Show all (12)"). At the right end of a phone's row the number stands alone.
+  Not "(3)", but for the words of a button ("Show all (12)").
 - **Choosing a view** of the same things (By date or By unit, People or Groups, Pending, Missing or Done, Event or Note) is
   `components/Segmented.tsx`, in a gray track. Pills (`pillClass`) only filter a list; underlined tabs (`TabBar`) are the
   parts of a page.
@@ -158,5 +158,5 @@ What floats from a button is in `components/Menu.tsx`, so it has one look and on
   so that tap does nothing else.
 - `FloatingLayer`: the box over the page that `Menu` and a dropdown's list are drawn in.
 - `FloatingBox`: a panel with more in it, drawn where it is used, which closes itself: Messages' filter, search results,
-  people to mention, the text editor's menus.
+  people to mention, the text editor's menus. It moves sideways to stay inside what would cut it off (a dialog, the window).
 - `Tick` marks the choice in use in all of them. Never a colored row.

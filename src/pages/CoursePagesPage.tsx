@@ -8,7 +8,7 @@ import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { SectionOrder } from '../components/SectionOrder';
-import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -357,14 +357,19 @@ function SectionCard({
           <Disclosure open={!collapsed} />
           {phone ? (
             <span className="min-w-0 flex-1">
-              <h2 className="line-clamp-2 text-base font-semibold">{title}</h2>
+              <h2 className="line-clamp-2 text-base font-semibold">
+                {title}
+                {badge !== undefined && <Count n={badge} />}
+              </h2>
               {status}
             </span>
           ) : (
-            <h2 className="truncate text-base font-semibold">{title}</h2>
+            <h2 className="flex min-w-0 text-base font-semibold">
+              <span className="truncate">{title}</span>
+              {badge !== undefined && <Count n={badge} />}
+            </h2>
           )}
-          {badge !== undefined && <span className="text-sm text-muted">{phone ? badge : <>· {badge}</>}</span>}
-          {!phone && status}
+                    {!phone && status}
         </button>
         {htmlUrl && (
           <OpenInCanvas href={htmlUrl} iconOnPhone />

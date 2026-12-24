@@ -72,20 +72,22 @@ export function Menu({
     const outside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setMenu(null);
     };
+    // Before the editor's dialog sees it, wherever the focus is: Escape closes the menu alone.
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      if (ref.current?.contains(document.activeElement)) ref.current.querySelector('button')!.focus({ preventScroll: true });
+      setMenu(null);
+    };
     document.addEventListener('mousedown', outside);
-    return () => document.removeEventListener('mousedown', outside);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('keydown', escape, true);
+    };
   }, [open, setMenu]);
   return (
-    <div
-      ref={ref}
-      className="relative"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape' && open) {
-          e.stopPropagation();
-          setMenu(null);
-        }
-      }}
-    >
+    <div ref={ref} className="relative">
       <button
         type="button"
         title={title}
