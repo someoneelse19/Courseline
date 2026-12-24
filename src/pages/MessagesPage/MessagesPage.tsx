@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { buttonClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { refreshMail } from '../../extension/bridge';
 import { t } from '../../i18n';
-import { UiIcon } from '../../components/icons';
 import { usePhone } from '../../hooks/usePhone';
 import { ConversationList, ListControls, ListFilterMenu, type ListChoice } from './ConversationList';
 import { CommentList } from './CommentList';
@@ -12,6 +11,7 @@ import { Thread } from './Thread';
 import { NewMessage } from './NewMessage';
 import { DeleteWithUndo } from './undoDelete';
 import { useKept } from '../../context/TrailContext';
+import { AddButton } from '../../components/AddButton';
 
 // Messages, made to feel like texting: every conversation (received or sent) in one list on the left, the open one as a thread of bubbles on the right
 // (yours on the right), and a reply box that sends on Enter. Canvas conversations also have a subject: it heads the
@@ -84,10 +84,7 @@ export function MessagesPage() {
           <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
             <h1 className="min-w-0 flex-1 text-lg font-semibold max-md:text-xl max-md:font-bold">{t('Messages')}</h1>
             {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
-            <Link to="/messages/new" title={t('New message')} className={`${buttonClass('primary')} max-md:h-9 max-md:w-9 max-md:rounded-full max-md:p-0`}>
-              <UiIcon name="compose" className="h-5 w-5 md:hidden" />
-              <span className="max-md:sr-only">{t('New message')}</span>
-            </Link>
+            <AddButton label={t('New message')} icon="compose" to="/messages/new" />
           </div>
           <MailStatus status={mail} retry={reloadMail} />
           <ListControls choice={choice} onChoice={setChoice} />

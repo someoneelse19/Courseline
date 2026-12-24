@@ -20,7 +20,7 @@ import { HtmlContent } from './HtmlContent';
 import { RichTextOverlay } from './RichTextOverlay';
 import { UiIcon } from './icons';
 import { ask } from './Question';
-import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from './ui';
+import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner, tapAreaClass } from './ui';
 
 // The replies to an announcement or a discussion, drawn like a conversation in Messages: bubbles in the order they were
 // written, yours on the right. One that answers another reply quotes it on top, and unread ones have the dot for this visit. Under them, the
@@ -149,7 +149,7 @@ function ReplyMenu({ name, items }: { name: string; items: { label: string; onCl
       }}
       onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
     >
-      <button type="button" aria-label={t('More for the reply by {name}', { name })} aria-expanded={open} onClick={() => setOpen(!open)} className={buttonClass('ghost', 'xs')}>
+      <button type="button" aria-label={t('More for the reply by {name}', { name })} aria-expanded={open} onClick={() => setOpen(!open)} className={`${buttonClass('ghost', 'xs')} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
         <UiIcon name="more" className="h-4 w-4" />
       </button>
       {open && (
@@ -186,7 +186,7 @@ function Likes({ reply, mine, canLike, onToggle }: { reply: TopicReply; mine: bo
     </>
   );
   return canLike ? (
-    <button type="button" aria-pressed={!!reply.liked} aria-label={reply.liked ? t('Unlike') : t('Like')} title={tn(n, '{n} like', '{n} likes')} onClick={onToggle} className={`mt-1 flex items-center gap-1 text-xs hover:opacity-80 ${tone}`}>
+    <button type="button" aria-pressed={!!reply.liked} aria-label={reply.liked ? t('Unlike') : t('Like')} title={tn(n, '{n} like', '{n} likes')} onClick={onToggle} className={`${tapAreaClass} mt-1 flex items-center gap-1 text-xs hover:opacity-80 ${tone}`}>
       {body}
     </button>
   ) : (

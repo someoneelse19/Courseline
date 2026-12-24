@@ -19,6 +19,7 @@ import { Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, linkCl
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
 import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
 import { t } from '../i18n';
+import { OpenInCanvas } from './OpenInCanvas';
 
 // What was handed in and the feedback on it: the "Your submission" and "Feedback" cards of the assignment page, also
 // shown when an assignment is opened on the Grades screen. Which feedback is new comes from useOpenFeedback
@@ -420,9 +421,7 @@ export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number;
       {tasks.error ? (
         <p className="text-sm text-muted">
           {t('Courseline could not read your peer reviews.')}{' '}
-          <a href={a.html_url} target="_blank" rel="noreferrer" className={linkClass}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
+          <OpenInCanvas href={a.html_url} inText />
         </p>
       ) : !tasks.data ? (
         <Spinner />
@@ -446,9 +445,7 @@ export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number;
                 )}
                 <span className="flex items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>
-                  <a href={canvasHref(baseUrl, path) ?? a.html_url} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
-                    <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-                  </a>
+                  <OpenInCanvas href={canvasHref(baseUrl, path) ?? a.html_url} />
                 </span>
               </li>
             );

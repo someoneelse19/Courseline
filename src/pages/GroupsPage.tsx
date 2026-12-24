@@ -1,17 +1,17 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import type { DiscussionTopic, Group } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
 import { GroupFileUpload, MembershipButton } from '../components/GroupTools';
-import { NewDiscussion } from '../components/NewDiscussion';
+import { DiscussionForm } from '../components/NewDiscussion';
 import { NewGroup } from '../components/NewGroup';
 import { NewPage } from '../components/NewPage';
 import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, ExternalLabel, PageTitle, rowsClass, Spinner, FoldTitle, Count } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -20,6 +20,8 @@ import { splitGroups } from '../lib/groups';
 import { PersonAvatar } from '../components/PersonAvatar';
 import { t, tn } from '../i18n';
 import { useLeaveTo } from '../context/TrailContext';
+import { AddButton } from '../components/AddButton';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // Student groups (project teams, study groups, an account-wide club): /groups lists them, /groups/:groupId shows one
 // on a single page, modelled on a community's: its announcements, discussions, pages, files and people, each only when
@@ -140,6 +142,7 @@ function GroupSections({ group }: { group: Group }) {
   const files = useGroupFiles(id, groupHas(group, 'files'));
   const members = useGroupMembers(id, groupHas(group, 'people'));
   const canStart = useCanStartDiscussion({ groupId: id }) && groupHas(group, 'discussions');
+  const [writing, setWriting] = useState(false);
   const parts = [announcements, discussions, pages, files, members];
   const settled = parts.every((q) => q.data !== undefined || q.error);
   const nothing = settled && parts.every((q) => !q.error && !q.data);
@@ -156,8 +159,13 @@ function GroupSections({ group }: { group: Group }) {
         {(list) => <TopicRows groupId={id} kind="announcements" topics={list} />}
       </Section>
       <div>
-        {canStart && discussions.data && <NewDiscussion context={{ groupId: id }} />}
-        <Section title={t('Discussions')} query={discussions} empty={t('No discussions yet.')}>
+        {writing && <DiscussionForm context={{ groupId: id }} onClose={() => setWriting(false)} />}
+        <Section
+          title={t('Discussions')}
+          query={discussions}
+          empty={t('No discussions yet.')}
+          action={canStart && !writing && <AddButton label={t('New discussion')} inCard onClick={() => setWriting(true)} />}
+        >
           {(list) => <ArrangedTopics topics={list}>{(shown) => <TopicRows groupId={id} kind="discussions" topics={shown} />}</ArrangedTopics>}
         </Section>
       </div>
@@ -246,9 +254,7 @@ export function GroupPage() {
                 </Link>
               )}
               {baseUrl && (
-                <a href={`${baseUrl}/groups/${groupId}`} target="_blank" rel="noreferrer" className={buttonClass()}>
-                  <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-                </a>
+                <OpenInCanvas href={`${baseUrl}/groups/${groupId}`} button />
               )}
             </span>
           </div>

@@ -8,33 +8,32 @@ import { discussionRoute } from '../lib/discussions';
 import { textToHtml } from '../lib/messages';
 import { Composer, useAttachments } from './Composer';
 import { RichTextOverlay } from './RichTextOverlay';
-import { UiIcon } from './icons';
 import { buttonClass, Card } from './ui';
+import { AddButton } from './AddButton';
 
-/**
- * Starting a discussion (token mode, where the course or group gives the student `create_discussion_topic`): a title,
- * the text and one file at most. It opens on its own page once Canvas has it.
- */
+/** "New discussion", a page's main button (token mode, where the student may start one), and the form it opens. */
 export function NewDiscussion({ context }: { context: TopicContext }) {
+  const [open, setOpen] = useState(false);
+  return open ? (
+    <DiscussionForm context={context} onClose={() => setOpen(false)} />
+  ) : (
+    <div className="mb-4 flex justify-end">
+      <AddButton label={t('New discussion')} onClick={() => setOpen(true)} />
+    </div>
+  );
+}
+
+/** Starting a discussion: a title, the text and one file at most. It opens on its own page once Canvas has it. */
+export function DiscussionForm({ context, onClose }: { context: TopicContext; onClose: () => void }) {
   const api = useApi();
   const store = useQueryStore();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file, as for replies
-  if (!open)
-    return (
-      <div className="mb-4 flex justify-end">
-        <button type="button" onClick={() => setOpen(true)} aria-label={t('New discussion')} title={t('New discussion')} className={buttonClass('primary')}>
-          <UiIcon name="plus" className="h-4 w-4 md:hidden" />
-          <span className="max-md:hidden">{t('New discussion')}</span>
-        </button>
-      </div>
-    );
   const create = async (html: string) => {
     const topic = await api.createDiscussion(context, title.trim(), html, attach.files[0]);
     if (typeof context === 'number') store.load(`discussions:${context}`, () => api.getDiscussions(context), true);
@@ -83,7 +82,7 @@ export function NewDiscussion({ context }: { context: TopicContext }) {
           />
         )}
         <div className="flex justify-end">
-          <button type="button" onClick={() => setOpen(false)} disabled={sending} className={buttonClass('secondary', 'sm')}>
+          <button type="button" onClick={onClose} disabled={sending} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
         </div>

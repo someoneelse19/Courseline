@@ -12,6 +12,7 @@ import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAss
 import { formatDue } from '../lib/format';
 import { canvasHref, parseRevieweeKey, peerReviewPath, peerReviewStatus, revieweeKey, taskFor, type PeerReviewStatus } from '../lib/submissionInfo';
 import { t } from '../i18n';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // One peer review (/courses/:courseId/assignments/:assignmentId/peer-reviews/:reviewee): a classmate's work, the rubric
 // to fill in for it (when the assignment has one) and the comments to them. Token mode: the extension cannot write.
@@ -59,9 +60,7 @@ export function PeerReviewPage() {
         <h2 className="text-xl font-bold tracking-tight">{t('Peer review: {name}', { name })}</h2>
         <div className="flex flex-wrap items-center gap-2">
           {status && <span className={`rounded-full px-3 py-1 text-sm font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>}
-          <a href={inCanvas} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
+          <OpenInCanvas href={inCanvas} button />
         </div>
       </div>
 

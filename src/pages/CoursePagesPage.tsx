@@ -8,7 +8,7 @@ import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { SectionOrder } from '../components/SectionOrder';
-import { BackLink, Card, EmptyState, ErrorMessage, ExternalLabel, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
+import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -20,6 +20,7 @@ import { moveItem, useDragReorder, type ReorderHandlers, type RowState } from '.
 import { UnitItems } from './CourseFilesPage';
 import { ModuleBadge, ModuleNote } from '../components/ModuleProgress';
 import { t } from '../i18n';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // The "Pages" tab: a course's content however the teacher built it. Units (modules) and
 // wiki pages are shown side by side as collapsible, reorderable sections, so a course
@@ -225,10 +226,7 @@ export function CoursePagesPage() {
           <h2 className="min-w-0 flex-1 text-lg font-bold leading-tight tracking-tight">{open.title}</h2>
           {open.kind === 'module' && <ModuleBadge module={open.module} />}
           {open.html_url && (
-            <a href={open.html_url} target="_blank" rel="noreferrer" title={t('Open in Canvas')} className={iconButtonClass()}>
-              <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
-              <UiIcon name="newWindow" />
-            </a>
+            <OpenInCanvas href={open.html_url} button />
           )}
         </div>
         <Card>{contentOf(open)}</Card>
@@ -240,9 +238,7 @@ export function CoursePagesPage() {
       {missing && (
         <div role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fill px-3 py-2 text-xs text-muted">
           <span className="min-w-0 flex-1">{t('The linked page is not in this course’s Pages list.')}</span>
-          <a href={`${baseUrl ?? ''}/courses/${courseId}/pages/${encodeURIComponent(missing)}`} target="_blank" rel="noreferrer" className={linkClass}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
+          <OpenInCanvas href={`${baseUrl ?? ''}/courses/${courseId}/pages/${encodeURIComponent(missing)}`} inText />
           <button onClick={() => setMissing(null)} className={linkClass}>
             {t('Dismiss')}
           </button>
@@ -371,16 +367,7 @@ function SectionCard({
           {!phone && status}
         </button>
         {htmlUrl && (
-          <a href={htmlUrl} target="_blank" rel="noreferrer" title={phone ? t('Open in Canvas') : undefined} className={phone ? iconButtonClass() : `shrink-0 text-xs ${linkClass}`}>
-            {phone ? (
-              <>
-                <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
-                <UiIcon name="newWindow" />
-              </>
-            ) : (
-              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-            )}
-          </a>
+          <OpenInCanvas href={htmlUrl} iconOnPhone />
         )}
         {!phone && <MoveButtons name={title} onUp={onUp} onDown={onDown} size="sm" />}
       </div>

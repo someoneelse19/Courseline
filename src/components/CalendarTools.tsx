@@ -6,6 +6,7 @@ import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, perso
 import { Select } from './Select';
 import { ask } from './Question';
 import { actionsClass, buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
+import { OpenInCanvas } from './OpenInCanvas';
 
 // calendar-dashboard (finish): the calendar's scheduler sign-ups, personal event form and calendar feed button.
 
@@ -59,9 +60,7 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <p className="font-medium">{group.title}</p>
                 {group.html_url && (
-                  <a href={group.html_url} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
-                    <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-                  </a>
+                  <OpenInCanvas href={group.html_url} />
                 )}
               </div>
               {group.location_name && <p className="text-xs text-muted">{group.location_name}</p>}

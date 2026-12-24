@@ -30,7 +30,7 @@ export function Quote({ quoted, mine = false }: { quoted: QuotedMessage | null; 
 /** The "Reply" control beside a bubble (ChatBubbles' `action`): only its arrow on a phone, where the word takes the bubble's room. */
 export function ReplyAction({ name, onClick }: { name: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={t('Reply to {name}', { name })} className={buttonClass('ghost', 'xs')}>
+    <button type="button" onClick={onClick} aria-label={t('Reply to {name}', { name })} className={`${buttonClass('ghost', 'xs')} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
       <UiIcon name="reply" className="h-4 w-4 md:hidden" />
       <span className="max-md:hidden">{t('Reply')}</span>
     </button>

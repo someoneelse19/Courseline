@@ -5,13 +5,12 @@ import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/Ass
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
 import { HtmlContent } from '../components/HtmlContent';
-import { UiIcon } from '../components/icons';
 import { QuizResultsSummary } from '../components/QuizResultsView';
 import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, linkClass, Spinner, TabBlocked } from '../components/ui';
+import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -27,6 +26,7 @@ import { attemptsInfo, gradedDiscussionPath } from '../lib/submissionInfo';
 import { formatDue } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // Header + course tabs come from CourseLayout. Layout: title with status, the Canvas button and a line of facts (due,
 // points, availability) on top; instructions, files and rubric on the left; on the right the submission form, your submission and feedback (with reply), ordered by whether
@@ -166,9 +166,7 @@ export function AssignmentDetailPage() {
         <Card title={isQuiz(a) ? t('Quiz') : t('Activity')}>
           <ToolCard url={a.html_url} to={takePath ?? undefined} name={a.name} icon={isQuiz(a) ? 'quiz' : 'externalTool'} detail={takePath ? t('Take it here in Courseline') : undefined} />
           {takePath && (
-            <a href={a.html_url} target="_blank" rel="noreferrer" className={`mt-2 inline-block text-xs ${linkClass}`}>
-              <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-            </a>
+            <OpenInCanvas href={a.html_url} />
           )}
         </Card>
       )}
@@ -218,23 +216,12 @@ export function AssignmentDetailPage() {
               <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
                 {isQuiz(a) ? t('Open quiz') : t('Open activity')}
               </button>
+            ) : submitted || formShown ? (
+              <OpenInCanvas href={a.html_url} button />
             ) : (
-              <a
-                href={a.html_url}
-                target="_blank"
-                rel="noreferrer"
-                title={submitted || formShown ? t('Open in Canvas') : undefined}
-                // An icon on a phone, unless it is the only way to hand this in.
-                className={submitted || formShown ? `${buttonClass(phone ? 'secondary' : 'primary')} max-md:h-8 max-md:w-8 max-md:p-0` : buttonClass('primary')}
-              >
-                {(submitted || formShown) && phone ? (
-                  <>
-                    <span data-leave-label className="sr-only">{t('Open in Canvas')}</span>
-                    <UiIcon name="newWindow" />
-                  </>
-                ) : (
-                  <ExternalLabel>{submitted ? t('Open in Canvas') : t('Submit in Canvas')}</ExternalLabel>
-                )}
+              // Canvas is the only way to hand this in.
+              <a href={a.html_url} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
+                <ExternalLabel>{t('Submit in Canvas')}</ExternalLabel>
               </a>
             )}
           </div>

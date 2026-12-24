@@ -13,6 +13,7 @@ import { useCourses, useFavoriteCourseIds, useHasCatalogue, useOtherCourses, use
 import { t } from '../i18n';
 import { useKept } from '../context/TrailContext';
 import { SearchField } from '../components/SearchField';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // The course list (the student's selection, from Settings, in their order): starred courses first, then one group per
 // term, with a filter box. On demand, their past and future courses; a future course the student is invited to can be
@@ -139,9 +140,7 @@ function OtherCourses({ state, title, needle }: { state: CourseState; title: str
                 <Invitation course={c} onAnswered={answered} />
               ) : (
                 baseUrl && (
-                  <a href={`${baseUrl}/courses/${c.id}`} target="_blank" rel="noreferrer" className="text-xs text-muted hover:underline">
-                    {t('Open in Canvas')}
-                  </a>
+                  <OpenInCanvas href={`${baseUrl}/courses/${c.id}`} />
                 )
               )}
             </li>

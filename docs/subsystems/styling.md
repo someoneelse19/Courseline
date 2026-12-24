@@ -59,6 +59,12 @@
 - **Choosing a view** of the same things (By date or By unit, People or Groups, Pending, Missing or Done, Event or Note) is
   `components/Segmented.tsx`, in a gray track. Pills (`pillClass`) only filter a list; underlined tabs (`TabBar`) are the
   parts of a page.
+- **Buttons that add something** are `components/AddButton.tsx`: blue as a page's main action, gray (`inCard`) in a card's
+  title row, round with only an icon on a phone. Two kinds side by side (My files' Upload files and New folder) keep words.
+- **"Open in Canvas"** is `components/OpenInCanvas.tsx`: a gray button in a page's title row (`button`), only its icon on a
+  phone; a small link in a card. Blue only when Canvas is the only way to hand in ("Submit in Canvas").
+- **Tap sizes:** on a touch screen an icon button (`iconButtonClass`) is 36 px whatever its `size`, and an `xs` button at
+  least 32 px high. A small control that cannot grow takes `tapAreaClass`.
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
   its results in a panel under it, `SearchBox`.
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on

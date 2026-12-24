@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -17,6 +17,7 @@ import { checkpointProgress, type CheckpointProgress } from '../lib/discussions'
 import { formatDue } from '../lib/format';
 import { t, tn } from '../i18n';
 import { useLeaveTo } from '../context/TrailContext';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // One announcement or discussion on its own page: the whole post with its files, and the replies under it as a
 // conversation. Routes: /courses/:courseId/announcements/:topicId and /discussions/:topicId (under the course's header
@@ -121,9 +122,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
       ) : !topic ? (
         <EmptyState>
           {t('This post is not in the course anymore, or you cannot see it.')}{' '}
-          <a href={canvasUrl} target="_blank" rel="noreferrer" className={linkClass}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
+          <OpenInCanvas href={canvasUrl} inText />
         </EmptyState>
       ) : (
         <>
@@ -136,9 +135,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
               {source === 'token' && !groupRoot && <SubscribeButton context={context} topic={topic} />}
               {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => leave(community ? `/communities/${course}` : back.to)} />}
               {topic.html_url && (
-                <a href={topic.html_url} target="_blank" rel="noreferrer" className={buttonClass()}>
-                  <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-                </a>
+                <OpenInCanvas href={topic.html_url} button />
               )}
             </div>
           </div>

@@ -7,9 +7,9 @@ import { useQueryStore } from '../context/DataContext';
 import { useCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
-import { UiIcon } from './icons';
 import { Select } from './Select';
 import { actionsClass, buttonClass, Card, ExternalLabel, fieldClass, linkClass, FoldTitle } from './ui';
+import { AddButton } from './AddButton';
 
 /**
  * **New group** on the Groups page (token mode). What Canvas lets a token make is a group of the whole school, not of a
@@ -31,13 +31,7 @@ export function NewGroup() {
   const [error, setError] = useState<string | null>(null);
   const invited = parseEmails(emails);
 
-  if (!open)
-    return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={t('New group')} title={t('New group')} className={buttonClass('primary')}>
-        <UiIcon name="plus" className="h-4 w-4 md:hidden" />
-        <span className="max-md:hidden">{t('New group')}</span>
-      </button>
-    );
+  if (!open) return <AddButton label={t('New group')} onClick={() => setOpen(true)} />;
 
   const create = async () => {
     if (busy || !name.trim() || invited.invalid.length) return;

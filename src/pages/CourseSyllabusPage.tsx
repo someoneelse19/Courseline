@@ -1,11 +1,12 @@
 import { useParams } from 'react-router-dom';
 import { HtmlContent } from '../components/HtmlContent';
 import { SyllabusSummary } from '../components/SyllabusSummary';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCourseSyllabus } from '../hooks/useCanvasData';
 import { emptySyllabus } from '../lib/canvasTab';
 import { t } from '../i18n';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // The "Syllabus" tab: the course's syllabus as the teacher wrote it. Its file links open in the viewer and its links to
 // pages and assignments stay in Courseline (HtmlContent). Under it, as on Canvas's own syllabus page, the course
@@ -22,9 +23,7 @@ export function CourseSyllabusPage() {
       <Card
         title={t('Syllabus')}
         action={
-          <a href={`${baseUrl ?? ''}/courses/${courseId}/assignments/syllabus`} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
-            <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-          </a>
+          <OpenInCanvas href={`${baseUrl ?? ''}/courses/${courseId}/assignments/syllabus`} />
         }
       >
         {syllabus.error ? (

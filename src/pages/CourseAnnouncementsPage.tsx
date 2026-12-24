@@ -7,7 +7,7 @@ import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { NewDiscussion } from '../components/NewDiscussion';
 import { TopicReplies } from '../components/TopicReplies';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, rowsClass, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, linkClass, NewPill, rowsClass, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { usePhone } from '../hooks/usePhone';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +16,7 @@ import { formatDue } from '../lib/format';
 import { htmlText } from '../lib/html';
 import { useIsNewPost, useMarkPostsRead, useUnreadReplies } from '../hooks/useReadState';
 import { t, tn } from '../i18n';
+import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // Per-course announcements (what the instructor posted) and, on their own tab, discussions (conversations), which the
 // student can search and sort (ArrangedTopics). Messages
@@ -89,9 +90,7 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
               </button>
             )}
             {topic.html_url && (
-              <a href={topic.html_url} target="_blank" rel="noreferrer" className={linkClass}>
-                <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-              </a>
+              <OpenInCanvas href={topic.html_url} inText />
             )}
           </p>
           {showReplies && (

@@ -5,8 +5,8 @@ import { useQueryStore } from '../context/DataContext';
 import { changedByPageEdit, pageContext } from '../lib/pageEditing';
 import { t } from '../i18n';
 import { RichTextOverlay } from './RichTextOverlay';
-import { UiIcon } from './icons';
-import { buttonClass, fieldClass } from './ui';
+import { fieldClass } from './ui';
+import { AddButton } from './AddButton';
 
 /**
  * **New page** in a course or group whose pages students write (token mode; the caller decides): a title and its text,
@@ -26,10 +26,7 @@ export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; i
   };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t('New page')} title={t('New page')} className={buttonClass('secondary', 'sm')}>
-        <UiIcon name="plus" className="h-4 w-4 md:hidden" />
-        <span className="max-md:hidden">{t('New page')}</span>
-      </button>
+      <AddButton label={t('New page')} inCard={where === 'group'} onClick={() => setOpen(true)} />
       {open && (
         <RichTextOverlay
           title={t('New page')}

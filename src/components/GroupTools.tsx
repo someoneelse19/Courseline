@@ -7,6 +7,7 @@ import { t } from '../i18n';
 import { changedByMembership, membershipChoice } from '../lib/groups';
 import { ask } from './Question';
 import { buttonClass, chipClass } from './ui';
+import { AddButton } from './AddButton';
 
 // courses-groups: what a student can change about a group (token mode): joining or leaving it (the People tab's
 // Groups view and the group's page), and adding files to it (the group's page).
@@ -99,9 +100,7 @@ export function GroupFileUpload({ groupId }: { groupId: number }) {
           if (files.length) void upload(files);
         }}
       />
-      <button type="button" onClick={() => input.current?.click()} disabled={progress !== null} className={buttonClass('secondary', 'xs')}>
-        {t('Upload files')}
-      </button>
+      <AddButton label={t('Upload files')} icon="upload" inCard onClick={() => input.current?.click()} disabled={progress !== null} />
       {progress && (
         <span role="status" className="text-xs text-muted">
           {progress}

@@ -23,7 +23,7 @@ const BUTTON_KIND: Record<ButtonKind, string> = {
 };
 const BUTTON_SIZE: Record<ButtonSize, string> = {
   /** In dense places: the sidebar, a list row. */
-  xs: 'gap-1 px-2 py-0.5 text-xs',
+  xs: 'gap-1 px-2 py-0.5 text-xs pointer-coarse:min-h-8',
   /** Toolbars (the file viewer, the overlay's header). */
   sm: 'gap-1.5 px-2.5 py-1 text-sm',
   md: 'gap-1.5 px-3 py-1.5 text-sm',
@@ -44,9 +44,15 @@ export function buttonClass(kind: ButtonKind = 'secondary', size: ButtonSize = '
  */
 export const actionsClass = 'flex flex-wrap items-center justify-end gap-2';
 
-/** An icon-only button: a square hit area, the icon centered, gray until hovered. Give it an aria-label. */
+/**
+ * For a small control that cannot grow (the × in a chip, a like under a bubble): on a touch screen it also takes the taps
+ * just around it. Not for buttons side by side, whose areas would overlap.
+ */
+export const tapAreaClass = "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']";
+
+/** An icon-only button: a square hit area (36 px on a touch screen), the icon centered, gray until hovered. Give it an aria-label. */
 export function iconButtonClass(size: 'sm' | 'md' = 'md'): string {
-  return `inline-grid shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-fill hover:text-label disabled:pointer-events-none disabled:opacity-30 ${size === 'sm' ? 'h-6 w-6' : 'h-8 w-8'}`;
+  return `inline-grid shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-fill hover:text-label disabled:pointer-events-none disabled:opacity-30 ${size === 'sm' ? 'h-6 w-6 pointer-coarse:h-9 pointer-coarse:w-9' : 'h-8 w-8 pointer-coarse:h-9 pointer-coarse:w-9'}`;
 }
 
 /** A text field or text area (add the size and width where it is used); a dropdown is components/Select.tsx, which looks the same. */
@@ -98,7 +104,7 @@ export function RemoveButton({ label, onClick, disabled, onAccent }: { label: st
       disabled={disabled}
       aria-label={label}
       title={label}
-      className={`inline-grid h-5 w-5 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-40 ${
+      className={`${tapAreaClass} inline-grid h-5 w-5 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-40 ${
         onAccent ? 'text-white/80 hover:bg-white/20 hover:text-white' : 'text-muted hover:bg-fill-strong hover:text-label'
       }`}
     >
