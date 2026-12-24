@@ -35,7 +35,7 @@
 - **Group assignments** (`group_category_id` set): a **Your group** card leads the right column (`components/Teammates.tsx`,
   `getAssignmentTeammates`: `GET /courses/:id/assignments/:aid/users/:userId/group_members`, token mode) with everyone
   else in the student's group and a Message link each, and says whether the grade is for the group or per student
-  (`grade_group_students_individually`). The Reply box gets **Send to the whole group** (Canvas's `comment[group_comment]`),
+  (`grade_group_students_individually`). The reply box gets **Send to the whole group** (Canvas's `comment[group_comment]`),
   ticked unless the group is graded per student.
 - **Peer review** (`pages/PeerReviewPage.tsx`, `/courses/:id/assignments/:aid/peer-reviews/:reviewee`, token mode):
   the assignment's **Peer reviews** card links each classmate with work to review ("Review Ana"; anonymous reviews as

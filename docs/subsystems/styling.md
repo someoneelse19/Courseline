@@ -17,6 +17,9 @@
   `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
   so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields and
   dropdowns keep an outline (`border-control`).
+- **A box to write to someone is `Composer`** (`components/Composer.tsx`): attach, the text (Enter sends) and Send, whether
+  it is a message, a reply in a discussion, a comment on a submission or on a peer review. What else a place offers goes
+  below it (the signature, **Send to the whole group**). A field of a form (a rubric comment, a signature) stays a `fieldClass` text box.
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.

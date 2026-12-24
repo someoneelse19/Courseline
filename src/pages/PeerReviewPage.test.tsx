@@ -132,7 +132,8 @@ describe('PeerReviewPage', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, '  Good structure ');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await click(button(el, 'Send comment'));
+    // Enter sends, as in every other message box (components/Composer.tsx).
+    await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
     expect(api.postPeerReviewComment).toHaveBeenCalledWith(1, 2, { anonymousId: 'xY' }, 'Good structure');
     expect(refreshMatching).toHaveBeenCalled();
   });

@@ -176,13 +176,34 @@ describe('FeedbackCard', () => {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     expect(host.textContent).toContain('draft.pdf');
-    const reply = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Reply')!;
+    const reply = [...host.querySelectorAll('button')].find((b) => b.title === 'Send')!;
     expect(reply.disabled).toBe(false); // a file alone can be sent
     await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect(api.uploadSubmissionCommentFile).toHaveBeenCalledWith(1, 5, 9, file);
     expect(api.postSubmissionComment).toHaveBeenCalledWith(1, 5, 9, '', [77], { group: false });
     expect(onSent).toHaveBeenCalled();
     expect(host.textContent).not.toContain('draft.pdf');
+  });
+
+  it('sends on Enter, once, and not without a word or a file', async () => {
+    let answer = (_: unknown) => {};
+    api.postSubmissionComment.mockReset().mockReturnValue(new Promise((done) => (answer = done)));
+    await renderFeedback([]);
+    const area = host.querySelector('textarea')!;
+    const enter = () => act(async () => void area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    const sendButton = [...host.querySelectorAll('button')].find((b) => b.title === 'Send')!;
+    expect(sendButton.disabled).toBe(true);
+    await enter();
+    expect(api.postSubmissionComment).not.toHaveBeenCalled();
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, 'Thank you');
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await enter();
+    await enter();
+    expect(api.postSubmissionComment).toHaveBeenCalledOnce();
+    await act(async () => answer({}));
+    expect(area.value).toBe('');
   });
 
   it('sends a reply on a group assignment to the whole group unless it is graded per student or unticked', async () => {

@@ -6,8 +6,8 @@ import { UiIcon } from './icons';
 import { MessageInput, type MentionSupport } from './MessageInput';
 import { RemoveButton } from './ui';
 
-// The box a message is written in: the attach button, the text (Enter sends) and Send. Used by Messages and by the
-// replies to announcements and discussions.
+// The box a message is written in: the attach button, the text (Enter sends) and Send. Used wherever the student writes
+// to someone: Messages, the replies to announcements and discussions, the comments on a submission and a peer review.
 
 const MAX_FILES = 10;
 const MAX_FILES_BYTES = 25 * 1024 * 1024; // the extension takes the same (extension/lib/message.js)
@@ -89,6 +89,8 @@ export function Composer({
   sending,
   error,
   canSend = true,
+  fileAlone = false,
+  narrow = false,
   answering,
   onSend,
   label,
@@ -102,6 +104,10 @@ export function Composer({
   sending: boolean;
   error: string | null;
   canSend?: boolean;
+  /** A file can be sent without any text. */
+  fileAlone?: boolean;
+  /** In a narrow column: Send is the round icon of a phone on a computer too, so the text has the room. */
+  narrow?: boolean;
   answering?: { quoted: QuotedMessage; cancelLabel: string; onCancel: () => void } | null;
   onSend: () => void;
   label: string;
@@ -112,6 +118,7 @@ export function Composer({
   mentions?: MentionSupport;
 }) {
   const problem = error ?? attach?.problem;
+  const empty = !text.trim() && !(fileAlone && attach?.files.length);
   return (
     <>
       {problem && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{problem}</p>}
@@ -141,13 +148,13 @@ export function Composer({
         <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
-          disabled={sending || !canSend || !text.trim()}
+          disabled={sending || !canSend || empty}
           title={t('Send')}
           // As tall as the attach button and one line of the box, so the three line up; on a phone, a round icon.
-          className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent-600 px-4 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50 max-md:w-10 max-md:px-0"
+          className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent-600 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50 ${narrow ? 'w-10' : 'px-4 max-md:w-10 max-md:px-0'}`}
         >
-          <UiIcon name="send" className={`h-5 w-5 md:hidden ${sending ? 'animate-pulse' : ''}`} />
-          <span className="max-md:sr-only">{sending ? t('Sending…') : t('Send')}</span>
+          <UiIcon name="send" className={`h-5 w-5 ${narrow ? '' : 'md:hidden'} ${sending ? 'animate-pulse' : ''}`} />
+          <span className={narrow ? 'sr-only' : 'max-md:sr-only'}>{sending ? t('Sending…') : t('Send')}</span>
         </button>
       </div>
     </>

@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import type { Assignment, Reviewee, RubricAssessmentRecord, RubricScores, Submission } from '../api/types';
 import { Attachments } from '../components/Attachments';
+import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, fieldClass, linkClass } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -202,11 +203,10 @@ function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId
   const { user } = useAuth();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const comments = sub.submission_comments ?? [];
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
+  const send = async () => {
+    if (!text.trim() || sending) return;
     setSending(true);
     setError(null);
     try {
@@ -214,7 +214,7 @@ function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId
       setText('');
       onSent();
     } catch (err) {
-      setError(err as Error);
+      setError((err as Error).message);
     } finally {
       setSending(false);
     }
@@ -240,19 +240,14 @@ function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId
           ))}
         </ul>
       )}
-      <form onSubmit={send} className="mt-4 space-y-2 border-t border-separator pt-4">
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows={3}
-          aria-label={t('Your comment')}
-          placeholder={t('Write a comment for them…')}
-          className={`w-full px-3 py-2 ${fieldClass}`}
-        />
-        {error && <ErrorMessage error={error} />}
-        <button disabled={sending || !text.trim()} className={buttonClass('primary')}>
-          {sending ? t('Sending…') : t('Send comment')}
-        </button>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+        className="mt-4 border-t border-separator pt-4"
+      >
+        <Composer narrow text={text} onText={setText} sending={sending} error={error} onSend={() => void send()} label={t('Write a comment for them…')} />
       </form>
     </Card>
   );

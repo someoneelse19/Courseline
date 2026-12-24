@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SubmissionMarks } from './SubmissionMarks';
 import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
@@ -11,11 +11,11 @@ import { ToolCard } from './ToolCard';
 import { htmlText } from '../lib/html';
 import { Attachments } from './Attachments';
 import { MediaComment } from './MediaComment';
-import { AttachButton, AttachedFiles, useAttachments } from './Composer';
+import { Composer, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { Select } from './Select';
-import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, fieldClass, linkClass } from './ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
 import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
 import { t } from '../i18n';
@@ -161,12 +161,10 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
   const attach = useAttachments(1);
   const file = attach.files[0];
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const canSend = !!text.trim() || !!file;
+  const [error, setError] = useState<string | null>(null);
 
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!canSend || !user) return;
+  const send = async () => {
+    if ((!text.trim() && !file) || !user || sending) return;
     setSending(true);
     setError(null);
     try {
@@ -177,39 +175,37 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
       attach.clear();
       onSent(); // refetch so the new message appears
     } catch (err) {
-      setError(err as Error);
+      setError((err as Error).message);
     } finally {
       setSending(false);
     }
   };
 
   return (
-    <form onSubmit={send} className="mt-4 space-y-2 border-t border-separator pt-4">
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={3}
-        placeholder={t('Write a reply…')}
-        className={`w-full px-3 py-2 ${fieldClass}`}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+      className="mt-4 space-y-2 border-t border-separator pt-4"
+    >
+      <Composer
+        text={text}
+        onText={setText}
+        attach={attach}
+        fileAlone
+        narrow
+        sending={sending}
+        error={error}
+        onSend={() => void send()}
+        label={t('Write a reply…')}
       />
-      <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />
-      {attach.problem && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{attach.problem}</p>}
-      {error && <ErrorMessage error={error} />}
-      <div className="flex items-center gap-2">
-        <button
-          disabled={sending || !canSend}
-          className={buttonClass('primary')}
-        >
-          {sending ? t('Sending…') : t('Reply')}
-        </button>
-        <AttachButton onPick={attach.add} disabled={sending} multiple={false} />
-        {group && (
-          <label className="ml-auto flex items-center gap-2 text-xs text-muted">
-            <input type="checkbox" checked={toGroup} onChange={(e) => setToGroup(e.target.checked)} className="h-4 w-4 accent-accent-600" />
-            {t('Send to the whole group')}
-          </label>
-        )}
-      </div>
+      {group && (
+        <label className="flex w-fit items-center gap-2 text-xs text-muted">
+          <input type="checkbox" checked={toGroup} disabled={sending} onChange={(e) => setToGroup(e.target.checked)} className="h-4 w-4 accent-accent-600" />
+          {t('Send to the whole group')}
+        </label>
+      )}
     </form>
   );
 }
