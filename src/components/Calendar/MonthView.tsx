@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { dateKey } from '../../lib/calendar';
 import { weekLines, type CalItem } from '../../lib/calendarLayout';
+import { dayMark } from './dayMark';
 import { Bar, dayLabel, Line, type OpenItem } from './pieces';
 
 /** The height of one line of a day, with its gap, and of the row the day's number is in (px). */
@@ -79,7 +80,7 @@ export function MonthView({
                     data-day={key}
                     onClick={() => onSelect(key)}
                     onDoubleClick={(e) => onNew(key, e.currentTarget.getBoundingClientRect())}
-                    className={`min-w-0 ${i < 6 ? 'border-r border-separator' : ''} ${selected === key ? 'bg-accent-50 dark:bg-accent-950' : weekend(d) ? 'bg-surface-2/60' : ''}`}
+                    className={`min-w-0 ${i < 6 ? 'border-r border-separator' : ''} ${selected === key ? 'bg-fill' : weekend(d) ? 'bg-surface-2/60' : ''}`}
                   >
                     <div className="flex h-7 items-center justify-end px-1">
                       <button
@@ -88,7 +89,7 @@ export function MonthView({
                         aria-current={key === today ? 'date' : undefined}
                         aria-label={`${dayLabel(d)}${count ? `, ${count === 1 ? t('1 item') : t('{n} items', { n: count })}` : ''}`}
                         className={`grid h-6 min-w-6 place-items-center whitespace-nowrap rounded-full px-1 text-xs tabular-nums ${
-                          key === today ? 'bg-accent-600 font-semibold text-white' : `hover:bg-fill ${other ? 'text-faint' : ''}`
+                          dayMark(key === today, key === selected) || `hover:bg-fill ${other ? 'text-faint' : ''}`
                         }`}
                       >
                         {d.getDate() === 1 && key !== today ? dayLabel(d, { month: 'short', day: 'numeric' }) : d.getDate()}

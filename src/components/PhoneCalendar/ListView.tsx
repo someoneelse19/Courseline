@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../../i18n';
 import { ErrorMessage, Spinner } from '../ui';
+import { TODAY_TEXT } from '../Calendar/dayMark';
 import { useMonthItems, usePhoneCalendar } from './CalendarContext';
 import { dayText, ItemRow } from './ItemViews';
 import { addMonths, monthOf } from './model';
@@ -133,7 +134,7 @@ function ListMonth({ month }: { month: string }) {
       )}
       {(work ? days : []).map((d) => (
         <section key={d} data-day={d} aria-label={dayText(d, { weekday: 'long', month: 'long', day: 'numeric' })}>
-          <h3 className={`sticky top-0 z-10 border-b border-separator bg-page px-4 py-1.5 text-[13px] font-semibold ${d === today ? 'text-red-600 dark:text-red-500' : 'text-muted'}`}>
+          <h3 className={`sticky top-0 z-10 border-b border-separator bg-page px-4 py-1.5 text-[13px] font-semibold ${d === today ? TODAY_TEXT : 'text-muted'}`}>
             {d === today ? `${t('Today')} · ` : ''}
             {dayText(d, { weekday: 'long', month: 'long', day: 'numeric' })}
           </h3>

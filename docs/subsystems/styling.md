@@ -21,6 +21,10 @@
   it is a message, a reply in a discussion, a comment on a submission or on a peer review. What else a place offers goes
   below it (the signature, **Send to the whole group**). A field of a form (a rubric comment, a signature) stays a `fieldClass` text box.
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
+- **Today and the selected day** in the calendar are marked by `dayMark` (`components/Calendar/dayMark.ts`) on phone and
+  computer, never by color alone, as black or gray can be the accent: a filled circle in the text's color is the selected
+  day, an accent ring is today, and today selected is filled in the accent with a white ring inside. Where no day is
+  selected (a year, the phone's months without a list) today is filled (`TODAY_ALONE`).
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.
 - **Dark mode:** every colored class that is not a color role needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is

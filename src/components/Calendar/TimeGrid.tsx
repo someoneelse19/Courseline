@@ -3,6 +3,7 @@ import { getLocale, t } from '../../i18n';
 import { dateKey } from '../../lib/calendar';
 import { dayBlocks, weekLines, type CalItem } from '../../lib/calendarLayout';
 import { withClock } from '../../lib/systemClock';
+import { dayMark } from './dayMark';
 import { Bar, boxStyle, clockTime, dayLabel, itemLabel, Line, type OpenItem } from './pieces';
 
 /** An hour's height, and a line's in the all-day part (px). */
@@ -27,6 +28,7 @@ function useNow() {
  */
 export function TimeGrid({
   days,
+  selected,
   items,
   openKey,
   onOpen,
@@ -34,6 +36,8 @@ export function TimeGrid({
   onNew,
 }: {
   days: Date[];
+  /** The selected day, marked in the week's names. */
+  selected?: string;
   items: readonly CalItem[];
   openKey: string | null;
   onOpen: OpenItem;
@@ -73,7 +77,7 @@ export function TimeGrid({
           {days.map((d, i) => (
             <button key={keys[i]} type="button" onClick={() => onDay(keys[i])} aria-label={dayLabel(d)} aria-current={keys[i] === today ? 'date' : undefined} className="flex items-center justify-center gap-1.5 rounded-md py-1.5 hover:bg-fill">
               <span className="text-muted first-letter:uppercase">{dayLabel(d, { weekday: 'short' })}</span>
-              <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-sm tabular-nums ${keys[i] === today ? 'bg-accent-600 font-semibold text-white' : ''}`}>{d.getDate()}</span>
+              <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-sm tabular-nums ${dayMark(keys[i] === today, keys[i] === selected)}`}>{d.getDate()}</span>
             </button>
           ))}
         </div>

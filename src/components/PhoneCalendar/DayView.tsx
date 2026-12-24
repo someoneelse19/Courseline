@@ -1,5 +1,6 @@
 import { getLocale } from '../../i18n';
 import { addDays, dateKey, weekOf } from '../../lib/calendar';
+import { dayMark } from '../Calendar/dayMark';
 import { usePhoneCalendar } from './CalendarContext';
 import { dayText } from './ItemViews';
 import { Pager } from './Pager';
@@ -57,9 +58,7 @@ function WeekStrip({ day, shown, onDay }: { day: string; shown: string[]; onDay:
               >
                 <span className="text-[11px] font-medium uppercase text-muted">{new Date(`${d}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'narrow' })}</span>
                 <span
-                  className={`grid h-9 w-9 place-items-center rounded-full text-lg tabular-nums ${
-                    on ? (now ? 'bg-red-600 font-semibold text-white' : 'bg-label font-semibold text-page') : now ? 'font-semibold text-red-600 dark:text-red-500' : ''
-                  }`}
+                  className={`grid h-9 w-9 place-items-center rounded-full text-lg tabular-nums ${dayMark(now, on)}`}
                 >
                   {Number(d.slice(8))}
                 </span>

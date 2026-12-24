@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { TODAY_ALONE, TODAY_TEXT } from '../Calendar/dayMark';
 import { dayText } from './ItemViews';
 import { usePhoneCalendar } from './CalendarContext';
 import { monthOf, monthWeeks } from './model';
@@ -17,7 +18,7 @@ export function YearView({ years, year, onMonth, area }: { years: number[]; year
       {years.map((y) => (
         // Only the years near the screen are laid out: the rest keep their usual height.
         <section key={y} data-year={y} aria-label={String(y)} className="pt-2 pb-4 [contain-intrinsic-size:auto_600px] [content-visibility:auto]">
-          <h2 className={`border-b border-separator pb-1 text-3xl font-bold ${String(y) === today.slice(0, 4) ? 'text-red-600 dark:text-red-500' : ''}`}>{y}</h2>
+          <h2 className={`border-b border-separator pb-1 text-3xl font-bold ${String(y) === today.slice(0, 4) ? TODAY_TEXT : ''}`}>{y}</h2>
           <div className="mt-3 grid grid-cols-3 gap-x-4 gap-y-5">
             {Array.from({ length: 12 }, (_, m) => (
               <SmallMonth key={m} month={`${y}-${pad(m + 1)}`} today={today} weekStart={weekStart} onOpen={onMonth} />
@@ -34,10 +35,10 @@ function SmallMonth({ month, today, weekStart, onOpen }: { month: string; today:
   const now = monthOf(today) === month;
   return (
     <button type="button" onClick={() => onOpen(month)} aria-label={dayText(`${month}-01`, { month: 'long', year: 'numeric' })} className="self-start text-left">
-      <span className={`block font-semibold ${now ? 'text-red-600 dark:text-red-500' : ''}`}>{dayText(`${month}-01`, { month: 'short' })}</span>
+      <span className={`block font-semibold ${now ? TODAY_TEXT : ''}`}>{dayText(`${month}-01`, { month: 'short' })}</span>
       <span aria-hidden className="mt-1 grid grid-cols-7 text-center text-[9px] leading-[15px] tabular-nums">
         {weeks.flat().map((day, i) => (
-          <span key={i} className={day === today ? 'rounded-full bg-red-600 font-semibold text-white' : ''}>
+          <span key={i} className={day === today ? `rounded-full ${TODAY_ALONE}` : ''}>
             {day ? Number(day.slice(8)) : ''}
           </span>
         ))}

@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getLocale, tn } from '../../i18n';
 import { weekLines, type CalItem } from '../../lib/calendarLayout';
+import { dayMark, TODAY_ALONE, TODAY_TEXT } from '../Calendar/dayMark';
 import { useMonthItems, usePhoneCalendar } from './CalendarContext';
 import { dayText, WeekBar } from './ItemViews';
 import { monthOf, monthsBetween, monthWeeks } from './model';
@@ -186,7 +187,7 @@ function Weeks({ month, mode, selected, byDay }: { month: string; mode: MonthMod
     <section aria-label={dayText(`${month}-01`, { month: 'long', year: 'numeric' })}>
       {mode !== 'list' && (
         <div className="grid grid-cols-7" style={{ height: NAME_HEIGHT }}>
-          <h3 style={{ gridColumn: `${Math.min(first, 5) + 1} / span 2` }} className={`self-end truncate pb-1 text-base font-semibold ${first > 5 ? 'pr-2 text-right' : 'pl-2'} ${monthOf(today) === month ? 'text-red-600 dark:text-red-500' : ''}`}>
+          <h3 style={{ gridColumn: `${Math.min(first, 5) + 1} / span 2` }} className={`self-end truncate pb-1 text-base font-semibold ${first > 5 ? 'pr-2 text-right' : 'pl-2'} ${monthOf(today) === month ? TODAY_TEXT : ''}`}>
             {dayText(`${month}-01`, { month: 'short' })}
           </h3>
         </div>
@@ -213,8 +214,8 @@ function Weeks({ month, mode, selected, byDay }: { month: string; mode: MonthMod
                 >
                   <span
                     className={`grid shrink-0 place-items-center rounded-full tabular-nums ${lines ? 'h-6 min-w-6 text-[13px]' : 'h-8 min-w-8 text-lg'} ${
-                      isToday ? 'bg-red-600 font-semibold text-white' : on ? 'bg-label font-semibold text-page' : weekend ? 'text-muted' : ''
-                    } ${on && isToday ? 'ring-2 ring-red-600/40' : ''}`}
+                      (selected ? dayMark(isToday, on) : isToday && TODAY_ALONE) || (weekend ? 'text-muted' : '')
+                    }`}
                   >
                     {Number(day.slice(8))}
                   </span>

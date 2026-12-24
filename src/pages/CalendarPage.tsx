@@ -215,7 +215,7 @@ function Calendar({ courses }: { courses: Course[] }) {
             // Two fingers sideways on a trackpad, anywhere on the calendar: the week before or after (useWeekSwipe).
             <div className="flex min-h-0 flex-1 overflow-hidden">
               <div ref={weekSlide} className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <TimeGrid days={weekOf(date, weekStart)} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
+                <TimeGrid days={weekOf(date, weekStart)} selected={selected} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
               </div>
             </div>
           )}

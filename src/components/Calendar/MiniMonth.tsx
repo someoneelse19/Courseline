@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { dateKey, monthGrid } from '../../lib/calendar';
+import { dayMark, TODAY_ALONE, TODAY_TEXT } from './dayMark';
 import { dayLabel } from './pieces';
 
 /** A small month: a click on a day goes to it. Under the list of calendars, and twelve of them for the year. */
@@ -26,7 +27,7 @@ export function MiniMonth({ year, month, weekStart, selected, onDay, heading }: 
               aria-label={dayLabel(d)}
               aria-current={key === today && !other ? 'date' : undefined}
               className={`mx-auto grid h-6 w-6 place-items-center rounded-full tabular-nums ${
-                key === today && !other ? 'bg-accent-600 font-semibold text-white' : key === selected && !other ? 'bg-fill-strong font-semibold' : `hover:bg-fill ${other ? 'text-faint' : ''}`
+                (!other && (selected ? dayMark(key === today, key === selected) : key === today && TODAY_ALONE)) || `hover:bg-fill ${other ? 'text-faint' : ''}`
               }`}
             >
               {d.getDate()}
@@ -54,7 +55,7 @@ export function YearView({ year, weekStart, onDay, onMonth }: { year: number; we
             <button
               type="button"
               onClick={() => onMonth(month)}
-              className={`mb-1 rounded px-1.5 text-base font-semibold first-letter:uppercase hover:bg-fill ${year === now.getFullYear() && month === now.getMonth() ? 'text-accent-700 dark:text-accent-300' : ''}`}
+              className={`mb-1 rounded px-1.5 text-base font-semibold first-letter:uppercase hover:bg-fill ${year === now.getFullYear() && month === now.getMonth() ? TODAY_TEXT : ''}`}
             >
               {dayLabel(new Date(year, month, 1), { month: 'long' })}
             </button>

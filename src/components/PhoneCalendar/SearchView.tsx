@@ -3,6 +3,7 @@ import { t } from '../../i18n';
 import { UiIcon } from '../icons';
 import { barButton } from '../Sheet';
 import { ErrorMessage, Spinner } from '../ui';
+import { TODAY_TEXT } from '../Calendar/dayMark';
 import { useItems, usePhoneCalendar } from './CalendarContext';
 import { dayText, ItemRow } from './ItemViews';
 import { addMonths, matchesSearch, monthOf, monthRange, placeOf } from './model';
@@ -55,7 +56,7 @@ export function SearchView({ query, onQuery, onClose }: { query: string; onQuery
         ) : (
           days.map(([d, items]) => (
             <section key={d} data-day={d}>
-              <h3 className={`sticky top-0 z-10 border-b border-separator bg-page px-4 py-1.5 text-[13px] font-semibold ${d === today ? 'text-red-600 dark:text-red-500' : 'text-muted'}`}>{dayText(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
+              <h3 className={`sticky top-0 z-10 border-b border-separator bg-page px-4 py-1.5 text-[13px] font-semibold ${d === today ? TODAY_TEXT : 'text-muted'}`}>{dayText(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
               <div className="divide-y divide-separator">
                 {items.map((i) => (
                   <ItemRow key={i.key} item={i} day={d} />
