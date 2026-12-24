@@ -42,7 +42,7 @@ const routes: Record<string, unknown> = {
   '/api/v1/courses': [{ id: 1, name: 'Biology', enrollments: [] }],
   '/api/v1/users/self/groups': [{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 3 }],
   '/api/v1/groups/7': { id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 3, tabs: [{ id: 'home' }, { id: 'announcements' }, { id: 'files' }, { id: 'people' }] },
-  '/api/v1/groups/7/discussion_topics': [{ id: 70, title: 'Meet Tuesday', posted_at: '2026-10-01T10:00:00Z', author: { display_name: 'Ana' } }],
+  '/api/v1/groups/7/discussion_topics': [{ id: 70, title: 'Meet Tuesday', posted_at: '2026-10-01T10:00:00Z', author: { display_name: 'Ana' }, message: '<p>In the library.</p>', unread_count: 1 }],
   '/api/v1/groups/7/files': [{ id: 77, display_name: 'Plan.pdf', filename: 'plan.pdf', url: '', size: 1024 }],
   '/api/v1/groups/7/users': [{ id: 5, name: 'Ana Pérez', pronouns: 'she/her' }],
   '/api/v1/courses/1': { id: 1, name: 'Biology', enrollments: [] },
@@ -146,6 +146,11 @@ describe('groups screens', () => {
     await show('/groups/7');
     await until('Lab team', 'Meet Tuesday', 'Plan.pdf', 'Ana Pérez', '(she/her)');
     expect(host.querySelector('a[href="/groups/7/announcements/70"]')).not.toBeNull();
+    // The rows of a course: the start of the post, its new replies, and a person's profile and Message button.
+    expect(host.textContent).toContain('In the library.');
+    expect(host.textContent).toContain('1 new reply');
+    expect(host.querySelector('button[aria-label="Open the profile of Ana Pérez"]')).not.toBeNull();
+    expect(host.querySelector('a[aria-label="Message Ana Pérez"]')!.getAttribute('href')).toBe('/messages/new?context_id=course_1&user_id=5');
     expect(calls.some((c) => path(c) === '/api/v1/groups/7/pages')).toBe(false); // not in the menu
     expect(host.textContent).not.toContain('Discussions');
   }, 15_000);

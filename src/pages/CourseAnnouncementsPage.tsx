@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { DiscussionTopic } from '../api/types';
+import type { DiscussionTopic, TopicContext } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { Attachments } from '../components/Attachments';
 import { CutNote } from '../components/CutNote';
@@ -27,13 +27,13 @@ import { OpenInCanvas } from '../components/OpenInCanvas';
 /**
  * One announcement or discussion: title, author and date, and a short preview; opening it swaps the preview for the full
  * message in its own panel, so the start of the text is not shown twice. `context` goes above the title (the community
- * a post comes from, in the communities feed). `to` is the post's own page.
+ * a post comes from, in the communities feed). `where` is the course or group it is in, `to` is the post's own page.
  */
-export function Topic({ courseId, to, topic, fresh = false, context }: { courseId: number; to: string; topic: DiscussionTopic; fresh?: boolean; context?: ReactNode }) {
+export function Topic({ where, to, topic, fresh = false, context }: { where: TopicContext; to: string; topic: DiscussionTopic; fresh?: boolean; context?: ReactNode }) {
   const { source } = useAuth();
   const [showReplies, setShowReplies] = useState(false);
   const replies = topic.discussion_subentry_count ?? 0;
-  const unread = useUnreadReplies()(courseId, topic);
+  const unread = useUnreadReplies()(where, topic);
   const preview = useMemo(() => previewText(topic.message ?? ''), [topic.message]);
   const phone = usePhone();
   const meta = [topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ');
@@ -95,7 +95,7 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
           </p>
           {showReplies && (
             <div className="mt-3 border-t border-separator pt-3">
-              <TopicReplies context={courseId} topic={topic} onPanel />
+              <TopicReplies context={where} topic={topic} onPanel />
             </div>
           )}
         </div>
@@ -108,7 +108,7 @@ function Section({ courseId, tab, empty, query, fresh }: { courseId: number; tab
   const rows = (list: DiscussionTopic[]) => (
     <ul className={rowsClass(3)}>
       {list.map((topic) => (
-        <Topic key={topic.id} courseId={courseId} to={`/courses/${courseId}/${tab}/${topic.id}`} topic={topic} fresh={fresh?.has(topic.id)} />
+        <Topic key={topic.id} where={courseId} to={`/courses/${courseId}/${tab}/${topic.id}`} topic={topic} fresh={fresh?.has(topic.id)} />
       ))}
     </ul>
   );

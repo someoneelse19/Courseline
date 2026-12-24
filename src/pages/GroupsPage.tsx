@@ -1,6 +1,6 @@
-import { useMemo, type ReactNode, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import type { DiscussionTopic, Group } from '../api/types';
+import type { DiscussionTopic, Group, GroupMember } from '../api/types';
 import { ArrangedTopics } from '../components/ArrangedTopics';
 import { FileRows } from '../components/FileRows';
 import { GroupFileUpload, MembershipButton } from '../components/GroupTools';
@@ -15,9 +15,11 @@ import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageT
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
-import { formatDue } from '../lib/format';
 import { splitGroups } from '../lib/groups';
+import { MessagePersonLink } from '../components/MessagePersonLink';
 import { PersonAvatar } from '../components/PersonAvatar';
+import { PersonCard } from '../components/PersonCard';
+import { Topic } from './CourseAnnouncementsPage';
 import { t, tn } from '../i18n';
 import { useLeaveTo } from '../context/TrailContext';
 import { AddButton } from '../components/AddButton';
@@ -103,22 +105,49 @@ export function GroupsPage() {
 }
 
 function TopicRows({ groupId, kind, topics }: { groupId: number; kind: 'announcements' | 'discussions'; topics: DiscussionTopic[] }) {
+  const where = useMemo(() => ({ groupId }), [groupId]);
   return (
-    <ul className={rowsClass(2.5)}>
-      {topics.map((topic) => {
-        const replies = topic.discussion_subentry_count ?? 0;
-        return (
-          <li key={topic.id} className="py-2.5 text-sm">
-            <Link to={`/groups/${groupId}/${kind}/${topic.id}`} className="font-medium hover:underline">
-              {topic.title}
-            </Link>
-            <span className="ml-2 text-xs text-muted">
-              {[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ')}
-            </span>
-          </li>
-        );
-      })}
+    <ul className={rowsClass(3)}>
+      {topics.map((topic) => (
+        <Topic key={topic.id} where={where} to={`/groups/${groupId}/${kind}/${topic.id}`} topic={topic} />
+      ))}
     </ul>
+  );
+}
+
+/** The group's people, as in a course's People: with a course, a name opens the profile card, and there is a Message button. */
+function PeopleRows({ courseId, people }: { courseId: number | null; people: GroupMember[] }) {
+  const { user } = useAuth();
+  const [card, setCard] = useState<GroupMember | null>(null);
+  const isMe = (m: GroupMember) => m.id === user?.id;
+  const nameOf = (m: GroupMember) => (
+    <>
+      {m.name}
+      {m.pronouns && <span className="ml-1.5 text-xs font-normal text-muted">({m.pronouns})</span>}
+      {isMe(m) && <span className="ml-1.5 text-xs font-normal text-muted">({t('you')})</span>}
+    </>
+  );
+  return (
+    <>
+      <ul className={rowsClass(2)}>
+        {people.map((m) => (
+          <li key={m.id} className="flex items-center gap-2.5 py-2 text-sm">
+            <PersonAvatar person={m} />
+            <span className="min-w-0 flex-1">
+              {courseId != null ? (
+                <button type="button" onClick={() => setCard(m)} aria-label={t('Open the profile of {name}', { name: m.name })} className="block max-w-full truncate text-left font-medium hover:underline">
+                  {nameOf(m)}
+                </button>
+              ) : (
+                <span className="block truncate font-medium">{nameOf(m)}</span>
+              )}
+            </span>
+            {courseId != null && !isMe(m) && <MessagePersonLink courseId={courseId} person={m} />}
+          </li>
+        ))}
+      </ul>
+      {card && courseId != null && <PersonCard person={{ ...card, pronouns: card.pronouns ?? undefined }} courseId={courseId} self={isMe(card)} onClose={() => setCard(null)} />}
+    </>
   );
 }
 
@@ -188,24 +217,7 @@ function GroupSections({ group }: { group: Group }) {
         {(list) => <FileRows files={list} />}
       </Section>
       <Section title={t('People')} query={members} empty={t('No people found.')}>
-        {(list) => (
-          <ul className={rowsClass(2)}>
-            {list.map((m) => (
-              <li key={m.id} className="flex items-center gap-2.5 py-2 text-sm">
-                <PersonAvatar person={m} />
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {m.name}
-                  {m.pronouns && <span className="ml-1.5 text-xs font-normal text-muted">({m.pronouns})</span>}
-                </span>
-                {group.course_id != null && (
-                  <Link to={`/messages/new?context_id=course_${group.course_id}&user_id=${m.id}`} aria-label={t('Message {name}', { name: m.name })} className={buttonClass('secondary', 'xs')}>
-                    {t('Message')}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+        {(list) => <PeopleRows courseId={group.course_id ?? null} people={list} />}
       </Section>
       {!settled && <Spinner />}
     </div>

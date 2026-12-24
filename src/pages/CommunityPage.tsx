@@ -45,7 +45,7 @@ function News({ courseId }: { courseId: number }) {
         <>
           <ul className={rowsClass(3)}>
             {(all ? posts : posts.slice(0, NEWS_FIRST)).map((p) => (
-              <Topic key={p.id} courseId={courseId} to={`/communities/${courseId}/announcements/${p.id}`} topic={p} fresh={!!fresh?.has(`${courseId}:${p.id}`)} />
+              <Topic key={p.id} where={courseId} to={`/communities/${courseId}/announcements/${p.id}`} topic={p} fresh={!!fresh?.has(`${courseId}:${p.id}`)} />
             ))}
           </ul>
           {!all && posts.length > NEWS_FIRST && (
@@ -218,7 +218,7 @@ export function CommunityPage() {
             <Card title={t('Discussions')}>
               <ul className={rowsClass(3)}>
                 {topics.map((topic) => (
-                  <Topic key={topic.id} courseId={courseId} to={`/communities/${courseId}/discussions/${topic.id}`} topic={topic} />
+                  <Topic key={topic.id} where={courseId} to={`/communities/${courseId}/discussions/${topic.id}`} topic={topic} />
                 ))}
               </ul>
             </Card>

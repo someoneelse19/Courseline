@@ -69,12 +69,12 @@ export function useMarkPostsRead(): (courseId: number, posts: DiscussionTopic[])
 
 // --- Replies to announcements and discussions ------------------------------------------------------------------------
 
-/** `unreadReplies(courseId, topic)`: how many replies Canvas has unread (always 0 without a token). Kept current. */
-export function useUnreadReplies(): (courseId: number, topic: DiscussionTopic) => number {
+/** `unreadReplies(context, topic)`: how many replies Canvas has unread (always 0 without a token). Kept current. */
+export function useUnreadReplies(): (context: TopicContext, topic: DiscussionTopic) => number {
   const canvasDecides = useCanvasDecides();
   const readHere = useReadHere();
   return useCallback(
-    (courseId: number, topic: DiscussionTopic) => (!canvasDecides || readHere.has(repliesKey(courseId, topic)) ? 0 : (topic.unread_count ?? 0)),
+    (context: TopicContext, topic: DiscussionTopic) => (!canvasDecides || readHere.has(repliesKey(contextKey(context), topic)) ? 0 : (topic.unread_count ?? 0)),
     [canvasDecides, readHere],
   );
 }

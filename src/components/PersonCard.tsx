@@ -8,7 +8,7 @@ import { Overlay, OverlayPanel } from './Overlay';
 import { actionsClass, buttonClass, Spinner, linkClass } from './ui';
 import { OpenInCanvas } from './OpenInCanvas';
 
-// courses-groups: the card that opens on a person's name in the People tab. It shows what the roster already knows
+// courses-groups: the card that opens on a person's name in the People tab, and in a group's People. It shows what the roster already knows
 // (name, role, pronouns, picture, email where given) at once, then adds their Canvas profile (title, bio) when the
 // school lets students read other people's profiles (GET /users/:id/profile; many refuse it, and then the roster's
 // details are all there is). The Message button is the People table's.
@@ -21,7 +21,8 @@ export function PersonCard({
   onClose,
 }: {
   person: CoursePerson;
-  role: string;
+  /** Teacher, student…; not known in a group. */
+  role?: string;
   courseId: number;
   self: boolean;
   onClose: () => void;

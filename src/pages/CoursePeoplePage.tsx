@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
-import { UiIcon } from '../components/icons';
+import { MessagePersonLink } from '../components/MessagePersonLink';
 import { PullDown } from '../components/PullDown';
 import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, linkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -242,17 +242,7 @@ function PeopleList() {
                     </td>
                   )}
                   <td className="py-2 pl-3 text-right">
-                    {!p.self && (
-                      <Link
-                        to={`/messages/new?context_id=course_${courseId}&user_id=${p.id}`}
-                        aria-label={t('Message {name}', { name: p.name })}
-                        title={t('Message {name}', { name: p.name })}
-                        className={`${buttonClass('secondary', 'xs')} max-sm:h-8 max-sm:w-8 max-sm:rounded-full max-sm:p-0`}
-                      >
-                        <UiIcon name="discussion" className="h-4 w-4 sm:hidden" />
-                        <span className="max-sm:sr-only">{t('Message')}</span>
-                      </Link>
-                    )}
+                    {!p.self && <MessagePersonLink courseId={courseId} person={p} />}
                   </td>
                 </tr>
               ))}

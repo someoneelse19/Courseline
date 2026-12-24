@@ -143,7 +143,7 @@ export function CommunitiesPage() {
                   {feed.slice(0, shown).map((item) => (
                     <Topic
                       key={`${item.courseId}:${item.post.id}`}
-                      courseId={item.courseId}
+                      where={item.courseId}
                       to={`/communities/${item.courseId}/announcements/${item.post.id}`}
                       topic={item.post}
                       fresh={item.fresh}
