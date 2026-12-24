@@ -74,7 +74,7 @@ CI runs it, and it exists only on `extension-edition` (`main` has no extension t
 
 `npm run visual` takes screenshots of the main screens (the dashboard, the course list, a course's Pages tab, its
 assignments, one assignment, its grades, files, people and announcements, its assignments by unit, all assignments, the calendar,
-Messages, Groups, Settings with its Account tab, and a quiz being taken), each in light, dark and phone size, on a fake Canvas: the smoke test's (`src/test/fakeCanvas.ts`) plus what
+Messages, Groups, Settings with its Account tab, a quiz being taken, and three dropdowns open), each in light, dark and phone size, on a fake Canvas: the smoke test's (`src/test/fakeCanvas.ts`) plus what
 the screens look empty without (`visual/fakeBrowser.ts`, which also skips the first run unless the address has `?welcome`: an assignment due that week, a lecture, a conversation, a quiz with an attempt open, the planner, units, the Canvas account's settings), on a
 fixed "today" (Monday, Oct 5, 2026, Madrid time). It takes about two minutes and needs Google Chrome (`CHROME_PATH`
 for another Chrome or Chromium). It starts a Vite server of its own (port 5196 or the next free one, with its own module
@@ -94,7 +94,7 @@ tapped), and exits with 1 if it found any; `--strips` also lists the boxes that 
 `--only=grades,calendar` takes only the screens whose names contain one of those (with `--update`, it replaces only
 those in the baseline); `--serve` only serves the app on the fake Canvas, to click through it in a browser. The baseline
 is not committed: screenshots depend on the computer's fonts and Chrome version, so compare on the computer that took
-it. To add a screen, add it to `SCREENS` in `visual/check.mjs`, and its data to `visual/fakeBrowser.ts` when the shared
+it. To add a screen, add it to `SCREENS` in `visual/check.mjs` (with a dropdown's name to photograph it open), and its data to `visual/fakeBrowser.ts` when the shared
 fake does not have it. Neither `npm test` nor CI runs this check.
 
 ## Fetch a new kind of Canvas data (end to end)
