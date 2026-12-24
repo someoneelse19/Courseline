@@ -14,7 +14,7 @@ import { useRecordVisit } from '../hooks/useRecordVisit';
 import { useMarkPostsRead } from '../hooks/useReadState';
 import type { QueryResult } from '../hooks/useQuery';
 import { checkpointProgress, type CheckpointProgress } from '../lib/discussions';
-import { formatDue } from '../lib/format';
+import { formatDue, formatNumber } from '../lib/format';
 import { t, tn } from '../i18n';
 import { useLeaveTo } from '../context/TrailContext';
 import { OpenInCanvas } from '../components/OpenInCanvas';
@@ -70,7 +70,7 @@ function CheckpointList({ items }: { items: CheckpointProgress[] }) {
               </span>
               <span className="font-medium">{c.tag === 'reply_to_topic' ? t('Reply to the topic') : tn(c.required, 'Reply to {n} classmate', 'Reply to {n} classmates')}</span>
               <span className="text-muted">
-                {[c.due_at ? formatDue(c.due_at) : t('No due date'), c.points_possible != null ? tn(c.points_possible, '{n} pt', '{n} pts') : null].filter(Boolean).join(' · ')}
+                {[c.due_at ? formatDue(c.due_at) : t('No due date'), c.points_possible != null ? tn(c.points_possible, '{n} pt', '{n} pts', { n: formatNumber(c.points_possible) }) : null].filter(Boolean).join(' · ')}
               </span>
               <span className="ml-auto text-xs text-muted">{met ? t('Done') : t('{done} of {required}', { done: c.done, required: c.required })}</span>
             </li>

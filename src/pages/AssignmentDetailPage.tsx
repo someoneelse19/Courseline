@@ -23,7 +23,7 @@ import { isQuiz, isToolAssignment } from '../lib/canvasTab';
 import { quizTakePath } from '../lib/quizTaking';
 import { markSeen } from '../lib/seen';
 import { attemptsInfo, gradedDiscussionPath } from '../lib/submissionInfo';
-import { formatDue } from '../lib/format';
+import { formatDue, formatNumber } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
 import { OpenInCanvas } from '../components/OpenInCanvas';
@@ -263,7 +263,7 @@ export function AssignmentDetailPage() {
 function Facts({ a, formShown, attempts }: { a: Assignment; formShown: boolean; attempts: ReturnType<typeof attemptsInfo> }) {
   const facts: { label?: string; value: string }[] = [
     a.due_at ? { label: t('Due'), value: formatDue(a.due_at) } : { value: t('No due date') },
-    { value: a.points_possible != null ? t('{n} pts', { n: a.points_possible }) : t('No points') },
+    { value: a.points_possible != null ? t('{n} pts', { n: formatNumber(a.points_possible) }) : t('No points') },
   ];
   if (a.unlock_at) facts.push({ label: t('Available from'), value: formatDue(a.unlock_at) });
   if (a.lock_at) facts.push({ label: t('Closes'), value: formatDue(a.lock_at) });

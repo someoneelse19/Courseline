@@ -13,13 +13,14 @@ import { useNewFeedbackKind } from '../../hooks/useReadState';
 import { assignmentTone, TONE_CLASSES } from '../../lib/assignmentState';
 import { startFeedbackRecord } from '../../lib/feedback';
 import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../../lib/grades';
-import { formatDue, formatPoints } from '../../lib/format';
+import { formatDifference, formatDue, formatGradeText, formatNumber, formatPercent, formatPoints } from '../../lib/format';
 import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../../lib/letterGrades';
 import { t } from '../../i18n';
 import { GradeFilter, type Filter, type FilterOption } from './GradeFilter';
 import { GradeLinks, gradesView } from './GradeLinks';
 import { GradeRowDetails, NewLabels } from './GradeRowDetails';
 import { PeriodPicker } from './PeriodPicker';
+import { ScoreInput } from './ScoreInput';
 import { TrendCard, WorkStatusCard } from './SummaryCards';
 
 // Per-course grades: how the grade has moved, with the grade card (current grade, estimated class percentile and the
@@ -30,11 +31,11 @@ import { TrendCard, WorkStatusCard } from './SummaryCards';
 // assignment does); the open row and its panel share one lighter background so they read as one raised piece.
 // On a phone the tab opens on the grade card with links to the rest (GradeLinks.tsx).
 
-const pct = (n: number | null | undefined, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`);
+const pct = formatPercent;
 const pts = formatPoints;
 /** A share of the grade: whole numbers as they are, anything else to one decimal. */
-const share = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
-const sign = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`;
+const share = (n: number) => `${formatNumber(n, Number.isInteger(n) ? 0 : 1)}%`;
+const sign = formatDifference;
 
 function rowStatus(a: Assignment | undefined, graded: boolean): { label: string; className: string } {
   const s = a?.submission;
@@ -178,11 +179,11 @@ export function CourseGradesPage() {
   const counts = { graded: 0, missing: 0, pending: 0 };
   for (const i of model.items) if (!i.excused && !i.omitted) counts[kind(i.id)]++;
 
-  const setScore = (id: number, raw: string) =>
+  const setScore = (id: number, score: number | null) =>
     setOverrides((o) => {
       const next = { ...o };
-      if (raw.trim() === '' || Number.isNaN(Number(raw))) delete next[id];
-      else next[id] = Math.max(0, Number(raw));
+      if (score === null) delete next[id];
+      else next[id] = score;
       return next;
     });
 
@@ -375,7 +376,7 @@ export function CourseGradesPage() {
                             <td className={cell('whitespace-nowrap px-3 py-2 text-right tabular-nums')}>
                               {i.score != null ? pts(i.score) : '—'} / {pts(i.points)}
                               {/* Grades area: a letter-graded assignment shows Canvas's letter too. */}
-                              {a && i.score != null && ['letter_grade', 'gpa_scale'].includes(a.grading_type ?? '') && a.submission?.grade && <span className="ml-1 text-xs text-muted">({a.submission.grade})</span>}
+                              {a && i.score != null && ['letter_grade', 'gpa_scale'].includes(a.grading_type ?? '') && a.submission?.grade && <span className="ml-1 text-xs text-muted">({formatGradeText(a.submission.grade)})</span>}
                             </td>
                             <td className={cell('hidden px-3 py-2 text-right font-medium tabular-nums sm:table-cell')}>{i.score != null && i.points > 0 ? pct((i.score / i.points) * 100, 0) : '—'}</td>
                           </>
@@ -404,16 +405,12 @@ export function CourseGradesPage() {
                               options={[{ value: '', label: '—' }, ...(scheme ?? []).map((r) => ({ value: r.name, label: r.name }))]}
                             />
                           )}
-                          {showWhatIf && !lettersOnly && <input
-                            type="number"
-                            min={0}
-                            step="any"
-                            inputMode="decimal"
-                            aria-label={t('What-if score for {name}', { name: i.name })}
+                          {showWhatIf && !lettersOnly && <ScoreInput
+                            label={t('What-if score for {name}', { name: i.name })}
                             placeholder={i.score != null ? pts(i.score) : '—'}
-                            value={overrides[i.id] ?? ''}
+                            value={overrides[i.id] ?? null}
                             disabled={i.excused || i.omitted}
-                            onChange={(e) => setScore(i.id, e.target.value)}
+                            onChange={(score) => setScore(i.id, score)}
                             className={`${input} w-16 text-right tabular-nums disabled:opacity-40 sm:w-20`}
                           />}
                         </td>

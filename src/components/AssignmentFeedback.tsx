@@ -4,7 +4,7 @@ import { SubmissionMarks } from './SubmissionMarks';
 import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import type { QueryResult } from '../hooks/useQuery';
-import { formatDue, formatPoints } from '../lib/format';
+import { formatDue, formatGradeText, formatNumber, formatPoints } from '../lib/format';
 import { usePhone } from '../hooks/usePhone';
 import { MiniRing, ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
@@ -320,7 +320,7 @@ function SimilarityList({ sub }: { sub: Submission }) {
   if (!list.length) return null;
   const label = (s: Similarity) => {
     const status = similarityStatus(s);
-    if (status === 'scored') return t('Similarity {n}%', { n: s.score! });
+    if (status === 'scored') return t('Similarity {n}%', { n: formatNumber(s.score!) });
     return status === 'pending' ? t('Similarity check pending') : t('Similarity check failed');
   };
   return (
@@ -375,7 +375,7 @@ function ScoreLine({ sub, points, stats }: { sub: Submission; points: number | n
         {graded && (
           <p className="font-semibold tabular-nums">
             {points != null ? t('{score} of {points} pts', { score: pts(sub.score!), points: pts(points) }) : t('{n} pts', { n: pts(sub.score!) })}
-            {letter && ` · ${letter}`}
+            {letter && ` · ${formatGradeText(letter)}`}
           </p>
         )}
         <p className="text-xs text-muted">{handedInText(sub)}</p>
@@ -391,9 +391,9 @@ function ScoreLine({ sub, points, stats }: { sub: Submission; points: number | n
 function AssignmentScoreRing({ score, points, grade }: { score: number; points: number | null; grade?: string | null }) {
   return (
     <ScoreRing share={points && points > 0 ? score / points : 0} value={pts(score)} unit={t('Points')}>
-      <p>{points != null ? t('Out of {n} pts', { n: points }) : null}</p>
+      <p>{points != null ? t('Out of {n} pts', { n: formatNumber(points) }) : null}</p>
       {/* Canvas's grade text, unless it is just the score again (a number, maybe with float noise). */}
-      {grade && Number.isNaN(Number(grade)) && <p className="mt-1 font-medium text-label">{grade}</p>}
+      {grade && Number.isNaN(Number(grade)) && <p className="mt-1 font-medium text-label">{formatGradeText(grade)}</p>}
     </ScoreRing>
   );
 }

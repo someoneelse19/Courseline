@@ -26,11 +26,29 @@ export function formatEnd(iso: string): string {
 }
 
 /**
+ * A number to show the student, with the decimal mark of the app's language ("85,0" in Spanish and Portuguese), and
+ * `digits` decimals, or as many as it has. Only for the screen: what is sent, kept or read back has a point.
+ */
+export function formatNumber(n: number, digits?: number): string {
+  const text = digits === undefined ? String(n) : n.toFixed(digits);
+  return getLocale() === 'en' ? text : text.replace('.', ',');
+}
+
+/** "85.0%"; "—" for none. */
+export const formatPercent = (n: number | null | undefined, digits = 1): string => (n == null ? '—' : `${formatNumber(n, digits)}%`);
+
+/** How far apart two scores are, with its sign: "+4.2", "−0.5". */
+export const formatDifference = (n: number): string => `${n >= 0 ? '+' : '−'}${formatNumber(Math.abs(n), 1)}`;
+
+/** A grade as Canvas writes it: a letter as it is, a number or percentage ("85.5%") as formatNumber does. */
+export const formatGradeText = (grade: string): string => (/^-?\d+\.\d+%?$/.test(grade.trim()) ? grade.trim().replace(/[\d.]+/, (n) => (getLocale() === 'en' ? n : n.replace('.', ','))) : grade);
+
+/**
  * Points as a person writes them: at most two decimals, none when whole. Canvas sends sums like 7.1999999999999975
  * (New Quizzes adds up fractional question scores in floating point).
  */
 export function formatPoints(n: number): string {
-  return String(Math.round(n * 100) / 100);
+  return formatNumber(Math.round(n * 100) / 100);
 }
 
 export function isPast(iso: string | null | undefined): boolean {
@@ -64,7 +82,7 @@ export function totalHidden(course: Course): boolean {
 
 export function formatGrade(g: Grade): string {
   if (g.score === null) return '—';
-  return g.letter ? `${g.score.toFixed(1)}% (${g.letter})` : `${g.score.toFixed(1)}%`;
+  return g.letter ? `${formatPercent(g.score)} (${g.letter})` : formatPercent(g.score);
 }
 
 /** "course_123" → 123 (used with upcoming_events' context_code). */
@@ -77,7 +95,7 @@ export function formatBytes(bytes: number | undefined): string {
   if (bytes == null) return '';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  return `${formatNumber(bytes / 1024 / 1024, 1)} MB`;
 }
 
 export function formatDay(iso: string | null | undefined): string {

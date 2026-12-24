@@ -3,6 +3,7 @@ import type { AssignmentGroup, Course, GradingSchemeRow } from '../api/types';
 import { classGradeEstimate, computeGrade, toModel, type FullStats, type PeriodWeighting } from '../lib/grades';
 import { letterFloor, letterFor, lettersOnly as isLettersOnly } from '../lib/letterGrades';
 import { t } from '../i18n';
+import { formatDifference, formatPercent } from '../lib/format';
 import { cardClass } from './ui';
 
 // The grade card: a score inside a ring, with the class's low, mean, median and high on a track below it. One
@@ -10,8 +11,8 @@ import { cardClass } from './ui';
 // figures estimated from each assignment's statistics, and your estimated percentile), on the Grades screen. MiniRing
 // is the small ring of the sidebar and the dashboard.
 
-const pct = (n: number | null | undefined, digits = 1) => (n == null ? '—' : `${n.toFixed(digits)}%`);
-const sign = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`;
+const pct = formatPercent;
+const sign = formatDifference;
 
 /** The soft shadow ahead of a ring's end on its second lap: a few faint arcs, each a little shorter than the last. */
 const SHADOW = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];

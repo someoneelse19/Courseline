@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { getLocale, t } from '../i18n';
-import { formatPoints } from '../lib/format';
+import { formatPercent, formatPoints } from '../lib/format';
 
 export interface TrendDatum {
   name: string;
@@ -14,7 +14,7 @@ const MIN_H = 240; // the chart's height when its card does not stretch it (phon
 const DAY = 86_400_000;
 const M = { top: 16, right: 60, bottom: 28, left: 44 };
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric' }) : '');
-const pct = (n: number) => `${n.toFixed(1)}%`;
+const pct = (n: number) => formatPercent(n);
 
 /** The element's size, kept current as it changes (the chart is drawn to fill the space its card gives it). */
 function useSize(ref: React.RefObject<HTMLElement>) {

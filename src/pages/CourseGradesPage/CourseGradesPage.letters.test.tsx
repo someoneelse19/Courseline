@@ -105,6 +105,23 @@ describe('a course with letters and percentages', () => {
     expect(el.querySelector('[role="status"]')?.textContent).toContain('95.0% (A)');
   });
 
+  it.each(['9.5', '9,5'])('takes a what-if score typed as %s, and leaves it as typed', async (text) => {
+    data.groups = groupsOf([assignment(1, 'Lab 1', { grade: '8', score: 8 })]);
+    data.course = courseWith({}, { computed_current_score: 80 });
+    const el = await render();
+    const field = el.querySelector<HTMLInputElement>('input[aria-label="What-if score for Lab 1"]')!;
+    type(field, text.slice(0, 2)); // "9," on the way
+    expect(field.value).toBe(text.slice(0, 2));
+    type(field, text);
+    expect(field.value).toBe(text);
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('95.0%');
+    type(field, 'x');
+    expect(field.value).toBe(text);
+    type(field, '');
+    expect(field.value).toBe('');
+    expect(el.querySelector('[role="status"]')?.textContent ?? '').not.toContain('95.0%');
+  });
+
   it('shows no letters where the course uses none', async () => {
     data.groups = groupsOf([assignment(1, 'Lab 1', { grade: '8', score: 8 })]);
     data.course = courseWith({}, { computed_current_score: 80 });

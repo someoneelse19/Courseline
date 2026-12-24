@@ -250,6 +250,9 @@ To add a language: add it to `Language`, `LANGUAGES`, `dictionaries` and `LOCALE
 
 ## Show a date or time
 
+A number with decimals shown to the student goes through `formatNumber` or `formatPercent` (`lib/format.ts`), which write a
+comma in Spanish and Portuguese; never one that is sent, kept, exported or used in CSS or SVG.
+
 Use the helpers in `lib/format.ts` (`formatDue`, `formatDay`, `formatAgo`) or, for Messages, `listTime` / `timeOf` in
 `lib/messages.ts`. For a new format, pass `getLocale()` (the app language) and wrap the options in `withClock()` from
 `lib/systemClock.ts` whenever they include `hour`:

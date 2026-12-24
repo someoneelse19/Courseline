@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Course } from '../api/types';
-import { courseIdFromContext, formatAgoShort, formatBytes, formatGrade, formatPoints, getGrade, totalHidden } from './format';
+import { setLanguage } from '../i18n';
+import { courseIdFromContext, formatAgoShort, formatBytes, formatDifference, formatGrade, formatGradeText, formatNumber, formatPercent, formatPoints, getGrade, totalHidden } from './format';
 
 const course = (enrollments: Course['enrollments']): Course => ({ id: 1, name: 'C', enrollments });
 
@@ -56,5 +57,17 @@ describe('formatPoints', () => {
     expect(formatPoints(7.1999999999999975)).toBe('7.2');
     expect(formatPoints(10)).toBe('10');
     expect(formatPoints(6.8333333)).toBe('6.83');
+  });
+});
+
+describe('the decimal mark', () => {
+  afterEach(() => setLanguage('en'));
+  const shown = () => [formatNumber(1234.5), formatNumber(85, 1), formatPercent(70), formatPercent(null), formatDifference(-0.5), formatPoints(7.1999999999999975), formatPoints(8), formatBytes(70 * 1024 * 1024), formatGrade({ score: 92.44, letter: 'A-' }), formatGradeText('85.5%'), formatGradeText('B.')];
+  it('is a point in English', () => {
+    expect(shown()).toEqual(['1234.5', '85.0', '70.0%', '—', '−0.5', '7.2', '8', '70.0 MB', '92.4% (A-)', '85.5%', 'B.']);
+  });
+  it.each(['es', 'pt'] as const)('is a comma in %s, with the same decimals and no thousands separator', (language) => {
+    setLanguage(language);
+    expect(shown()).toEqual(['1234,5', '85,0', '70,0%', '—', '−0,5', '7,2', '8', '70,0 MB', '92,4% (A-)', '85,5%', 'B.']);
   });
 });

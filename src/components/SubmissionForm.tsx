@@ -7,6 +7,7 @@ import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { TabBar } from './TabBar';
 import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass, linkClass } from './ui';
 import { htmlText } from '../lib/html';
+import { formatNumber } from '../lib/format';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
 
@@ -35,7 +36,7 @@ interface PickedFile {
 }
 
 const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
-const megabytes = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
+const megabytes = (bytes: number) => formatNumber(bytes / 1024 / 1024, 1);
 
 export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted, resubmit = false }: SubmissionFormProps) {
   const api = useApi();
