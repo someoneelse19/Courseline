@@ -194,7 +194,8 @@ export function CoursePagesPage() {
   const contentOf = (s: Section) =>
     s.kind === 'page' ? (
       <>
-        {token && <PageTools where="course" id={courseId} page={s.page} />}
+        {/* `key`: on a phone Back goes from one page to another here, and what is being edited belongs to one of them. */}
+        {token && <PageTools key={s.key} where="course" id={courseId} page={s.page} />}
         {s.page.body ? (
           <>
             <HtmlContent html={s.page.body} onPageLink={onPageLink} />

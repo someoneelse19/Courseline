@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CanvasApiError } from '../api/client';
 import type { Module, Page } from '../api/types';
@@ -19,7 +19,15 @@ vi.mock('../hooks/useCanvasData', () => ({
   useCourseFiles: () => query({ data: [] }),
   useMasteryPaths: () => query({ data: {} }),
 }));
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }), useApi: () => ({}) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }), useApi: () => api }));
+const api = { updatePage: vi.fn() };
+// Keeps the text it opened with, as the real one does.
+vi.mock('../components/RichTextOverlay', () => ({
+  RichTextOverlay: ({ initial, onSave, saveLabel }: { initial: string; onSave: (html: string) => Promise<void>; saveLabel: string }) => {
+    const [text] = useState(initial);
+    return <button type="button" onClick={() => void onSave(text)}>{saveLabel}</button>;
+  },
+}));
 vi.mock('./CourseFilesPage', () => ({ UnitItems: ({ items }: { items: { title: string }[] }) => <ul>{items.map((i) => <li key={i.title}>{i.title}</li>)}</ul> }));
 vi.mock('../components/HtmlContent', () => ({ HtmlContent: ({ html }: { html: string }) => <div>{html}</div> }));
 vi.mock('../components/LinkedAssignments', () => ({ LinkedAssignments: () => null }));
@@ -33,6 +41,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+let go: NavigateFunction;
+function Go() {
+  go = useNavigate();
+  return null;
+}
+
 async function render() {
   const el = document.createElement('div');
   document.body.append(el);
@@ -41,6 +55,7 @@ async function render() {
     root.render(
       <DataProvider>
         <MemoryRouter initialEntries={['/courses/1']}>
+          <Go />
           <Routes>
             <Route path="/courses/:courseId" element={<CoursePagesPage />} />
           </Routes>
@@ -129,5 +144,25 @@ describe('CoursePagesPage', () => {
     await finger('pointerdown', 25, { pointerId: 2, isPrimary: false }); // a second finger changes nothing
     await finger('pointerup', 110);
     expect(JSON.parse(localStorage.getItem('courseline.pages.1')!).order).toEqual(['module:2', 'module:1', 'home']);
+  });
+
+  it('on a phone, an editor open on one page is gone after Back to another, so its text cannot be saved there', async () => {
+    stubPhone();
+    api.updatePage.mockReset().mockResolvedValue({});
+    const mine = (url: string, page_id: number) => ({ title: url, url, page_id, body: `<p>text of ${url}</p>`, editing_roles: 'teachers,students' }) as Page;
+    data.pages = { data: [mine('first', 1), mine('second', 2)] };
+    data.modules = { data: [] };
+    const el = await render();
+    const click = (label: string) => act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent === label)!.click());
+    await act(async () => go('?open=first'));
+    await act(async () => go('?open=second')); // a link in the first page
+    await click('Edit page');
+    expect(el.textContent).toContain('Save page');
+    await act(async () => go(-1));
+    expect(el.querySelector('h2')!.textContent).toBe('first');
+    expect(el.textContent).not.toContain('Save page');
+    await click('Edit page');
+    await click('Save page');
+    expect(api.updatePage.mock.calls).toEqual([['courses/1', 'first', '<p>text of first</p>']]);
   });
 });
