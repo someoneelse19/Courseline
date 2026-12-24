@@ -30,7 +30,7 @@ function Pane({ title, onClose, children, footer }: { title: string; onClose: ()
         </button>
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">{children}</div>
-      <div className="border-t border-separator px-4 py-3">{footer}</div>
+      <div className="border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))]">{footer}</div>
     </>
   );
 }

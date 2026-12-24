@@ -78,7 +78,7 @@ export function NewMessage({ search }: { search: string }) {
           <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={255} className={`w-full px-3 py-2 ${fieldClass}`} />
         </label>
       </div>
-      <div className="border-t border-separator px-4 py-3">
+      <div className="border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))]">
         <Composer text={body} onText={setBody} attach={attach} sending={sending} error={error} canSend={anyone} onSend={() => void send()} label={t('Message')} />
         <SignatureNote signature={signature} on={sign} onChange={setSign} />
       </div>
