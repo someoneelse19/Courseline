@@ -21,11 +21,17 @@
   it is a message, a reply in a discussion, a comment on a submission or on a peer review. What else a place offers goes
   below it (the signature, **Send to the whole group**). A field of a form (a rubric comment, a signature) stays a `fieldClass` text box.
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
-- **Today and the selected day** in the calendar are marked by `dayMark` (`components/Calendar/dayMark.ts`) on phone and
-  computer, never by color alone, as black or gray can be the accent: a filled circle in the text's color is the selected
-  day, an accent ring is today, and today selected is filled in the accent with a ring inside (in dark mode the light accent, as a dark one is
-  lost on the black page). Where no day is
-  selected (a year, the phone's months without a list) today is filled (`TODAY_ALONE`).
+- **The calendar's marks** are three (`components/Calendar/dayMark.ts`), on phone and computer, and never differ by color
+  alone, as black or gray can be the accent:
+  - *The clicked day* is a filled circle in the text's color. Only a click makes one (`lib/calendarPlace.ts`), and it lasts
+    until the calendar moves: a swipe, an arrow and Today leave none, and another view keeps it. A single day on screen
+    (Day, the phone's one day) counts as clicked, as it is the one being read.
+  - *Today* has the accent: filled while no day is clicked (`TODAY_ALONE`), a ring while another day is, and filled with a
+    ring inside when it is the clicked day (in dark mode the light accent, as a dark one is lost on the black page).
+  - *Days on screen together* have one gray band behind them (`DAYS_BAND`), never the accent: the week in the small month,
+    the phone's two days. With high contrast it has an outline. A month or a year has no band.
+  The small month beside the calendar marks its dimmed days too; the Year view does not, or a day would be marked twice. A
+  week over two months is named after the one most of its days are in.
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.
 - **Dark mode:** every colored class that is not a color role needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is

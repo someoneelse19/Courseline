@@ -111,8 +111,8 @@ the page's own zoom is off there, so the bars keep their size.
 ## The calendar (`components/PhoneCalendar/`)
 
 After the iPhone's: years, months and a day one inside another, edge to edge. The place is in the address, so Back goes
-out one step. Today is in the student's accent color, not the iPhone's red (the line at the time now stays red); how it
-and the selected day are marked is in [styling](styling.md). It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/calendarFilter.ts` with the desktop one.
+out one step. Today is in the student's accent color, not the iPhone's red (the line at the time now stays red); how it,
+the day on screen and two days on screen are marked is in [styling](styling.md). It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/calendarFilter.ts` with the desktop one.
 
 | File | What it is |
 | --- | --- |

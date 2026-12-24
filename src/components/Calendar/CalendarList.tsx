@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Course } from '../../api/types';
 import type { CalendarSources } from '../../hooks/useCalendarRange';
 import { useHiddenCalendars } from '../../hooks/useHiddenCalendars';
 import { t } from '../../i18n';
-import { keyDate } from '../../lib/calendar';
+import { dateKey, keyDate } from '../../lib/calendar';
 import { courseCalendar, NOTES_CALENDAR } from '../../lib/calendarFilter';
 import { NEUTRAL_COURSE_COLOR } from '../../lib/courseColor';
 import { CalendarFeedButton } from '../CalendarTools';
@@ -12,8 +12,32 @@ import { iconButtonClass } from '../ui';
 import { MiniMonth } from './MiniMonth';
 import { dayLabel } from './pieces';
 
-/** The calendars there are, each ticked on or off, over a small month to go to any day. `token`: with groups, events and notes. */
-export function CalendarList({ courses, sources, token, shown, selected, weekStart, onDay }: { courses: Course[]; sources: CalendarSources; token: boolean; shown: string; selected: string; weekStart: number; onDay: (day: string) => void }) {
+/**
+ * The calendars there are, each ticked on or off, over a small month to go to any day. `token`: with groups, events and
+ * notes. The small month is the one `shown` is in, with `clicked` and `week` marked (MiniMonth). `move` is another value
+ * each time the calendar goes somewhere.
+ */
+export function CalendarList({
+  courses,
+  sources,
+  token,
+  shown,
+  clicked,
+  week,
+  move,
+  weekStart,
+  onDay,
+}: {
+  courses: Course[];
+  sources: CalendarSources;
+  token: boolean;
+  shown: string;
+  clicked: string | null;
+  week: string | null;
+  move: string;
+  weekStart: number;
+  onDay: (day: string) => void;
+}) {
   const [hidden, setHidden] = useHiddenCalendars();
   const toggle = (code: string) => {
     const next = new Set(hidden);
@@ -41,11 +65,11 @@ export function CalendarList({ courses, sources, token, shown, selected, weekSta
     </section>
   );
 
-  // The small month follows the calendar, and can be turned on its own.
-  const [cursor, setCursor] = useState(shown);
-  useEffect(() => setCursor(shown), [shown]);
-  const at = keyDate(cursor);
-  const turn = (n: number) => setCursor(`${new Date(at.getFullYear(), at.getMonth() + n, 1, 12).toLocaleDateString('sv')}`);
+  // The small month can be turned on its own, until the calendar moves. Not with an effect: the small month would then
+  // turn a moment after the week does.
+  const [turned, setTurned] = useState({ move, to: shown });
+  const at = keyDate(turned.move === move ? turned.to : shown);
+  const turn = (n: number) => setTurned({ move, to: dateKey(new Date(at.getFullYear(), at.getMonth() + n, 1)) });
 
   return (
     <aside aria-label={t('Calendars')} className="flex w-52 shrink-0 flex-col border-r border-separator">
@@ -64,7 +88,9 @@ export function CalendarList({ courses, sources, token, shown, selected, weekSta
           year={at.getFullYear()}
           month={at.getMonth()}
           weekStart={weekStart}
-          selected={selected}
+          clicked={clicked}
+          week={week}
+          dimmedToo
           onDay={onDay}
           heading={
             <div className="mb-1 flex items-center">

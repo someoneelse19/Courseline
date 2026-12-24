@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getLocale, tn } from '../../i18n';
 import { weekLines, type CalItem } from '../../lib/calendarLayout';
-import { dayMark, TODAY_ALONE, TODAY_TEXT } from '../Calendar/dayMark';
+import { dayMark, TODAY_TEXT } from '../Calendar/dayMark';
 import { useMonthItems, usePhoneCalendar } from './CalendarContext';
 import { dayText, WeekBar } from './ItemViews';
 import { monthOf, monthsBetween, monthWeeks } from './model';
@@ -214,7 +214,7 @@ function Weeks({ month, mode, selected, byDay }: { month: string; mode: MonthMod
                 >
                   <span
                     className={`grid shrink-0 place-items-center rounded-full tabular-nums ${lines ? 'h-6 min-w-6 text-[13px]' : 'h-8 min-w-8 text-lg'} ${
-                      (selected ? dayMark(isToday, on) : isToday && TODAY_ALONE) || (weekend ? 'text-muted' : '')
+                      dayMark(day, today, selected) || (weekend ? 'text-muted' : '')
                     }`}
                   >
                     {Number(day.slice(8))}

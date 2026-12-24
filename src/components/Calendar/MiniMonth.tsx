@@ -1,11 +1,34 @@
 import type { ReactNode } from 'react';
 import { dateKey, monthGrid } from '../../lib/calendar';
-import { dayMark, TODAY_ALONE, TODAY_TEXT } from './dayMark';
+import { DAYS_BAND, dayMark, TODAY_TEXT } from './dayMark';
 import { dayLabel } from './pieces';
 
-/** A small month: a click on a day goes to it. Under the list of calendars, and twelve of them for the year. */
-export function MiniMonth({ year, month, weekStart, selected, onDay, heading }: { year: number; month: number; weekStart: number; selected?: string; onDay: (day: string) => void; heading: ReactNode }) {
+/**
+ * A small month: a click on a day goes to it. Under the list of calendars, and twelve of them for the year. `clicked`:
+ * the clicked day. `week`: the first day of the week on screen, which gets a band. `dimmedToo` marks the neighbouring
+ * months' days as well; not in the year, where such a day has its own month.
+ */
+export function MiniMonth({
+  year,
+  month,
+  weekStart,
+  clicked = null,
+  week = null,
+  dimmedToo = false,
+  onDay,
+  heading,
+}: {
+  year: number;
+  month: number;
+  weekStart: number;
+  clicked?: string | null;
+  week?: string | null;
+  dimmedToo?: boolean;
+  onDay: (day: string) => void;
+  heading: ReactNode;
+}) {
   const days = monthGrid(year, month, weekStart);
+  const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
   const today = dateKey(new Date());
   return (
     <div className="text-[11px]">
@@ -16,25 +39,33 @@ export function MiniMonth({ year, month, weekStart, selected, onDay, heading }: 
             {dayLabel(d, { weekday: 'narrow' })}
           </span>
         ))}
-        {days.map((d) => {
-          const key = dateKey(d);
-          const other = d.getMonth() !== month;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onDay(key)}
-              aria-label={dayLabel(d)}
-              aria-current={key === today && !other ? 'date' : undefined}
-              className={`mx-auto grid h-6 w-6 place-items-center rounded-full tabular-nums ${
-                (!other && (selected ? dayMark(key === today, key === selected) : key === today && TODAY_ALONE)) || `hover:bg-fill ${other ? 'text-faint' : ''}`
-              }`}
-            >
-              {d.getDate()}
-            </button>
-          );
-        })}
       </div>
+      {weeks.map((row) => {
+        const first = dateKey(row[0]);
+        return (
+          <div key={first} className="relative grid grid-cols-7 text-center">
+            {first === week && <span aria-hidden data-band className={`absolute inset-0 ${DAYS_BAND}`} />}
+            {row.map((d) => {
+              const key = dateKey(d);
+              const other = d.getMonth() !== month;
+              const marked = dimmedToo || !other;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onDay(key)}
+                  aria-label={dayLabel(d)}
+                  aria-current={marked && key === today ? 'date' : undefined}
+                  aria-pressed={marked && key === clicked ? true : undefined}
+                  className={`relative mx-auto grid h-6 w-6 place-items-center rounded-full tabular-nums ${(marked && dayMark(key, today, clicked)) || `hover:bg-fill ${other ? 'text-faint' : ''}`}`}
+                >
+                  {d.getDate()}
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }

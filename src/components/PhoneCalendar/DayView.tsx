@@ -1,6 +1,6 @@
 import { getLocale } from '../../i18n';
 import { addDays, dateKey, weekOf } from '../../lib/calendar';
-import { dayMark } from '../Calendar/dayMark';
+import { DAYS_BAND, dayMark } from '../Calendar/dayMark';
 import { usePhoneCalendar } from './CalendarContext';
 import { dayText } from './ItemViews';
 import { Pager } from './Pager';
@@ -30,7 +30,10 @@ export function DayView({ day, days: count, onDay }: { day: string; days: 1 | 2;
   );
 }
 
-/** The seven days of the week, to go to another one; a swipe shows the week before or after. */
+/**
+ * The seven days of the week, to go to another one; a swipe shows the week before or after. The day on screen is marked
+ * as a clicked one; two days have a band behind them instead, or they would look like two clicked days.
+ */
 function WeekStrip({ day, shown, onDay }: { day: string; shown: string[]; onDay: (day: string) => void }) {
   const { weekStart, today } = usePhoneCalendar();
   const week = weekOf(day, weekStart).map(dateKey);
@@ -41,32 +44,31 @@ function WeekStrip({ day, shown, onDay }: { day: string; shown: string[]; onDay:
       step={(start, by) => addDays(start, by * 7)}
       // The same day of the week.
       onPage={(start) => onDay(addDays(start, week.indexOf(day)))}
-      render={(start) => (
-        <div className="grid grid-cols-7 px-1 pb-1.5">
-          {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
-            const on = shown.includes(d);
-            const now = d === today;
-            return (
-              <button
-                key={d}
-                type="button"
-                onClick={() => onDay(d)}
-                aria-pressed={on}
-                aria-current={now ? 'date' : undefined}
-                aria-label={dayText(d, { weekday: 'long', month: 'long', day: 'numeric' })}
-                className="flex flex-col items-center gap-1"
-              >
-                <span className="text-[11px] font-medium uppercase text-muted">{new Date(`${d}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'narrow' })}</span>
-                <span
-                  className={`grid h-9 w-9 place-items-center rounded-full text-lg tabular-nums ${dayMark(now, on)}`}
+      render={(start) => {
+        const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+        const two = shown.length > 1 ? days.filter((d) => shown.includes(d)) : [];
+        return (
+          <div className="px-1 pb-1.5">
+            <div className="relative grid grid-cols-7">
+              {two.length > 0 && <span aria-hidden data-band className={`absolute bottom-0 h-9 ${DAYS_BAND}`} style={{ left: `${(days.indexOf(two[0]) / 7) * 100}%`, width: `${(two.length / 7) * 100}%` }} />}
+              {days.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => onDay(d)}
+                  aria-pressed={shown.includes(d)}
+                  aria-current={d === today ? 'date' : undefined}
+                  aria-label={dayText(d, { weekday: 'long', month: 'long', day: 'numeric' })}
+                  className="relative flex flex-col items-center gap-1"
                 >
-                  {Number(d.slice(8))}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                  <span className="text-[11px] font-medium uppercase text-muted">{new Date(`${d}T12:00:00`).toLocaleDateString(getLocale(), { weekday: 'narrow' })}</span>
+                  <span className={`grid h-9 w-9 place-items-center rounded-full text-lg tabular-nums ${dayMark(d, today, shown.length === 1 ? day : null)}`}>{Number(d.slice(8))}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      }}
     />
   );
 }
