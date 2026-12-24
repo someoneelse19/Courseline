@@ -22,7 +22,7 @@ export function AssignmentsPage() {
 
   return (
     <>
-      <PageTitle>{t('Assignments')}</PageTitle>
+      <PageTitle>{t('All assignments')}</PageTitle>
       <Card>
         <AllAssignments courses={courses.data} />
       </Card>

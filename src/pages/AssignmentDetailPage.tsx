@@ -198,7 +198,7 @@ export function AssignmentDetailPage() {
 
   return (
     <>
-      <BackLink to={`/courses/${courseId}/assignments`}>{t('All assignments')}</BackLink>
+      <BackLink to={`/courses/${courseId}/assignments`}>{t('Assignments')}</BackLink>
       <div className="mb-4 mt-1">
         <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:gap-2">
           <h2 className="min-w-0 text-xl font-bold tracking-tight wrap-break-word max-md:text-lg max-md:leading-tight">{a.name}</h2>
