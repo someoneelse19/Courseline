@@ -24,6 +24,8 @@ export function isQuiet(el: EventTarget | null): el is Field {
   if (el.readOnly || el.disabled || el.closest(NOT_IN)) return false;
   return !el.form?.querySelector('[type="password"]'); // signing in: iOS may fill in the whole form
 }
+/** Marks what scrolls itself, and the fields in it, over the keyboard (hooks/useCardBox.ts): `rideUp` leaves it alone. */
+export const RIDES = 'data-rides-itself';
 /** The least time a field is hidden, in ms: iOS decides whether to slide up to some 125 ms after the focus arrives. */
 export const LEAST = 150;
 /** Without a keyboard by now, in ms, none is coming (a hardware keyboard). */
@@ -138,9 +140,10 @@ function scrollAreas(field: HTMLElement): HTMLElement[] {
  * While the frame gets shorter for the keyboard, scrolls what `field` is in so that its bottom edge takes the field up
  * with it, instead of covering it, and brings back one out of sight above (the up arrow over the keyboard goes there). A
  * field in view is left where it is. Until the frame rests, the field loses the focus
- * or `until` has passed.
+ * or `until` has passed. Not a field in what scrolls itself over the keyboard (hooks/useCardBox.ts).
  */
 function rideUp(field: HTMLElement, until: number) {
+  if (field.closest(`[${RIDES}]`)) return;
   const areas = scrollAreas(field);
   if (!areas.length) return;
   const step = () => {
