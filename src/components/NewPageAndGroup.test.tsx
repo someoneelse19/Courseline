@@ -81,12 +81,12 @@ const show = (at: string) =>
   );
 async function until(...texts: string[]) {
   for (let i = 0; i < 400; i++) {
-    if (texts.every((x) => host.textContent?.includes(x))) return;
+    if (texts.every((x) => document.body.textContent?.includes(x))) return;
     await act(() => new Promise((r) => setTimeout(r, 10)));
   }
-  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${document.body.textContent}`);
 }
-const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === text);
+const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text);
 const click = (text: string) => act(async () => button(text)!.click());
 const fill = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   act(async () => {
@@ -100,7 +100,7 @@ describe('New page', () => {
     await until('Notes', 'New page');
     await click('New page');
     await until('write');
-    await fill(host.querySelector<HTMLInputElement>('input[aria-label="Title"]')!, 'Cells');
+    await fill(document.querySelector<HTMLInputElement>('input[aria-label="Title"]')!, 'Cells');
     await click('write');
     await click('Create page');
     await until('Notes', 'Cells');

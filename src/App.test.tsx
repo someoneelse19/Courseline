@@ -70,10 +70,10 @@ const show = (at: string) =>
 
 async function until(...texts: string[]) {
   for (let i = 0; i < 400; i++) {
-    if (texts.every((t) => host.textContent?.includes(t))) return;
+    if (texts.every((t) => document.body.textContent?.includes(t))) return;
     await act(() => new Promise((r) => setTimeout(r, 10)));
   }
-  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${document.body.textContent}`);
 }
 
 describe('screens', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscape } from '../../hooks/useEscape';
 import { t } from '../../i18n';
 import { useTyped } from './useTyped';
 
@@ -31,14 +32,15 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
   const { onInput, typed } = useTyped();
   const close = useRef(onClose);
   close.current = onClose;
+  useEscape(() => {
+    if (!typed() || window.confirm(t('Discard what you typed?'))) onClose();
+  });
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = ref.current!;
     if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (!typed() || window.confirm(t('Discard what you typed?')))) close.current();
-    };
-    const outside = (e: Event) => !el.contains(e.target as Node);
+    // A press in a dialog opened over it (a file from its details) is that one's.
+    const outside = (e: Event) => !el.contains(e.target as Node) && !(e.target as Element).closest?.('[aria-modal="true"]');
     const press = (e: PointerEvent) => {
       if (outside(e) && !typed()) close.current();
     };
@@ -48,12 +50,10 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
       e.preventDefault();
       e.stopPropagation();
     };
-    document.addEventListener('keydown', key);
     document.addEventListener('pointerdown', press, true);
     document.addEventListener('click', hold, true);
     document.addEventListener('dblclick', hold, true);
     return () => {
-      document.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', press, true);
       document.removeEventListener('click', hold, true);
       document.removeEventListener('dblclick', hold, true);

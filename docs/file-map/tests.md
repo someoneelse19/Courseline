@@ -48,6 +48,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/SyllabusSummary.test.tsx` | The Syllabus tab's course summary: work due (linking into Courseline) and the course's events, by date. |
 | `components/SubmittedFiles.test.tsx` | The Files tab's submitted files: nothing when there are none, each file with its assignment link and attempt, opening in the viewer, and the search. |
 | `components/CutNote.test.tsx` | Nothing under a whole list; under a cut one, the note and a safe link to Canvas. |
+| `components/Overlay.test.tsx` | The overlay: drawn in `<body>`, the focus taken and given back, one layer closed per Escape (popover, overlay, sheet, a dropdown's list), a press in it not one outside the popover under it, hidden with its text kept while a file opened from it is on screen. |
 | `components/RichTextOverlay.test.tsx` | Editing a reply hands the editor its HTML as is and saves formatting, links, lists and equations; a failed save shows the error and keeps the text; no save without the title. |
 | `components/LogoutButton.test.tsx` | Logs out at once without drafts; with drafts asks, and deletes, keeps or cancels. |
 | `lib/gradeDrops.test.ts` | Canvas's drop rules: the best-total drop, drop highest after lowest, extra credit, extra-credit-only groups, and a brute-force check on 300 random groups. |
