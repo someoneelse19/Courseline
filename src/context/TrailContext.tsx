@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from 'react';
 import { useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
-import { dropQuestion } from '../lib/openQuestion';
+import { pageLeft } from '../lib/pageLeft';
 import { advance, loadTrail, placeName, resume, saveTrail, type Trail } from '../lib/trail';
 
 interface TrailValue {
@@ -20,7 +20,7 @@ export function TrailProvider({ children }: { children: ReactNode }) {
   const next = advance(trail, step, type);
   if (next !== trail) setTrail(next);
   useEffect(() => saveTrail(next), [next]);
-  useEffect(() => dropQuestion, [key]); // a question belongs to the screen that asked it
+  useEffect(() => pageLeft, [key]); // a question belongs to the screen that asked it
   const kept = useRef(new Map<string, unknown>()).current;
   const value = useMemo(() => ({ trail: next, kept }), [next, kept]);
   return <TrailContext.Provider value={value}>{children}</TrailContext.Provider>;

@@ -3,6 +3,7 @@ import { Overlay, OverlayPanel } from '../components/Overlay';
 import { actionsClass, buttonClass } from '../components/ui';
 import { useAuth } from './AuthContext';
 import { t } from '../i18n';
+import { useWentBack } from '../lib/pageLeft';
 
 // Asking before leaving Courseline. Any link to another site (Canvas included) asks first, in a small dialog, unless it
 // is plain that it leaves: a link labelled with ExternalLabel ("Open in Canvas ↗"), a ToolCard ("Opens in a new tab"),
@@ -144,6 +145,7 @@ export function LeaveProvider({ children }: { children: ReactNode }) {
 
 function LeaveDialog({ pending, canvas, onCancel, onProceed }: { pending: Pending; canvas: boolean; onCancel: () => void; onProceed: (remember: boolean) => void }) {
   const [remember, setRemember] = useState(false);
+  useWentBack(onCancel); // the link was on the page left
   const where = canvas ? t('Canvas') : pending.host;
   return (
     <Overlay onClose={onCancel} label={t('Leave Courseline?')} describedBy="leave-text" alert>

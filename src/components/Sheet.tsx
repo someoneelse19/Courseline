@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useFilePage } from '../context/FilePageContext';
 import { useEscape } from '../hooks/useEscape';
 import { t } from '../i18n';
 import { useLeaveMotion } from '../lib/leaveMotion';
+import { useWentBack } from '../lib/pageLeft';
 import { useTyped } from './Calendar/useTyped';
 import { UiIcon } from './icons';
 import { discardFirst } from './Question';
@@ -16,7 +18,7 @@ export const barButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full 
 /**
  * A panel that comes up from the bottom of a phone, as on the iPhone: ✕ on the left, its title, and one `action` on the
  * right. Closes with ✕, Escape, a tap outside, or by pulling its top down. Once something is typed in a form in it, a tap
- * outside does nothing and the others ask first.
+ * outside does nothing and the others ask first; Back within the page then leaves it open, with the text.
  */
 export function Sheet({ title, onClose, action, children }: { title: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -27,6 +29,8 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
   const { onInput, typed } = useTyped();
   const leave = () => discardFirst(typed(), onClose);
   useEscape(leave);
+  const file = useFilePage(); // opened from the sheet: Back closes only that
+  useWentBack(() => !file && !typed() && onClose());
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

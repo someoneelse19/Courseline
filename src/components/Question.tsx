@@ -1,7 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { t } from '../i18n';
-import { questionOpened } from '../lib/openQuestion';
+import { onPageLeft } from '../lib/pageLeft';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass } from './ui';
 
@@ -44,8 +44,7 @@ interface Shown<T> {
 }
 
 // A root of its own, not a piece of the page, so what is typed or pressed in it is not in there. Nothing takes it away
-// with the page then: leaving the page is a no. Going back is one at once (popstate), before the other screen has loaded;
-// TrailProvider calls dropQuestion for every other change of address, and at signing out.
+// with the page then: leaving the page is a no (lib/pageLeft.ts).
 function open<T>(shown: Shown<T>): Promise<T | null> {
   return new Promise((resolve) => {
     const root = createRoot(document.createElement('div'));
@@ -54,7 +53,7 @@ function open<T>(shown: Shown<T>): Promise<T | null> {
       root.unmount(); // first: the focus is back where it was when the page goes on
       resolve(value);
     };
-    const answered = questionOpened(() => answer(null));
+    const answered = onPageLeft(() => answer(null));
     root.render(<Question {...shown} onAnswer={answer} />);
   });
 }

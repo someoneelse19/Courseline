@@ -59,4 +59,14 @@ describe('LogoutButton', () => {
     expect(draftKeys(me)).toHaveLength(2);
     expect(logout).toHaveBeenCalledOnce();
   });
+
+  it('stops asking when the student goes back', async () => {
+    saveDraft(me, 1, 2, '<p>a</p>');
+    await render();
+    await click('Log out');
+    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+    await act(async () => void window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(logout).not.toHaveBeenCalled();
+  });
 });

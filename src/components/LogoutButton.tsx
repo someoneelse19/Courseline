@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t, tn } from '../i18n';
 import { clearDrafts, draftKeys, draftOwner } from '../lib/editorHtml';
+import { useWentBack } from '../lib/pageLeft';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass } from './ui';
 
@@ -20,6 +21,7 @@ export function LogoutButton({ className, children }: { className: string; child
     else setDrafts(n);
   };
   const close = () => setDrafts(0);
+  useWentBack(close); // the button is in the header, which stays
 
   return (
     <>

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FileViewerModal } from '../components/FileViewerModal';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { usePhone } from '../hooks/usePhone';
 import { useAuth } from './AuthContext';
 import { FilePageContext, type OpenFile } from './FilePageContext';
@@ -24,6 +24,15 @@ export function FileViewerProvider({ children }: { children: ReactNode }) {
   const phone = usePhone();
   const location = useLocation();
   const navigate = useNavigate();
+  // The page it was opened over is left (Back, a link in the file): it goes too. Worked out while rendering, so that a file
+  // the new screen opens as it appears is not taken for the old one's; nor is one a redirect opened (ModuleItemRedirect).
+  const type = useNavigationType();
+  const place = location.pathname + location.search;
+  const [over, setOver] = useState(place);
+  if (over !== place) {
+    setOver(place);
+    if (type !== 'REPLACE') setFile(null);
+  }
   const here = useRef({ location, navigate });
   here.current = { location, navigate };
   const inPage = (location.state as { file?: OpenFile } | null)?.file;

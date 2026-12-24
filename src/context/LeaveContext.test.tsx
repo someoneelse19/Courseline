@@ -77,6 +77,17 @@ describe('LeaveProvider', () => {
     await m.unmount();
   });
 
+  it('opens nothing and is gone when the student goes back', async () => {
+    const win = vi.spyOn(window, 'open').mockReturnValue(null);
+    const m = await mount();
+    await click('ext');
+    expect(dialog()).not.toBeNull();
+    await act(async () => void window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(dialog()).toBeNull();
+    expect(win).not.toHaveBeenCalled();
+    await m.unmount();
+  });
+
   it('lets through links in the app, links that say they leave, downloads and links in the editor', async () => {
     const m = await mount();
     for (const id of ['inside', 'labelled', 'ok', 'download', 'editing']) {

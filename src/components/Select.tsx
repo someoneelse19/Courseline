@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { usePhone } from '../hooks/usePhone';
+import { useWentBack } from '../lib/pageLeft';
 import { t } from '../i18n';
 import { foldName } from '../lib/messages';
 import { UiIcon } from './icons';
@@ -168,6 +169,7 @@ function Dropdown<T extends Value>({ at, ...list }: ListProps<T> & { at: HTMLEle
     window.addEventListener('resize', resized);
     return () => window.removeEventListener('resize', resized);
   }, []);
+  useWentBack(list.onClose);
   return (
     <div
       ref={layer}

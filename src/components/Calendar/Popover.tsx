@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { useEscape } from '../../hooks/useEscape';
 import { useLeaveMotion } from '../../lib/leaveMotion';
+import { useWentBack } from '../../lib/pageLeft';
 import { discardFirst } from '../Question';
 import { useTyped } from './useTyped';
 
@@ -37,6 +38,7 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
   const close = useRef(onClose);
   close.current = onClose;
   useEscape(() => discardFirst(typed(), onClose));
+  useWentBack(() => !typed() && onClose());
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = ref.current!;
