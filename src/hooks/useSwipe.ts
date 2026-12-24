@@ -1,7 +1,7 @@
 // Sideways swipes, as in Apple's Messages: a finger (or pen) dragged across an element, or two fingers on a trackpad
 // (horizontal wheel events). Vertical movement is left to the page, so lists and threads still scroll. A mouse drag is
 // not a swipe (it would fight clicks and text selection).
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { velocityOf, type Sample } from '../lib/swipeMotion';
 import { TRACKPAD } from '../lib/swipeSettings';
 import { TrackpadGlide } from '../lib/trackpadGlide';
@@ -29,12 +29,16 @@ const CLICK_AFTER = 400;
 /** A swipe right from this close to the screen's left edge is the phone's own way back a page (Safari, Android), in px. */
 const EDGE = 20;
 
-/** Whether something between what was touched and the swipeable element uses sideways movement itself: a wide table, a field, a player. */
-function keepsSideways(target: EventTarget | null, el: HTMLElement, dx: number): boolean {
+/**
+ * Whether something between what was touched and the swipeable element uses sideways movement itself: a wide table, a
+ * field, a player. `anyField` false: a field only when its text is wider than it, so that there is something to scroll.
+ */
+function keepsSideways(target: EventTarget | null, el: HTMLElement, dx: number, anyField = true): boolean {
   for (let at = target instanceof Element ? target : null; at && at !== el; at = at.parentElement) {
-    if (at.matches('input, textarea, select, audio, video, [contenteditable="true"]')) return true;
+    if (anyField && at.matches('input, textarea, select, audio, video, [contenteditable="true"]')) return true;
     const room = at.scrollWidth - at.clientWidth;
-    if (room <= 1 || !/auto|scroll/.test(getComputedStyle(at).overflowX)) continue;
+    // A one-line field scrolls its text whatever its overflow says.
+    if (room <= 1 || (!at.matches('input') && !/auto|scroll/.test(getComputedStyle(at).overflowX))) continue;
     if (dx < 0 ? at.scrollLeft < room - 1 : at.scrollLeft > 0) return true; // at its end it lets go
   }
   return false;
@@ -67,26 +71,43 @@ function holdBrowserSwipe(): () => void {
 
 /** Events further apart than this are two trackpad gestures, in ms (a glide's come at most 70 ms apart). */
 const GESTURE_GAP = 120;
-let gesture = { at: -Infinity, taken: null as boolean | null };
+/**
+ * `letGo`: Chrome has it for good, its events can no longer be cancelled. `upDown`: how many events in a row went mostly
+ * up or down. `scrolls`: one that was taken turned out to go on as a scroll.
+ */
+const newGesture = (at: number) => ({ at, taken: null as boolean | null, letGo: false, upDown: 0, scrolls: false });
+let gesture = newGesture(-Infinity);
+/** This many of those in a row are a scroll begun in the glide of a swipe, not a finger's wobble. */
+const SCROLLS = 3;
 /**
  * The style alone does not always stop Chrome's back / forward swipe (the owner's Mac, Dec 17 and Dec 24, 2026): what
  * does is cancelling the gesture's wheel events from its first, as a swipeable element does with its own. So while one
  * is on screen, a sideways gesture anywhere else on the page (a header, a list beside it, the gaps) is taken from the
  * browser too, decided on its first event as the swipes are: one that goes neither way is held, one mostly up or down is
- * left to scroll, and so is one over something that scrolls sideways itself.
+ * left to scroll, and so is one over something that scrolls sideways itself. A gesture that begins in the glide of the
+ * last one leaves no gap: after a scroll it shows by an event that can be cancelled again, after a swipe by going up or
+ * down: those events are let through from then on, and the sideways ones still are not.
  */
 function guardWheel(e: WheelEvent) {
-  if (e.timeStamp - gesture.at > GESTURE_GAP) gesture = { at: e.timeStamp, taken: null };
+  const [sideways, upDown] = [Math.abs(e.deltaX), Math.abs(e.deltaY)];
+  if (e.timeStamp - gesture.at > GESTURE_GAP || (gesture.letGo && e.cancelable)) gesture = newGesture(e.timeStamp);
   gesture.at = e.timeStamp;
+  gesture.upDown = upDown > sideways ? gesture.upDown + 1 : 0;
+  if (!e.cancelable) gesture.letGo = true;
   if (gesture.taken === null) {
-    const [sideways, upDown] = [Math.abs(e.deltaX), Math.abs(e.deltaY)];
     if (sideways === upDown) {
       if (e.cancelable) e.preventDefault();
       return;
     }
-    gesture.taken = sideways > upDown && !keepsSideways(e.target, document.documentElement, -e.deltaX);
+    gesture.taken = sideways > upDown && !keepsSideways(e.target, document.documentElement, -e.deltaX, false);
   }
-  if (gesture.taken && e.cancelable) e.preventDefault();
+  if (gesture.taken && gesture.upDown >= SCROLLS) gesture.scrolls = true;
+  if (gesture.taken && e.cancelable && !(gesture.scrolls && upDown > sideways)) e.preventDefault();
+}
+
+/** Keeps the browser's own swipe off while `on`, also when nothing swipeable is on screen: a page still loading, or an error. */
+export function useNoBrowserSwipe(on: boolean) {
+  useLayoutEffect(() => (on ? holdBrowserSwipe() : undefined), [on]);
 }
 
 /** Whether a touch that moved (dx, dy) is a sideways swipe (true), a scroll (false) or still undecided (null). */
@@ -177,6 +198,7 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
     // it is quiet or the fingers are back for another. Fingers that stop first leave no glide: then the quiet ends it.
     // A glide that outlasts the quiet (the page was busy) is still the glide, not a swipe of its own.
     let glided: { glide: TrackpadGlide; at: number } | null = null;
+    let upDown = 0; // events in a row that went mostly up or down
     const endWheel = () => {
       const done = wheel;
       wheel = null;
@@ -195,8 +217,11 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
         if (latched.take(e)) return true;
         latched = null;
       }
+      const [x, y] = [Math.abs(e.deltaX), Math.abs(e.deltaY)];
+      upDown = y > x ? upDown + 1 : 0;
+      const scrolls = y > x + 1 || upDown >= SCROLLS; // a scroll, not the glide of a swipe
       if (!wheel && glided) {
-        const still = e.timeStamp - glided.at < 250 && glided.glide.push(e.timeStamp, e.deltaX) === 'glide';
+        const still = !scrolls && e.timeStamp - glided.at < 250 && glided.glide.push(e.timeStamp, e.deltaX) === 'glide';
         glided = still ? { glide: glided.glide, at: e.timeStamp } : null;
         if (still) {
           mine(e);
@@ -211,7 +236,6 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, handlers: SwipeHand
       if (wheel.on === false) return false;
       const push = wheel.on ? wheel.glide.push(e.timeStamp, e.deltaX) : null;
       if (wheel.over) {
-        const scrolls = Math.abs(e.deltaY) > Math.abs(e.deltaX) + 1;
         if (push !== 'again' && !scrolls) {
           mine(e);
           return true;

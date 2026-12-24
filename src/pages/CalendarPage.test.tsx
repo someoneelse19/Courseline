@@ -43,6 +43,9 @@ const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 /** Sheets to answer with instead of the usual one; the student's group in set 5. */
 let sheets: object[] | null = null;
 let groupsInSet = false;
+/** Set: the course's work fails to load, or waits for `release`; the same for the courses. */
+let workFails = false;
+let coursesWait: Promise<void> | null = null;
 const method = (c: Call) => c.init?.method ?? 'GET';
 const body = (c: Call) => JSON.parse(String(c.init?.body ?? '{}'));
 
@@ -58,7 +61,9 @@ beforeEach(() => {
   ({ calls } = installFetch((c) => {
     const p = path(c);
     if (p === '/api/v1/users/self/profile') return json({ id: 42, name: 'Sam Student', short_name: 'Sam', calendar: { ics: 'https://school.test/feeds/calendars/user_abc.ics' } });
+    if (p === '/api/v1/courses' && coursesWait) return coursesWait.then(() => json([{ id: 1, name: 'Biology', enrollments: [] }]));
     if (p === '/api/v1/courses') return json([{ id: 1, name: 'Biology', enrollments: [] }]);
+    if (workFails && (p === '/api/v1/courses/1/assignments' || p === '/api/v1/planner/items')) return json({ errors: [{ message: 'Broken' }] }, { status: 400 });
     if (p === '/api/v1/courses/1/assignments') return json([]);
     if (p === '/api/v1/appointment_groups') return json(sheets ?? [sheet()]);
     if (p === '/api/v1/users/self/groups') return json([{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', ...(groupsInSet ? { group_category_id: 5 } : {}) }]);
@@ -305,6 +310,79 @@ describe('calendar views', () => {
     flick(-1);
     expect(firstDay()).toBe(start);
   }, 15_000);
+
+  describe("the browser's back swipe over the week", () => {
+    let t = 1_000_000;
+    /** A small swipe on `on`: which of its events the page kept from the browser. */
+    const swipe = (on: Element) => {
+      t += 1000;
+      return [6, 14, 30].map((deltaX) => {
+        const e = new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'timeStamp', { value: (t += 8) });
+        act(() => void on.dispatchEvent(e));
+        return e.defaultPrevented;
+      });
+    };
+    const kept = [true, true, true];
+    const week = () => columns()[0].closest('section')!;
+    /** The week follows the fingers: its own listeners are there. */
+    const follows = async () => {
+      const slide = columns()[0].closest<HTMLElement>('div.overflow-hidden > div')!;
+      swipe(week());
+      const moved = slide.style.transform;
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      return moved !== '';
+    };
+    afterEach(() => {
+      workFails = false;
+      coursesWait = null;
+    });
+
+    it('stays off while the courses load, and no longer than the week is shown', async () => {
+      let release = () => {};
+      coursesWait = new Promise((r) => (release = r));
+      await show('/calendar?view=week&date=2026-10-07');
+      for (let i = 0; i < 200 && document.documentElement.style.overscrollBehaviorX !== 'none'; i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+      expect(page()).not.toContain('all-day');
+      expect(document.documentElement.style.overscrollBehaviorX).toBe('none');
+      expect(swipe(host)).toEqual(kept);
+      await act(async () => release());
+      await until('all-day');
+      expect(await follows()).toBe(true);
+      await click('Month');
+      expect(document.documentElement.style.overscrollBehaviorX).toBe('');
+      expect(swipe(host)).toEqual([false, false, false]);
+    }, 15_000);
+
+    it('stays off through an error, and the week can be swiped after a retry', async () => {
+      workFails = true;
+      await show('/calendar?view=week&date=2026-10-07');
+      await until('Try again');
+      expect(swipe(host)).toEqual(kept);
+      workFails = false;
+      await click('Try again');
+      await until('all-day');
+      expect(swipe(week())).toEqual(kept);
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(await follows()).toBe(true);
+    }, 15_000);
+
+    it('is off, and the week can be swiped, on coming back after an error', async () => {
+      workFails = true;
+      await show('/calendar?view=week&date=2026-10-07');
+      await until('Try again');
+      const link = (href: string) => act(async () => host.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!.click());
+      await link('/');
+      expect(document.documentElement.style.overscrollBehaviorX).toBe('');
+      workFails = false;
+      await link('/calendar');
+      await click('Week');
+      await until('all-day');
+      expect(swipe(week())).toEqual(kept);
+      await act(() => new Promise((r) => setTimeout(r, 300)));
+      expect(await follows()).toBe(true);
+    }, 15_000);
+  });
 
   it('opens on the view and day in the address', async () => {
     await show('/calendar?view=day&date=2026-10-06');

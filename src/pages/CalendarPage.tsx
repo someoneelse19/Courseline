@@ -11,6 +11,7 @@ import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hoo
 import { useVisibleCourses } from '../hooks/useCanvasData';
 import { useHiddenCalendars } from '../hooks/useHiddenCalendars';
 import { usePhone } from '../hooks/usePhone';
+import { useNoBrowserSwipe } from '../hooks/useSwipe';
 import { useWeekSwipe } from '../hooks/useWeekSwipe';
 import { getLanguage, getLocale, t } from '../i18n';
 import { addDays, CALENDAR_VIEWS, dateKey, gridRange, keyDate, monthGrid, weekOf, type CalendarView } from '../lib/calendar';
@@ -24,6 +25,9 @@ import { weekStartDay } from '../lib/systemClock';
 export function CalendarPage() {
   const courses = useVisibleCourses();
   const { phone, onInput } = useCalendarLayout();
+  const [params] = useSearchParams();
+  // From the page's first moment, and through an error: a swipe made before the week is there must not leave the page.
+  useNoBrowserSwipe(!phone && params.get('view') === 'week');
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
@@ -107,7 +111,8 @@ function Calendar({ courses }: { courses: Course[] }) {
   };
   const weekBox = useRef<HTMLElement>(null);
   const weekSlide = useRef<HTMLDivElement>(null);
-  useWeekSwipe(weekBox, weekSlide, step, view === 'week');
+  // Off while an error stands in the calendar's place, so that it starts anew on the calendar that comes back.
+  useWeekSwipe(weekBox, weekSlide, step, view === 'week' && !data.error);
 
   const [before, after] = {
     day: [t('Previous day'), t('Next day')],
