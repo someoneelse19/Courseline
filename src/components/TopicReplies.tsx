@@ -5,8 +5,10 @@ import { CanvasApiError } from '../api/client';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useMentionable, useTopicReplies } from '../hooks/useCanvasData';
+import { useCardBox } from '../hooks/useCardBox';
 import { useFreshReplies } from '../hooks/useReadState';
 import { htmlText } from '../lib/html';
+import { RIDES } from '../lib/quietFocus';
 import { canRate, contextKey, groupCopyOf } from '../lib/discussions';
 import { withMentions, type Mentionable } from '../lib/mentions';
 import { textToHtml, threadDays, type QuotedMessage } from '../lib/messages';
@@ -226,11 +228,13 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
   const fresh = useFreshReplies(context, topic, loaded);
   const thread = useRef<HTMLDivElement>(null);
   const days = useMemo(() => threadDays(data ?? [], meId), [data, meId]);
-  // What was just sent is brought into view: the box stays on screen, so it may have been written from far above.
+  const { ref: place, showCard } = useCardBox();
+  // What was just sent is brought into view: the box stays on screen, so it may have been written from far above. With the
+  // whole card, where that fits.
   const newest = sent.at(-1)?.id;
   useEffect(() => {
-    if (newest) thread.current?.querySelector(`[data-message="${newest}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-  }, [newest]);
+    if (newest && !showCard()) thread.current?.querySelector(`[data-message="${newest}"]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [newest, showCard]);
   const byId = useMemo(() => new Map((data ?? []).map((r) => [r.id, r])), [data]);
 
   const open = canReply(topic, context);
@@ -289,10 +293,11 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
   const box = open && (onPanel ? (
     <div className="mt-3 border-t border-separator pt-3">{replyBox}</div>
   ) : (
-    // On the post's page it stays at the bottom of the screen and always looks like the end of the card: it draws the
+    // On the post's page it is the end of the card. When the card is taller than the screen has room for (useCardBox), it
+    // stays at the bottom of the screen and still looks like that end: it draws the
     // card's own bottom edge (the 17px are the card's padding and border), and the page color behind its corners and in
     // the page's padding below hides the replies that scroll under it.
-    <div className="sticky bottom-0 -mx-[17px] -mb-[17px] mt-4 bg-page after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-page md:after:h-6">
+    <div ref={place} {...{ [RIDES]: '' }} className="sticky bottom-0 -mx-[17px] -mb-[17px] mt-4 bg-page after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-page md:after:h-6">
       <div className="rounded-b-xl border border-edge border-t-separator bg-surface px-4 py-3">{replyBox}</div>
     </div>
   ));

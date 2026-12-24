@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { isIOS, isQuiet, LEAST, MOST, NO_KEYBOARD, onQuietFocus, watchQuietFocus } from './quietFocus';
+import { isIOS, isQuiet, LEAST, MOST, NO_KEYBOARD, onQuietFocus, RIDES, watchQuietFocus } from './quietFocus';
 
 const root = document.documentElement;
 let stop = () => {};
@@ -202,6 +202,21 @@ it('brings back a field out of sight above, and leaves one in view', () => {
   field.focus();
   vi.advanceTimersByTime(40);
   expect(area.scrollTop).toBe(150);
+});
+
+it('leaves alone what scrolls itself over the keyboard', () => {
+  const area = field.parentElement!;
+  area.style.overflowY = 'auto';
+  area.getBoundingClientRect = () => rect(60, 416);
+  const card = document.createElement('div');
+  card.setAttribute(RIDES, '');
+  field.before(card);
+  card.append(field);
+  root.setAttribute('data-keyboard', '');
+  field.focus();
+  expect(hidden()).toBe(true);
+  vi.advanceTimersByTime(100);
+  expect(area.scrollTop).toBe(0);
 });
 
 it('scrolls an area inside another one, and that one too', () => {
