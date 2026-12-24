@@ -82,7 +82,8 @@
   screen (`pointer: coarse`) every field you type into is 16 px, because iOS zooms the page in when a field
   with smaller text is tapped; a double tap does not zoom (pinching still does); and `html`, `body` and `Layout`'s
   `<main>` never scroll sideways. Something too wide scrolls inside its own box (a tab bar, `.canvas-html`), or loses
-  columns on a phone: the grades and people tables move the status and the role under the name below `sm`.
+  columns on a phone: the grades and people tables move the status and the role under the name below `sm`. The grades
+  table does so again from `md` to `lg`, where the sidebar leaves it little room, with the due date too.
   `npm run visual -- --phone` lists what is wider than a 320 or 390 px phone and any field under 16 px.
 - What a phone does its own way (screens, files, the keyboard, the calendar) is in [Phones](phones.md).
 - **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
