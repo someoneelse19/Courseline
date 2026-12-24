@@ -13,7 +13,7 @@ import { usePhone } from '../hooks/usePhone';
 import { useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCanStartDiscussion, useDiscussions } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
-import { htmlText } from '../lib/html';
+import { previewText } from '../lib/html';
 import { useIsNewPost, useMarkPostsRead, useUnreadReplies } from '../hooks/useReadState';
 import { t, tn } from '../i18n';
 import { OpenInCanvas } from '../components/OpenInCanvas';
@@ -34,7 +34,7 @@ export function Topic({ courseId, to, topic, fresh = false, context }: { courseI
   const [showReplies, setShowReplies] = useState(false);
   const replies = topic.discussion_subentry_count ?? 0;
   const unread = useUnreadReplies()(courseId, topic);
-  const preview = useMemo(() => htmlText(topic.message ?? '').slice(0, 140), [topic.message]);
+  const preview = useMemo(() => previewText(topic.message ?? ''), [topic.message]);
   const phone = usePhone();
   const meta = [topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ');
   // On a phone the row goes to the post's own page.

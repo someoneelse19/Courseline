@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canvasLink, canvasLinkRoute, linkedAssignments, htmlText, linkedFiles } from './html';
+import { canvasLink, canvasLinkRoute, linkedAssignments, htmlText, linkedFiles, previewText, shorten } from './html';
 
 describe('linkedFiles', () => {
   it('finds Canvas file links, named by their screen-reader label without the Download prefix', () => {
@@ -26,6 +26,19 @@ describe('linkedFiles', () => {
   it('skips links with no readable name, and handles empty input', () => {
     expect(linkedFiles('<a href="/files/3"><img src="x.png"></a>')).toEqual([]);
     expect(linkedFiles('')).toEqual([]);
+  });
+});
+
+describe('shorten and previewText', () => {
+  it('cuts at the end of a word, with "…", only when it is too long', () => {
+    expect(shorten('keeps some time', 15)).toBe('keeps some time');
+    expect(shorten('keeps some time, always', 13)).toBe('keeps some…');
+    expect(shorten('keeps some, always', 12)).toBe('keeps some…');
+    expect(shorten('https://school.test/very/long', 10)).toBe('https://sc…');
+  });
+  it('keeps paragraphs and lines apart', () => {
+    expect(previewText('<p>Before Thursday.</p><p>Bring<br>the notebook.</p>')).toBe('Before Thursday. Bring the notebook.');
+    expect(previewText('<p>one two</p>', 5)).toBe('one…');
   });
 });
 

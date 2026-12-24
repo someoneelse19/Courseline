@@ -53,6 +53,23 @@ export function htmlText(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 }
 
+/** `text` in at most about `max` characters: cut at the end of a word, with "…", when it is longer. */
+export function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max + 1);
+  const space = cut.search(/\s+\S*$/);
+  // One word longer than all the room (an address): there is no better place to cut it.
+  return `${(space > 0 ? cut.slice(0, space) : text.slice(0, max)).replace(/[\s,;:]+$/, '')}…`;
+}
+
+/**
+ * The start of an HTML text on one line, for a list's preview. Longer than the two lines shown, which end in "…"
+ * by themselves (`line-clamp-2`). Paragraphs are kept apart by a space.
+ */
+export function previewText(html: string, max = 400): string {
+  return shorten(htmlText(html.replace(/<(?:br\b|\/(?:p|div|li|h[1-6]|tr|td|blockquote)\b)/gi, ' $&')).replace(/\s+/g, ' ').trim(), max);
+}
+
 /**
  * A course tab a Canvas list link (/courses/1/modules, /courses/1/grades…) opens in Courseline. `home` is the bare
  * course address, which opens the course's own first tab (CourseLayout); `pages` always opens the Pages tab.

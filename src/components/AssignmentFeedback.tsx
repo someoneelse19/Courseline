@@ -8,7 +8,7 @@ import { formatDue, formatPoints } from '../lib/format';
 import { usePhone } from '../hooks/usePhone';
 import { MiniRing, ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
-import { htmlText } from '../lib/html';
+import { htmlText, shorten } from '../lib/html';
 import { Attachments } from './Attachments';
 import { MediaComment } from './MediaComment';
 import { Composer, useAttachments } from './Composer';
@@ -241,7 +241,7 @@ export function SubmissionView({
 
   const graded = sub.score != null;
   const isTruncated = bodyText.length > 300 || (sub.attachments?.length ?? 0) > 2;
-  const truncatedBody = bodyText.slice(0, 300) + (bodyText.length > 300 ? '…' : '');
+  const truncatedBody = shorten(bodyText, 300);
 
   return (
     <div className="space-y-3 text-sm max-md:space-y-2">
