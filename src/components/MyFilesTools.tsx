@@ -41,7 +41,9 @@ export function FolderTools({ folderId }: { folderId: number }) {
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<{ done: number; total: number; name: string } | null>(null);
   const [failed, setFailed] = useState<{ name: string; error: Error }[]>([]);
-  const [naming, setNaming] = useState(false);
+  // The folder the new one is for: another may open under these buttons, and it must not be made in that one.
+  const [namingIn, setNamingIn] = useState<number | null>(null);
+  const naming = namingIn === folderId;
   const [name, setName] = useState('');
   const [error, setError] = useState<Error | null>(null);
 
@@ -70,8 +72,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
     setError(null);
     try {
       await api.createFolder(folderId, name.trim());
-      setName('');
-      setNaming(false);
+      setNamingIn((now) => (now === folderId ? null : now));
       refresh();
     } catch (err) {
       setError(err as Error);
@@ -86,7 +87,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
           <UiIcon name="upload" />
           {t('Upload files')}
         </button>
-        <button type="button" disabled={!!progress} onClick={() => setNaming((n) => !n)} className={buttonClass('secondary', 'sm')}>
+        <button type="button" disabled={!!progress} onClick={() => (setName(''), setError(null), setNamingIn(naming ? null : folderId))} className={buttonClass('secondary', 'sm')}>
           <UiIcon name="plus" />
           {t('New folder')}
         </button>
@@ -99,7 +100,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
       {naming && (
         <form onSubmit={create} className={actionsClass}>
           <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder={t('Folder name')} aria-label={t('Folder name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-          <button type="button" onClick={() => setNaming(false)} className={buttonClass('secondary', 'sm')}>
+          <button type="button" onClick={() => setNamingIn(null)} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
           <button disabled={!name.trim()} className={buttonClass('primary', 'sm')}>
@@ -107,7 +108,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
           </button>
         </form>
       )}
-      {error && <ErrorMessage error={error} />}
+      {naming && error && <ErrorMessage error={error} />}
       {failed.map((f) => (
         <p key={f.name} role="alert" className="text-xs text-red-700 dark:text-red-300">
           {t('{name} was not uploaded: {reason}', { name: f.name, reason: f.error.message })}

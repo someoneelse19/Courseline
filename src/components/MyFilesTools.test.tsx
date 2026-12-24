@@ -71,6 +71,20 @@ describe('FolderTools', () => {
     expect(refreshMatching).toHaveBeenCalled();
   });
 
+  it('does not carry a name being typed over to another folder', async () => {
+    await act(async () => root.render(<FolderTools folderId={7} />));
+    await click('New folder');
+    await type(host.querySelector<HTMLInputElement>('input[placeholder]')!, 'Week 2');
+    await act(async () => root.render(<FolderTools folderId={8} />)); // Back, to a folder already loaded
+    expect(host.querySelector('input[placeholder]')).toBeNull();
+    await click('New folder');
+    const input = host.querySelector<HTMLInputElement>('input[placeholder]')!;
+    expect(input.value).toBe('');
+    await type(input, 'Labs');
+    await click('Create');
+    expect(api.createFolder.mock.calls).toEqual([[8, 'Labs']]);
+  });
+
   it('makes a folder in the open one', async () => {
     await act(async () => root.render(<FolderTools folderId={7} />));
     await click('New folder');
