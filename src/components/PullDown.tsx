@@ -77,8 +77,9 @@ export function PullDown({ children, className = '' }: { children: ReactNode; cl
   }, [phone]);
 
   if (!phone) return <div className={className}>{children}</div>;
+  // Hidden, it still takes the whole line, so what comes after it in a row does not slide in beside it.
   return (
-    <div ref={box} data-pulled={shown} onFocus={() => setShown(true)} className={shown ? `animate-pulldown ${className}` : 'h-0 overflow-hidden'}>
+    <div ref={box} data-pulled={shown} onFocus={() => setShown(true)} className={shown ? `animate-pulldown ${className}` : 'h-0 w-full overflow-hidden'}>
       {children}
     </div>
   );
