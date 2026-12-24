@@ -61,17 +61,19 @@ app, only by native apps. Tried and dropped, on iOS 27.2 (a recording, Dec 23, 2
   (react-native-keyboard-controller does this, tested on iOS 27.3): iOS still slid, and closing got worse, the frame
   up to 150 px above the top for 0.3 s, as iOS started sliding back later than usual.
 
-So for the boxes one writes messages in, iOS is kept from sliding at all (`lib/quietFocus.ts`, on iPhone and iPad only).
+So for text fields iOS is kept from sliding at all (`lib/quietFocus.ts`, on iPhone and iPad only).
 WebKit centers a focused field above the keyboard, even one already in view, but not while the field's text is
-transparent. A textarea marked `data-quiet-focus` (every `MessageInput`, and the assignment reply box) is therefore
-transparent from the moment it gets the focus until it is above the keyboard, some 300 ms, with an inert copy drawn in
+transparent. Every textarea, and an input marked `data-quiet-focus` (the quiz answers), is therefore transparent from the
+moment it gets the focus until it is above the keyboard, some 300 ms, with an inert copy drawn in
 its place. `offsetTop` then stays 0 and only the frame's bottom moves. On a recording (iOS 27.2, Dec 24, 2026) the header
 did not move by a pixel, opening or closing, against some 20 px and off the screen without it on the same build.
 - The text always comes back: 150 ms at least, 300 ms if no keyboard comes (a hardware one), 700 ms at most, and at once
   on blur, when the page is hidden and when the box goes away.
 - iOS no longer brings the field into view either, so in a page that scrolls `rideUp` scrolls it up with the frame's edge.
-- To add a field: mark it, and give it a positioned parent for the copy. Only textareas for now. Other fields still make
-  iOS slide, and `lib/viewport.ts` follows it with the curves above; it also does if this ever stops working.
+- Only the looks change: the value, the events, the selection, the label and the form are left alone, so nothing typed is
+  lost or sent twice (a quiz answer is saved as usual). The copy stands outside the field's `<label>` and in no form.
+- A new textarea needs nothing; an input needs the mark. The rich text editor (`data-own-focus`) and other inputs still
+  make iOS slide, and `lib/viewport.ts` follows it with the curves above; it also does if this ever stops working.
 
 This relies on how WebKit behaves, seen on iOS 27.2, not on anything promised. Check it again on iOS 27.3 or later (the
 readout shows the version): Safari 27.3 (Dec 14, 2026) added `interactive-widget=resizes-content`, which `index.html`

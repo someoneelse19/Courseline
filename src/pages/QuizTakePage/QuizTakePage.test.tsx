@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
+import { watchQuietFocus } from '../../lib/quietFocus';
 import { QuizTakePage } from './QuizTakePage';
+import { TYPING_PAUSE_MS } from './useAnswerSaver';
 
 // Taking a classic quiz: the start screen, an attempt answered and handed in, and the quizzes sent to Canvas.
 
@@ -100,6 +102,38 @@ describe('QuizTakePage', () => {
     expect(host.textContent).toContain('Score: 2 / 2');
     expect(store.refreshStartingWith).toHaveBeenCalledWith('quizSubmissions:3:40', 'quizResult:3:40:');
     expect(store.refreshMatching).toHaveBeenCalled(); // the assignment it is graded as
+  });
+
+  it('saves what is typed while an iPhone opens its keyboard, once and unchanged', async () => {
+    const stop = watchQuietFocus(true); // lib/quietFocus.ts hides the field and draws a copy meanwhile
+    subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken' } as QuizSubmission];
+    await render();
+    await click(button('Resume attempt'));
+    const field = host.querySelector<HTMLInputElement>('input[type=text]:not([inert])')!;
+    const type = (text: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, text);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    vi.useFakeTimers();
+    try {
+      await act(async () => field.focus());
+      expect(host.querySelectorAll('input[inert]')).toHaveLength(1);
+      await type('ne');
+      await act(async () => vi.advanceTimersByTime(400)); // shown again, with the answer still waiting to be sent
+      expect(host.querySelectorAll('input[inert]')).toHaveLength(0);
+      expect(field.value).toBe('ne');
+      expect(api.answerQuizQuestions).not.toHaveBeenCalled();
+      await type('neon');
+      await act(async () => field.blur());
+      await act(async () => vi.advanceTimersByTime(TYPING_PAUSE_MS));
+      expect(api.answerQuizQuestions).toHaveBeenCalledTimes(1);
+      expect(api.answerQuizQuestions).toHaveBeenCalledWith(expect.objectContaining({ submissionId: 900 }), [{ id: 102, answer: 'neon' }]);
+      expect(host.querySelector('input[type=text]')).toBe(field);
+    } finally {
+      vi.useRealTimers();
+      stop();
+    }
   });
 
   it('resumes an open attempt, asking for the access code again', async () => {

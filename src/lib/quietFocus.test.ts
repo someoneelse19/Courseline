@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { isIOS, LEAST, MOST, NO_KEYBOARD, onQuietFocus, QUIET, watchQuietFocus } from './quietFocus';
+import { isIOS, isQuiet, LEAST, MOST, NO_KEYBOARD, onQuietFocus, QUIET, watchQuietFocus } from './quietFocus';
 
 const root = document.documentElement;
 let stop = () => {};
@@ -8,6 +8,7 @@ let notes: string[] = [];
 let field: HTMLTextAreaElement;
 /** Where the bottom of the field is, in px. */
 let bottom = 780;
+const rect = (top: number, bottom: number, left = 0) => ({ top, bottom, left, width: 300, height: bottom - top }) as DOMRect;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -16,10 +17,9 @@ beforeEach(() => {
   vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), { height: 416, offsetTop: 0, scale: 1 }));
   const shell = document.body.appendChild(document.createElement('div'));
   field = shell.appendChild(document.createElement('textarea'));
-  field.setAttribute(QUIET, '');
   field.setAttribute('aria-label', 'Message');
   field.value = 'a draft';
-  field.getBoundingClientRect = () => ({ bottom }) as DOMRect;
+  field.getBoundingClientRect = () => rect(bottom - 70, bottom);
   stop = watchQuietFocus(true);
   deaf = onQuietFocus((what) => notes.push(what));
 });
@@ -49,7 +49,6 @@ it('hides the field as it gets the focus, with a copy of it that nothing reaches
   expect(copy.value).toBe('a draft');
   expect(copy.getAttribute('aria-hidden')).toBe('true');
   expect(copy.hasAttribute('aria-label')).toBe(false);
-  expect(copy.hasAttribute(QUIET)).toBe(false);
   expect(copy.style.opacity).not.toBe('0');
   expect(document.activeElement).toBe(field);
   field.value = 'a draft, and more';
@@ -127,19 +126,96 @@ it('leaves no copy or timer behind when the box goes away', () => {
   expect(notes).toEqual(['HIDE', 'SHOW']);
 });
 
-it('leaves other fields alone', () => {
-  const other = document.body.appendChild(document.createElement('textarea'));
-  other.focus();
-  expect(other.style.opacity).toBe('');
-  expect(notes).toEqual([]);
+it('looks after every text area and the marked inputs, but not in the rich text editor', () => {
+  const add = (html: string) => {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = html;
+    return box.querySelector('input, textarea, select, [contenteditable]')!;
+  };
+  expect(isQuiet(add('<textarea></textarea>'))).toBe(true);
+  expect(isQuiet(add(`<input ${QUIET}>`))).toBe(true);
+  for (const html of ['<input>', '<textarea readonly></textarea>', '<div data-own-focus><p><textarea></textarea></p></div>', '<select></select>', '<div contenteditable></div>'])
+    expect(isQuiet(add(html))).toBe(false);
+});
+
+it('puts the copy over the field, wherever its closest positioned element is', () => {
+  field.getBoundingClientRect = () => rect(700, 770, 16);
+  const measured = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    return rect(100 + parseFloat(this.style.top), 0, 5 + parseFloat(this.style.left)); // from a corner at 5, 100
+  });
+  field.focus();
+  const copy = document.querySelector<HTMLTextAreaElement>('textarea[inert]')!;
+  expect([copy.style.left, copy.style.top]).toEqual(['11px', '600px']);
+  field.getBoundingClientRect = () => rect(400, 470, 16);
+  vi.advanceTimersByTime(20);
+  expect([copy.style.left, copy.style.top]).toEqual(['11px', '300px']);
+  measured.mockRestore();
+});
+
+it('leaves the label, the form and the value of a field as they are', () => {
+  const form = document.body.appendChild(document.createElement('form'));
+  form.innerHTML = `<label><span>[1]</span><input name="blank" required ${QUIET} style="opacity: 0.9; transition: opacity 1s"></label>`;
+  const input = form.querySelector('input')!;
+  input.value = 'mitosis';
+  const events: string[] = [];
+  for (const type of ['input', 'change', 'submit', 'blur']) form.addEventListener(type, () => events.push(type), true);
+  input.focus();
+  const copy = document.querySelector<HTMLInputElement>('input[inert]')!;
+  expect(copy.value).toBe('mitosis');
+  expect(input.style.opacity).toBe('0');
+  expect(input.style.transition).toBe('none');
+  expect(copy.closest('label')).toBeNull();
+  expect(form.querySelector('label')!.control).toBe(input);
+  expect([...form.elements]).toEqual([input]);
+  expect([...new FormData(form)]).toEqual([['blank', 'mitosis']]);
+  input.setSelectionRange(2, 4);
+  vi.advanceTimersByTime(MOST);
+  expect(document.querySelector('input[inert]')).toBeNull();
+  expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(['mitosis', 2, 4]);
+  expect(input.style.opacity).toBe('0.9');
+  expect(input.style.transition).toBe('opacity 1s');
+  expect(document.activeElement).toBe(input);
+  expect(events).toEqual([]);
+});
+
+it('brings back a field out of sight above, and leaves one in view', () => {
+  const area = field.parentElement!;
+  area.style.overflowY = 'auto';
+  area.scrollTop = 300;
+  area.getBoundingClientRect = () => rect(60, 416);
+  field.getBoundingClientRect = () => rect(300 - area.scrollTop, 340 - area.scrollTop);
+  root.setAttribute('data-keyboard', '');
+  field.focus();
+  vi.advanceTimersByTime(40);
+  expect(area.scrollTop).toBe(228);
+  field.blur();
+  area.scrollTop = 150;
+  field.focus();
+  vi.advanceTimersByTime(40);
+  expect(area.scrollTop).toBe(150);
+});
+
+it('scrolls an area inside another one, and that one too', () => {
+  const inner = field.parentElement!;
+  const outer = document.createElement('div');
+  inner.before(outer);
+  outer.append(inner);
+  for (const area of [inner, outer]) area.style.overflowY = 'auto';
+  outer.getBoundingClientRect = () => rect(60, 416);
+  inner.getBoundingClientRect = () => rect(200 - outer.scrollTop, 600 - outer.scrollTop);
+  field.getBoundingClientRect = () => rect(700 - inner.scrollTop - outer.scrollTop, 740 - inner.scrollTop - outer.scrollTop);
+  root.setAttribute('data-keyboard', '');
+  field.focus();
+  vi.advanceTimersByTime(20);
+  expect([inner.scrollTop, outer.scrollTop]).toEqual([152, 184]);
 });
 
 it('takes a field in a scroll area up with the edge of the area, until the frame rests', () => {
   const area = field.parentElement!;
   area.style.overflowY = 'auto';
   let edge = 812;
-  area.getBoundingClientRect = () => ({ top: 60, bottom: edge }) as DOMRect;
-  field.getBoundingClientRect = () => ({ top: 500 - area.scrollTop, bottom: 570 - area.scrollTop }) as DOMRect;
+  area.getBoundingClientRect = () => rect(60, edge);
+  field.getBoundingClientRect = () => rect(500 - area.scrollTop, 570 - area.scrollTop);
   field.focus();
   vi.advanceTimersByTime(100);
   root.setAttribute('data-keyboard', '');

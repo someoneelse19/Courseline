@@ -130,7 +130,8 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
   const words = htmlMode ? countWords(htmlToText(rawHtml)) : editor.storage.characterCount.words();
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    // iOS is left to itself in here (lib/quietFocus.ts).
+    <div data-own-focus="" className="flex h-full min-h-0 flex-col">
       {!htmlMode && <Toolbar editor={editor} menu={menu} setMenu={setMenu} baseUrl={baseUrl} userId={userId} upload={upload} />}
       {!htmlMode && editor.isActive('table') && <TableBar editor={editor} />}
       <div className={`min-h-0 flex-1 overflow-y-auto ${dark && lightPage ? 'force-light bg-white text-neutral-900' : 'bg-surface'}`}>

@@ -117,7 +117,6 @@ export function MessageInput({
         disabled={disabled}
         aria-label={label}
         placeholder={label}
-        data-quiet-focus="" // iOS does not slide the page to it (lib/quietFocus.ts)
         {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-controls': open ? listId : undefined, 'aria-activedescendant': open ? `${listId}-${active}` : undefined } : {})}
         onChange={(e) => {
           onChange(e.target.value);
