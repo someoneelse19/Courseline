@@ -3,7 +3,6 @@ export { ItemDetails } from './ItemDetails';
 export { MonthView } from './MonthView';
 export { NewItem } from './NewItem';
 export { Popover } from './Popover';
-export { Segmented } from './Segmented';
 export { TimeGrid } from './TimeGrid';
 export { UndatedCard } from './UndatedCard';
 export { useTyped } from './useTyped';

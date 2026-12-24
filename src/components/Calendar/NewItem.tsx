@@ -4,7 +4,7 @@ import { useCalendarRefresh } from '../../hooks/useCalendarRange';
 import { t } from '../../i18n';
 import { PersonalEventForm } from '../CalendarTools';
 import { AddNoteForm } from '../TodoCard';
-import { Segmented } from './Segmented';
+import { Segmented } from '../Segmented';
 
 /** A new event on the student's own calendar, or a To Do note, on `day` (and at `time`, "14:30"). `notes`: the school has them. */
 export function NewItem({ userId, courses, notes, day, time, onClose }: { userId: number; courses: Course[]; notes: boolean; day: string; time?: string; onClose: () => void }) {

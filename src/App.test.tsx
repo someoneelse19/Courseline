@@ -80,7 +80,7 @@ describe('screens', () => {
   it.each([
     ['/', ['Welcome, Sam', 'Biology', 'Upcoming assignments', 'Nothing due soon.']],
     ['/courses', ['BIO101 · Fall']],
-    ['/assignments', ['Pending (0)', 'Done (2)', 'Show work with no due date']],
+    ['/assignments', ['Pending · 0', 'Done · 2', 'Show work with no due date']],
     ['/courses/1', ['Week 1', 'Slides.pdf', 'Welcome to Bio']],
     ['/courses/1/assignments', ['Lab report', '8/10', 'Quiz 1']],
     ['/courses/1/files', ['Slides.pdf', 'Not in a unit', 'Extra.docx']],
@@ -405,7 +405,7 @@ describe('unread markers come from Canvas (with a token)', () => {
 
   it('marks feedback new because Canvas has it unread, though it is older than anything recorded here', async () => {
     await show('/assignments');
-    await until('Done (2)', 'New feedback');
+    await until('Done · 2', 'New feedback');
   }, 15_000);
 
   it('opening the assignment shows what is new and marks it read in Canvas', async () => {

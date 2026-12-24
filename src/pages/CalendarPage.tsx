@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Course } from '../api/types';
-import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
+import { CalendarList, ItemDetails, MonthView, NewItem, Popover, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
 import { SignupSlotsCard } from '../components/CalendarTools';
 import { UiIcon } from '../components/icons';
 import { PhoneCalendar } from '../components/PhoneCalendar';
@@ -19,6 +19,7 @@ import { addDays, CALENDAR_VIEWS, dateKey, gridRange, keyDate, monthGrid, weekOf
 import { calendarListShown, showCalendarList } from '../lib/calendarFilter';
 import { calItems } from '../lib/calendarLayout';
 import { weekStartDay } from '../lib/systemClock';
+import { Segmented } from '../components/Segmented';
 
 // The calendar, arranged as Apple's: Day, Week, Month and Year, the calendars to tick on and off at the left, and an
 // item's details beside it when clicked. The view and the day are in the address, so going back returns to them.

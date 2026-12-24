@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AssignmentList } from '../components/AssignmentList';
 import { CoursePace } from '../components/CoursePace';
-import { Card, ErrorMessage, pillClass, Spinner } from '../components/ui';
+import { Card, ErrorMessage, Spinner } from '../components/ui';
 import { useAssignments } from '../hooks/useCanvasData';
 import { markSeen } from '../lib/seen';
 import { t } from '../i18n';
+import { Segmented } from '../components/Segmented';
 
 // The "Assignments" tab of a course: a list by date, or the schedule by unit (?view=units, components/CoursePace.tsx). Header + tabs come from CourseLayout.
 export function CourseDetailPage() {
@@ -22,14 +23,15 @@ export function CourseDetailPage() {
     <Card
       title={t('Assignments')}
       action={
-        <div role="group" aria-label={t('View')} className="flex gap-1">
-          <button type="button" aria-pressed={!byUnit} onClick={() => setParams({}, { replace: true })} className={pillClass(!byUnit)}>
-            {t('By date')}
-          </button>
-          <button type="button" aria-pressed={byUnit} onClick={() => setParams({ view: 'units' }, { replace: true })} className={pillClass(byUnit)}>
-            {t('By unit')}
-          </button>
-        </div>
+        <Segmented
+          label={t('View')}
+          options={[
+            { value: 'date', label: t('By date') },
+            { value: 'units', label: t('By unit') },
+          ]}
+          value={byUnit ? 'units' : 'date'}
+          onChange={(view) => setParams(view === 'units' ? { view } : {}, { replace: true })}
+        />
       }
     >
       {assignments.error ? (

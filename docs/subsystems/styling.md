@@ -56,6 +56,9 @@
   browser's black triangle. A title with more to it draws its own `<summary>` with `Disclosure` in it.
 - **How many** there are, beside a name, is `Count` (`ui.tsx`): "Undated · 3", muted; a filter pill writes the same in its own color.
   Not "(3)", but for the words of a button ("Show all (12)"). At the right end of a phone's row the number stands alone.
+- **Choosing a view** of the same things (By date or By unit, People or Groups, Pending, Missing or Done, Event or Note) is
+  `components/Segmented.tsx`, in a gray track. Pills (`pillClass`) only filter a list; underlined tabs (`TabBar`) are the
+  parts of a page.
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
   its results in a panel under it, `SearchBox`.
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on

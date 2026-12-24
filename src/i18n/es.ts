@@ -1654,4 +1654,5 @@ export const es: Record<string, string> = {
   'Search people': 'Buscar personas',
   'Search courses': 'Buscar cursos',
   'Search': 'Buscar',
+  'Show': 'Mostrar',
 };

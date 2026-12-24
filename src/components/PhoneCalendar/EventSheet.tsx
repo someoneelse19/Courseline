@@ -8,6 +8,7 @@ import { barButton, RowGroup, Sheet } from '../Sheet';
 import { Select } from '../Select';
 import { ErrorMessage } from '../ui';
 import { Switch } from '../Switch';
+import { Segmented } from '../Segmented';
 
 const FORM = 'phone-calendar-form';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -91,13 +92,16 @@ export function EventSheet({
 
   const title =
     !event && !note && notes ? (
-      <span role="group" aria-label={t('New')} className="mx-auto grid w-48 grid-cols-2 rounded-full bg-fill p-0.5 text-sm">
-        {(['event', 'note'] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`rounded-full py-1 ${kind === k ? 'bg-surface shadow-sm' : 'text-muted'}`}>
-            {k === 'event' ? t('Event') : t('Note')}
-          </button>
-        ))}
-      </span>
+      <Segmented
+        label={t('New')}
+        options={[
+          { value: 'event', label: t('Event') },
+          { value: 'note', label: t('Note') },
+        ]}
+        value={kind}
+        onChange={setKind}
+        className="mx-auto w-48"
+      />
     ) : event ? (
       t('Edit event')
     ) : note ? (

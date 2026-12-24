@@ -91,7 +91,7 @@ const perCourse = () => calls.filter((c) => /\/courses\/\d+\/assignments$/.test(
 describe('All assignments', () => {
   it('lists work from the planner with its score and new feedback, and asks no course for its list', async () => {
     await show('/assignments');
-    await until('Lab report', 'Pending (1)', 'Done (1)');
+    await until('Lab report', 'Pending · 1', 'Done · 1');
     await clickStarting('Done');
     await until('Unit quiz', '18/20', 'New feedback');
     expect(host.querySelector('a[href$="/courses/2/assignments/8"]')).not.toBeNull();
@@ -104,13 +104,13 @@ describe('All assignments', () => {
     await until('Lab report');
     expect(host.textContent).not.toContain('Reading log');
     await clickStarting('Show work with no due date');
-    await until('Reading log', 'Pending (2)');
+    await until('Reading log', 'Pending · 2');
   });
 
   it('falls back to the course lists where the school refuses the planner', async () => {
     planner = false;
     await show('/assignments');
-    await until('Lab report', 'Pending (1)');
+    await until('Lab report', 'Pending · 1');
     expect(perCourse()).toHaveLength(2);
   });
 });

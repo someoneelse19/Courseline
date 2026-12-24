@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, tabClass, Count } from '../components/ui';
-import { TabBar } from '../components/TabBar';
+import { Card, EmptyState, ErrorMessage, ghostEndClass, PageTitle, Spinner, Count } from '../components/ui';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useAuth } from '../context/AuthContext';
 import { useDatedWork, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
@@ -10,6 +9,7 @@ import { formatDay } from '../lib/format';
 import { onePerAssignment, workSpan, type PlannedAssignment } from '../lib/plannerWork';
 import { t } from '../i18n';
 import { useKept } from '../context/TrailContext';
+import { Segmented } from '../components/Segmented';
 
 // Work with a due date comes from Canvas's planner, one list for every course (hooks/useCanvasData/work.ts). The
 // planner has no work without one: that is read course by course when the student asks for it.
@@ -54,33 +54,25 @@ function AllAssignments({ courses }: { courses: Course[] }) {
   if (!data) return <Spinner />;
 
   // Graded work sits under Done, so its tab shows when any of it has feedback not opened yet.
-  const tabs: { id: Tab; label: string; count: number; unread: boolean }[] = [
-    { id: 'pending', label: t('Pending'), count: lists.pending.length, unread: lists.pending.some(unread) },
-    { id: 'missing', label: t('Missing'), count: lists.missing.length, unread: lists.missing.some(unread) },
-    { id: 'done', label: t('Done'), count: lists.done.length, unread: lists.done.some(unread) },
-  ];
+  const option = (value: Tab, name: string) => ({
+    value,
+    label: (
+      <>
+        {name}
+        {/* Missing work counts in red, so it is seen from any tab. */}
+        <Count n={lists[value].length} alert={value === 'missing' && lists.missing.length > 0} />
+        {lists[value].some(unread) && (
+          <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-accent-600 align-middle dark:bg-accent-400" title={t('New feedback')}>
+            <span className="sr-only">{t('New feedback')}</span>
+          </span>
+        )}
+      </>
+    ),
+  });
+  const tabs = [option('pending', t('Pending')), option('missing', t('Missing')), option('done', t('Done'))];
   return (
     <>
-      <TabBar role="tablist" className="mb-6 max-md:mb-3">
-        {tabs.map((tb) => (
-          <button
-            key={tb.id}
-            role="tab"
-            aria-selected={tab === tb.id}
-            onClick={() => setTab(tb.id)}
-            className={tabClass(tab === tb.id)}
-          >
-            {tb.label}
-            {/* Missing work counts in red, so it is seen from any tab. */}
-            <Count n={tb.count} alert={tb.id === 'missing' && tb.count > 0} />
-            {tb.unread && (
-              <span className="ml-1.5 inline-block h-2 w-2 rounded-full bg-accent-600 align-middle dark:bg-accent-400" title={t('New feedback')}>
-                <span className="sr-only">{t('New feedback')}</span>
-              </span>
-            )}
-          </button>
-        ))}
-      </TabBar>
+      <Segmented label={t('Show')} options={tabs} value={tab} onChange={setTab} className="mb-6 max-md:mb-3 max-md:flex" />
       <AssignmentList assignments={lists[tab]} courseNames={names} missingFirst={tab === 'pending'} empty={tab === 'missing' ? t('Nothing missing.') : undefined} unread={unread} />
       {withUndated && undated.error && <ErrorMessage error={undated.error} onRetry={undated.refetch} />}
       {withUndated && !undated.data && !undated.error && <Spinner />}

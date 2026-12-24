@@ -15,6 +15,7 @@ import { PersonAvatar } from '../components/PersonAvatar';
 import { useSettled } from '../hooks/useSettled';
 import { useKept } from '../context/TrailContext';
 import { SearchField } from '../components/SearchField';
+import { Segmented } from '../components/Segmented';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -62,14 +63,16 @@ export function CoursePeoplePage() {
   const groups = params.get('view') === 'groups';
   return (
     <>
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('View')}>
-        <button onClick={() => setParams({}, { replace: true })} aria-pressed={!groups} className={pillClass(!groups)}>
-          {t('People')}
-        </button>
-        <button onClick={() => setParams({ view: 'groups' }, { replace: true })} aria-pressed={groups} className={pillClass(groups)}>
-          {t('Groups')}
-        </button>
-      </div>
+      <Segmented
+        label={t('View')}
+        options={[
+          { value: 'people', label: t('People') },
+          { value: 'groups', label: t('Groups') },
+        ]}
+        value={groups ? 'groups' : 'people'}
+        onChange={(view) => setParams(view === 'groups' ? { view } : {}, { replace: true })}
+        className="mb-3"
+      />
       {groups ? <CourseGroups courseId={courseId} /> : <PeopleList />}
     </>
   );
