@@ -9,6 +9,9 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { parseEmails } from '../lib/groups';
 import { installFetch, json, type Call } from '../test/fakeFetch';
+// The pages App loads when they are first shown: loaded here, before the clock of the first test on each starts.
+import '../pages/CoursePagesPage';
+import '../pages/GroupsPage';
 
 // Writing a page where students may, and starting a group, against a fake Canvas.
 

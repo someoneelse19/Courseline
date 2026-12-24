@@ -70,6 +70,10 @@ extension's own logic is tested by `extension/**/*.test.js` (plain JS, run by th
 Chrome with the unpacked extension against a mock Canvas; start `npm run dev` first) is separate: neither `npm test` nor
 CI runs it, and it exists only on `extension-edition` (`main` has no extension to test).
 
+A test must pass on a busy computer: wait for the event itself (a save that came through), not for a time to pass or a
+number of frames. A test that opens a screen through `App` imports that page at its top, so loading it is not in the
+test's time.
+
 ## Check how the screens look
 
 `npm run visual` takes screenshots of the main screens (the dashboard, the course list, a course's Pages tab, its

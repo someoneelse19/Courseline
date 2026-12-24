@@ -117,7 +117,8 @@ describe('CoursePagesPage', () => {
     const rows = () => [...el.querySelectorAll('[data-reorder-row]')];
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       const i = rows().indexOf(this);
-      const [top, height] = i >= 0 ? [i * 50, 50] : [0, 150];
+      // The page that scrolls is much taller than the list: near its end the drag would scroll it, a step with every frame.
+      const [top, height] = i >= 0 ? [i * 50, 50] : [0, this === document.documentElement ? 700 : 150];
       return { top, height, bottom: top + height, left: 0, right: 300, width: 300, x: 0, y: top } as DOMRect;
     });
     const handle = el.querySelector('button[aria-label="Drag Unit 1 to reorder"]')!;
