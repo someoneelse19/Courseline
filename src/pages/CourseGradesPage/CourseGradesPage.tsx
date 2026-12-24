@@ -361,7 +361,8 @@ export function CourseGradesPage() {
                           {i.omitted && <span className={chipClass}>{t('not in final grade')}</span>}
                           </div>
                         </td>
-                        <td className={cell('hidden whitespace-nowrap px-3 py-2 text-muted md:table-cell')}>{i.dueAt ? formatDue(i.dueAt) : '—'}</td>
+                        {/* On a narrow window the date and its time may take two lines, so the table still fits its card. */}
+                        <td className={cell('hidden px-3 py-2 text-muted md:table-cell lg:whitespace-nowrap')}>{i.dueAt ? formatDue(i.dueAt) : '—'}</td>
                         <td className={cell('hidden px-3 py-2 sm:table-cell')}>
                           <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${st.className}`}>{st.label}</span>
                         </td>
