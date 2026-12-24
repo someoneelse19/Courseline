@@ -5,7 +5,7 @@ import { Attachments } from '../components/Attachments';
 import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -57,7 +57,7 @@ export function PeerReviewPage() {
     <>
       <BackLink to={back}>{a.name}</BackLink>
       <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-xl font-bold tracking-tight">{t('Peer review: {name}', { name })}</h2>
+        <h2 className={itemTitleClass}>{t('Peer review: {name}', { name })}</h2>
         <div className="flex flex-wrap items-center gap-2">
           {status && <span className={`rounded-full px-3 py-1 text-sm font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>}
           <OpenInCanvas href={inCanvas} button />

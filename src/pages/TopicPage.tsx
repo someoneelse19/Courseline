@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard, itemTitleClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -128,7 +128,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
         <>
           <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-xl font-bold tracking-tight">{topic.title}</h2>
+              <h2 className={itemTitleClass}>{topic.title}</h2>
               <p className="mt-1 text-sm text-muted">{[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">

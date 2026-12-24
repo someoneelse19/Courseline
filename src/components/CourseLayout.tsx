@@ -9,7 +9,7 @@ import { CourseTitle } from './CourseTitle';
 import { courseTabTitle, useRecordVisit } from '../hooks/useRecordVisit';
 import { emptySyllabus } from '../lib/canvasTab';
 import { PullDown } from './PullDown';
-import { ErrorMessage, Spinner } from './ui';
+import { ErrorMessage, pageTitleClass, Spinner } from './ui';
 import { usePhone } from '../hooks/usePhone';
 import { t } from '../i18n';
 
@@ -111,7 +111,7 @@ export function CourseLayout() {
       <header key="header" ref={header} data-course-header="" className="relative z-20 -mx-4 mb-4 bg-page px-4 before:absolute before:inset-x-0 before:bottom-full before:h-3 before:bg-page md:-mx-6 md:px-6 [@media(min-height:640px)]:sticky [@media(min-height:640px)_and_(min-width:48rem)]:-top-3">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight">{course.data.name}</h1>
+            <h1 className={pageTitleClass}>{course.data.name}</h1>
             <p className="mt-1 text-sm text-muted">{t('Current grade: {grade}', { grade: courseGradeText(course.data) })}</p>
           </div>
           <CourseSearch courseId={courseId} />

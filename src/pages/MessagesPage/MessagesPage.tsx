@@ -82,7 +82,7 @@ export function MessagesPage() {
             the white conversation, and white on a phone. SwipeRow's rows match it. */}
         <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:w-80 md:border-r md:bg-surface-2 md:dark:bg-page md:shrink-0`}>
           <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
-            <h1 className="min-w-0 flex-1 text-lg font-semibold max-md:text-xl max-md:font-bold">{t('Messages')}</h1>
+            <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight max-md:text-xl">{t('Messages')}</h1>
             {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
             <AddButton label={t('New message')} icon="compose" to="/messages/new" />
           </div>

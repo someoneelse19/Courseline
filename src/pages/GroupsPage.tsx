@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -236,7 +236,7 @@ export function GroupPage() {
         <>
           <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight">{group.data.name}</h1>
+              <h1 className={pageTitleClass}>{group.data.name}</h1>
               <p className="mt-1 text-sm text-muted">
                 {[courseName ?? group.data.context_name, group.data.members_count != null ? tn(group.data.members_count, '{n} member', '{n} members') : null]
                   .filter(Boolean)

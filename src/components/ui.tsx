@@ -236,8 +236,14 @@ export function EmptyCard({ children, className }: { children: ReactNode; classN
   );
 }
 
+/** The title of a page the sidebar opens, or of a course, a group or a community: an <h1>. */
+export const pageTitleClass = 'text-2xl font-bold tracking-tight';
+
+/** The title of one thing inside those (an assignment, a discussion, a quiz, a page): an <h2>, a step smaller, and smaller again on a phone. */
+export const itemTitleClass = 'min-w-0 text-xl font-bold tracking-tight wrap-break-word max-md:text-lg max-md:leading-tight';
+
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="mb-4 text-2xl font-bold tracking-tight">{children}</h1>;
+  return <h1 className={`mb-4 ${pageTitleClass}`}>{children}</h1>;
 }
 
 /**

@@ -10,7 +10,7 @@ import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked } from '../components/ui';
+import { BackLink, buttonClass, Card, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked, itemTitleClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -201,7 +201,7 @@ export function AssignmentDetailPage() {
       <BackLink to={`/courses/${courseId}/assignments`}>{t('Assignments')}</BackLink>
       <div className="mb-4 mt-1">
         <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:gap-2">
-          <h2 className="min-w-0 text-xl font-bold tracking-tight wrap-break-word max-md:text-lg max-md:leading-tight">{a.name}</h2>
+          <h2 className={itemTitleClass}>{a.name}</h2>
           <div className="flex flex-wrap items-center gap-2 max-md:shrink-0 max-md:flex-nowrap">
             {hasNewFeedback && !(phone && submitted) && <NewPill>{t('New feedback')}</NewPill>}
             <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>

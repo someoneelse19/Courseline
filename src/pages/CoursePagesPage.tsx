@@ -8,7 +8,7 @@ import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { SectionOrder } from '../components/SectionOrder';
-import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard } from '../components/ui';
+import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard, itemTitleClass } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -223,7 +223,7 @@ export function CoursePagesPage() {
       <>
         <BackLink to={`/courses/${courseId}`}>{t('Pages')}</BackLink>
         <div className="mb-3 mt-1 flex items-start gap-2">
-          <h2 className="min-w-0 flex-1 text-lg font-bold leading-tight tracking-tight">{open.title}</h2>
+          <h2 className={`flex-1 ${itemTitleClass}`}>{open.title}</h2>
           {open.kind === 'module' && <ModuleBadge module={open.module} />}
           {open.html_url && (
             <OpenInCanvas href={open.html_url} button />

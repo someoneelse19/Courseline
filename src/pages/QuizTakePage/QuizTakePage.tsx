@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { QuizSubmission } from '../../api/types';
 import { ToolCard } from '../../components/ToolCard';
-import { actionsClass, BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner } from '../../components/ui';
+import { actionsClass, BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, itemTitleClass } from '../../components/ui';
 import { HtmlContent } from '../../components/HtmlContent';
 import { useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
@@ -112,7 +112,7 @@ export function QuizTakePage() {
   return (
     <>
       {back}
-      <h2 className="mb-4 mt-1 text-xl font-bold tracking-tight">{q.title}</h2>
+      <h2 className={`mb-4 mt-1 ${itemTitleClass}`}>{q.title}</h2>
       {body}
     </>
   );
