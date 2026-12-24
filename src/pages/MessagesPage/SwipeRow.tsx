@@ -101,7 +101,7 @@ export function SwipeRow({
           ref={content}
           // Opaque, over the buttons, in the list's own color (MessagesPage).
           // A finger held on it, or slow, is still a swipe: iOS would lift the link out or offer to open it.
-          className="relative select-none bg-surface-2 max-md:dark:bg-page [-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none]"
+          className="relative select-none bg-surface dark:bg-page md:bg-surface-2 md:dark:bg-page [-webkit-touch-callout:none] [&_a]:[-webkit-user-drag:none]"
           // An open row closes on a tap instead of opening the conversation.
           onClickCapture={(e) => {
             if (!open) return;

@@ -41,7 +41,7 @@ export function ReplyAction({ name, onClick }: { name: string; onClick: () => vo
  * `nameOf` gives the name above a run by someone else (nothing when empty: a conversation between two people).
  * `isNew` puts the unread dot beside a bubble. `action`: a control beside a bubble,
  * shown while the pointer is on it (always on a touch screen). `children` draws what is in a bubble. `onPanel`: the thread is on a gray panel, so the bubbles are white.
- * `onPage`: on a phone in dark mode the thread is on the black page, where the usual fill would be as dark as a file card in the bubble.
+ * `onPage`: in dark mode the thread is on the black page, where the usual fill would be as dark as a file card in the bubble.
  * `onReply`: a bubble swiped right answers it, the student's own too. `swipeArea`: the element that takes the swipes, so one started between
  * or beside the bubbles counts too (the thread's scroll area; the bubbles themselves without it).
  */
@@ -105,7 +105,7 @@ export function ChatBubbles<M extends Threaded>({
             <div data-slide className={`group/bubble relative flex w-full touch-pan-y items-center gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
               <div
                 className={`min-w-0 max-w-[80%] break-words rounded-2xl px-3.5 py-2 text-sm ${
-                  mine ? 'bubble-mine bg-accent-600 text-white' : `${onPanel ? 'bg-surface' : 'bg-fill'} ${onPage ? 'max-md:dark:bg-surface-2' : ''} text-label`
+                  mine ? 'bubble-mine bg-accent-600 text-white' : `${onPanel ? 'bg-surface' : 'bg-fill'} ${onPage ? 'dark:bg-surface-2' : ''} text-label`
                 } ${mine ? (last ? 'rounded-br-md' : '') : last ? 'rounded-bl-md' : ''}`}
               >
                 {children(m, mine)}
