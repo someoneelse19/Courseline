@@ -71,7 +71,7 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
               )}
               {byGroup && teams.length > 1 && (
                 <label className="mt-1 flex items-center gap-2 text-xs text-muted">
-                  {t('Book for')}
+                  <span className="shrink-0">{t('Book for')}</span>
                   <Select label={t('Book for')} size="sm" value={team?.id} onChange={(to) => setForGroup((m) => ({ ...m, [group.id]: to }))} options={teams.map((g) => ({ value: g.id, label: g.name }))} />
                 </label>
               )}

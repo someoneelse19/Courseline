@@ -131,6 +131,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                       <td key={c.id} className="px-2 py-2 align-top">
                         <Select
                           label={t('How often to send {category} to {channel}', { category: name, channel: channelLabel(c) })}
+                          title={name}
                           size="sm"
                           className="w-full min-w-[8.5rem]"
                           value={frequency}

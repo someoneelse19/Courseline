@@ -15,6 +15,8 @@ type Value = string | number;
 export interface SelectOption<T extends Value> {
   value: T;
   label: string;
+  /** What the button says once it is picked, when the label is too long for it. */
+  short?: string;
   disabled?: boolean;
 }
 
@@ -29,6 +31,7 @@ const TYPING = 700;
 
 export function Select<T extends Value>({
   label,
+  title = label,
   value,
   options,
   onChange,
@@ -38,8 +41,9 @@ export function Select<T extends Value>({
   disabled,
   className = '',
 }: {
-  /** What it picks: its name for screen readers, and the title of a phone's sheet. */
+  /** What it picks: its name for screen readers, and the title of a phone's sheet unless `title` says it shorter. */
   label: string;
+  title?: string;
   value: T | undefined;
   options: readonly SelectOption<T>[];
   onChange: (value: T) => void;
@@ -88,6 +92,7 @@ export function Select<T extends Value>({
       if (e.key === 'Escape') close();
     },
   };
+  const chosen = options.find((o) => o.value === value);
   const list = { id: listId, label, options, value, onPick: pick, onClose: close };
 
   return (
@@ -108,13 +113,13 @@ export function Select<T extends Value>({
           inRow ? 'rounded-md bg-fill px-2 py-1 text-base active:bg-fill-strong' : `${fieldClass} ${SIZE[size]} enabled:hover:tint pointer-coarse:min-h-11 pointer-coarse:text-base`
         } ${className}`}
       >
-        <span className="truncate">{options.find((o) => o.value === value)?.label || '\u00a0'}</span>
+        <span className="truncate">{chosen?.short || chosen?.label || '\u00a0'}</span>
         <UiIcon name="chevronDown" className="h-4 w-4 shrink-0 text-muted" />
       </button>
       {open &&
         createPortal(
           <div className="contents" {...kept}>
-            {phone ? <PhoneList {...list} typed={open.typed} /> : <Dropdown {...list} typed={open.typed} at={trigger.current!} />}
+            {phone ? <PhoneList {...list} typed={open.typed} title={title} /> : <Dropdown {...list} typed={open.typed} at={trigger.current!} />}
           </div>,
           // Inside the dialog it belongs to, if any: a press in the list is then not one outside the dialog.
           trigger.current?.closest('[role="dialog"]') ?? document.body,
@@ -182,14 +187,14 @@ function Dropdown<T extends Value>({ at, ...list }: ListProps<T> & { at: HTMLEle
 }
 
 /** The list in a sheet, with a search field when it is long. */
-function PhoneList<T extends Value>(list: ListProps<T>) {
+function PhoneList<T extends Value>({ title, ...list }: ListProps<T> & { title: string }) {
   const [query, setQuery] = useState('');
   const q = foldName(query.trim());
   // After the sheet, which takes the focus itself as it opens.
   useEffect(() => document.getElementById(list.id)?.focus({ preventScroll: true }), [list.id]);
   const shown = q ? list.options.filter((o) => foldName(o.label).includes(q)) : list.options;
   return (
-    <Sheet title={list.label} onClose={list.onClose}>
+    <Sheet title={title} onClose={list.onClose}>
       {list.options.length >= SEARCH_FROM && (
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search…')} aria-label={t('Search…')} className={`mb-3 w-full px-3 py-2 ${fieldClass}`} />
       )}

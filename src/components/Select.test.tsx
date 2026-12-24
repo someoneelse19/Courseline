@@ -136,6 +136,15 @@ describe('Select on a phone', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('titles the sheet with `title`, and the button says the chosen option\'s `short`', async () => {
+    await show(<Select label="How often to send Grading to ana@school.test" title="Grading" value="d" options={[{ value: 'd', label: 'Daily summary, at six', short: 'Daily' }]} onChange={onChange} />);
+    const button = dropdown('How often to send Grading to ana@school.test')!;
+    expect(button.textContent).toBe('Daily');
+    await act(async () => button.click());
+    expect(list()!.closest('[role="dialog"]')!.getAttribute('aria-label')).toBe('Grading');
+    expect(document.querySelector('[role="option"]')!.textContent).toBe('Daily summary, at six');
+  });
+
   it('searches a long list, whatever the accents', async () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ value: `c${i}`, label: i === 17 ? 'Bogotá' : `City ${i}` }));
     await show(<Fruit options={many} />);

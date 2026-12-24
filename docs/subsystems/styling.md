@@ -55,7 +55,8 @@ A choice from a list is `components/Select.tsx`, never a `<select>`, whose list 
 <Select label={t('Sort discussions')} value={order} onChange={setOrder} options={[{ value: 'newest', label: t('Newest first') }]} />
 ```
 
-- `label` names it for screen readers and titles the phone's sheet, so give it even when the words are also beside it.
+- `label` names it for screen readers and titles the phone's sheet (`title` says it shorter there), so give it even when the
+  words are also beside it. An option's `short` is what the button says when the label is too long for it.
   Values are strings or numbers and keep their type; an empty choice is an option with the value `''`.
 - `size` is the height of what it stands beside: `sm` in a card's header or a table, `md` in a toolbar, `lg` in a form of
   full-width fields (with `className="w-full"`). `inRow` is the gray one for a row of a phone's sheet.

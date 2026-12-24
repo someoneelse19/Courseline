@@ -85,10 +85,12 @@ function AttemptSwitcher({ attempts, value, onChange }: { attempts: SubmissionAt
       className="max-w-[14rem]"
       value={value}
       onChange={onChange}
-      options={[...attempts].reverse().map((h) => ({
-        value: h.attempt!,
-        label: `${h.attempt === latest ? t('Attempt {n} (latest)', { n: h.attempt! }) : t('Attempt {n}', { n: h.attempt! })}${h.submitted_at ? ` · ${formatDue(h.submitted_at)}` : ''}`,
-      }))}
+      options={[...attempts].reverse().map((h) => {
+        const short = t('Attempt {n}', { n: h.attempt! });
+        const name = h.attempt === latest ? t('Attempt {n} (latest)', { n: h.attempt! }) : short;
+        // The rest only in the list: beside the card's title there is no room for it, and the card says the date below.
+        return { value: h.attempt!, short, label: h.submitted_at ? `${name} · ${formatDue(h.submitted_at)}` : name };
+      })}
     />
   );
 }
