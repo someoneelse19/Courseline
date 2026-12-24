@@ -1,4 +1,5 @@
 import { getLanguage } from '../i18n';
+import { VERSION } from './version';
 
 // A crash report: what the student can send from the crash screen (components/SendCrashReport.tsx), after seeing it.
 // Nothing is ever sent by itself. It says what broke and where in the app, never who, which school or which course:
@@ -36,7 +37,7 @@ export function screenOf(pathname: string): string {
 export function crashReport(error: unknown, pathname = window.location.pathname): CrashReport {
   const e = error instanceof Error ? error : new Error(String(error));
   return {
-    version: (import.meta.env.VITE_COMMIT ?? '').slice(0, 7) || 'dev',
+    version: VERSION,
     screen: screenOf(pathname),
     message: scrub(`${e.name}: ${e.message}`).slice(0, 500),
     stack: scrub(e.stack ?? '').slice(0, 4000),
