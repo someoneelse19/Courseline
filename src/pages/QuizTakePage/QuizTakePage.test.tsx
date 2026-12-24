@@ -297,6 +297,28 @@ describe('QuizTakePage', () => {
     expect(host.querySelector('[role=timer]')!.textContent).toMatch(/Time left: 2[45]:/);
   });
 
+  it('says when it ends until Canvas has said how much time is left, and never hands in for that', async () => {
+    vi.useFakeTimers();
+    try {
+      api.getQuizTimeLeft.mockRejectedValueOnce(new Error('offline')).mockReturnValueOnce(new Promise(() => {})).mockResolvedValueOnce({ time_left: 90 });
+      subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(Date.now() + 2000).toISOString() } as QuizSubmission];
+      await render();
+      await click(button('Resume attempt'));
+      const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+      await later(20_000); // the end has passed by this computer's clock; one request failed, one hangs
+      expect(host.textContent).toMatch(/Ends at .*\d:\d\d/);
+      expect(host.querySelector('[role=timer]')).toBeNull();
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      await later(12_000);
+      expect(host.textContent).not.toContain('Ends at');
+      expect(host.querySelector('[role=timer]')!.textContent).toMatch(/Time left: 1:(30|2\d)/);
+      await later(60_000);
+      expect(api.getQuizTimeLeft).toHaveBeenCalledTimes(3); // not asked again once it has said
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says when every attempt is used', async () => {
     subs = [{ id: 900, attempt: 2, workflow_state: 'complete', kept_score: 1, quiz_points_possible: 2 } as QuizSubmission];
     await render();

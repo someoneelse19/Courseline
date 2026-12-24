@@ -6,7 +6,7 @@ import { buttonClass, Card, ErrorMessage, Spinner } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { useAttemptQuestions } from '../../hooks/useCanvasData';
 import { t, tn } from '../../i18n';
-import { formatPoints } from '../../lib/format';
+import { formatEnd, formatPoints } from '../../lib/format';
 import { forgetReached, formatTimeLeft, inOrder, isAnswered, kindOf, readReached, saveReached, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
@@ -24,6 +24,9 @@ export function QuizAttempt(props: Props) {
   return <AttemptBody {...props} questions={inOrder(questions.data)} />;
 }
 
+/** How long to wait for Canvas to say how much time is left before asking again. */
+const ASK_AGAIN_MS = 15_000;
+
 /** Milliseconds left by Canvas's clock, then counted here; null for an attempt with no end, and until Canvas has said. */
 function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): number | null {
   const api = useApi();
@@ -31,18 +34,26 @@ function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): num
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!sub.end_at) return;
-    const byThisClock = Date.parse(sub.end_at);
-    let gone = false;
+    let answered = false;
     // The computer's clock may be off: Canvas says how long is left, and the end is counted from that. Nothing is counted
-    // before: with a clock that is ahead, the attempt would look over and be handed in as it opens.
-    api
-      .getQuizTimeLeft(courseId, quizId, sub.id)
-      .then((r) => {
-        if (!gone) setEnd(typeof r.time_left === 'number' ? Date.now() + r.time_left * 1000 : byThisClock);
-      })
-      .catch(() => !gone && setEnd(byThisClock));
+    // before (TimeLeft shows when it ends instead): with a clock that is ahead, the attempt would look over and be handed in
+    // as it opens. Canvas is asked again until it answers.
+    const ask = () =>
+      api.getQuizTimeLeft(courseId, quizId, sub.id).then(
+        (r) => {
+          if (answered || typeof r.time_left !== 'number') return;
+          answered = true;
+          clearInterval(again);
+          setNow(Date.now()); // still the time the page opened
+          setEnd(Date.now() + r.time_left * 1000);
+        },
+        () => {},
+      );
+    const again = setInterval(() => void ask(), ASK_AGAIN_MS);
+    void ask();
     return () => {
-      gone = true;
+      answered = true;
+      clearInterval(again);
     };
   }, [api, courseId, quizId, sub.id, sub.end_at]);
   useEffect(() => {
@@ -150,7 +161,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
           >
             <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} note={
                 <>
-                  <TimeLeft ms={timeLeft} tight className="mr-auto" />
+                  <TimeLeft ms={timeLeft} endAt={sub.end_at} tight className="mr-auto" />
                   <SaveNote state={saver.states[String(q.id)]} />
                 </>
               } handingIn={handingIn} />
@@ -171,7 +182,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 
       {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]">
-        <TimeLeft ms={timeLeft} />
+        <TimeLeft ms={timeLeft} endAt={sub.end_at} />
         <Card title={t('Questions')}>
           <ol className="grid grid-cols-5 gap-1.5">
             {questions.map((q, i) => {
@@ -245,11 +256,12 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 }
 
 /**
- * The time left, red in the last minute; nothing for an attempt with no end. A `timer` is not read out as it changes.
+ * The time left, red in the last minute; until Canvas has said it, when the attempt ends, as plain text; nothing for an
+ * attempt with no end. A `timer` is not read out as it changes.
  * `tight`: only the clock and the time on a phone, where the words do not fit beside the editor's button.
  */
-function TimeLeft({ ms, tight = false, className = '' }: { ms: number | null; tight?: boolean; className?: string }) {
-  if (ms == null) return null;
+function TimeLeft({ ms, endAt, tight = false, className = '' }: { ms: number | null; endAt?: string | null; tight?: boolean; className?: string }) {
+  if (ms == null) return endAt ? <p className={`text-sm text-muted ${className}`}>{t('Ends at {time}', { time: formatEnd(endAt) })}</p> : null;
   const time = formatTimeLeft(ms);
   return (
     <div role="timer" className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium tabular-nums ${ms < 60_000 ? 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-300' : 'border-edge'} ${className}`}>

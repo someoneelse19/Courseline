@@ -1383,6 +1383,7 @@ export const pt: Record<string, string> = {
   'Canvas did not save {n} answers. Look at the questions marked in red, then hand in again.': 'O Canvas não salvou {n} respostas. Veja as perguntas marcadas em vermelho e entregue de novo.',
   'One question at a time: once you go on, you cannot come back to a question.': 'Uma pergunta por vez: depois de avançar, você não pode voltar a uma pergunta.',
   '{n} of {total}': '{n} de {total}',
+  'Ends at {time}': 'Fim: {time}',
   'Time is up': 'O tempo acabou',
   'Time left: {time}': 'Tempo restante: {time}',
   'Questions': 'Perguntas',
