@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
@@ -11,6 +11,7 @@ import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hoo
 import { useVisibleCourses } from '../hooks/useCanvasData';
 import { useHiddenCalendars } from '../hooks/useHiddenCalendars';
 import { usePhone } from '../hooks/usePhone';
+import { useWeekSwipe } from '../hooks/useWeekSwipe';
 import { getLanguage, getLocale, t } from '../i18n';
 import { addDays, CALENDAR_VIEWS, dateKey, gridRange, keyDate, monthGrid, weekOf, type CalendarView } from '../lib/calendar';
 import { calendarListShown, showCalendarList } from '../lib/calendarFilter';
@@ -104,6 +105,10 @@ function Calendar({ courses }: { courses: Course[] }) {
     const to = view === 'year' ? new Date(year + n, month, 1) : new Date(year, month + n, 1);
     go(view, dateKey(to).slice(0, 7) === todayKey.slice(0, 7) ? todayKey : dateKey(to));
   };
+  const weekBox = useRef<HTMLDivElement>(null);
+  const weekSlide = useRef<HTMLDivElement>(null);
+  useWeekSwipe(weekBox, weekSlide, step, view === 'week');
+
   const [before, after] = {
     day: [t('Previous day'), t('Next day')],
     week: [t('Previous week'), t('Next week')],
@@ -201,7 +206,14 @@ function Calendar({ courses }: { courses: Course[] }) {
           {view === 'month' && (
             <MonthView days={monthGrid(year, month, weekStart)} month={month} items={items} selected={selected} openKey={shown?.key ?? null} onSelect={setSelected} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
           )}
-          {view === 'week' && <TimeGrid days={weekOf(date, weekStart)} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />}
+          {view === 'week' && (
+            // Two fingers sideways on a trackpad: the week before or after (useWeekSwipe).
+            <div ref={weekBox} className="flex min-h-0 flex-1 touch-pan-y overflow-hidden">
+              <div ref={weekSlide} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <TimeGrid days={weekOf(date, weekStart)} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
+              </div>
+            </div>
+          )}
           {view === 'day' && (
             <div className="flex min-h-0 flex-1">
               <TimeGrid days={[at]} items={items} openKey={shown?.key ?? null} onOpen={openItem} onNew={add} />

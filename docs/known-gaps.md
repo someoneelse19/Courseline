@@ -168,6 +168,11 @@ Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses th
   long), a thread (your own bubbles show the times; swiping someone else's answers it) and an announcement's replies.
   Its distances and speed are fixed in `TRACKPAD` (`lib/swipeSettings.ts`), as the owner set them (Dec 23, 2026). If Chrome still goes back, check that the gesture's first event reaches the listener: `passive: false`, on an
   element under the pointer.
+- **Swiping weeks in the desktop calendar, in Chrome on the Mac** (Dec 24, 2026). Two fingers sideways over the week
+  go to the week before or after, and Chrome's back / forward swipe should stay off (`overscroll-behavior-x: none` on
+  the page while the week is shown, and every sideways wheel event the swipe takes is cancelled). Generated wheel events
+  never start Chrome's own gesture, so only a real trackpad shows whether it stays off; try it with the pointer over
+  the week, and over the header and the calendar list beside it.
 - **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`). The Messages rows' springs and thresholds
   (`SWIPE` in `lib/swipeMotion.ts`) were checked with generated touches in Chrome only; how they feel, and the frame
   rate in a long list, need a real phone. On an iPhone also check what Chrome cannot show: a swipe that drifts up or

@@ -280,6 +280,34 @@ describe('calendar views', () => {
     expect(host.querySelector('h1')!.textContent).toContain('March');
   }, 15_000);
 
+  it('goes to the next or previous week with two fingers sideways on a trackpad, one week per swipe', async () => {
+    await show('/calendar?view=week&date=2026-10-07');
+    await until('all-day');
+    const firstDay = () => columns()[0].getAttribute('data-day');
+    const start = firstDay()!;
+    let t = 1000;
+    // Sent at once, with the Mac's own times: the swipe ends where the fingers left, whatever the machine's speed.
+    const flick = (way: 1 | -1) => {
+      t += 1000;
+      const box = columns()[0].closest('.touch-pan-y')!;
+      const events: [number, number][] = [
+        ...[3, 8, 7, 14, 12, 24, 29, 25, 33].map((px): [number, number] => [8, px]),
+        ...Array.from({ length: 30 }, (_, i): [number, number] => [i ? 16.7 : 25, Math.round(60 * 0.95 ** i)]),
+      ];
+      act(() => {
+        for (const [dt, px] of events) {
+          const e = new WheelEvent('wheel', { deltaX: way * px, bubbles: true, cancelable: true });
+          Object.defineProperty(e, 'timeStamp', { value: (t += dt) });
+          box.dispatchEvent(e);
+        }
+      });
+    };
+    flick(1); // fingers to the left: the next week
+    expect(firstDay()).toBe(key(new Date(new Date(`${start}T12:00`).getTime() + 7 * 86_400_000)));
+    flick(-1);
+    expect(firstDay()).toBe(start);
+  }, 15_000);
+
   it('opens on the view and day in the address', async () => {
     await show('/calendar?view=day&date=2026-10-06');
     await until('No event selected');
