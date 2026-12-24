@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { watchQuietFocus } from '../lib/quietFocus';
+import { VERSION } from '../lib/version';
 
 // For finding out what a real iPhone does with the keyboard, which nothing else here can show: tap "Courseline" in the
 // header five times to open or close it, tap a field, and take a screenshot, or a screen recording: the last line is
 // a timeline (ms since it opened) of iOS's height and offset next to the frame's own --app-top, and of the focus. English only, and not in the menus: it is
-// for whoever fixes the app.
+// for whoever fixes the app. The first line starts with the commit of the build.
+//
+// While it is open, the message box of a conversation is also hidden for a moment as it gets the focus (HIDE and SHOW in
+// the timeline), a trial to keep iOS from sliding the page: lib/quietFocus.ts.
 
 const px = (n: number | undefined) => (n === undefined ? '-' : Math.round(n * 10) / 10);
 
@@ -25,7 +30,7 @@ function measure() {
 
 const about = () => {
   const standalone = matchMedia('(display-mode: standalone)').matches || !!(navigator as { standalone?: boolean }).standalone;
-  return `${standalone ? 'home screen' : 'browser'} · ${/OS (\d+[_\d]*)/.exec(navigator.userAgent)?.[1] ?? '?'} · Version ${/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? '?'}`;
+  return `${VERSION} · ${standalone ? 'home screen' : 'browser'} · ${/OS (\d+[_\d]*)/.exec(navigator.userAgent)?.[1] ?? '?'} · Version ${/Version\/([\d.]+)/.exec(navigator.userAgent)?.[1] ?? '?'}`;
 };
 
 export function ViewportReadout() {
@@ -33,12 +38,14 @@ export function ViewportReadout() {
   const [past, setPast] = useState<string[]>([]);
   const start = useRef(performance.now());
   const last = useRef('');
-  const note = (what: string) => setPast((p) => [...p, `${Math.round(performance.now() - start.current)} ${what}`].slice(-14));
+  const note = (what: string) => setPast((p) => [...p, `${Math.round(performance.now() - start.current)} ${what}`].slice(-20));
   useEffect(() => {
     const focus = (e: FocusEvent) => note(`${e.type === 'focusin' ? 'IN' : 'OUT'} ${(e.target as Element | null)?.tagName?.toLowerCase() ?? ''}`);
     document.addEventListener('focusin', focus);
+    const stop = watchQuietFocus(note);
     document.addEventListener('focusout', focus);
     return () => {
+      stop();
       document.removeEventListener('focusin', focus);
       document.removeEventListener('focusout', focus);
     };

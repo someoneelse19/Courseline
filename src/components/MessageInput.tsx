@@ -20,6 +20,7 @@ export function MessageInput({
   label,
   focusOn,
   mentions,
+  quietFocus,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -28,6 +29,8 @@ export function MessageInput({
   label: string;
   focusOn?: unknown;
   mentions?: MentionSupport;
+  /** An iPhone should not slide the page to it (a trial: lib/quietFocus.ts). */
+  quietFocus?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const listId = useId();
@@ -117,6 +120,7 @@ export function MessageInput({
         disabled={disabled}
         aria-label={label}
         placeholder={label}
+        data-quiet-focus={quietFocus ? '' : undefined}
         {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-controls': open ? listId : undefined, 'aria-activedescendant': open ? `${listId}-${active}` : undefined } : {})}
         onChange={(e) => {
           onChange(e.target.value);

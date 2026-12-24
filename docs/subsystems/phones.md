@@ -56,6 +56,13 @@ app, only by native apps. Tried and dropped, on iOS 27.2 (a recording, Dec 23, 2
   (react-native-keyboard-controller does this, tested on iOS 27.3): iOS still slid, and closing got worse, the frame
   up to 150 px above the top for 0.3 s, as iOS started sliding back later than usual.
 
+On trial (`lib/quietFocus.ts`), only while the five-tap readout is open and only for the message box of a conversation:
+WebKit centers a focused field above the keyboard, even one already in view, but its source skips that while the
+field's text is transparent. So the box is transparent from the moment it gets the focus until it is above the keyboard
+(150 ms at least; 300 ms if no keyboard comes; 700 ms at most), with an inert copy drawn in its place. It also comes
+back on blur, when the page is hidden and when the box or the readout goes away. If iOS then leaves `offsetTop` at 0,
+the header has nothing to keep in step with; if not, `lib/viewport.ts` follows as before. Not yet seen on a phone.
+
 To try once the phone is on iOS 27.3 or later (the readout shows the version): Safari 27.3 (Dec 14, 2026) added
 `interactive-widget=resizes-content` to the viewport meta tag, which makes iOS shrink the layout above the keyboard
 itself, so there would be nothing to keep in step. Apple does not say whether iOS still slides the page with it,
@@ -65,7 +72,7 @@ older iOS. A sticky header or a fixed frame that only pads its bottom does not h
 No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
 (`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open. Its last line
 is a timeline (ms since it opened) of iOS's height and offset next to the frame's `--app-top`, and of the focus coming
-and going (IN / OUT): left open during a screen recording, it shows when iOS moves compared with the frame.
+and going (IN / OUT), and of the trial above (HIDE / SHOW): left open during a screen recording, it shows when iOS moves compared with the frame.
 
 Opened from the home screen, iOS fades the top of the page unless something fixed or sticky, opaque and at least 90%
 of the width is there: that is why `Header` is `sticky top-0` with a solid background. Do not make it translucent.

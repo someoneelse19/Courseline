@@ -144,6 +144,7 @@ describe('Messages', () => {
     await show('/messages/1');
     await until(says('See you in the lab'), 'showed the thread');
     await until(says('Subject 50'), 'showed the list');
+    expect(document.querySelectorAll('textarea[data-quiet-focus]')).toHaveLength(1); // the reply box (lib/quietFocus.ts)
     const before = inboxPages().length;
     await act(async () => button('Star')!.click());
     await until(() => calls.some((c) => path(c) === '/api/v1/conversations/1' && c.init?.method === 'PUT'), 'told Canvas');
