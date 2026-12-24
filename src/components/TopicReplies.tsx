@@ -115,7 +115,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
         void send();
       }}
     >
-      <TypedBack back={draft.back} restart={draft.restart} className="mb-2" />
+      <TypedBack back={draft.back} failed={draft.failed} restart={draft.restart} className="mb-2" />
       <Composer
         text={text}
         onText={(text) => draft.change({ text })}

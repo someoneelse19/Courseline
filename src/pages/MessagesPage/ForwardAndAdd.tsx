@@ -4,6 +4,7 @@ import type { Conversation } from '../../api/types';
 import { Composer, useAttachments } from '../../components/Composer';
 import { buttonClass, ErrorMessage } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
+import { useOnScreen } from '../../context/TrailContext';
 import { forwardSubject } from '../../lib/messages';
 import { t, tn } from '../../i18n';
 import { useMailRefresh } from './mailActions';
@@ -43,6 +44,7 @@ function Pane({ title, onClose, children, footer }: { title: string; onClose: ()
 export function ForwardForm({ conversation, onClose }: { conversation: Conversation; onClose: () => void }) {
   const api = useApi();
   const navigate = useNavigate();
+  const onScreen = useOnScreen();
   const refresh = useMailRefresh();
   const [courseId, setCourseId] = useState<number | null>(courseOf(conversation.context_code));
   const [to, setTo] = useState<number[]>([]);
@@ -65,7 +67,7 @@ export function ForwardForm({ conversation, onClose }: { conversation: Conversat
         forwardedMessageIds: ids,
       });
       refresh();
-      navigate(created[0] ? `/messages/${created[0].id}` : '/messages');
+      if (onScreen()) navigate(created[0] ? `/messages/${created[0].id}` : '/messages');
     } catch (e) {
       setError((e as Error).message);
       setSending(false);

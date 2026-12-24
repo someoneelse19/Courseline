@@ -81,14 +81,34 @@ export function useBack(fallback: string): { to: string; label: string | null; o
 }
 
 /**
+ * For what opens once a request is done (the new discussion, the group just made): says whether the form that asked is
+ * still on screen. If not, the student went elsewhere meanwhile and stays there.
+ */
+export function useOnScreen(): () => boolean {
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => void (shown.current = false);
+  }, []);
+  return useCallback(() => shown.current, []);
+}
+
+/**
  * Leaves a screen that is finished with (a conversation archived, a post deleted) for `path`: a step back when the
  * student came from there, else in this screen's place, so Back does not return to it.
+ * Does nothing when it was left already, before the request was done.
  */
 export function useLeaveTo(): (path: string) => void {
   const trail = useContext(TrailContext)?.trail;
   const navigate = useNavigate();
+  const onScreen = useOnScreen();
   const before = trail?.steps[trail.at - 1]?.path;
-  return useCallback((path) => (before === path ? stepBack(navigate, 1, path) : navigate(path, { replace: true })), [before, navigate]);
+  return useCallback(
+    (path) => {
+      if (onScreen()) void (before === path ? stepBack(navigate, 1, path) : navigate(path, { replace: true }));
+    },
+    [before, navigate, onScreen],
+  );
 }
 
 /**
@@ -124,6 +144,8 @@ interface Unsaved<T> {
   value: T;
   /** What the form started from when it was typed. */
   from: T;
+  /** It was sent and that failed. */
+  failed?: boolean;
 }
 /** Kept with the text, but nothing typed by themselves: who a reply answers and who it names. */
 const ASIDE = ['to', 'picked'];
@@ -136,7 +158,7 @@ const same = (a: unknown, b: unknown) => {
  * useState for a form's fields that outlives the form: left with something typed (Back, a swipe, a link), the same form
  * opens with it again. `id` says what is written, with its number, so that it never comes back in another one ("new …" for
  * what has none yet); null keeps nothing. In memory only. Save it through `send`, and call `forget` when it is discarded. `back`: it came back, and with "changed", what the
- * form starts from (`now`) is no longer what it was then; `restart` drops it. Show both with <TypedBack>.
+ * form starts from (`now`) is no longer what it was then; `failed`: sending it had failed; `restart` drops it. Show both with <TypedBack>.
  */
 export function useUnsaved<T extends object>(id: string | null, now: T) {
   const kept = useContext(TrailContext)?.kept;
@@ -165,7 +187,7 @@ export function useUnsaved<T extends object>(id: string | null, now: T) {
     try {
       return await run();
     } catch (e) {
-      if (entry && !kept!.has(key!)) kept!.set(key!, entry);
+      if (entry && !kept!.has(key!)) kept!.set(key!, { ...entry, failed: true });
       throw e;
     }
   };
@@ -181,5 +203,5 @@ export function useUnsaved<T extends object>(id: string | null, now: T) {
     show(start);
     setBack(null);
   };
-  return { value, change, typed: !same(value, start), back, restart, forget, send };
+  return { value, change, typed: !same(value, start), back, failed: !!was?.failed, restart, forget, send };
 }

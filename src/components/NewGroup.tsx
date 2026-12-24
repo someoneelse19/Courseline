@@ -4,6 +4,7 @@ import { CanvasApiError } from '../api/client';
 import type { NewGroupInput } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
+import { useOnScreen } from '../context/TrailContext';
 import { useCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
@@ -20,6 +21,7 @@ export function NewGroup() {
   const { baseUrl } = useAuth();
   const store = useQueryStore();
   const navigate = useNavigate();
+  const onScreen = useOnScreen();
   const courses = useCourses().data ?? [];
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -42,7 +44,7 @@ export function NewGroup() {
       store.refreshMatching((key) => key === 'groups');
       // The group is there whatever happens to the invitations, so it opens and says when they did not go out.
       const uninvited = invited.valid.length > 0 && (await api.inviteToGroup(group.id, invited.valid).then(() => false, () => true));
-      navigate(`/groups/${group.id}`, { state: uninvited ? { uninvited: invited.valid } : undefined });
+      if (onScreen()) navigate(`/groups/${group.id}`, { state: uninvited ? { uninvited: invited.valid } : undefined });
     } catch (e) {
       const refused = e instanceof CanvasApiError && (e.status === 401 || e.status === 403);
       setError(refused ? t('Your school does not let students make groups like this. A teacher may allow them inside a course: see below.') : (e as Error).message);

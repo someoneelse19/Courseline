@@ -55,6 +55,9 @@ so Back never steps through them, and steps with the same address as this screen
   opens in this one's place (`stepBack`), unless the student has opened something else meanwhile.
 - **Leaving a screen that is finished with** (a conversation archived, a post deleted): `useLeaveTo()`, not
   `navigate('/messages')`, which would leave the list in the history twice.
+- **What opens once a request is done** (the new discussion, group, page or conversation, the list after deleting) opens only
+  if the form that asked is still on screen: `useOnScreen()`, which `useLeaveTo` has in it. Whoever left meanwhile stays
+  where they are; the lists still load again.
 - **A link one level up** (a folder's): `useUp(to)`, a step back when the student came from there.
 - **How a screen was set** (its tab, its filter, what was searched for) is there again on Back: `useKept(name, initial)`
   instead of `useState`. Arriving anew starts from `initial`. It is kept in memory, so not over a reload. What has a place
@@ -74,6 +77,6 @@ Going back never waits for an answer: holding up the browser's history is fragil
 - When what the form starts from (`now`) is no longer what it was, the note says that too: the text was changed in Canvas
   since, and saving replaces that change.
 - Saving (through `send`), discarding and signing out remove it. While it is being sent it is not offered in another form,
-  so nothing is sent twice; if that fails it is there again. In memory only: a reload or another language of the app loses it. An attached
+  so nothing is sent twice; if that fails it is there again, and the note says that it could not be sent. In memory only: a reload or another language of the app loses it. An attached
   file is not kept.
 - Not for a quiz's answers or an assignment's text, which are saved as they are typed.

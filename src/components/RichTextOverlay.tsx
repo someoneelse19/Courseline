@@ -110,6 +110,7 @@ export function RichTextOverlay({
         <div {...(saving && { inert: '' })} className="flex h-full min-h-0 flex-col">
           <TypedBack
             back={text.back}
+            failed={text.failed}
             restart={() => {
               text.restart();
               setRound(round + 1);

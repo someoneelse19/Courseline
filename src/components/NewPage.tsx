@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Page } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
+import { useOnScreen } from '../context/TrailContext';
 import { changedByPageEdit, pageContext } from '../lib/pageEditing';
 import { t } from '../i18n';
 import { RichTextOverlay } from './RichTextOverlay';
@@ -14,12 +15,13 @@ import { AddButton } from './AddButton';
 export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; id: number; onCreated?: (page: Page) => void }) {
   const api = useApi();
   const store = useQueryStore();
+  const onScreen = useOnScreen();
   const [open, setOpen] = useState(false);
   const create = async (html: string, title: string) => {
     const page = await api.createPage(pageContext(where, id), title, html);
     setOpen(false);
     store.refreshMatching((key) => changedByPageEdit(key, where, id, page.url ?? ''));
-    onCreated?.(page);
+    if (onScreen()) onCreated?.(page);
   };
   return (
     <>

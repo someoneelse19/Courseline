@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { TopicContext } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { useUnsaved } from '../context/TrailContext';
+import { useOnScreen, useUnsaved } from '../context/TrailContext';
 import { t } from '../i18n';
 import { contextKey, discussionRoute } from '../lib/discussions';
 import { textToHtml } from '../lib/messages';
@@ -30,6 +30,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
   const api = useApi();
   const store = useQueryStore();
   const navigate = useNavigate();
+  const onScreen = useOnScreen();
   const draft = useUnsaved(`new topic ${contextKey(context)}`, { title: '', text: '' });
   const { title, text } = draft.value;
   const [sending, setSending] = useState(false);
@@ -40,7 +41,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
     const topic = await draft.send(() => api.createDiscussion(context, title.trim(), html, attach.files[0]));
     if (typeof context === 'number') store.load(`discussions:${context}`, () => api.getDiscussions(context), true);
     else store.refreshMatching((key) => key === `groupDiscussions:${context.groupId}`);
-    navigate(discussionRoute(context, topic.id), { state: { topic } });
+    if (onScreen()) navigate(discussionRoute(context, topic.id), { state: { topic } });
   };
   const send = async () => {
     if (!title.trim() || !text.trim() || sending) return;
@@ -62,7 +63,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
         }}
         className="space-y-2"
       >
-        <TypedBack back={draft.back} restart={draft.restart} />
+        <TypedBack back={draft.back} failed={draft.failed} restart={draft.restart} />
         <input
           value={title}
           autoFocus

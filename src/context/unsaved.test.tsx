@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter, Route, Routes, useNavigate, useParams, type NavigateFunction } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams, type NavigateFunction } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiscussionTopic, Page, TopicReply } from '../api/types';
 import { NewDiscussion } from '../components/NewDiscussion';
@@ -10,7 +10,7 @@ import { PageTools } from '../components/PageTools';
 import { TopicEdit } from '../components/TopicEdit';
 import { TopicReplies } from '../components/TopicReplies';
 import { answer, question } from '../test/question';
-import { TrailProvider } from './TrailContext';
+import { TrailProvider, useLeaveTo } from './TrailContext';
 
 // Text typed in an editor, left without saving, and opened again (useUnsaved).
 
@@ -18,7 +18,8 @@ import { TrailProvider } from './TrailContext';
 
 const api = { updatePage: vi.fn(), createPage: vi.fn(), updateDiscussion: vi.fn(), createDiscussion: vi.fn(), postReply: vi.fn(), editReply: vi.fn(), getDiscussions: vi.fn() };
 vi.mock('./AuthContext', () => ({ useApi: () => api, useAuth: () => ({ source: 'token', baseUrl: 'https://school.test', user: { id: '42' } }) }));
-vi.mock('./DataContext', () => ({ useQueryStore: () => ({ get: () => undefined, load: vi.fn(), refreshMatching: vi.fn() }) }));
+const refreshed = vi.hoisted(() => vi.fn());
+vi.mock('./DataContext', () => ({ useQueryStore: () => ({ get: () => undefined, load: refreshed, refreshMatching: vi.fn() }) }));
 vi.mock('../hooks/useReadState', () => ({ useFreshReplies: () => new Set() }));
 const replies = [
   { id: 1, author: 'Ana', author_id: 7, message: '<p>Hello</p>', created_at: '2026-10-01T10:00:00Z', attachments: [], parent_id: null },
@@ -33,10 +34,13 @@ vi.mock('../components/RichTextEditor', () => ({
 
 let body = '<p>As it was</p>';
 const topic = (id: number): DiscussionTopic => ({ id, title: 'My question', message: '<p>Text</p>', permissions: { update: true, reply: true } }) as DiscussionTopic;
+let leaveTo: (path: string) => void;
+const Finished = () => ((leaveTo = useLeaveTo()), null);
 function Screen() {
   const { kind, id } = useParams();
   const n = Number(id);
   if (kind === 'page') return <PageTools key={id} where="course" id={1} page={{ url: id === 'new' ? id : `p${id}`, title: 'Cells', body, editing_roles: 'teachers,students' } as Page} />;
+  if (kind === 'finished') return <Finished />;
   if (kind === 'pages') return <NewPage key={id} where="course" id={n} />;
   if (kind === 'topics') return <NewDiscussion key={id} context={n} />;
   if (kind === 'edit') return <TopicEdit key={id} context={1} topic={topic(n)} onDeleted={() => {}} />;
@@ -46,7 +50,8 @@ function Screen() {
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let navigate: NavigateFunction;
-const Nav = () => ((navigate = useNavigate()), null);
+let at: string;
+const Nav = () => ((navigate = useNavigate()), (at = useLocation().pathname), null);
 const start = () =>
   act(async () =>
     root.render(
@@ -315,7 +320,7 @@ describe.each(Object.entries(forms))('%s, left while it is being sent', (name, f
     await act(async () => end.no());
     await open();
     expect(form.text()).toContain(name === 'an own reply' ? 'Better' : 'Mine');
-    expect(note()).toBe('What you typed before is back. Discard');
+    expect(note()).toBe('What you typed before is back. It could not be sent to Canvas. Discard');
   });
 
   it.each(['yes', 'no'] as const)('leaves what is written meanwhile alone (it worked: %s)', async (how) => {
@@ -328,6 +333,32 @@ describe.each(Object.entries(forms))('%s, left while it is being sent', (name, f
     await open();
     expect(form.text()).toContain('Newer');
   });
+});
+
+it('a discussion that is made after its form was left does not open itself', async () => {
+  let made = () => {};
+  api.createDiscussion.mockImplementation(() => new Promise((yes) => (made = () => yes({ id: 9 }))));
+  for (const stays of [false, true]) {
+    await go('/topics/1');
+    await press('New discussion');
+    await type(title(), 'Week 3');
+    await type(box(), 'text');
+    await press('Send');
+    if (!stays) await back();
+    refreshed.mockClear();
+    await act(async () => made());
+    expect(at).toBe(stays ? '/courses/1/discussions/9' : '/');
+    expect(refreshed).toHaveBeenCalled(); // the list has it either way
+  }
+});
+
+it('a screen left before its request was done is not left once more', async () => {
+  for (const stays of [false, true]) {
+    await go('/finished/1');
+    if (!stays) await go('/topic/6');
+    await act(async () => leaveTo('/pages/1'));
+    expect(at).toBe(stays ? '/pages/1' : '/topic/6');
+  }
 });
 
 it('an unfinished new page is not taken for a page called "New"', async () => {

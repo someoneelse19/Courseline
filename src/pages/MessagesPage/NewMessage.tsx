@@ -10,7 +10,7 @@ import { composeTarget, withSignature } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useMailRefresh } from './mailActions';
 import { CourseSelect, RecipientPicker } from './RecipientPicker';
-import { useBack } from '../../context/TrailContext';
+import { useBack, useOnScreen } from '../../context/TrailContext';
 
 // Messages: starting a new message (course, recipients, subject, text). With a token, a group the student is in can
 // be written to as a whole (`?group=<id>` picks one, from its page).
@@ -18,6 +18,7 @@ import { useBack } from '../../context/TrailContext';
 export function NewMessage({ search }: { search: string }) {
   const api = useApi();
   const navigate = useNavigate();
+  const onScreen = useOnScreen();
   const back = useBack('/messages');
   const refresh = useMailRefresh();
   const { source } = useAuth();
@@ -48,7 +49,7 @@ export function NewMessage({ search }: { search: string }) {
       const created = await api.createConversation({ recipients: to, ...(groups.length ? { groups } : {}), subject: subject.trim(), body: withSignature(body, sign ? signature : null), contextCode, files: attach.files });
       refresh();
       const first = created[0];
-      navigate(first ? `/messages/${first.id}` : '/messages', { replace: true });
+      if (onScreen()) navigate(first ? `/messages/${first.id}` : '/messages', { replace: true });
     } catch (e) {
       setError((e as Error).message);
     } finally {
