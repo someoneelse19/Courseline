@@ -23,7 +23,7 @@ const toggled = (list: number[], id: number) => (list.includes(id) ? list.filter
 function Pane({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
   return (
     <>
-      <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-separator bg-surface px-4 py-2">
         <h3 className="truncate text-sm font-semibold">{title}</h3>
         <button type="button" onClick={onClose} className={buttonClass('ghost', 'xs')}>
           {t('Cancel')}

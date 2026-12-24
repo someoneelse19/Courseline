@@ -92,7 +92,8 @@ export function MessagesPage() {
           {choice.view === 'comments' ? <CommentList choice={choice} /> : <ConversationList openId={openId} choice={choice} />}
         </section>
 
-        <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface`}>
+        {/* On a phone in dark mode, the page's black, which iOS also shows around the bar above the keyboard. The headers inside stay bg-surface. */}
+        <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface max-md:dark:bg-page`}>
           {composing ? <NewMessage search={search} /> : openId ? <Thread key={openId} id={openId} /> : <EmptyPane />}
         </section>
       </div>

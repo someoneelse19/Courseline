@@ -21,9 +21,6 @@ import { useBack, useLeaveTo } from '../../context/TrailContext';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
 
-/** On a phone in dark mode the thread and its message bar are the page's black, which also shows around iOS's keyboard bar. */
-const ground = 'max-md:dark:bg-page';
-
 function Body({ text }: { text: string }) {
   return (
     <>
@@ -129,8 +126,8 @@ export function Thread({ id }: { id: number }) {
     };
   }, [loaded, pane]);
 
-  if (error) return <div className={`flex-1 p-4 ${ground}`}><ErrorMessage error={error} onRetry={refetch} /></div>;
-  if (!data) return <div className={`flex-1 ${ground}`}><Spinner /></div>;
+  if (error) return <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>;
+  if (!data) return <Spinner />;
   const people = otherPeople(data, meId, user?.name);
   const authorOf = (m: ConversationMessage) => byId.get(Number(m.author_id)) ?? m.author_name ?? (Number(m.author_id) === meId ? user?.name : null) ?? t('Unknown author');
   // A new object each time, so answering the same message again puts the cursor back in the box.
@@ -138,7 +135,7 @@ export function Thread({ id }: { id: number }) {
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-separator px-4 py-3 max-md:gap-2.5 max-md:py-2">
+      <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2">
         <Link to={back.to} onClick={back.onClick} className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
@@ -160,7 +157,7 @@ export function Thread({ id }: { id: number }) {
         <AddPeopleForm conversation={data} onClose={() => setPane(null)} />
       ) : (
         <>
-          <div ref={transcript} className={`relative isolate min-h-0 flex-1 touch-pan-y space-y-4 overflow-x-hidden overflow-y-auto px-4 py-4 ${ground}`}>
+          <div ref={transcript} className="relative isolate min-h-0 flex-1 touch-pan-y space-y-4 overflow-x-hidden overflow-y-auto px-4 py-4">
             {data.message_count > messages.length && (
               <p className="text-center text-xs text-muted">
                 {t('Only the newest messages of this conversation have come through yet. They load when you open Messages (the extension reads them from Canvas).')}
@@ -358,7 +355,7 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
         e.preventDefault();
         void send();
       }}
-      className={`border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))] max-md:px-3 max-md:pt-2 ${ground}`}
+      className="border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))] max-md:px-3 max-md:pt-2"
     >
       <Composer
         text={text}
