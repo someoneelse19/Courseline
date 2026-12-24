@@ -23,9 +23,10 @@
 - **Dark mode:** every colored class that is not a color role needs a `dark:` twin. Deliberate exceptions: the viewer's spreadsheet page is
   white in both modes (`bg-white text-black`, `color-scheme: light`), so a file's own colors read as they were made; and
   the text-entry editor's optional white page, which uses `.force-light` to switch every `dark:` style inside it off.
-- **Messages on a phone, in dark mode:** an open conversation, New message, Forward and Add people have the page's black
-  (`max-md:dark:bg-page`, on the pane in `MessagesPage.tsx`) down through the message bar, so they run into the black iOS
-  shows around the bar above the keyboard. Their headers and the fields stay `bg-surface`; received bubbles are
+- **Messages on a phone, in dark mode:** the list, an open conversation, New message, Forward and Add people have the page's
+  black (`max-md:dark:bg-page`, on the two panes in `MessagesPage.tsx`; a list row has it too, `SwipeRow.tsx`, as it covers
+  its swipe buttons) down through the message bar, so they run into the black iOS
+  shows around the bar above the keyboard. Their headers, the list's title row and the fields are `bg-surface`; received bubbles are
   `bg-surface-2` there (`ChatBubbles`' `onPage`), as `bg-fill` over black is the same shade as a file card inside the bubble.
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below), and the calendar on a phone: `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread

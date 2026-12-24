@@ -77,9 +77,10 @@ export function MessagesPage() {
   return (
     <DeleteWithUndo>
       <div className="flex min-h-0 flex-1">
-        {/* The list: always on wide screens, alone on a phone until a conversation is opened. */}
-        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 md:w-80 md:shrink-0`}>
-          <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3">
+        {/* The list: always on wide screens, alone on a phone until a conversation is opened. There, in dark mode, it is the
+            page's black like the pane below, under a title row the color of a conversation's header; SwipeRow's rows match it. */}
+        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-r border-edge bg-surface-2 max-md:dark:border-r-0 max-md:dark:bg-page md:w-80 md:shrink-0`}>
+          <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 max-md:dark:bg-surface">
             <h1 className="min-w-0 flex-1 text-lg font-semibold max-md:text-xl max-md:font-bold">{t('Messages')}</h1>
             {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
             <Link to="/messages/new" title={t('New message')} className={`${buttonClass('primary')} max-md:h-9 max-md:w-9 max-md:rounded-full max-md:p-0`}>
