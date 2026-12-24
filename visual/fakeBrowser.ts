@@ -3,7 +3,7 @@
 // so the screens are the same every day. Nothing is sent anywhere: every Canvas request is answered here, and one the
 // fake Canvas has no answer for gets a 404, as a school's Canvas does for something it has off.
 import { canvasPath, essay, fakeCanvasAnswer, lab, quiz } from '../src/test/fakeCanvas';
-import { letters, more, moreGraphql } from './moreData';
+import { empty, letters, more, moreGraphql } from './moreData';
 
 /** "Today" on every screen: a Monday in the fake course's term. */
 const TODAY = Date.parse('2026-10-05T09:00:00Z');
@@ -27,7 +27,7 @@ localStorage.setItem('courseline.welcome', new URLSearchParams(location.search).
 
 /** `?more`: more of everything, for the dropdowns (moreData.ts). */
 const asked = new URLSearchParams(location.search).get('more');
-const added = asked === null ? {} : asked === 'letters' ? letters : more;
+const added = asked === null ? {} : asked === 'letters' ? letters : asked === 'empty' ? empty : more;
 
 const conversation = {
   id: 501,
@@ -120,7 +120,9 @@ const extra: Record<string, unknown> = {
 
 function answer(url: URL): unknown {
   const path = canvasPath(url);
-  if (path in added && !url.searchParams.has('only_announcements')) return added[path];
+  const announcements = url.searchParams.has('only_announcements');
+  if (announcements && `${path}?announcements` in added) return added[`${path}?announcements`];
+  if (path in added && !announcements) return added[path];
   if (path === '/api/v1/planner/items' && asked !== null && !url.searchParams.has('context_codes[]')) return []; // To do: nothing, but notes can be added
   if (path === '/api/v1/calendar_events') return url.searchParams.get('undated') === 'true' ? [] : [lecture];
   if (path === '/api/v1/planner/items' && url.searchParams.has('context_codes[]')) {

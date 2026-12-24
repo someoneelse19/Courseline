@@ -18,10 +18,15 @@ const folders = [
 ];
 const preference = (category: string, frequency: string) => ({ notification: category, category, frequency });
 const slot = { id: 801, title: 'Project talks', start_at: '2026-10-08T09:00:00Z', end_at: '2026-10-08T09:30:00Z', available_slots: 1, context_code: 'course_1', workflow_state: 'active' };
-const topic = (id: number, title: string) => ({ id, title, message: '<p>Ask here</p>', posted_at: `2026-10-0${id - 91}T10:00:00Z`, discussion_subentry_count: 1, author: { display_name: 'Prof Rivera' } });
+const POST =
+  '<p>Please read chapters three and four before Thursday.</p><p>Bring the lab notebook, and write down two things that surprised you: everyone keeps some time at the end to talk about them in small groups.</p>';
+const topic = (id: number, title: string) => ({ id, title, message: POST, posted_at: `2026-10-0${id - 91}T10:00:00Z`, discussion_subentry_count: 3, unread_count: 1, read_state: 'read', author: { display_name: 'Prof Rivera' } });
+const person = (id: number, name: string) => ({ id, name });
+/** A course that is a community (lib/communities.ts tells by the name). */
+const library = { ...course, id: 3, name: 'Library and study spaces (COM_LIB)', course_code: 'COM_LIB', enrollments: [] };
 
 export const more: Record<string, unknown> = {
-  '/api/v1/courses': [course, second],
+  '/api/v1/courses': [course, second, library],
   '/api/v1/courses/2/assignment_groups': [],
   '/api/v1/planner_notes': [],
   '/api/v1/courses/1/grading_periods': {
@@ -60,8 +65,28 @@ export const more: Record<string, unknown> = {
   '/api/v1/groups/7/discussion_topics': [topic(92, 'Who brings the slides?'), topic(93, 'Meeting on Friday')],
   '/api/v1/groups/7/pages': [{ page_id: 4, url: 'plan', title: 'Our plan', body: '<p>First the introduction.</p>', front_page: true }, { page_id: 5, url: 'sources', title: 'Sources', body: '<p>Two books.</p>' }],
   '/api/v1/groups/7/files': [{ id: 78, display_name: 'Slides.pdf', filename: 'slides.pdf', url: 'https://school.test/files/78/download', size: 4096 }],
-  '/api/v1/groups/7/users': [{ id: 42, name: 'Sam Student' }, { id: 5, name: 'Ana Pérez' }],
   '/api/v1/courses/1/discussion_topics': [topic(92, 'Week 2 questions'), topic(93, 'Lab groups'), topic(94, 'Exam dates'), topic(95, 'Introduce yourself')],
+  // What the group announces and who is in it, and a community.
+  '/api/v1/groups/7/discussion_topics?announcements': [{ ...topic(100, 'We meet on Thursday at 17:00'), discussion_subentry_count: 0, unread_count: 0 }],
+  '/api/v1/groups/7/users': [person(42, 'Sam Student'), person(5, 'Ana Pérez'), person(6, 'Andrés Gil'), person(8, 'Lucía Ortega')],
+  '/api/v1/courses/3': library,
+  '/api/v1/courses/3/discussion_topics': [topic(98, 'Longer opening hours in the exam weeks'), topic(99, 'What should we buy next?')],
+  '/api/v1/courses/3/discussion_topics?announcements': [{ ...topic(93, 'New study rooms on the second floor'), read_state: 'unread', discussion_subentry_count: 0, unread_count: 0 }],
+  '/api/v1/courses/3/pages': [{ page_id: 32, url: 'welcome', title: 'Welcome to the library', body: '<p>Open every day from 8 to 21.</p>', front_page: true }],
+  '/api/v1/courses/3/modules': [],
+  '/api/v1/courses/3/files': [],
+  '/api/v1/courses/3/assignments': [],
+};
+/** `?more=empty`: a course, groups and communities with nothing in them. */
+export const empty: Record<string, unknown> = {
+  '/api/v1/courses/1/assignments': [],
+  '/api/v1/courses/1/modules': [],
+  '/api/v1/courses/1/pages': [],
+  '/api/v1/courses/1/files': [],
+  '/api/v1/courses/1/users': [],
+  '/api/v1/courses/1/discussion_topics': [],
+  '/api/v1/courses/1/discussion_topics?announcements': [],
+  '/api/v1/users/self/groups': [],
 };
 export const letters: Record<string, unknown> = {
   ...more,

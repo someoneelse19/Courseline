@@ -11,6 +11,7 @@
 //   npm run visual -- --language=es --accent=#16a34a   in another language or accent (names to press stay in English:
 //                                          only the screens with nothing to press, or it says what it did not find)
 //   npm run visual -- --serve              only serve the app on the fake Canvas, to click through it in a browser
+//   npm run visual -- --height=1800        taller windows, for a screen longer than the window
 //   npm run visual -- --phone              no screenshots: on each screen at 320 and 390 px wide, lists what is wider
 //                                          than the phone (sideways scrolling) and the text fields under 16 px (iOS
 //                                          zooms the page in on those when they are tapped); exits with 1 if any
@@ -51,6 +52,15 @@ const SCREENS = [
   ['calendar', '/calendar'],
   ['messages', '/messages'],
   ['groups', '/groups'],
+  ['group-page', '/groups/7?more'],
+  ['discussions', '/courses/1/discussions?more'],
+  ['discussion-page', '/courses/1/discussions/92?more'],
+  ['communities', '/communities?more'],
+  ['community-page', '/communities/3?more'],
+  ['empty-pages', '/courses/1?more=empty&page='],
+  ['empty-files', '/courses/1/files?more=empty'],
+  ['empty-groups', '/groups?more=empty'],
+  ['empty-communities', '/communities?more=empty'],
   ['settings', '/settings'],
   ['settings-account', '/settings?tab=account'],
   ['settings-courses', '/settings?tab=courses'],
@@ -118,6 +128,8 @@ const only = args
 const all = flag('dropdowns') ? DROPDOWNS : SCREENS;
 const screens = only ? all.filter(([name]) => only.some((o) => name.includes(o))) : all;
 if (flag('dropdowns')) VARIANTS.push({ name: 'phone-dark', theme: 'dark', width: 390, height: 844, mobile: true });
+const height = Number(args.find((a) => a.startsWith('--height='))?.slice('--height='.length));
+if (height) for (const v of VARIANTS) v.height = height;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- The app on the fake Canvas -----------------------------------------------------------------------------------
