@@ -66,8 +66,8 @@ function useInertBelow(box: RefObject<HTMLElement | null>, band: number) {
 }
 
 /**
- * An assignment opened on its row: your submission and the feedback on it, side by side, in a box of limited height,
- * and the way to the full assignment. The box does not scroll: what does not fit is cut off, and the rest is on the
+ * An assignment opened on its row: your submission and the feedback on it, side by side (one above the other
+ * under 900 px, in a taller box so that the reply box is still reached), in a box of limited height, and the way to the full assignment. The box does not scroll: what does not fit is cut off, and the rest is on the
  * assignment's page. Every panel ends the same way: a band at the bottom that fades the content out and is the link
  * ("View assignment" at its foot). The box keeps the band's height free under its content, so when everything fits
  * the band covers only that empty space (nothing is faded or made unclickable, the reply button included); when it does
@@ -88,7 +88,7 @@ export function GradeRowDetails({ courseId, assignment: a }: { courseId: number;
       {/* pb-16: room for the band (h-16) under content that fits. overflow-clip, not hidden: a clipped box cannot be
           scrolled at all (not by focus, a drag that selects text, or a script), so what is cut off never slides up into
           view under the band. */}
-      <div ref={box} className="relative max-h-[28rem] overflow-clip px-3 pb-16 pt-1">
+      <div ref={box} className="relative max-h-[52rem] overflow-clip min-[900px]:max-h-[28rem] px-3 pb-16 pt-1">
         {/* grid-cols-1, not an automatic column: that one is as wide as the longest file name, and the box clips it. */}
         <div className="grid grid-cols-1 items-start gap-3 [overflow-wrap:anywhere] min-[900px]:grid-cols-2">
           <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} />
