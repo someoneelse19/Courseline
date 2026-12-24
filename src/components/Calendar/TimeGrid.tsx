@@ -75,9 +75,9 @@ export function TimeGrid({
         <div className="grid shrink-0" style={columns}>
           <span />
           {days.map((d, i) => (
-            <button key={keys[i]} type="button" onClick={() => onDay(keys[i])} aria-label={dayLabel(d)} aria-current={keys[i] === today ? 'date' : undefined} className="flex items-center justify-center gap-1.5 rounded-md py-1.5 hover:bg-fill">
+            <button key={keys[i]} type="button" onClick={() => onDay(keys[i])} aria-label={dayLabel(d)} aria-current={keys[i] === today ? 'date' : undefined} className="flex items-center justify-center gap-1.5 rounded-md py-1 hover:bg-fill">
               <span className="text-muted first-letter:uppercase">{dayLabel(d, { weekday: 'short' })}</span>
-              <span className={`grid h-6 min-w-6 place-items-center rounded-full px-1 text-sm tabular-nums ${dayMark(keys[i] === today, keys[i] === selected)}`}>{d.getDate()}</span>
+              <span className={`grid h-7 min-w-7 place-items-center rounded-full px-1 text-sm tabular-nums ${dayMark(keys[i] === today, keys[i] === selected)}`}>{d.getDate()}</span>
             </button>
           ))}
         </div>

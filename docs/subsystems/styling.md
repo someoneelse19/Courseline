@@ -23,7 +23,8 @@
 - **Brand color is `accent-*`** (never `indigo`/`blue` directly).
 - **Today and the selected day** in the calendar are marked by `dayMark` (`components/Calendar/dayMark.ts`) on phone and
   computer, never by color alone, as black or gray can be the accent: a filled circle in the text's color is the selected
-  day, an accent ring is today, and today selected is filled in the accent with a white ring inside. Where no day is
+  day, an accent ring is today, and today selected is filled in the accent with a ring inside (in dark mode the light accent, as a dark one is
+  lost on the black page). Where no day is
   selected (a year, the phone's months without a list) today is filled (`TODAY_ALONE`).
 - **Status colors** (`green`, `amber`, `red`, `blue` badges) carry meaning and are intentionally *not* tied to the
   accent. Always pair a status color with a text label.

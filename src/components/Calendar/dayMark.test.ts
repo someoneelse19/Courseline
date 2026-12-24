@@ -15,3 +15,7 @@ it('marks today in the accent color, never the selected day', () => {
   for (const mark of [dayMark(true, false), dayMark(true, true), TODAY_ALONE]) expect(mark).toContain('accent-600');
   expect(dayMark(false, true)).not.toContain('accent');
 });
+
+it('fills today with the light accent in dark mode, where a dark one would not be seen', () => {
+  for (const mark of [dayMark(true, true), TODAY_ALONE]) expect(mark).toContain('dark:bg-accent-300 dark:text-black');
+});
