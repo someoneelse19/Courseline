@@ -4,6 +4,8 @@ import { buttonClass } from '../../components/ui';
 import { t } from '../../i18n';
 import type { MailView } from '../../lib/messages';
 import type { ListChoice } from './ConversationList';
+import { FloatingBox, Tick } from '../../components/Menu';
+import { useWentBack } from '../../lib/pageLeft';
 
 // The Messages list's one filter: a button that opens a menu with the folders, then the course and the person to narrow
 // to. Each part is its own choice, as before, so the menu stays open while several are picked.
@@ -11,8 +13,15 @@ import type { ListChoice } from './ConversationList';
 /** A folder's name in the menu and on the button. */
 export const viewLabel = (v: MailView) => ({ all: t('All'), unread: t('Unread'), starred: t('Starred'), archived: t('Archived'), sent: t('Sent'), comments: t('Submission comments') })[v];
 
-const itemClass = (on: boolean) =>
-  `flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm ${on ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-950 dark:text-accent-300' : 'text-label hover:bg-fill'}`;
+/** One choice in the menu, ticked when it is on. */
+function Choice({ on, onPick, children }: { on: boolean; onPick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onPick} className="flex w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-fill max-md:py-2">
+      <Tick on={on} />
+      <span className="truncate">{children}</span>
+    </button>
+  );
+}
 
 /** A labelled run of choices inside the menu. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -42,6 +51,7 @@ export function ListFilter({
   const wrap = useRef<HTMLDivElement>(null);
   const set = (part: Partial<ListChoice>) => onChoice({ ...choice, ...part });
 
+  useWentBack(() => setOpen(false));
   // Closes on a click outside the menu or on Escape.
   useEffect(() => {
     if (!open) return;
@@ -82,38 +92,38 @@ export function ListFilter({
         <UiIcon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-muted max-md:hidden" />
       </button>
       {open && (
-        <div
+        <FloatingBox
           id="messages-filter-menu"
-          className="absolute left-0 top-full z-20 mt-1 max-h-96 w-64 space-y-3 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:max-h-[min(28rem,60dvh)] max-md:w-auto max-md:rounded-xl max-md:p-3 max-md:[&_button]:py-2 overflow-y-auto rounded-md border border-edge bg-surface p-2 shadow-lg"
+          className="absolute left-0 top-full z-20 mt-1 max-h-96 w-64 origin-top-left space-y-3 overflow-y-auto p-2 max-md:fixed max-md:inset-x-3 max-md:top-auto max-md:max-h-[min(28rem,60dvh)] max-md:w-auto max-md:origin-top-right max-md:p-3"
         >
           <Section title={t('Folders')}>
             {views.map((v) => (
-              <button key={v} type="button" aria-pressed={choice.view === v} onClick={() => set({ view: v })} className={itemClass(choice.view === v)}>
+              <Choice key={v} on={choice.view === v} onPick={() => set({ view: v })}>
                 {viewLabel(v)}
-              </button>
+              </Choice>
             ))}
           </Section>
           <Section title={t('Courses')}>
-            <button type="button" aria-pressed={choice.courseId === null} onClick={() => set({ courseId: null })} className={itemClass(choice.courseId === null)}>
+            <Choice on={choice.courseId === null} onPick={() => set({ courseId: null })}>
               {t('All courses')}
-            </button>
+            </Choice>
             {courses.map((c) => (
-              <button key={c.id} type="button" aria-pressed={choice.courseId === c.id} onClick={() => set({ courseId: c.id })} className={itemClass(choice.courseId === c.id)}>
-                <span className="truncate">{c.name}</span>
-              </button>
+              <Choice key={c.id} on={choice.courseId === c.id} onPick={() => set({ courseId: c.id })}>
+                {c.name}
+              </Choice>
             ))}
           </Section>
           <Section title={t('People')}>
-            <button type="button" aria-pressed={choice.personId === null} onClick={() => set({ personId: null })} className={itemClass(choice.personId === null)}>
+            <Choice on={choice.personId === null} onPick={() => set({ personId: null })}>
               {t('Everyone')}
-            </button>
+            </Choice>
             {people.map((p) => (
-              <button key={p.id} type="button" aria-pressed={choice.personId === p.id} onClick={() => set({ personId: p.id })} className={itemClass(choice.personId === p.id)}>
-                <span className="truncate">{p.name}</span>
-              </button>
+              <Choice key={p.id} on={choice.personId === p.id} onPick={() => set({ personId: p.id })}>
+                {p.name}
+              </Choice>
             ))}
           </Section>
-        </div>
+        </FloatingBox>
       )}
     </div>
   );

@@ -166,7 +166,9 @@ export function AssignmentDetailPage() {
         <Card title={isQuiz(a) ? t('Quiz') : t('Activity')}>
           <ToolCard url={a.html_url} to={takePath ?? undefined} name={a.name} icon={isQuiz(a) ? 'quiz' : 'externalTool'} detail={takePath ? t('Take it here in Courseline') : undefined} />
           {takePath && (
-            <OpenInCanvas href={a.html_url} />
+            <p className="mt-2">
+              <OpenInCanvas href={a.html_url} />
+            </p>
           )}
         </Card>
       )}

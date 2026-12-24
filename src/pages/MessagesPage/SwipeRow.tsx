@@ -12,9 +12,9 @@ import type { RowSide } from '../../lib/swipeMotion';
 import { applyAction, belongsIn, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { useConversationAction } from './mailActions';
-import { RowMenu } from './RowMenu';
 import { useDeleteWithUndo } from './undoDelete';
 import { useLeaveTo } from '../../context/TrailContext';
+import { Menu, type FloatingAnchor } from '../../components/Menu';
 
 export function SwipeRow({
   conversation: c,
@@ -49,7 +49,7 @@ export function SwipeRow({
   const act = useConversationAction();
   const deleteWithUndo = useDeleteWithUndo();
   const leave = useLeaveTo();
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+  const [menuAt, setMenuAt] = useState<FloatingAnchor | null>(null);
   const read: ConversationAction = c.workflow_state === 'unread' ? 'read' : 'unread';
   const star: ConversationAction = c.starred ? 'unstar' : 'star';
   const archive: ConversationAction = c.workflow_state === 'archived' ? 'unarchive' : 'archive';
@@ -117,10 +117,7 @@ export function SwipeRow({
             aria-haspopup="menu"
             aria-expanded={menuAt !== null}
             aria-label={t('Actions for {name}', { name })}
-            onClick={() => {
-              const at = more.current!.getBoundingClientRect();
-              setMenuAt({ x: at.right, y: at.bottom + 4 });
-            }}
+            onClick={() => setMenuAt(more.current)}
             className={`absolute right-2 top-2 flex w-12 justify-center rounded-md bg-surface py-1 text-muted shadow-sm hover:text-label focus-visible:opacity-100 [@media(hover:hover)]:group-hover/row:opacity-100 ${menuAt ? 'opacity-100' : 'opacity-0 [@media(hover:none)]:pointer-events-none'}`}
           >
             <UiIcon name="more" className="h-4 w-4" />
@@ -128,12 +125,12 @@ export function SwipeRow({
         </div>
       </div>
       {menuAt && (
-        <RowMenu
+        <Menu
           at={menuAt}
           label={t('Actions for {name}', { name })}
-          onClose={(refocus) => {
+          onClose={() => {
             setMenuAt(null);
-            if (refocus) more.current?.focus();
+            more.current?.focus({ preventScroll: true });
           }}
           items={[
             { label: read === 'read' ? t('Mark as read') : t('Mark as unread'), icon: 'mailUnread', onClick: () => run(read) },

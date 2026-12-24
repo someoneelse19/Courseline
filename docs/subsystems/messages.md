@@ -57,7 +57,7 @@ and [risk 17](../security.md#risk-register)).
   **Unread** and **Star** / **Unstar**, and a long swipe right changes read at once; swiped left it shows **Delete**
   and **Archive** / **Inbox**, and a long swipe left archives (or moves back to the inbox). They are the thread's actions (`useConversationAction`,
   plus `read`, which only the list offers); one row is open at a time, and a tap on it, a press anywhere else or a
-  scroll closes it. The same four are in the row's menu (`RowMenu.tsx`: right click, the keyboard's menu key, or the
+  scroll closes it. The same four are in the row's menu (`components/Menu.tsx`: right click, the keyboard's menu key, or the
   **⋯** shown on hover and focus), since swiping must never be the only way. How a row moves is
   [below](#how-a-row-moves). In a thread
   (`ChatBubbles`, also the replies to announcements and discussions): swiped left, every message's time shows at the

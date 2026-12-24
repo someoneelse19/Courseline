@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
 import { insertMention, mentionAt, type Mentionable } from '../lib/mentions';
 import { RIDES } from '../lib/quietFocus';
+import { FloatingBox } from './Menu';
 
 /** Naming people with @ in the box: who matches what is typed, and who was picked so far. */
 export interface MentionSupport {
@@ -93,9 +94,9 @@ export function MessageInput({
   return (
     <div className="relative min-w-0 flex-1">
       {open && (
-        <ul id={listId} role="listbox" aria-label={t('People to mention')} className="absolute bottom-full left-0 z-20 mb-1 max-h-56 w-72 max-w-full overflow-y-auto rounded-lg border border-edge bg-surface py-1 text-sm shadow-lg">
+        <FloatingBox id={listId} role="listbox" aria-label={t('People to mention')} className="absolute bottom-full left-0 z-20 mb-1 max-h-56 w-72 max-w-full origin-bottom-left overflow-y-auto py-1">
           {people.map((p, i) => (
-            <li
+            <div
               key={p.id}
               id={`${listId}-${i}`}
               role="option"
@@ -108,9 +109,9 @@ export function MessageInput({
               className={`cursor-pointer truncate px-3 py-1.5 ${i === active ? 'bg-fill' : ''}`}
             >
               {p.name}
-            </li>
+            </div>
           ))}
-        </ul>
+        </FloatingBox>
       )}
       <textarea
         ref={ref}

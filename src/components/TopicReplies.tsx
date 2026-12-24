@@ -21,6 +21,7 @@ import { RichTextOverlay } from './RichTextOverlay';
 import { UiIcon } from './icons';
 import { ask } from './Question';
 import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner, tapAreaClass } from './ui';
+import { Menu } from './Menu';
 
 // The replies to an announcement or a discussion, drawn like a conversation in Messages: bubbles in the order they were
 // written, yours on the right. One that answers another reply quotes it on top, and unread ones have the dot for this visit. Under them, the
@@ -139,38 +140,16 @@ function EditReply({ reply, onSave, onCancel }: { reply: TopicReply; onSave: (ht
 
 /** The ⋯ beside a reply: Edit and Delete on the student's own, Mark as unread on someone else's. */
 function ReplyMenu({ name, items }: { name: string; items: { label: string; onClick: () => void }[] }) {
-  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState<HTMLElement | null>(null);
   if (!items.length) return null;
+  const label = t('More for the reply by {name}', { name });
   return (
-    <span
-      className="relative"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
-      }}
-      onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-    >
-      <button type="button" aria-label={t('More for the reply by {name}', { name })} aria-expanded={open} onClick={() => setOpen(!open)} className={`${buttonClass('ghost', 'xs')} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
+    <>
+      <button type="button" aria-label={label} aria-haspopup="menu" aria-expanded={!!from} onClick={(e) => setFrom(e.currentTarget)} className={`${buttonClass('ghost', 'xs')} pointer-coarse:min-h-9 pointer-coarse:min-w-9`}>
         <UiIcon name="more" className="h-4 w-4" />
       </button>
-      {open && (
-        <span role="menu" className="absolute right-0 top-full z-10 mt-1 flex min-w-[9rem] flex-col rounded-lg border border-edge bg-surface py-1 text-sm shadow-lg">
-          {items.map((it) => (
-            <button
-              key={it.label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                it.onClick();
-              }}
-              className="px-3 py-1.5 text-left hover:bg-fill"
-            >
-              {it.label}
-            </button>
-          ))}
-        </span>
-      )}
-    </span>
+      {from && <Menu at={from} label={label} items={items} onClose={() => setFrom(null)} />}
+    </>
   );
 }
 

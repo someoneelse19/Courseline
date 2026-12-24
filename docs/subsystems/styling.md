@@ -147,4 +147,16 @@ A choice from a list is `components/Select.tsx`, never a `<select>`, whose list 
   discarded knows it was changed (`useTyped`).
 - In tests, use `test/select.ts`.
 
-A menu that does more than pick one value (Messages' filter, a row's actions) stays a menu of its own.
+- An option's `n` (how many it shows) and `mark` (a dot for something new) stand at its end: Grades' filter on a phone.
+
+## Menus
+
+What floats from a button is in `components/Menu.tsx`, so it has one look and one motion:
+
+- `Menu`: actions ("…" on a conversation or a reply), or views with a tick on the one in use (the phone calendar). `at` is its
+  button, or a point for a right click. Arrows move, and Escape, Tab or a tap outside close it. The page under it is covered,
+  so that tap does nothing else.
+- `FloatingLayer`: the box over the page that `Menu` and a dropdown's list are drawn in.
+- `FloatingBox`: a panel with more in it, drawn where it is used, which closes itself: Messages' filter, search results,
+  people to mention, the text editor's menus.
+- `Tick` marks the choice in use in all of them. Never a colored row.

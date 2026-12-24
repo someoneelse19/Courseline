@@ -88,7 +88,7 @@ describe('screens', () => {
     ['/courses/1/discussions', ['Week 2 questions']],
     ['/courses/1/export', ['Week 1', 'Slides.pdf', 'Welcome to Bio']], // the old AI export address lands on the course
     ['/courses/1/grades', ['Current grade', 'Grade over time', 'Labs']],
-    ['/courses/1/people', ['People', 'Prof Rivera', 'Everyone 1', 'Teachers 1', 'Message']],
+    ['/courses/1/people', ['People', 'Prof Rivera', 'Everyone · 1', 'Teachers · 1', 'Message']],
     ['/courses/1/assignments/5', ['Instructions', 'rubric.pdf', 'Nice work']],
     ['/courses/1/assignments/5/submission', ['Instructions', 'rubric.pdf', 'Nice work']], // the old full-submission address lands on the assignment
     ['/calendar', ['Calendar', 'Today']],
@@ -465,10 +465,10 @@ describe('people in a huge course', () => {
       return json(body, n < 6 ? { headers: { Link: `<https://school.test/api/v1/courses/1/users?enrollment_type[]=student&page=${n + 1}&per_page=100>; rel="next"` } } : {});
     });
     await show('/courses/1/people');
-    await until('Showing the first 500 students.', 'Students 500+', '501+ people');
+    await until('Showing the first 500 students.', 'Students · 500+', '501+ people');
     const button = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Load everyone')!;
     await act(async () => button.click());
-    await until('Students 700', '701 people');
+    await until('Students · 700', '701 people');
     expect(host.textContent).not.toContain('Load everyone');
   }, 15_000);
 });

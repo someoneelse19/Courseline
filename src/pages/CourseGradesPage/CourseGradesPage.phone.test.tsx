@@ -8,6 +8,7 @@ import { DataProvider } from '../../context/DataContext';
 import { TrailProvider } from '../../context/TrailContext';
 import { stubPhone } from '../../test/phoneScreen';
 import { CourseGradesPage } from './CourseGradesPage';
+import { dropdown } from '../../test/select';
 
 // The Grades tab on a phone: the grade card with links to the rest, each a screen that Back leaves, and the filter menu.
 
@@ -74,17 +75,17 @@ describe('CourseGradesPage on a phone', () => {
     }
   });
 
-  it('filters the assignments from a menu', async () => {
+  it('filters the assignments from a sheet, with how many each choice has', async () => {
     await click(link('Assignments'));
-    expect(el.querySelector('[role="combobox"]')).toBeNull();
-    const button = el.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')!;
-    expect(button.getAttribute('aria-label')).toBe('Filter assignments: All (2)');
+    const button = dropdown('Filter assignments')!;
+    expect(button.textContent).toMatch(/^All2/);
     await click(button);
-    const items = [...el.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
-    expect(items.map((i) => i.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false']);
-    expect(document.activeElement).toBe(items[0]);
+    expect(document.querySelector('[role="dialog"] [role="listbox"]')).not.toBeNull();
+    const items = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+    expect(items.map((i) => i.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false', 'false']);
+    expect(items[0].textContent).toMatch(/^All.*2$/);
     await click(items[2]);
-    expect(el.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
     expect(document.activeElement).toBe(button);
     expect(el.querySelector('table')!.textContent).toContain('Lab two');
     expect(el.querySelector('table')!.textContent).not.toContain('Lab one');

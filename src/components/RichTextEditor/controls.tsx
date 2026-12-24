@@ -4,6 +4,7 @@ import { t } from '../../i18n';
 import { UiIcon, type UiIconName } from '../icons';
 import { buttonClass, fieldClass } from '../ui';
 import { COLORS, type MenuId } from './options';
+import { FloatingBox, Tick } from '../Menu';
 
 const btnClass = (active?: boolean) =>
   `inline-flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-sm hover:bg-fill-strong disabled:opacity-40 disabled:hover:bg-transparent ${
@@ -98,15 +99,15 @@ export function Menu({
         {label}
       </button>
       {open && (
-        <div
+        <FloatingBox
           role={panel ? 'dialog' : 'menu'}
           aria-label={title}
-          className={`absolute z-20 rounded-lg border border-separator bg-surface text-sm text-label shadow-lg ${
-            up ? 'bottom-full mb-1' : 'top-full mt-1'
+          className={`absolute z-20 ${
+            up ? `bottom-full mb-1 ${align === 'right' ? 'origin-bottom-right' : 'origin-bottom-left'}` : `top-full mt-1 ${align === 'right' ? 'origin-top-right' : 'origin-top-left'}`
           } ${align === 'right' ? 'right-0' : 'left-0'} ${panel ? `${wide ? 'w-96' : 'w-72'} max-w-[85vw] p-3` : 'min-w-36 py-1'}`}
         >
           {children}
-        </div>
+        </FloatingBox>
       )}
     </div>
   );
@@ -120,9 +121,10 @@ export function MenuItem({ active, onClick, children }: { active?: boolean; onCl
       aria-checked={!!active}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
-      className={`block w-full px-3 py-1 text-left hover:bg-fill ${active ? 'text-accent-700 dark:text-accent-300' : ''}`}
+      className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-fill pointer-coarse:py-2"
     >
-      {children}
+      <Tick on={!!active} />
+      <span className="min-w-0 flex-1">{children}</span>
     </button>
   );
 }

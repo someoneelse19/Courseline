@@ -1,13 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { usePhone } from '../hooks/usePhone';
-import { useWentBack } from '../lib/pageLeft';
 import { t } from '../i18n';
 import { foldName } from '../lib/messages';
 import { UiIcon } from './icons';
 import { Sheet } from './Sheet';
 import { fieldClass } from './ui';
 import { SearchField } from './SearchField';
+import { FloatingLayer, Tick } from './Menu';
 
 // The app's one dropdown, in place of the browser's <select>: a button that opens a list under it, or on a phone a sheet
 // from the bottom. Focus goes to the list and back to the button. Arrows, Home, End and Page Up / Down move, typing goes
@@ -19,13 +19,14 @@ export interface SelectOption<T extends Value> {
   label: string;
   /** What the button says once it is picked, when the label is too long for it. */
   short?: string;
+  /** How many it shows, in gray at the end. */
+  n?: number;
+  /** After its name: a dot for something new in it. */
+  mark?: ReactNode;
   disabled?: boolean;
 }
 
 const SIZE = { sm: 'px-2 py-1', md: 'px-3 py-1.5', lg: 'px-3 py-2' };
-/** Space kept around the list, in px. */
-const GAP = 8;
-const MAX_HEIGHT = 320;
 /** From this many options on, a phone's sheet has a search field (the time zones). */
 const SEARCH_FROM = 20;
 /** Letters typed closer together than this (ms) are one word. */
@@ -41,6 +42,7 @@ export function Select<T extends Value>({
   inRow = false,
   id,
   disabled,
+  mark,
   className = '',
 }: {
   /** What it picks: its name for screen readers, and the title of a phone's sheet unless `title` says it shorter. */
@@ -54,6 +56,8 @@ export function Select<T extends Value>({
   inRow?: boolean;
   id?: string;
   disabled?: boolean;
+  /** On the button: a dot for something new in any of the options. */
+  mark?: ReactNode;
   className?: string;
 }) {
   const phone = usePhone();
@@ -82,8 +86,7 @@ export function Select<T extends Value>({
     e.preventDefault();
     show(isLetter(e) ? e.key : '');
   };
-  // What happens in the list stays there: it is drawn elsewhere, but React hands its events on to the form, row or
-  // dialog the button is in, and Escape would close that too.
+  // What happens in the sheet stays there, as in FloatingLayer (Menu.tsx).
   const stop = (e: SyntheticEvent) => e.stopPropagation();
   const kept = {
     onClick: stop,
@@ -116,14 +119,17 @@ export function Select<T extends Value>({
         } ${className}`}
       >
         <span className="truncate">{chosen?.short || chosen?.label || '\u00a0'}</span>
+        {chosen?.n !== undefined && <span className="tabular-nums text-muted">{chosen.n}</span>}
+        {mark}
         <UiIcon name="chevronDown" className="h-4 w-4 shrink-0 text-muted" />
       </button>
+      {open && !phone && <Dropdown {...list} typed={open.typed} at={trigger.current!} />}
       {open &&
+        phone &&
         createPortal(
           <div className="contents" {...kept}>
-            {phone ? <PhoneList {...list} typed={open.typed} title={title} /> : <Dropdown {...list} typed={open.typed} at={trigger.current!} />}
+            <PhoneList {...list} typed={open.typed} title={title} />
           </div>,
-          // Inside the dialog it belongs to, if any: a press in the list is then not one outside the dialog.
           trigger.current?.closest('[role="dialog"]') ?? document.body,
         )}
     </>
@@ -140,52 +146,12 @@ interface ListProps<T extends Value> {
   onClose: () => void;
 }
 
-/** The list under the button (or over it, where there is more room), above everything else on the page. */
+/** The list under the button, above everything else on the page. */
 function Dropdown<T extends Value>({ at, ...list }: ListProps<T> & { at: HTMLElement }) {
-  const layer = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
-  useLayoutEffect(() => {
-    const el = layer.current!;
-    // The browser's top layer, so a dialog that scrolls or a bar above it does not cut the list off.
-    if (el.showPopover) {
-      el.setAttribute('popover', 'manual');
-      el.showPopover();
-    }
-    const button = at.getBoundingClientRect();
-    const { offsetWidth, offsetHeight } = box.current!;
-    const below = innerHeight - button.bottom - GAP;
-    const above = button.top - GAP;
-    const up = offsetHeight + 4 > below && above > below;
-    setPlace({
-      left: Math.max(GAP, Math.min(button.left, innerWidth - offsetWidth - GAP)),
-      ...(up ? { bottom: innerHeight - button.top + 4 } : { top: button.bottom + 4 }),
-      maxHeight: Math.min(MAX_HEIGHT, (up ? above : below) - 4),
-    });
-  }, [at]);
-  const close = useRef(list.onClose);
-  close.current = list.onClose;
-  useEffect(() => {
-    const resized = () => close.current();
-    window.addEventListener('resize', resized);
-    return () => window.removeEventListener('resize', resized);
-  }, []);
-  useWentBack(list.onClose);
   return (
-    <div
-      ref={layer}
-      className="fixed inset-0 z-[60] m-0 h-full max-h-none w-full max-w-none overflow-visible border-0 bg-transparent p-0"
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={(e) => e.target === e.currentTarget && list.onClose()}
-    >
-      <div
-        ref={box}
-        style={{ minWidth: at.offsetWidth, ...(place ?? { opacity: 0, maxHeight: MAX_HEIGHT }) }}
-        className="absolute max-w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-edge bg-surface py-1 text-sm text-label shadow-lg pointer-coarse:text-base"
-      >
-        <Options {...list} rowClass="gap-2 px-3 py-1.5 pointer-coarse:py-2.5" />
-      </div>
-    </div>
+    <FloatingLayer at={at} matchWidth onClose={list.onClose}>
+      <Options {...list} rowClass="gap-2 px-3 py-1.5 pointer-coarse:py-2.5" />
+    </FloatingLayer>
   );
 }
 
@@ -271,8 +237,10 @@ function Options<T extends Value>({ id, label, options, value, typed, onPick, on
           onMouseMove={() => !quiet && i !== active && usable(i) && setActive(i)}
           className={`flex select-none items-center ${rowClass} ${o.disabled ? 'text-faint' : 'cursor-pointer'} ${moved && i === active ? 'bg-fill' : ''}`}
         >
-          <UiIcon name="check" className={`h-4 w-4 shrink-0 ${o.value === value ? 'text-accent-600 dark:text-accent-400' : 'invisible'}`} />
+          <Tick on={o.value === value} />
           <span className="min-w-0 flex-1 break-words">{o.label}</span>
+          {o.mark}
+          {o.n !== undefined && <span className="tabular-nums text-muted">{o.n}</span>}
         </div>
       ))}
     </div>

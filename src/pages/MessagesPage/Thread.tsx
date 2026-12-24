@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment } from '../../api/types';
 import { Attachments } from '../../components/Attachments';
@@ -16,9 +16,9 @@ import { useMailRefresh, useConversationAction, useActionShown } from './mailAct
 import { useDeleteWithUndo } from './undoDelete';
 import { usePhone } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
-import { RowMenu } from './RowMenu';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 import { useBack, useLeaveTo } from '../../context/TrailContext';
+import { Menu, type MenuItem } from '../../components/Menu';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
 
@@ -229,9 +229,8 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   };
   // On a phone, one button with the rest in a menu.
   const phone = usePhone();
-  const more = useRef<HTMLButtonElement>(null);
-  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
-  const items: ComponentProps<typeof RowMenu>['items'] = [
+  const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
+  const items: MenuItem[] = [
     { label: t('Forward'), icon: 'forward', onClick: onForward },
     ...(onAddPeople ? [{ label: t('Add people'), icon: 'userPlus' as const, onClick: onAddPeople }] : []),
     { label: c.starred ? t('Unstar') : t('Star'), icon: 'star', onClick: () => void run(c.starred ? 'unstar' : 'star') },
@@ -254,31 +253,19 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
       {phone ? (
         <>
           <button
-            ref={more}
             type="button"
             disabled={busy}
             aria-haspopup="menu"
             aria-expanded={!!menuAt}
             aria-label={t('More actions')}
             title={t('More actions')}
-            onClick={() => {
-              const r = more.current!.getBoundingClientRect();
-              setMenuAt({ x: r.right, y: r.bottom + 4 });
-            }}
+            onClick={(e) => setMenuAt(e.currentTarget)}
             className={iconButtonClass()}
           >
             <UiIcon name="more" className="h-5 w-5" />
           </button>
           {menuAt && (
-            <RowMenu
-              at={menuAt}
-              label={t('More actions')}
-              items={items}
-              onClose={(refocus) => {
-                setMenuAt(null);
-                if (refocus) more.current?.focus();
-              }}
-            />
+            <Menu at={menuAt} label={t('More actions')} items={items} onClose={() => setMenuAt(null)} />
           )}
         </>
       ) : (

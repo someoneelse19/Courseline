@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SearchField } from './SearchField';
-import { cardClass } from './ui';
+import { FloatingBox } from './Menu';
+import { useWentBack } from '../lib/pageLeft';
 
 /**
  * A search field at the right of a title row (Search this course, Search settings): typing shows the results in a panel
@@ -19,6 +20,7 @@ export function SearchBox({ label, text, onText, children }: { label: string; te
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
 
+  useWentBack(() => setOpen(false));
   const done = () => {
     onText('');
     setOpen(false);
@@ -42,9 +44,9 @@ export function SearchBox({ label, text, onText, children }: { label: string; te
         }}
       />
       {open && text.trim() && (
-        <div className={`absolute right-0 top-full z-30 mt-2 max-h-[min(28rem,60vh)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain p-3 shadow-lg ${cardClass}`}>
+        <FloatingBox className="absolute right-0 top-full z-30 mt-2 max-h-[min(28rem,60vh)] w-[min(28rem,calc(100vw-2rem))] origin-top overflow-y-auto overscroll-contain p-3">
           {children(done)}
-        </div>
+        </FloatingBox>
       )}
     </div>
   );

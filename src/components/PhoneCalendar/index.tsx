@@ -94,7 +94,7 @@ export function PhoneCalendar({ courses }: { courses: Course[] }) {
   const { place, go, out, close } = usePlace(today);
   const navigate = useNavigate();
   const refresh = useCalendarRefresh();
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [sheet, setSheet] = useState<'calendars' | 'inbox' | { day: string; minute?: number; item?: CalItem } | null>(null);
   const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
   const months = useMemo(() => Array.from({ length: YEARS * 24 + 1 }, (_, i) => addMonths(monthOf(today), i - YEARS * 12)), [today]);
@@ -124,7 +124,7 @@ export function PhoneCalendar({ courses }: { courses: Course[] }) {
     [sources.names, sources.contexts, sources.groups, sources.eventColor, sources.colorOf, hidden, options.done, weekStart, today, token],
   );
   // Leaving a screen closes what was open over it.
-  useEffect(() => setMenu(false), [place.view, place.open]);
+  useEffect(() => setMenu(null), [place.view, place.open]);
 
   return (
     <CalendarContext.Provider value={value}>
@@ -182,8 +182,9 @@ function Views({
   change: (next: Partial<CalendarOptions>) => void;
   months: string[];
   years: number[];
-  menu: boolean;
-  setMenu: (open: boolean) => void;
+  /** The button its menu of views is open from. */
+  menu: HTMLElement | null;
+  setMenu: (from: HTMLElement | null) => void;
   onSheet: (sheet: 'calendars' | 'inbox' | { day: string }) => void;
   canAdd: boolean;
 }) {
@@ -214,7 +215,7 @@ function Views({
         }
       >
         {view !== 'year' && (
-          <button type="button" aria-haspopup="menu" aria-expanded={menu} aria-label={t('View')} title={t('View')} onClick={() => setMenu(!menu)} className={barButton}>
+          <button type="button" aria-haspopup="menu" aria-expanded={!!menu} aria-label={t('View')} title={t('View')} onClick={(e) => setMenu(e.currentTarget)} className={barButton}>
             <UiIcon name={viewIcon} className="h-5 w-5" />
           </button>
         )}
@@ -226,8 +227,8 @@ function Views({
             <UiIcon name="plus" className="h-5 w-5" />
           </button>
         )}
-        {menu && view === 'month' && <ViewMenu label={t('View')} options={monthModes()} value={options.month} onPick={(m) => change({ month: m })} onClose={() => setMenu(false)} />}
-        {menu && view === 'day' && <ViewMenu label={t('View')} options={dayModes()} value={options.day} onPick={(d) => change({ day: d })} onClose={() => setMenu(false)} />}
+        {menu && view === 'month' && <ViewMenu at={menu} label={t('View')} options={monthModes()} value={options.month} onPick={(m) => change({ month: m })} onClose={() => setMenu(null)} />}
+        {menu && view === 'day' && <ViewMenu at={menu} label={t('View')} options={dayModes()} value={options.day} onPick={(d) => change({ day: d })} onClose={() => setMenu(null)} />}
       </Bar>
       {failed && (
         <div className="px-4 pb-2">
