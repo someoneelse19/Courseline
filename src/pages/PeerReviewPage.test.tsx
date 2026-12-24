@@ -143,7 +143,7 @@ describe('PeerReviewPage', () => {
     data.tasks = [{ id: '11', workflowState: 'assigned', available: false, userId: 7, userName: 'Ana' }];
     data.work = work({ workflow_state: 'unsubmitted', submitted_at: null, body: null });
     let el = await render();
-    expect(el.textContent).toContain('They have not handed anything in yet.');
+    expect(el.textContent).toContain('They have not submitted anything yet.');
     cleanup?.();
     el = await render('/courses/1/assignments/2/peer-reviews/user-8');
     expect(el.textContent).toContain('This work is not among the peer reviews Canvas gave you.');

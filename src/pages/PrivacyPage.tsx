@@ -27,7 +27,7 @@ export function PrivacyPage() {
           <p>{t('Courseline is a student’s personal project. It is not part of Canvas, Instructure or your school, and none of them has approved it.')}</p>
         </Section>
         <Section title={t('Your token')}>
-          <p>{t('A Canvas access token can do almost everything you can do in Canvas: read your grades and messages, hand in work and write in your name.')}</p>
+          <p>{t('A Canvas access token can do almost everything you can do in Canvas: read your grades and messages, submit work and write in your name.')}</p>
           <p>{t('It is saved encrypted in this browser, and deleted from it when you log out. A harmful browser extension, or someone using your unlocked computer, could still use it.')}</p>
         </Section>
         <Section title={t('What passes through Courseline’s server')}>

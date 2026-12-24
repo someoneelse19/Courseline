@@ -116,7 +116,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     setProblem(null);
     try {
       const refused = await saver.flush();
-      if (refused.length) throw new Error(tn(refused.length, 'Canvas did not save 1 answer. Look at the question marked in red, then hand in again.', 'Canvas did not save {n} answers. Look at the questions marked in red, then hand in again.'));
+      if (refused.length) throw new Error(tn(refused.length, 'Canvas did not save 1 answer. Look at the question marked in red, then submit again.', 'Canvas did not save {n} answers. Look at the questions marked in red, then submit again.'));
       const result = await api.completeQuizAttempt(courseId, quizId, attempt);
       forgetReached(sub.id, attempt.attempt);
       onDone(result);
@@ -226,26 +226,26 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
             </div>
           )}
           {handingIn ? (
-            <Spinner label={t('Handing in…')} />
+            <Spinner label={t('Submitting…')} />
           ) : confirming ? (
             <div className="space-y-2">
               <p className="text-sm">
                 {answered < numbered.length
-                  ? tn(numbered.length - answered, '{n} of {total} questions is not answered. Hand in anyway?', '{n} of {total} questions are not answered. Hand in anyway?', { total: numbered.length })
-                  : t('Hand in this attempt? You cannot change it afterwards.')}
+                  ? tn(numbered.length - answered, '{n} of {total} questions is not answered. Submit anyway?', '{n} of {total} questions are not answered. Submit anyway?', { total: numbered.length })
+                  : t('Submit this attempt? You cannot change it afterwards.')}
               </p>
               <div className={actionsClass}>
                 <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
                   {t('Keep working')}
                 </button>
                 <button type="button" onClick={() => void handIn()} className={buttonClass('primary', 'sm')}>
-                  {t('Hand in')}
+                  {t('Submit')}
                 </button>
               </div>
             </div>
           ) : (
             <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass('primary')} w-full justify-center`}>
-              {t('Hand in quiz')}
+              {t('Submit quiz')}
             </button>
           )}
           <p className="mt-3 text-xs text-muted">{t('Each answer is saved in Canvas as you give it.')}</p>

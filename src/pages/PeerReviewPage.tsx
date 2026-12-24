@@ -172,7 +172,7 @@ function Review({ courseId, assignment: a, who, sub, done, inCanvas }: { courseI
 
 /** What the classmate handed in: the text, the link, the files; kinds Courseline cannot show open in Canvas. */
 function ClassmateWork({ sub, inCanvas }: { sub: Submission; inCanvas: string }) {
-  if (sub.workflow_state === 'unsubmitted' || !sub.submitted_at) return <EmptyState>{t('They have not handed anything in yet.')}</EmptyState>;
+  if (sub.workflow_state === 'unsubmitted' || !sub.submitted_at) return <EmptyState>{t('They have not submitted anything yet.')}</EmptyState>;
   const shown = !!sub.body || !!sub.url || !!sub.attachments?.length;
   return (
     <div className="space-y-3 text-sm">

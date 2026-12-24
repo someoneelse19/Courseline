@@ -65,7 +65,7 @@ export function QuizTakePage() {
   if (result) {
     const score = result.score ?? result.kept_score;
     body = (
-      <Card title={t('Handed in')}>
+      <Card title={t('Quiz submitted')}>
         {result.workflow_state === 'pending_review' && <p className="mb-2 text-sm">{t('Some answers wait for your teacher to grade them.')}</p>}
         {score != null && q.hide_results !== 'always' && (
           <p className="mb-3 text-sm">{t('Score: {score}', { score: `${formatPoints(score)}${result.quiz_points_possible != null ? ` / ${formatPoints(result.quiz_points_possible)}` : ''}` })}</p>

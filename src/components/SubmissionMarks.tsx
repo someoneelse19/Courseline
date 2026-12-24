@@ -21,7 +21,7 @@ export function SubmissionMarks({ courseId, sub }: { courseId: number; sub: Pick
     <div className="space-y-2">
       {sub.redo_request && (
         <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-amber-900 dark:bg-amber-950/60 dark:text-amber-100">
-          {t('Your teacher asked you to redo this. Hand it in again.')}
+          {t('Your teacher asked you to redo this. Submit it again.')}
         </p>
       )}
       {sub.custom_grade_status_id != null && <CustomStatus courseId={courseId} statusId={Number(sub.custom_grade_status_id)} />}

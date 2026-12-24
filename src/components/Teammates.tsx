@@ -16,7 +16,7 @@ export function TeammatesCard({ courseId, assignmentId, individually }: { course
   return (
     <Card title={t('Your group')}>
       <p className="-mt-1 mb-3 text-xs text-muted">
-        {individually ? t('A group assignment: you hand it in together, and each of you gets a grade of your own.') : t('A group assignment: you hand it in together, and the grade is for the whole group.')}
+        {individually ? t('A group assignment: you submit it together, and each of you gets a grade of your own.') : t('A group assignment: you submit it together, and the grade is for the whole group.')}
       </p>
       {team.error ? (
         <ErrorMessage error={team.error} onRetry={team.refetch} />

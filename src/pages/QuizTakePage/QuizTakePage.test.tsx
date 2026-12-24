@@ -100,11 +100,11 @@ describe('QuizTakePage', () => {
     await click(button('Flag'));
     expect(api.flagQuizQuestion).toHaveBeenCalledWith(expect.objectContaining({ submissionId: 900 }), 101, true);
 
-    await click(button('Hand in quiz'));
-    expect(host.textContent).toContain('1 of 2 questions is not answered. Hand in anyway?');
-    await click(button('Hand in'));
+    await click(button('Submit quiz'));
+    expect(host.textContent).toContain('1 of 2 questions is not answered. Submit anyway?');
+    await click(button('Submit'));
     expect(api.completeQuizAttempt).toHaveBeenCalledWith(3, 40, expect.objectContaining({ submissionId: 900, validationToken: 'tok' }));
-    expect(host.textContent).toContain('Handed in');
+    expect(host.textContent).toContain('Quiz submitted');
     expect(host.textContent).toContain('Score: 2 / 2');
     expect(store.refreshStartingWith).toHaveBeenCalledWith('quizSubmissions:3:40', 'quizResult:3:40:');
     expect(store.refreshMatching).toHaveBeenCalled(); // the assignment it is graded as

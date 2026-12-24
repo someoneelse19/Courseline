@@ -62,7 +62,7 @@ export function SubmissionCard({
         <Spinner />
       ) : older ? (
         <div className="space-y-3 text-sm">
-          <p className="text-xs text-muted">{t('An earlier attempt, as you handed it in.')}</p>
+          <p className="text-xs text-muted">{t('An earlier attempt, as you submitted it.')}</p>
           <SubmissionView key={`attempt-${older.attempt}`} sub={attemptSubmission(older)} points={a.points_possible} />
         </div>
       ) : (
