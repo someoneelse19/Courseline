@@ -95,13 +95,14 @@ To see what a change did to the screens:
 `npm run visual -- --phone` takes no screenshots: it opens each screen at 320 and 390 px wide and lists what reaches past
 the sides of the phone (the page would scroll sideways) and the fields with text under 16 px (iOS zooms in when one is
 tapped), and exits with 1 if it found any; `--strips` also lists the boxes that scroll sideways on purpose (tab bars).
-`--dropdowns` takes every other dropdown of the app instead, open, and some closed again on a long name (also at phone
+`--dropdowns` takes every other dropdown and menu of the app instead, open, and some closed again on a long name (also at phone
 size in dark), on a fake Canvas with more in it (`visual/moreData.ts`, any address with `?more`).
 `--only=grades,calendar` takes only the screens whose names contain one of those (with `--update`, it replaces only
 those in the baseline); `--serve` only serves the app on the fake Canvas, to click through it in a browser. The baseline
 is not committed: screenshots depend on the computer's fonts and Chrome version, so compare on the computer that took
 it. To add a screen, add it to `SCREENS` in `visual/check.mjs` (with the buttons to press first, to photograph something open), and its data to `visual/fakeBrowser.ts` when the shared
 fake does not have it. Neither `npm test` nor CI runs this check.
+`--language=es` and `--accent=#16a34a` take the screens in another language or accent.
 
 ## Fetch a new kind of Canvas data (end to end)
 

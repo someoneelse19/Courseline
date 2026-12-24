@@ -54,6 +54,13 @@ export const more: Record<string, unknown> = {
   ],
   '/api/v1/users/self/communication_channels/1/notification_preferences': { notification_preferences: [preference('due_date', 'daily'), preference('grading', 'immediately'), { ...preference('grading', 'weekly'), notification: 'other' }] },
   '/api/v1/users/self/communication_channels/3/notification_preferences': { notification_preferences: [preference('due_date', 'never'), preference('grading', 'weekly')] },
+  '/api/v1/groups/7': { id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', members_count: 4, join_level: 'invitation_only', permissions: { create_discussion_topic: true, join: true } },
+  '/api/v1/groups/7/permissions': { create_discussion_topic: true },
+  '/api/v1/groups/7/tabs': ['announcements', 'discussions', 'pages', 'files', 'people'].map((id) => ({ id, label: id, type: 'internal', html_url: `/groups/7/${id}` })),
+  '/api/v1/groups/7/discussion_topics': [topic(92, 'Who brings the slides?'), topic(93, 'Meeting on Friday')],
+  '/api/v1/groups/7/pages': [{ page_id: 4, url: 'plan', title: 'Our plan', body: '<p>First the introduction.</p>', front_page: true }, { page_id: 5, url: 'sources', title: 'Sources', body: '<p>Two books.</p>' }],
+  '/api/v1/groups/7/files': [{ id: 78, display_name: 'Slides.pdf', filename: 'slides.pdf', url: 'https://school.test/files/78/download', size: 4096 }],
+  '/api/v1/groups/7/users': [{ id: 42, name: 'Sam Student' }, { id: 5, name: 'Ana Pérez' }],
   '/api/v1/courses/1/discussion_topics': [topic(92, 'Week 2 questions'), topic(93, 'Lab groups'), topic(94, 'Exam dates'), topic(95, 'Introduce yourself')],
 };
 export const letters: Record<string, unknown> = {

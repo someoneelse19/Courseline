@@ -8,6 +8,8 @@
 //                                          exits with 1 when one changed
 //   npm run visual -- --only=grades,calendar   only the screens whose name has one of these in it
 //   npm run visual -- --dropdowns          every dropdown open instead of the main screens (with any of the others)
+//   npm run visual -- --language=es --accent=#16a34a   in another language or accent (names to press stay in English:
+//                                          only the screens with nothing to press, or it says what it did not find)
 //   npm run visual -- --serve              only serve the app on the fake Canvas, to click through it in a browser
 //   npm run visual -- --phone              no screenshots: on each screen at 320 and 390 px wide, lists what is wider
 //                                          than the phone (sideways scrolling) and the text fields under 16 px (iOS
@@ -51,6 +53,7 @@ const SCREENS = [
   ['groups', '/groups'],
   ['settings', '/settings'],
   ['settings-account', '/settings?tab=account'],
+  ['settings-appearance', '/settings?tab=appearance'],
   ['dropdown-language', '/settings', ['Language']],
   ['dropdown-long', '/settings?tab=account', ['Time zone']],
   ['dropdown-quiz', '/courses/1/quizzes/70/take', ['Resume attempt', 'Match for Ribosome']],
@@ -74,6 +77,14 @@ const DROPDOWNS = [
   ['calendar-note', '/calendar?more', ['New event', 'Note', 'Course']],
   ['discussions-order', '/courses/1/discussions?more', ['Sort discussions']],
   ['welcome', '/?welcome&more', ['Language']],
+  // Menus and other panels (components/Menu.tsx).
+  ['grade-filter', '/courses/1/grades?view=assignments&more', ['Filter assignments'], { computer: false }],
+  ['menu-conversation', '/messages', ['Actions for Lab report question'], { phone: false }],
+  ['menu-thread', '/messages/501', ['More actions'], { computer: false }],
+  ['menu-filter', '/messages', ['All']],
+  ['menu-calendar', '/calendar', ['View'], { computer: false }],
+  ['menu-editor', '/courses/1/discussions/92?more', ['Write with formatting', 'Blocks']],
+  ['group', '/groups/7?more', []],
   // Closed again on a long name.
   ['long-period', '/courses/1/grades?more', ['Grading period', 'Second term, with the project and the final exam (closed)']],
   ['long-folder', '/files?more', ['Move Notes.pdf', 'Move to', 'My files / Biology / Lab reports and drafts from the first term']],
@@ -95,6 +106,7 @@ const SETTLE_MS = 20000;
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
+const value = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const only = args
   .find((a) => a.startsWith('--only='))
   ?.slice('--only='.length)
@@ -243,7 +255,8 @@ async function connect(url) {
 const pageSetup = (theme) => `
   try {
     localStorage.setItem('theme', ${JSON.stringify(theme)});
-    localStorage.setItem('courseline.language', 'en');
+    localStorage.setItem('courseline.language', ${JSON.stringify(value('language') ?? 'en')});
+    ${value('accent') ? `localStorage.setItem('courseline.accent', ${JSON.stringify(value('accent'))});` : ''}
   } catch {}
   addEventListener('DOMContentLoaded', () => {
     const style = document.createElement('style');
@@ -507,8 +520,8 @@ if (flag('phone')) {
     const unsettled = [];
     const taken = [];
     for (const variant of VARIANTS) {
-      for (const [name, path, presses, { phone = true } = {}] of screens) {
-        if (variant.mobile && !phone) continue;
+      for (const [name, path, presses, { phone = true, computer = true } = {}] of screens) {
+        if (variant.mobile ? !phone : !computer) continue;
         const file = `${name}.${variant.name}.png`;
         const { png, settled, errors } = await shoot(cdp, origin, variant, path, { presses });
         writeFileSync(join(SCREENS_DIR, file), png);
