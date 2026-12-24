@@ -147,8 +147,8 @@ interface Unsaved<T> {
   /** It was sent and that failed. */
   failed?: boolean;
 }
-/** Kept with the text, but nothing typed by themselves: who a reply answers and who it names. */
-const ASIDE = ['to', 'picked'];
+/** Kept with the text, but nothing typed by themselves: who a reply answers and names, and the tab a form is on. */
+const ASIDE = ['to', 'picked', 'kind'];
 const same = (a: unknown, b: unknown) => {
   const text = (v: unknown) => JSON.stringify(v, (key, x: unknown) => (ASIDE.includes(key) ? undefined : x));
   return text(a) === text(b);

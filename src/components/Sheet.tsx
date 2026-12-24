@@ -7,7 +7,6 @@ import { useLeaveMotion } from '../lib/leaveMotion';
 import { useWentBack } from '../lib/pageLeft';
 import { useTyped } from './Calendar/useTyped';
 import { UiIcon } from './icons';
-import { discardFirst } from './Question';
 
 /** How far its top is pulled down before letting go closes it. */
 const FAR = 90;
@@ -26,8 +25,8 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
   const panel = useRef<HTMLDivElement>(null);
   const [pull, setPull] = useState(0);
   const from = useRef<number | null>(null);
-  const { onInput, typed } = useTyped();
-  const leave = () => discardFirst(typed(), onClose);
+  const { onInput, typed, leave: discard } = useTyped();
+  const leave = () => discard(onClose);
   useEscape(leave);
   const file = useFilePage(); // opened from the sheet: Back closes only that
   useWentBack(() => !file && !typed() && onClose());

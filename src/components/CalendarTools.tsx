@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import type { AppointmentGroup, CalendarEvent, Group } from '../api/types';
 import { useApi } from '../context/AuthContext';
+import { useUnsaved } from '../context/TrailContext';
 import { getLocale, t } from '../i18n';
 import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
 import { ask } from './Question';
+import { changedInCanvas, TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass } from './ui';
 import { OpenInCanvas } from './OpenInCanvas';
 
@@ -117,13 +119,15 @@ const repeatLabel = (r: Repeat) => ({ none: t('Does not repeat'), daily: t('Ever
  */
 export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, onCancel }: { userId: number; day: string; time?: string; event?: CalendarEvent; onDone: () => void; onCancel: () => void }) {
   const api = useApi();
-  const [fields, setFields] = useState<PersonalEventFields>(() =>
+  const typed = useUnsaved<PersonalEventFields>(
+    event ? `event ${event.id}` : `new event ${day}`,
     event ? personalEventFields(event) : { title: '', date: day, start: time, end: hourAfter(time), location: '', allDay: false, repeat: 'none', count: 8 },
   );
+  const { value: fields, change } = typed;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
   const input = personalEventInput(fields);
-  const set = (key: keyof PersonalEventFields) => (e: { target: { value: string } }) => setFields((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key: keyof PersonalEventFields) => (e: { target: { value: string } }) => change({ [key]: e.target.value });
   const backwards = !fields.allDay && fields.start && fields.end && fields.end <= fields.start;
 
   const submit = async (e: FormEvent) => {
@@ -132,7 +136,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
     setBusy(true);
     setFailed(null);
     try {
-      await (event ? api.updatePersonalEvent(event.id, input, inSeries(event) ? 'one' : undefined) : api.createPersonalEvent(userId, input));
+      await typed.send(() => (event ? api.updatePersonalEvent(event.id, input, inSeries(event) ? 'one' : undefined) : api.createPersonalEvent(userId, input)));
       onDone();
     } catch (err) {
       setFailed(err as Error);
@@ -142,13 +146,14 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3" aria-label={event ? t('Edit event') : t('New event')}>
+    <form {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3" aria-label={event ? t('Edit event') : t('New event')}>
+      <TypedBack back={typed.back} failed={typed.failed} restart={typed.restart} changed={event && changedInCanvas()} day={!event && fields.date !== day ? fields.date : undefined} />
       <input value={fields.title} onChange={set('title')} placeholder={t('Event title')} aria-label={t('Event title')} required className={`${fieldClass} w-full px-2 py-1.5`} />
       <input value={fields.location} onChange={set('location')} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${fieldClass} w-full px-2 py-1.5`} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <input type="date" value={fields.date} onChange={set('date')} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={!!fields.allDay} onChange={(e) => setFields((f) => ({ ...f, allDay: e.target.checked }))} />
+          <input type="checkbox" checked={!!fields.allDay} onChange={(e) => change({ allDay: e.target.checked })} />
           {t('All day')}
         </label>
       </div>
@@ -161,7 +166,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       )}
       {!event && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <Select label={t('Repeats')} value={fields.repeat ?? 'none'} onChange={(repeat) => setFields((f) => ({ ...f, repeat }))} options={REPEATS.map((r) => ({ value: r, label: repeatLabel(r) }))} />
+          <Select label={t('Repeats')} value={fields.repeat ?? 'none'} onChange={(repeat) => change({ repeat })} options={REPEATS.map((r) => ({ value: r, label: repeatLabel(r) }))} />
           {fields.repeat && fields.repeat !== 'none' && (
             <label className="flex items-center gap-2">
               <input
@@ -169,7 +174,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
                 min={2}
                 max={REPEAT_MAX}
                 value={fields.count ?? 8}
-                onChange={(e) => setFields((f) => ({ ...f, count: Number(e.target.value) }))}
+                onChange={(e) => change({ count: Number(e.target.value) })}
                 className={`${fieldClass} w-20 px-2 py-1.5`}
               />
               {t('times in all')}
@@ -181,7 +186,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
       {failed && <ErrorMessage error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={onCancel} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => (typed.forget(), onCancel())} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !input} className={buttonClass('primary', 'sm')}>

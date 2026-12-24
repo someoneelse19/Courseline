@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { useEscape } from '../../hooks/useEscape';
 import { useLeaveMotion } from '../../lib/leaveMotion';
 import { useWentBack } from '../../lib/pageLeft';
-import { discardFirst } from '../Question';
 import { useTyped } from './useTyped';
 
 const GAP = 8;
@@ -34,10 +33,10 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
     return () => sizes.disconnect();
   }, [at]);
 
-  const { onInput, typed } = useTyped();
+  const { onInput, typed, leave } = useTyped();
   const close = useRef(onClose);
   close.current = onClose;
-  useEscape(() => discardFirst(typed(), onClose));
+  useEscape(() => leave(onClose));
   useWentBack(() => !typed() && onClose());
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;

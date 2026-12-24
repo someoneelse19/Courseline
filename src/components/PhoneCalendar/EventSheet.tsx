@@ -1,11 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { CalendarEvent, Course, PlannerNote } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
+import { useUnsaved } from '../../context/TrailContext';
 import { t } from '../../i18n';
 import { dateKey, inSeries, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, type PersonalEventFields, type Repeat } from '../../lib/calendar';
 import { UiIcon } from '../icons';
 import { barButton, RowGroup, Sheet } from '../Sheet';
 import { Select } from '../Select';
+import { changedInCanvas, TypedBack } from '../TypedBack';
 import { ErrorMessage } from '../ui';
 import { Switch } from '../Switch';
 import { Segmented } from '../Segmented';
@@ -36,6 +38,9 @@ function SaveButton({ label, disabled }: { label: string; disabled: boolean }) {
   );
 }
 
+/** Its two tabs' fields. */
+type SheetFields = PersonalEventFields & { kind: 'event' | 'note'; course: string };
+
 /**
  * New event or note, or a change to one of the student's own. A new one starts on `day`, from the timeline at
  * `minute`; its two tabs are Event and Note, as Apple's are Event and Reminder. Both are one form, sharing the title and
@@ -64,17 +69,18 @@ export function EventSheet({
   onClose: () => void;
 }) {
   const api = useApi();
-  const [kind, setKind] = useState<'event' | 'note'>(note ? 'note' : 'event');
-  const [fields, setFields] = useState<PersonalEventFields>(() => {
-    if (event) return personalEventFields(event);
+  const [initial] = useState((): SheetFields => {
+    const other = { kind: note ? ('note' as const) : ('event' as const), course: note?.course_id != null ? String(note.course_id) : '' };
+    if (event) return { ...personalEventFields(event), ...other };
     // The next full hour, as on the iPhone; one that would end after midnight ends just before it.
     const start = minute ?? Math.min(23, new Date().getHours() + 1) * 60;
     const date = note ? dateKey(new Date(note.todo_date)) : day;
-    return { title: note?.title ?? '', date, start: clock(start), end: start >= 23 * 60 ? '23:59' : clock(start + 60), location: '', allDay: false, repeat: 'none', count: 8 };
+    return { ...other, title: note?.title ?? '', date, start: clock(start), end: start >= 23 * 60 ? '23:59' : clock(start + 60), location: '', allDay: false, repeat: 'none', count: 8 };
   });
-  const [course, setCourse] = useState(note?.course_id != null ? String(note.course_id) : '');
-  const { busy, failed, save } = useSave(onSaved);
-  const change = (next: Partial<PersonalEventFields>) => setFields((f) => ({ ...f, ...next }));
+  const typed = useUnsaved(event ? `sheet event ${event.id}` : note ? `sheet note ${note.id}` : `new on ${day}`, initial);
+  const { value: fields, change } = typed;
+  const { kind, course } = fields;
+  const { busy, failed, save } = useSave(typed.send, onSaved);
   const input = personalEventInput(fields);
   const ready = kind === 'event' ? !!input : !!fields.title.trim() && !!fields.date;
 
@@ -99,7 +105,7 @@ export function EventSheet({
           { value: 'note', label: t('Note') },
         ]}
         value={kind}
-        onChange={setKind}
+        onChange={(kind) => change({ kind })}
         className="mx-auto w-48"
       />
     ) : event ? (
@@ -112,14 +118,15 @@ export function EventSheet({
   const name = kind === 'event' ? t('Event title') : t('Note');
   return (
     <Sheet title={title} onClose={onClose} action={<SaveButton label={event || note ? t('Save') : kind === 'event' ? t('Add event') : t('Add note')} disabled={busy || !ready} />}>
-      <form id={FORM} onSubmit={submit}>
+      <form id={FORM} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget}>
+        <TypedBack back={typed.back} failed={typed.failed} restart={typed.restart} changed={event || note ? changedInCanvas() : undefined} day={!event && !note && fields.date !== day ? fields.date : undefined} className="px-4 pb-4" />
         <RowGroup>
           <input value={fields.title} onChange={(e) => change({ title: e.target.value })} placeholder={name} aria-label={name} required className={`${bare} block w-full px-4 py-3`} />
           {kind === 'event' && (
             <input value={fields.location} onChange={(e) => change({ location: e.target.value })} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${bare} block w-full px-4 py-3`} />
           )}
         </RowGroup>
-        {kind === 'event' ? <EventRows fields={fields} change={change} event={event} /> : <NoteRows courses={courses} date={fields.date} onDate={(date) => change({ date })} course={course} onCourse={setCourse} />}
+        {kind === 'event' ? <EventRows fields={fields} change={change} event={event} /> : <NoteRows courses={courses} date={fields.date} onDate={(date) => change({ date })} course={course} onCourse={(course) => change({ course })} />}
         {failed && <ErrorMessage error={failed} />}
       </form>
     </Sheet>
@@ -186,14 +193,14 @@ function NoteRows({ courses, date, onDate, course, onCourse }: { courses: Course
   );
 }
 
-function useSave(onSaved: () => void) {
+function useSave(send: (run: () => Promise<unknown>) => Promise<unknown>, onSaved: () => void) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
-  const save = async (send: () => Promise<unknown>) => {
+  const save = async (run: () => Promise<unknown>) => {
     setBusy(true);
     setFailed(null);
     try {
-      await send();
+      await send(run);
       onSaved();
     } catch (err) {
       setFailed(err as Error);

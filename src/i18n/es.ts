@@ -1145,6 +1145,7 @@ export const es: Record<string, string> = {
   'Keep it': 'Mantenerla',
   'Clear what Courseline remembers you opened? This cannot be undone.': '¿Borrar lo que Courseline recuerda que has abierto? No se puede deshacer.',
   'Discard what you typed?': '¿Descartar lo que has escrito?',
+  'It is on {day}.': 'Es para el {day}.',
   'It could not be sent to Canvas.': 'No se pudo enviar a Canvas.',
   'What you typed before is back.': 'Lo que habías escrito está aquí de nuevo.',
   'What you typed before is back, but this was changed in Canvas since then. Saving replaces that change.': 'Lo que habías escrito está aquí de nuevo, pero esto ha cambiado en Canvas desde entonces. Al guardar se reemplaza ese cambio.',

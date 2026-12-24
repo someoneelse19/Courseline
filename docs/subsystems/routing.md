@@ -68,14 +68,18 @@ so Back never steps through them, and steps with the same address as this screen
 ### Text left unsaved
 
 Going back never waits for an answer: holding up the browser's history is fragile on an iPhone. So text typed in an editor
-(`RichTextOverlay`), in the box under the replies or in a new discussion's card is kept instead: `useUnsaved(id, now)`
+(`RichTextOverlay`), in the box under the replies, in a new discussion's card or in the calendar's and To do's event and
+note forms is kept instead: `useUnsaved(id, now)`
 (`context/TrailContext.tsx`), instead of `useState`.
 
 - `id` says what is written, with the numbers of its course and of itself (`page courses/1 cells`, `reply 1 92 all`), so it
   can never come back in another one. Opening the same again starts with the text, and `<TypedBack>` says so, with
   **Discard** to start over.
+- A new event or note is kept for the day its form was opened on. When its own day is another by then, the note says which.
 - When what the form starts from (`now`) is no longer what it was, the note says that too: the text was changed in Canvas
   since, and saving replaces that change.
+- A sheet or popover tells its form that it is discarded with a `reset` event (`Calendar/useTyped.ts`); the form's `onReset`
+  is `forget`. The form is `inert` while it is sent.
 - Saving (through `send`), discarding and signing out remove it. While it is being sent it is not offered in another form,
   so nothing is sent twice; if that fails it is there again, and the note says that it could not be sent. In memory only: a reload or another language of the app loses it. An attached
   file is not kept.

@@ -5,7 +5,6 @@ import { CalendarList, ItemDetails, MonthView, NewItem, Popover, TimeGrid, Undat
 import { SignupSlotsCard } from '../components/CalendarTools';
 import { UiIcon } from '../components/icons';
 import { PhoneCalendar } from '../components/PhoneCalendar';
-import { discardFirst } from '../components/Question';
 import { buttonClass, cardClass, ErrorMessage, iconButtonClass, Spinner, EmptyCard } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hooks/useCalendarRange';
@@ -84,7 +83,7 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
   const panel = useTyped();
-  const leavePanel = (then: () => void) => discardFirst(panel.typed(), then);
+  const leavePanel = panel.leave;
 
   const put = (v: CalendarView, day: string, click: string | null) =>
     setParams({ ...(v !== 'month' ? { view: v } : {}), ...(day !== todayKey ? { date: day } : {}) }, { replace: true, state: click && { clicked: click } });

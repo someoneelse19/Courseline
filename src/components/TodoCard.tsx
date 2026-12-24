@@ -11,8 +11,9 @@ import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
 import { Select } from './Select';
 import { ask } from './Question';
+import { changedInCanvas, TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
-import { useKept } from '../context/TrailContext';
+import { useKept, useUnsaved } from '../context/TrailContext';
 
 /** Days the dashboard's To do card looks ahead. */
 const TODO_DAYS = 7;
@@ -219,6 +220,7 @@ export function AddNoteForm({ courses, day, onAdded, onCancel }: { courses: Cour
   return (
     <NoteForm
       courses={courses}
+      keepAs={`new note ${day ?? dateKey(new Date())}`}
       initial={{ title: '', date: day ?? dateKey(new Date()), course: '' }}
       submitLabel={t('Add note')}
       onCancel={onCancel}
@@ -236,6 +238,8 @@ export function EditNoteForm({ courses, note, onSaved, onCancel }: { courses: Co
   return (
     <NoteForm
       courses={courses}
+      keepAs={`note ${note.id}`}
+      changedNote={changedInCanvas()}
       initial={{ title: note.title, date: note.day, course: note.courseId != null ? String(note.courseId) : '' }}
       submitLabel={t('Save')}
       onCancel={onCancel}
@@ -250,20 +254,24 @@ export function EditNoteForm({ courses, note, onSaved, onCancel }: { courses: Co
 /** A note's title, day and course, to add or to change one. `onSubmit` throwing keeps the form, with the error. */
 function NoteForm({
   courses,
+  keepAs,
+  changedNote,
   initial,
   submitLabel,
   onSubmit,
   onCancel,
 }: {
   courses: Course[];
+  /** As in RichTextOverlay. */
+  keepAs: string;
+  changedNote?: string;
   initial: { title: string; date: string; course: string };
   submitLabel: string;
   onSubmit: (note: { title: string; todo_date: string; course_id?: number }) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [title, setTitle] = useState(initial.title);
-  const [date, setDate] = useState(initial.date);
-  const [course, setCourse] = useState(initial.course);
+  const typed = useUnsaved(keepAs, initial);
+  const { title, date, course } = typed.value;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
 
@@ -274,7 +282,7 @@ function NoteForm({
     setFailed(null);
     try {
       // Noon local time, so the note stays on the chosen day in any time zone Canvas reads it in.
-      await onSubmit({ title: title.trim(), todo_date: new Date(`${date}T12:00:00`).toISOString(), ...(course ? { course_id: Number(course) } : {}) });
+      await typed.send(() => onSubmit({ title: title.trim(), todo_date: new Date(`${date}T12:00:00`).toISOString(), ...(course ? { course_id: Number(course) } : {}) }));
     } catch (err) {
       setFailed(err as Error);
     } finally {
@@ -283,15 +291,16 @@ function NoteForm({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3">
+      <TypedBack back={typed.back} failed={typed.failed} restart={typed.restart} changed={changedNote} day={!changedNote && date !== initial.date ? date : undefined} />
       <div className="flex flex-wrap gap-2">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
-        <Select label={t('Course')} value={course} onChange={setCourse} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
+        <input value={title} onChange={(e) => typed.change({ title: e.target.value })} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
+        <input type="date" value={date} onChange={(e) => typed.change({ date: e.target.value })} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
+        <Select label={t('Course')} value={course} onChange={(course) => typed.change({ course })} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
       </div>
       {failed && <ErrorMessage error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={onCancel} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => (typed.forget(), onCancel())} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>
