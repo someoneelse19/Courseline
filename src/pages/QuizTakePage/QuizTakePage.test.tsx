@@ -212,7 +212,7 @@ describe('QuizTakePage', () => {
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
       expect(api.answerQuizQuestions.mock.invocationCallOrder[0]).toBeLessThan(api.completeQuizAttempt.mock.invocationCallOrder[0]);
       expect(editor()).toBeNull();
-      expect(host.textContent).toContain('Handed in');
+      expect(host.textContent).toContain('Quiz submitted');
     });
 
     it('has the time left in its editor, not read out as it changes, and red in the last minute', async () => {
@@ -274,14 +274,14 @@ describe('QuizTakePage', () => {
       subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(Date.now() + 3000).toISOString() } as QuizSubmission];
       await render();
       await click(button('Resume attempt'));
-      await click(button('Hand in quiz'));
-      await click(button('Hand in'));
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
       await act(async () => void (await vi.advanceTimersByTimeAsync(6000)));
       expect(host.textContent).toContain('Time is up');
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
       await act(async () => answer({ id: 900, attempt: 1, workflow_state: 'complete' }));
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
-      expect(host.textContent).toContain('Handed in');
+      expect(host.textContent).toContain('Quiz submitted');
     } finally {
       vi.useRealTimers();
     }
