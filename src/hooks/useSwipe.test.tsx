@@ -239,4 +239,64 @@ describe('useSwipe', () => {
     outside.remove();
     wide.remove();
   });
+
+  /** Wheel events with their own times, the timers running along; `cancelable` false: Chrome has let the page have no say. */
+  const wheels = (start: number) => {
+    let t = start;
+    return (on: Element, dt: number, deltaX: number, deltaY: number, cancelable = true) => {
+      act(() => void vi.advanceTimersByTime(dt));
+      const e = new WheelEvent('wheel', { deltaX, deltaY, bubbles: true, cancelable });
+      Object.defineProperty(e, 'timeStamp', { value: (t += dt) });
+      act(() => void on.dispatchEvent(e));
+      return e.defaultPrevented;
+    };
+  };
+
+  it.each([20, 60, 80, 110, 200])('lets the page scroll up and down %i ms after the glide of a swipe', async (gap) => {
+    await act(async () => root.render(<Box />));
+    const beside = document.createElement('div');
+    document.body.append(beside);
+    const wheel = wheels(100_000 + gap * 1000);
+    for (const on of [host.querySelector('#box')!, beside]) {
+      for (const step of [1, 12]) {
+        for (const d of [3, 8, 7, 14, 12, 24, 29, 25, 33]) wheel(on, 1000 / 120, d, 0);
+        for (let i = 0; i < 60; i++) wheel(on, i ? 16.7 : 25, Math.max(1, Math.round(60 * 0.93 ** i)), 0);
+        const held = [gap, ...Array<number>(40).fill(8)].filter((dt) => wheel(on, dt, 0, step));
+        expect({ step, few: held.length <= 8 }).toEqual({ step, few: true });
+        expect(wheel(on, 8, 0, step)).toBe(false);
+        // Another swipe straight after it is still not Chrome's (after a pause the scroll was Chrome's from its start).
+        if (on === beside && gap < 120) expect([wheel(on, 60, 9, 0), wheel(on, 8, 14, 1)]).toEqual([true, true]);
+        wheel(on, 1000, 0, 0);
+        wheel(on, 1000, 0, 0);
+      }
+    }
+    beside.remove();
+  });
+
+  it('takes a sideways swipe that begins in the glide of a scroll, anywhere on the page', async () => {
+    await act(async () => root.render(<Box />));
+    const beside = document.createElement('div');
+    document.body.append(beside);
+    const wheel = wheels(500_000);
+    for (const [on, gap] of [[beside, 20], [beside, 80], [host.querySelector('#box')!, 20], [host.querySelector('#box')!, 80]] as const) {
+      expect(wheel(on, 1000, 0, 5)).toBe(false);
+      for (let i = 0; i < 20; i++) wheel(on, 16, i % 5 ? 0 : 30, 20 - i, false); // Chrome's own now, even when it goes sideways
+      // Cancelable again: another gesture.
+      expect([gap, 8, 8].map((dt) => wheel(on, dt, 9, 0))).toEqual([true, true, true]);
+    }
+    beside.remove();
+  });
+
+  it('takes a trackpad swipe over a field from Chrome, unless the text in it is what scrolls', async () => {
+    await act(async () => root.render(<Box />));
+    const wheel = wheels(900_000);
+    const field = document.createElement('input');
+    document.body.append(field);
+    expect(wheel(host.querySelector('#field')!, 1000, 9, 0)).toBe(true);
+    expect(wheel(field, 1000, 9, 0)).toBe(true);
+    Object.defineProperties(field, { scrollWidth: { value: 500 }, clientWidth: { value: 100 } });
+    expect(wheel(field, 1000, 9, 0)).toBe(false);
+    expect(wheel(field, 1000, -9, 0)).toBe(true); // at its start already: nothing more that way
+    field.remove();
+  });
 });

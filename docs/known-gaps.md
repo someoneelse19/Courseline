@@ -174,7 +174,12 @@ Built Dec 16–17, 2026 and unit-tested, but never used the way a person uses th
   the gesture, and `overscroll-behavior-x: none` alone did not always stop it. Now every sideways gesture on the page is
   cancelled from its first event while the week (or a Messages list or thread) is shown (`guardWheel` in
   `hooks/useSwipe.ts`). Generated wheel events never start Chrome's own gesture, so only a real trackpad shows that it is
-  gone; checked in headless Chrome that every such event is cancelled, and up-down scrolling is not.
+  gone; checked in headless Chrome that every such event is cancelled, and up-down scrolling is not. Since then it also
+  holds while the week loads, after an error, over a text field and for a swipe begun in the glide of a scroll; and a
+  scroll begun in the glide of a swipe is no longer held up. Try those by hand: swipe a week, then at once scroll the
+  hours, and the reverse. Not covered: the moment before the calendar's own code has loaded (a first visit), and a
+  gesture over an embedded frame, whose events the page does not get. If Chrome still goes back, read
+  `document.documentElement.style.overscrollBehaviorX` in the console: empty means nothing was holding it.
 - **Touch swipes on a phone or tablet** (Pointer Events with `touch-pan-y`). The Messages rows' springs and thresholds
   (`SWIPE` in `lib/swipeMotion.ts`) were checked with generated touches in Chrome only; how they feel, and the frame
   rate in a long list, need a real phone. On an iPhone also check what Chrome cannot show: a swipe that drifts up or
