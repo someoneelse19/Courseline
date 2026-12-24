@@ -15,6 +15,12 @@ describe('visibleArea()', () => {
   it('follows an offset iOS leaves behind once the keyboard has closed', () => {
     expect(visibleArea(844, view(820, 24))).toEqual({ top: 24, height: 820, keyboard: false });
   });
+  it('does not follow a page pulled past its end: iOS keeps what is fixed where it was', () => {
+    expect(visibleArea(812, view(812, 142))).toEqual({ top: null, height: null, keyboard: false }); // a finger going up
+    expect(visibleArea(812, view(812, -182))).toEqual({ top: null, height: null, keyboard: false }); // and down
+    expect(visibleArea(812, view(416, 396 + 100))).toEqual({ top: 396, height: 416, keyboard: true }); // slid all the way, and pulled
+    expect(visibleArea(812, view(416, 100))).toEqual({ top: 100, height: 416, keyboard: true }); // slid part of the way
+  });
   it('touches nothing while zoomed in, or with a height that cannot be', () => {
     expect(visibleArea(844, view(300, 100, 2))).toEqual({ top: null, height: null, keyboard: false });
     expect(visibleArea(844, view(-59))).toEqual({ top: null, height: null, keyboard: false });
@@ -53,6 +59,21 @@ describe('watchViewport()', () => {
     vi.advanceTimersByTime(SLIDE.open + 60);
     expect(root.hasAttribute('data-viewport-moving')).toBe(false);
     field.remove();
+  });
+
+  it('leaves the frame alone while a finger pulls a page with nothing to scroll, and as it springs back', () => {
+    const fake = Object.assign(new EventTarget(), view(812));
+    vi.stubGlobal('visualViewport', fake);
+    vi.stubGlobal('innerHeight', 812);
+    stop = watchViewport();
+    // As on a recording (iOS 27.2, Dec 24, 2026): the frame went down by as much, with black above it.
+    for (const offsetTop of [25, 53, 80, 99, 114, 142, 97, 43, 12, 2, 0]) {
+      fake.offsetTop = offsetTop;
+      fake.dispatchEvent(new Event('scroll'));
+      expect(root.style.getPropertyValue('--app-top')).toBe('');
+      expect(root.style.getPropertyValue('--app-height')).toBe('');
+      expect(root.hasAttribute('data-viewport-moving')).toBe(false);
+    }
   });
 
   it('starts closing as the field loses its focus, before iOS says so, and then follows iOS again', () => {

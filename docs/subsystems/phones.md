@@ -32,6 +32,11 @@ page down (`visualViewport.offsetTop`) without scrolling it: `position: fixed` s
 `--app-height`, used by `.app-shell`, overlays and sheets. Anything new that is fixed to the top of a phone needs both.
 `--safe-bottom` is the room for the home bar, 0 while the keyboard is up.
 
+`offsetTop` also changes when a finger pulls a page past its end, with or without the keyboard (a short conversation,
+where nothing scrolls): negative going down, positive going up. iOS then keeps `position: fixed` where it is on the screen, so
+the frame must not follow: it went down as the finger went up, up to 142 px, black above it (a recording, iOS 27.2, Dec
+24, 2026). `visibleArea` follows no further than the page can slide, its height less the visible height.
+
 iOS knows where the keyboard ends at once but slides the page there (about 250 ms opening, 300 ms closing, measured
 on iPhone recordings), so while the keyboard comes or goes `data-viewport-moving` on `<html>` makes the frame,
 `--safe-bottom` and what is marked `data-follows-viewport` (sheets, overlays) slide on the same curves (index.css).

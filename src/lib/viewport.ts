@@ -4,7 +4,7 @@
 // visible (the visual viewport) down, until the field shows: `offsetTop` grows, while the page has not scrolled, so
 // scrolling it back does nothing. What is fixed to the top stays with the page, off the screen. So the app's frame is
 // put where the visual viewport is: as far down, and as tall. While pinched in (which also makes it small) nothing is
-// touched.
+// touched. A page pulled past its end reports an offset too, but takes nothing fixed with it: that is not followed.
 //
 // iOS knows where the keyboard ends at once, but takes a moment to get there: opening, it slides the visible part down
 // for about 250 ms; closing, back up for about 300 ms, starting as the field loses its focus and telling the page only
@@ -44,7 +44,10 @@ export interface VisibleArea {
 export function visibleArea(full: number, view: { height: number; offsetTop: number; scale: number }): VisibleArea {
   if (Math.abs(view.scale - 1) > 0.02 || view.height < LEAST) return { top: null, height: null, keyboard: false };
   const keyboard = full - view.height > KEYBOARD_FROM;
-  const top = view.offsetTop > 1 ? Math.round(view.offsetTop) : null;
+  // No further than the page can slide. Past that a finger is pulling the page beyond its end (one with nothing to scroll),
+  // which leaves what is fixed where it is on the screen: following it moved the frame the other way from the finger.
+  const slid = Math.min(view.offsetTop, full - view.height);
+  const top = slid > 1 ? Math.round(slid) : null;
   return { top, height: keyboard || top !== null ? Math.round(view.height) : null, keyboard };
 }
 
