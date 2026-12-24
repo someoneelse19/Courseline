@@ -4,6 +4,7 @@ import type { DiscussionTopic, TopicContext, TopicReply } from '../api/types';
 import { CanvasApiError } from '../api/client';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
+import { useUnsaved } from '../context/TrailContext';
 import { useMentionable, useTopicReplies } from '../hooks/useCanvasData';
 import { useCardBox } from '../hooks/useCardBox';
 import { useFreshReplies } from '../hooks/useReadState';
@@ -20,6 +21,7 @@ import { HtmlContent } from './HtmlContent';
 import { RichTextOverlay } from './RichTextOverlay';
 import { UiIcon } from './icons';
 import { ask } from './Question';
+import { changedInCanvas, TypedBack } from './TypedBack';
 import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner, tapAreaClass } from './ui';
 import { Menu } from './Menu';
 
@@ -65,23 +67,30 @@ export function GroupCopyNote({ topic }: { topic: DiscussionTopic }) {
   );
 }
 
-function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicContext; topic: DiscussionTopic; to: TopicReply | null; onCancelTo: () => void; onSent: (reply: TopicReply) => void }) {
+/** What is in the box under the replies: the text, the reply it answers and the people it names. */
+interface ReplyDraft {
+  text: string;
+  to: TopicReply | null;
+  picked: Mentionable[];
+}
+const NO_REPLY: ReplyDraft = { text: '', to: null, picked: [] };
+
+function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; topic: DiscussionTopic; draft: ReturnType<typeof useUnsaved<ReplyDraft>>; onSent: (reply: TopicReply) => void }) {
   const api = useApi();
-  const [text, setText] = useState('');
+  const { text, to, picked } = draft.value;
+  const [cameBack] = useState(to); // with kept text: no reason to put the cursor there, as choosing one is
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file per reply
   // @Name tells that person in Canvas. Not where names are hidden.
   const [term, setTerm] = useState<string | null>(null);
-  const [picked, setPicked] = useState<Mentionable[]>([]);
   const people = useMentionable(topic.id, term);
   const html = () => withMentions(textToHtml(text), picked);
 
   const post = async (html: string) => {
     const sent = await api.postReply(context, topic.id, html, { parentId: to?.id, file: attach.files[0] });
-    setText('');
-    setPicked([]);
+    draft.restart();
     attach.clear();
     setFormatting(false);
     onSent(sent);
@@ -106,18 +115,19 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
         void send();
       }}
     >
+      <TypedBack back={draft.back} restart={draft.restart} className="mb-2" />
       <Composer
         text={text}
-        onText={setText}
+        onText={(text) => draft.change({ text })}
         attach={topic.permissions?.attach ? attach : undefined}
         sending={sending}
         error={error}
         onSend={() => void send()}
         label={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
-        answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: onCancelTo }}
-        focusOn={to}
+        answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: () => draft.change({ to: null }) }}
+        focusOn={to === cameBack ? null : to}
         onFormat={() => setFormatting(true)}
-        mentions={topic.anonymous_state ? undefined : { onTerm: setTerm, people, picked, onPick: (p) => setPicked((list) => [...list.filter((x) => x.id !== p.id), p]) }}
+        mentions={topic.anonymous_state ? undefined : { onTerm: setTerm, people, picked, onPick: (p) => draft.change({ picked: [...picked.filter((x) => x.id !== p.id), p] }) }}
       />
       {formatting && (
         <RichTextOverlay
@@ -125,6 +135,8 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
           initial={text.trim() ? html() : ''}
           ariaLabel={t('Your reply')}
           saveLabel={t('Send')}
+          keepAs={`reply ${contextKey(context)} ${topic.id} ${to?.id ?? 'all'}`}
+          changedNote={t('What you typed before is back, in place of what is in the box now.')}
           onSave={post}
           onClose={() => setFormatting(false)}
         />
@@ -134,8 +146,8 @@ function ReplyBox({ context, topic, to, onCancelTo, onSent }: { context: TopicCo
 }
 
 /** Changing one of the student's own replies, formatting and all, in the text editor. */
-function EditReply({ reply, onSave, onCancel }: { reply: TopicReply; onSave: (html: string) => Promise<void>; onCancel: () => void }) {
-  return <RichTextOverlay title={t('Edit your reply')} initial={reply.message} ariaLabel={t('Edit your reply')} saveLabel={t('Save')} onSave={onSave} onClose={onCancel} />;
+function EditReply({ context, topicId, reply, onSave, onCancel }: { context: TopicContext; topicId: number; reply: TopicReply; onSave: (html: string) => Promise<void>; onCancel: () => void }) {
+  return <RichTextOverlay title={t('Edit your reply')} initial={reply.message} ariaLabel={t('Edit your reply')} saveLabel={t('Save')} keepAs={`own reply ${contextKey(context)} ${topicId} ${reply.id}`} changedNote={changedInCanvas()} onSave={onSave} onClose={onCancel} />;
 }
 
 /** The ⋯ beside a reply: Edit and Delete on the student's own, Mark as unread on someone else's. */
@@ -184,7 +196,9 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
   const api = useApi();
   const store = useQueryStore();
   const [sent, setSent] = useState<TopicReply[]>([]); // written here, maybe not in the loaded replies yet
-  const [to, setTo] = useState<TopicReply | null>(null); // the reply being answered
+  const draft = useUnsaved(`reply box ${contextKey(context)} ${topic.id}`, NO_REPLY);
+  const { to } = draft.value; // the reply being answered
+  const setTo = (to: TopicReply | null) => draft.change({ to });
   // While newer replies load (the list says there are some), the ones already here stay up.
   const last = useRef<TopicReply[] | undefined>(undefined);
   if (loaded) last.current = loaded;
@@ -231,7 +245,6 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
   };
   const onSent = (reply: TopicReply) => {
     setSent((list) => [...list, reply]);
-    setTo(null);
     reloadTopic();
     if (error) refetch(); // the others can be seen now (see mustReply)
   };
@@ -269,7 +282,7 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
     change({ ...r, liked, rating_sum: Math.max(0, (r.rating_sum ?? 0) + (liked ? 1 : -1)) });
     void act(() => api.rateReply(context, topic.id, r.id, liked).catch((e) => (change(r), Promise.reject(e))));
   };
-  const replyBox = <ReplyBox context={context} topic={topic} to={to} onCancelTo={() => setTo(null)} onSent={onSent} />;
+  const replyBox = <ReplyBox context={context} topic={topic} draft={draft} onSent={onSent} />;
   const box = open && (onPanel ? (
     <div className="mt-3 border-t border-separator pt-3">{replyBox}</div>
   ) : (
@@ -344,7 +357,7 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
             <>
               {r.parent_id != null && <Quote quoted={byId.has(r.parent_id) ? quoteOf(byId.get(r.parent_id)!) : null} mine={mine} />}
               {r.message && <HtmlContent html={r.message} />}
-              {editing === r.id && <EditReply reply={r} onSave={(html) => edit(r, html)} onCancel={() => setEditing(null)} />}
+              {editing === r.id && <EditReply context={context} topicId={topic.id} reply={r} onSave={(html) => edit(r, html)} onCancel={() => setEditing(null)} />}
               {r.attachments.length > 0 && (
                 <div className={r.message ? 'mt-2' : ''}>
                   <Attachments list={r.attachments} tone={mine ? 'mine' : onPanel ? 'plain' : 'bubble'} thumbnails={false} />

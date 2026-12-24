@@ -61,3 +61,18 @@ so Back never steps through them, and steps with the same address as this screen
   in the address stays there.
 - **Where it was scrolled**: `hooks/useScrollMemory.ts`, for every screen.
 - **"#" links inside Canvas text** scroll without a step in the history (`HtmlContent`).
+
+### Text left unsaved
+
+Going back never waits for an answer: holding up the browser's history is fragile on an iPhone. So text typed in an editor
+(`RichTextOverlay`), in the box under the replies or in a new discussion's card is kept instead: `useUnsaved(id, now)`
+(`context/TrailContext.tsx`), instead of `useState`.
+
+- `id` says what is written, with the numbers of its course and of itself (`page courses/1 cells`, `reply 1 92 all`), so it
+  can never come back in another one. Opening the same again starts with the text, and `<TypedBack>` says so, with
+  **Discard** to start over.
+- When what the form starts from (`now`) is no longer what it was, the note says that too: the text was changed in Canvas
+  since, and saving replaces that change.
+- Saving, discarding and signing out remove it. In memory only: a reload or another language of the app loses it. An attached
+  file is not kept.
+- Not for a quiz's answers or an assignment's text, which are saved as they are typed.

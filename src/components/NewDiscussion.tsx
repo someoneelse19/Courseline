@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import type { TopicContext } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
+import { useUnsaved } from '../context/TrailContext';
 import { t } from '../i18n';
-import { discussionRoute } from '../lib/discussions';
+import { contextKey, discussionRoute } from '../lib/discussions';
 import { textToHtml } from '../lib/messages';
 import { Composer, useAttachments } from './Composer';
 import { RichTextOverlay } from './RichTextOverlay';
+import { TypedBack } from './TypedBack';
 import { buttonClass, Card } from './ui';
 import { AddButton } from './AddButton';
 
@@ -28,14 +30,15 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
   const api = useApi();
   const store = useQueryStore();
   const navigate = useNavigate();
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
+  const draft = useUnsaved(`topic ${contextKey(context)} new`, { title: '', text: '' });
+  const { title, text } = draft.value;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file, as for replies
   const create = async (html: string) => {
     const topic = await api.createDiscussion(context, title.trim(), html, attach.files[0]);
+    draft.forget();
     if (typeof context === 'number') store.load(`discussions:${context}`, () => api.getDiscussions(context), true);
     else store.refreshMatching((key) => key === `groupDiscussions:${context.groupId}`);
     navigate(discussionRoute(context, topic.id), { state: { topic } });
@@ -60,16 +63,17 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
         }}
         className="space-y-2"
       >
+        <TypedBack back={draft.back} restart={draft.restart} />
         <input
           value={title}
           autoFocus
           disabled={sending}
           aria-label={t('Title')}
           placeholder={t('Title')}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => draft.change({ title: e.target.value })}
           className="w-full rounded-lg border border-control bg-surface px-3.5 py-2 text-sm"
         />
-        <Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={!!title.trim()} onSend={() => void send()} label={t('What do you want to discuss? (the class sees it)')} onFormat={() => setFormatting(true)} />
+        <Composer text={text} onText={(text) => draft.change({ text })} attach={attach} sending={sending} error={error} canSend={!!title.trim()} onSend={() => void send()} label={t('What do you want to discuss? (the class sees it)')} onFormat={() => setFormatting(true)} />
         {formatting && (
           <RichTextOverlay
             title={title.trim() || t('New discussion')}
@@ -77,6 +81,8 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
             ariaLabel={t('What do you want to discuss? (the class sees it)')}
             saveLabel={t('Start the discussion')}
             canSave={!!title.trim()}
+            keepAs={`topic ${contextKey(context)} new, formatted`}
+            changedNote={t('What you typed before is back, in place of what is in the box now.')}
             onSave={create}
             onClose={() => setFormatting(false)}
           />

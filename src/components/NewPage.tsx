@@ -5,7 +5,6 @@ import { useQueryStore } from '../context/DataContext';
 import { changedByPageEdit, pageContext } from '../lib/pageEditing';
 import { t } from '../i18n';
 import { RichTextOverlay } from './RichTextOverlay';
-import { fieldClass } from './ui';
 import { AddButton } from './AddButton';
 
 /**
@@ -16,11 +15,9 @@ export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; i
   const api = useApi();
   const store = useQueryStore();
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const create = async (html: string) => {
-    const page = await api.createPage(pageContext(where, id), title.trim(), html);
+  const create = async (html: string, title: string) => {
+    const page = await api.createPage(pageContext(where, id), title, html);
     setOpen(false);
-    setTitle('');
     store.refreshMatching((key) => changedByPageEdit(key, where, id, page.url ?? ''));
     onCreated?.(page);
   };
@@ -32,24 +29,10 @@ export function NewPage({ where, id, onCreated }: { where: 'course' | 'group'; i
           title={t('New page')}
           ariaLabel={t('Page text')}
           saveLabel={t('Create page')}
-          canSave={!!title.trim()}
-          header={
-            <input
-              value={title}
-              autoFocus
-              maxLength={255}
-              aria-label={t('Title')}
-              placeholder={t('Title')}
-              onChange={(e) => setTitle(e.target.value)}
-              className={`w-full px-3 py-2 text-sm ${fieldClass}`}
-            />
-          }
-          headerChanged={title !== ''}
+          heading=""
+          keepAs={`page ${pageContext(where, id)} new`}
           onSave={create}
-          onClose={() => {
-            setOpen(false);
-            setTitle('');
-          }}
+          onClose={() => setOpen(false)}
         />
       )}
     </>
