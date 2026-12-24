@@ -124,7 +124,7 @@ export function buildCourseExport(input: ExportInput): ExportDoc[] {
     const body = s?.body ? md(s.body, prefix) : '';
     const attached = (s?.attachments ?? []).map((f) => f.display_name);
     if (body || s?.url || attached.length) {
-      lines.push('', heading(level + 1, 'What you handed in'), '');
+      lines.push('', heading(level + 1, 'What you submitted'), '');
       if (s?.url) lines.push(`- Link: ${s.url}`);
       if (attached.length) lines.push(`- Files: ${attached.join(', ')} (not included)`);
       if (body) lines.push(...(s?.url || attached.length ? [''] : []), body);
@@ -348,7 +348,7 @@ export function buildCourseExport(input: ExportInput): ExportDoc[] {
       ? `- ${imageCount} image(s) are included and linked where they appear in the text (\`![…](…)\`); give the AI the whole folder so it can look at them. Equations appear as LaTeX. Videos and other embedded content appear as links.`
       : '- Images are not included, only their descriptions. Videos and other embedded content appear as links.',
     grades
-      ? '- Quiz questions are included only for classic quizzes, and only as far as Canvas shows them to you. New Quizzes show only the score. Files you handed in are named but not included.'
+      ? '- Quiz questions are included only for classic quizzes, and only as far as Canvas shows them to you. New Quizzes show only the score. Files you submitted are named but not included.'
       : '- Quizzes, discussions and external tools are listed by name but not exported.',
     grades ? '- Discussions and external tools are listed by name but not exported.' : '- Nothing about your own grades or submissions is included.',
     ...(notes.length ? ['', '### Files that are missing or incomplete', '', ...notes.map((f) => `- ${f.name}: ${f.note}`)] : []),
