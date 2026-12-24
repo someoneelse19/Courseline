@@ -81,12 +81,12 @@ const show = (at: string) =>
   );
 async function until(...texts: string[]) {
   for (let i = 0; i < 400; i++) {
-    if (texts.every((x) => host.textContent?.includes(x))) return;
+    if (texts.every((x) => document.body.textContent?.includes(x))) return;
     await act(() => new Promise((r) => setTimeout(r, 10)));
   }
-  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${document.body.textContent}`);
 }
-const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === text);
+const button = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent === text);
 const click = (text: string) => act(async () => button(text)!.click());
 const fill = (el: HTMLInputElement | HTMLTextAreaElement, value: string) =>
   act(async () => {
@@ -100,13 +100,33 @@ describe('New page', () => {
     await until('Notes', 'New page');
     await click('New page');
     await until('write');
-    await fill(host.querySelector<HTMLInputElement>('input[aria-label="Title"]')!, 'Cells');
+    await fill(document.querySelector<HTMLInputElement>('input[aria-label="Title"]')!, 'Cells');
     await click('write');
     await click('Create page');
     await until('Notes', 'Cells');
     const sent = calls.find((c) => method(c) === 'POST' && path(c) === '/api/v1/courses/1/pages')!;
     expect(body(sent)).toEqual({ wiki_page: { title: 'Cells', body: '<p>Cells</p>' } });
     expect(host.textContent).not.toContain('not in this course’s Pages list');
+  });
+
+  it('asks before a title typed for it is thrown away, and starts empty after that', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    await show('/courses/1/pages');
+    await until('Notes', 'New page');
+    await click('New page');
+    const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
+    await fill(title()!, 'Cells');
+    await click('Cancel');
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(title()!.value).toBe('Cells');
+    confirm.mockReturnValue(true);
+    await click('Cancel');
+    expect(title()).toBeNull();
+    await click('New page');
+    expect(title()!.value).toBe('');
+    await click('Cancel');
+    expect(confirm).toHaveBeenCalledTimes(2);
   });
 
   it('is not offered where only teachers write pages', async () => {

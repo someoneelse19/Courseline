@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import type { Assignment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { cleanEditorHtml, countWords, draftOwner, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
@@ -58,6 +58,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const nextKey = useRef(0);
+  const formId = useId();
 
   const types = assignment.submission_types ?? [];
   const canUpload = types.includes('online_upload');
@@ -164,7 +165,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
         )}
       </TabBar>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-4">
         {activeTab === 'upload' && (
           <>
             <label className="block cursor-pointer rounded-lg border-2 border-dashed border-control p-6 text-center text-sm text-muted">
@@ -262,6 +263,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
                     </button>
                     <button
                       type="submit"
+                      form={formId} // the overlay is not inside it (Overlay.tsx)
                       disabled={submitting || isEditorEmpty(text)}
                       className={buttonClass('primary')}
                     >

@@ -1,5 +1,7 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useFilePage } from '../context/FilePageContext';
+import { useEscape } from '../hooks/useEscape';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
 import { buttonClass } from './ui';
@@ -7,35 +9,65 @@ import { buttonClass } from './ui';
 // The app's one overlay: a dimmed backdrop with a panel over the page. The file viewer, the full submission and the
 // text-entry editor all open in it, so they look and close the same way (Escape, the ✕ button, a click on the backdrop).
 
-/** The backdrop: locks the page's scroll and closes on Escape or a click outside the panel. */
-export function Overlay({ onClose, children, label }: { onClose: () => void; children: ReactNode; label?: string }) {
+/**
+ * The backdrop: locks the page's scroll and closes on Escape or a click outside the panel. The focus goes to it as it
+ * opens (unless a field in it takes it) and back to where it was as it closes. It is drawn in <body>, not where it is
+ * used: the page area keeps its layers to itself (`isolate` in Layout.tsx), so in there it would be under the header and
+ * the sidebar. It is then not inside a <form> it was opened from either: a submit button in it names it (`form`).
+ */
+export function Overlay({
+  onClose,
+  onPressOutside = onClose,
+  children,
+  label,
+}: {
+  onClose: () => void;
+  /** A press on the backdrop, when it is not to close it as Escape does. */
+  onPressOutside?: () => void;
+  children: ReactNode;
+  label?: string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [before] = useState(() => document.activeElement as HTMLElement | null);
+  // A file opened from inside it (phones) shows in the page: the overlay waits behind it, and is back when it closes.
+  // One opened while a file is on screen (logging out) is over that.
+  const file = useFilePage()?.file ?? null;
+  const [over] = useState(file);
+  const behind = !!file && file !== over;
+  useEscape(onClose, !behind);
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
     const previousOverflow = document.body.style.overflow;
-    document.addEventListener('keydown', handleEscape);
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', handleEscape);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose]);
+  }, []);
+  useEffect(() => {
+    if (!behind && !box.current!.contains(document.activeElement)) box.current!.focus({ preventScroll: true });
+  }, [behind]);
+  useEffect(
+    () => () => {
+      // What had the focus in it is gone by now, so nothing has it.
+      if (document.activeElement === document.body) before?.focus?.({ preventScroll: true });
+    },
+    [before],
+  );
 
-  // A file opened from inside it (phones) shows in the page: the overlay waits behind it, and is back when it closes.
-  const behind = !!useFilePage();
-  return (
+  return createPortal(
     <div
+      ref={box}
       hidden={behind}
       role="dialog"
       aria-modal="true"
       aria-label={label}
+      tabIndex={-1}
       data-follows-viewport
-      className="fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 max-md:top-[var(--app-top,0px)] max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className="fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 outline-none max-md:top-[var(--app-top,0px)] max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"
+      onMouseDown={(e) => e.target === e.currentTarget && onPressOutside()}
     >
       <div className="w-full max-w-6xl">{children}</div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -30,15 +30,16 @@ const render = async (a = assignment()) => {
 };
 // Drafts belong to the account: the Canvas host and the user id from useAuth above.
 const DRAFT = 'courseline.draft.school.test~5.1.2';
-const q = <T extends Element>(sel: string) => host.querySelector<T>(sel);
-const text = () => host.textContent ?? '';
+// The editor opens in an overlay, drawn in <body> outside the form.
+const q = <T extends Element>(sel: string) => document.body.querySelector<T>(sel);
+const text = () => document.body.textContent ?? '';
 const pick = async (...names: string[]) => {
   const input = q<HTMLInputElement>('input[type=file]')!;
   Object.defineProperty(input, 'files', { configurable: true, value: names.map((n) => new File(['x'], n)) });
   await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
 };
 const submit = async () => act(async () => void q<HTMLButtonElement>('button[type=submit]')!.click());
-const button = (label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(label))!;
+const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.includes(label))!;
 
 beforeEach(() => {
   api.uploadSubmissionFile.mockReset();
@@ -132,8 +133,8 @@ describe('SubmissionForm: text entry', () => {
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
   };
-  /** The overlay's Submit button (the last submit button on the page while it is open). */
-  const overlaySubmit = () => [...host.querySelectorAll<HTMLButtonElement>('button[type=submit]')].at(-1)!;
+  /** The overlay's Submit button. */
+  const overlaySubmit = () => document.querySelector<HTMLButtonElement>('[role=dialog] button[type=submit]')!;
 
   it('writes in an overlay and submits the formatted text as HTML from it', async () => {
     await render();

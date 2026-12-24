@@ -105,10 +105,10 @@ const show = (at: string) =>
 
 async function until(...texts: string[]) {
   for (let i = 0; i < 400; i++) {
-    if (texts.every((x) => host.textContent?.includes(x))) return;
+    if (texts.every((x) => document.body.textContent?.includes(x))) return;
     await act(() => new Promise((r) => setTimeout(r, 10)));
   }
-  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${host.textContent}`);
+  throw new Error(`Never showed ${JSON.stringify(texts)}. The page says: ${document.body.textContent}`);
 }
 
 describe('groups screens', () => {
@@ -191,7 +191,7 @@ describe('People tab: profile card', () => {
     try {
       await openCard('Dr. Ruiz');
       await until('Professor of Biology', 'Plants and more plants.', '(he/him)');
-      const dialog = host.querySelector('[role="dialog"]')!;
+      const dialog = document.querySelector('[role="dialog"]')!;
       expect(dialog.textContent).toContain('Teacher');
       expect(hrefs(dialog)).toContain('/messages/new?context_id=course_1&user_id=9');
     } finally {
@@ -204,7 +204,7 @@ describe('People tab: profile card', () => {
     await until('Profile');
     for (let i = 0; i < 50 && calls.every((c) => path(c) !== '/api/v1/users/5/profile'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
     await act(() => new Promise((r) => setTimeout(r, 30)));
-    const dialog = host.querySelector('[role="dialog"]')!;
+    const dialog = document.querySelector('[role="dialog"]')!;
     expect(dialog.textContent).toContain('Ana Pérez');
     expect(dialog.textContent).toContain('Student');
     expect(hrefs(dialog)).toContain('/messages/new?context_id=course_1&user_id=5');

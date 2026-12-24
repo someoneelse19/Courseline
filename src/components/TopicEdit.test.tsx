@@ -12,8 +12,8 @@ vi.mock('../context/AuthContext', () => ({ useApi: () => api }));
 const refreshMatching = vi.fn();
 vi.mock('../context/DataContext', () => ({ useQueryStore: () => ({ refreshMatching }) }));
 vi.mock('./RichTextOverlay', () => ({
-  RichTextOverlay: ({ initial, header, canSave, onSave, saveLabel }: { initial: string; header: React.ReactNode; canSave: boolean; onSave: (html: string) => Promise<void>; saveLabel: string }) => (
-    <div data-testid="editor">
+  RichTextOverlay: ({ initial, header, headerChanged, canSave, onSave, saveLabel }: { initial: string; header: React.ReactNode; headerChanged: boolean; canSave: boolean; onSave: (html: string) => Promise<void>; saveLabel: string }) => (
+    <div data-testid="editor" data-title-changed={headerChanged}>
       {header}
       <span>{initial}</span>
       <button type="button" disabled={!canSave} onClick={() => void onSave('<p>new text</p>').catch(() => {})}>
@@ -62,7 +62,10 @@ describe('TopicEdit', () => {
     expect(button('Delete')).toBeUndefined();
     await click('Edit');
     expect(host.querySelector('[data-testid="editor"]')!.textContent).toContain('<p>old text</p>');
+    const asks = () => host.querySelector<HTMLElement>('[data-testid="editor"]')!.dataset.titleChanged; // before it is closed
+    expect(asks()).toBe('false');
     await typeTitle('  ');
+    expect(asks()).toBe('true');
     expect(button('Save changes')!.disabled).toBe(true);
     await typeTitle('Better title ');
     await click('Save changes');

@@ -6,7 +6,7 @@
 // Built on Tiptap (ProseMirror); loaded only when the editor opens. Its HTML goes through cleanEditorHtml() on the way out.
 // Not here (Canvas-only): recording media, apps (LTI tools), links to course content, the accessibility checker.
 import { useEffect, useRef, useState } from 'react';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { BackgroundColor, Color, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import { TextAlign } from '@tiptap/extension-text-align';
@@ -35,10 +35,15 @@ function savedLightPage(): boolean {
   }
 }
 
+/** The editor's HTML. The empty paragraph Tiptap keeps after a last table, list or heading (so you can type below it) is not sent. */
+const written = (ed: Editor) => (ed.isEmpty ? '' : ed.getHTML().replace(/(<p><\/p>)+$/, ''));
+
 interface RichTextEditorProps {
   /** The HTML to start with. Pass '' later to clear the editor. */
   value: string;
   onChange: (html: string) => void;
+  /** The HTML it starts with, as the editor itself writes it. */
+  onReady?: (html: string) => void;
   ariaLabel: string;
   placeholder?: string;
   /** Canvas's address: equations are drawn there, and uploaded files are linked there. */
@@ -49,7 +54,7 @@ interface RichTextEditorProps {
   upload?: (file: File) => Promise<UploadedFile>;
 }
 
-export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUrl, userId, upload }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, onReady, ariaLabel, placeholder, baseUrl, userId, upload }: RichTextEditorProps) {
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [htmlMode, setHtmlMode] = useState(false);
   const [rawHtml, setRawHtml] = useState('');
@@ -105,8 +110,8 @@ export function RichTextEditor({ value, onChange, ariaLabel, placeholder, baseUr
         return false;
       },
     },
-    // The empty paragraph Tiptap keeps after a last table, list or heading (so you can type below it) is not sent.
-    onUpdate: ({ editor: ed }) => onChangeRef.current(ed.isEmpty ? '' : ed.getHTML().replace(/(<p><\/p>)+$/, '')),
+    onCreate: ({ editor: ed }) => onReady?.(written(ed)),
+    onUpdate: ({ editor: ed }) => onChangeRef.current(written(ed)),
   });
 
   // Cleared from outside (after a submit).

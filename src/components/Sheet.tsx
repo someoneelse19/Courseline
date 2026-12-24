@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useEscape } from '../hooks/useEscape';
 import { t } from '../i18n';
 import { useTyped } from './Calendar/useTyped';
 import { UiIcon } from './icons';
@@ -23,18 +24,12 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
   const leave = () => {
     if (!typed() || window.confirm(t('Discard what you typed?'))) onClose();
   };
-  const close = useRef(leave);
-  close.current = leave;
+  useEscape(leave);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     panel.current?.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('keydown', key);
-      before?.focus?.({ preventScroll: true });
-    };
+    return () => before?.focus?.({ preventScroll: true });
   }, []);
 
   const bar = {
