@@ -7,6 +7,7 @@ import { choose, dropdown } from '../test/select';
 import { Popover } from './Calendar/Popover';
 import { findTyped, Select, type SelectOption } from './Select';
 import { Sheet } from './Sheet';
+import { answer, question } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -99,7 +100,6 @@ describe('Select', () => {
 
   it('in a dialog: a press in the list or its Escape does not close the dialog, and a pick counts as typed', async () => {
     const onClose = vi.fn();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await show(<Popover at={new DOMRect()} label="New event" onClose={onClose}><form><Fruit /></form></Popover>);
     const button = dropdown('Fruit')!;
     await act(async () => button.click());
@@ -108,10 +108,10 @@ describe('Select', () => {
     await press('Escape');
     expect(list()).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
-    expect(confirm).not.toHaveBeenCalled();
+    expect(question()).toBeNull();
     await choose(button, 'Plum');
     await press('Escape');
-    expect(confirm).toHaveBeenCalledOnce();
+    await answer('Keep working');
     expect(onClose).not.toHaveBeenCalled();
   });
 });

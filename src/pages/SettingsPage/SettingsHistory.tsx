@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HistoryEntry } from '../../api/types';
+import { ask } from '../../components/Question';
 import { buttonClass, Card, ErrorMessage, ExternalLabel, rowsClass, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useCanvasHistorySync } from '../../hooks/useCanvasData';
@@ -119,7 +120,8 @@ export function RecentHistory() {
           {owner && visits.length > 0 && (
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                if (!(await ask({ text: t('Clear what Courseline remembers you opened? This cannot be undone.'), action: t('Clear') }))) return;
                 clearVisits(owner);
                 setVisits([]);
               }}

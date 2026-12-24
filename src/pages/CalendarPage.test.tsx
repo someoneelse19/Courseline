@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { choose, dropdown } from '../test/select';
+import { answer, question } from '../test/question';
 
 // The calendar page against a fake Canvas: its views, the list of calendars, an item's details, personal events (add,
 // edit, delete), sign-up slots (reserve, cancel a booking) and the calendar feed button.
@@ -82,7 +83,6 @@ beforeEach(() => {
     if (p.startsWith('/api/v1/planner_notes/')) return json({ id: 55 });
     return undefined;
   }));
-  vi.stubGlobal('confirm', vi.fn(() => true));
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -137,23 +137,24 @@ describe('calendar sign-up slots', () => {
     await show();
     await until('Sign-up slots', 'Office hours', 'Reserve', '2 left');
     await click('Reserve');
-    expect(window.confirm).toHaveBeenCalled();
+    await answer('Reserve');
     await until('Sign-up slots');
     expect(sent('POST', '/api/v1/calendar_events/1/reservations')).toHaveLength(1);
 
     await openItem('Office hours');
     await until('Your booking');
     await click('Cancel booking');
+    await answer('Cancel booking');
     expect(popover()).toBeNull();
     // The booking (child event 20) is what is deleted, not the slot.
     expect(sent('DELETE', '/api/v1/calendar_events/20')).toHaveLength(1);
   }, 15_000);
 
   it('does not reserve when the confirm is declined', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => false));
     await show();
     await until('Reserve');
     await click('Reserve');
+    await answer('Cancel');
     expect(calls.some((c) => path(c).endsWith('/reservations'))).toBe(false);
   }, 15_000);
 });
@@ -182,7 +183,7 @@ describe('calendar personal events', () => {
 
     await openItem('Study group');
     await click('Delete');
-    expect(window.confirm).toHaveBeenCalled();
+    expect(await answer('Delete')).toContain('Study group');
     expect(sent('DELETE', '/api/v1/calendar_events/300')).toHaveLength(1);
   }, 15_000);
 
@@ -233,9 +234,7 @@ describe('calendar personal events', () => {
       await openItem('Study group');
       await until('Repeats');
       await click('Delete');
-      await until('This and the following');
-      expect(window.confirm).not.toHaveBeenCalled();
-      await click('All in the series');
+      await answer('All in the series');
       const [deleted] = sent('DELETE', '/api/v1/calendar_events/300');
       expect(deleted.url.searchParams.get('which')).toBe('all');
     } finally {
@@ -253,7 +252,7 @@ describe('calendar group sign-ups', () => {
       await show();
       await until('Project check-in', 'Booked for your group, Lab team.');
       await click('Reserve');
-      expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining('for Lab team'));
+      expect(await answer('Reserve')).toContain('for Lab team');
       await until('Project check-in');
       expect(sent('POST', '/api/v1/calendar_events/1/reservations/7')).toHaveLength(1);
     } finally {
@@ -419,8 +418,6 @@ describe('calendar views', () => {
   }, 15_000);
 
   it('keeps a form with something typed in it: a press outside does nothing, and Escape asks', async () => {
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
     await show();
     await until('Study group');
     const pressOutside = () =>
@@ -434,22 +431,21 @@ describe('calendar views', () => {
     await type('Event title', 'Dentist');
     await pressOutside();
     await escape();
-    expect(confirm).toHaveBeenCalledTimes(1);
+    await answer('Keep working');
     expect(popover()!.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Dentist');
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
-    confirm.mockReturnValue(true);
     await escape();
+    await answer('Discard');
     expect(popover()).toBeNull();
 
     // An empty form closes at once.
     await click('New event');
     await act(async () => void host.dispatchEvent(new Event('pointerdown', { bubbles: true })));
     expect(popover()).toBeNull();
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(question()).toBeNull();
   }, 15_000);
 
   it('asks before leaving an event being edited in the day’s side panel', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => false));
     await show('/calendar?view=day');
     await until('Study group');
     await openItem('Study group');
@@ -460,8 +456,9 @@ describe('calendar views', () => {
     await click('Edit');
     await type('Event title', 'Study group (moved)');
     await openItem('Team meeting');
+    await answer('Keep working');
     await click('Next day');
-    expect(window.confirm).toHaveBeenCalledTimes(2);
+    await answer('Keep working');
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Study group (moved)');
   }, 15_000);
 

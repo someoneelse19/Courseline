@@ -5,6 +5,7 @@ import { CourseCard } from '../components/CourseCard';
 import { CourseCatalogue } from '../components/CourseCatalogue';
 import { UiIcon } from '../components/icons';
 import { PullDown } from '../components/PullDown';
+import { ask } from '../components/Question';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, PageTitle, rowsClass, Spinner } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -64,13 +65,13 @@ function Star({ course, on, onChange }: { course: Course; on: boolean; onChange:
   );
 }
 
-/** A course invitation: Accept, or Decline after a second click that says what it does. */
+/** A course invitation: Accept, or Decline after a question. */
 function Invitation({ course, onAnswered }: { course: OtherCourse; onAnswered: () => void }) {
   const api = useApi();
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const answer = async (accept: boolean) => {
+    if (!accept && !(await ask({ text: t('Decline the invitation to {name}?', { name: course.name ?? '' }), action: t('Decline') }))) return;
     setBusy(true);
     setError(null);
     try {
@@ -83,26 +84,14 @@ function Invitation({ course, onAnswered }: { course: OtherCourse; onAnswered: (
   };
   return (
     <span className="flex flex-col items-end gap-1">
-      {confirming ? (
-        <span className="flex flex-wrap items-center justify-end gap-2 text-xs">
-          <span className="text-muted">{t('Decline the invitation to {name}?', { name: course.name ?? '' })}</span>
-          <button type="button" disabled={busy} onClick={() => void answer(false)} className={buttonClass('primary', 'xs')}>
-            {t('Decline')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setConfirming(false)} className={buttonClass('secondary', 'xs')}>
-            {t('Cancel')}
-          </button>
-        </span>
-      ) : (
-        <span className="flex gap-2">
-          <button type="button" disabled={busy} onClick={() => void answer(true)} className={buttonClass('primary', 'xs')}>
-            {t('Accept')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setConfirming(true)} className={buttonClass('secondary', 'xs')}>
-            {t('Decline')}
-          </button>
-        </span>
-      )}
+      <span className="flex gap-2">
+        <button type="button" disabled={busy} onClick={() => void answer(true)} className={buttonClass('primary', 'xs')}>
+          {t('Accept')}
+        </button>
+        <button type="button" disabled={busy} onClick={() => void answer(false)} className={buttonClass('secondary', 'xs')}>
+          {t('Decline')}
+        </button>
+      </span>
       {error && (
         <span role="alert" className="text-xs text-red-600 dark:text-red-400">
           {error}

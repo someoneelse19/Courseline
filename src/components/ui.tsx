@@ -8,13 +8,15 @@ import { UiIcon } from './icons';
 // The shared pieces every screen is built from, so the same kind of control looks the same everywhere. Colors are the
 // roles in index.css (bg-surface, bg-fill, text-muted…), never neutral-*.
 
-export type ButtonKind = 'primary' | 'secondary' | 'ghost';
+export type ButtonKind = 'primary' | 'danger' | 'secondary' | 'ghost';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 const BUTTON_KIND: Record<ButtonKind, string> = {
   /** The one main action of a form or a screen. */
   primary: 'bg-accent-600 text-white hover:bg-accent-700',
-  /** Every other action: a gray fill, no outline. */
+  /** The main action where it deletes or discards something (components/Question.tsx). */
+  danger: 'bg-red-600 text-white hover:bg-red-700',
+  /** Every other action, Cancel beside the main one included: a gray fill, no outline. */
   secondary: 'bg-fill text-label hover:bg-fill-strong',
   /** Low-key actions in toolbars and lists: no background until hovered. */
   ghost: 'text-muted hover:bg-fill hover:text-label',

@@ -5,6 +5,7 @@ import { CalendarList, ItemDetails, MonthView, NewItem, Popover, Segmented, Time
 import { SignupSlotsCard } from '../components/CalendarTools';
 import { UiIcon } from '../components/icons';
 import { PhoneCalendar } from '../components/PhoneCalendar';
+import { discardFirst } from '../components/Question';
 import { buttonClass, cardClass, EmptyState, ErrorMessage, iconButtonClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hooks/useCalendarRange';
@@ -81,14 +82,14 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
   const panel = useTyped();
-  const mayLeave = () => !panel.typed() || window.confirm(t('Discard what you typed?'));
+  const leavePanel = (then: () => void) => discardFirst(panel.typed(), then);
 
-  const go = (v: CalendarView, day: string) => {
-    if (!mayLeave()) return;
-    setOpen(null);
-    setSelected(day);
-    setParams({ ...(v !== 'month' ? { view: v } : {}), ...(day !== todayKey ? { date: day } : {}) }, { replace: true });
-  };
+  const go = (v: CalendarView, day: string) =>
+    leavePanel(() => {
+      setOpen(null);
+      setSelected(day);
+      setParams({ ...(v !== 'month' ? { view: v } : {}), ...(day !== todayKey ? { date: day } : {}) }, { replace: true });
+    });
 
   // The computer's first weekday; if the browser can't tell, Spanish starts on Monday and the rest on Sunday.
   const weekStart = weekStartDay(getLanguage() === 'es' ? 1 : 0);
@@ -123,7 +124,7 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   const shown = open ? items.find((i) => i.key === open.key) : undefined;
   const openItem: OpenItem = (item, rect) => {
-    if (mayLeave()) setOpen((o) => (o?.key === item.key ? null : { key: item.key, at: rect }));
+    leavePanel(() => setOpen((o) => (o?.key === item.key ? null : { key: item.key, at: rect })));
   };
   const add = token && sources.userId != null ? (day: string, rect: DOMRect, time?: string) => setAdding({ day, time, at: rect }) : () => undefined;
   const beside = view === 'day' && wide();

@@ -6,6 +6,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useTokens } from '../../hooks/useCanvasData';
 import { isTokenInUse } from '../../lib/accountSettings';
 import { formatDay } from '../../lib/format';
+import { ask } from '../../components/Question';
 import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
@@ -39,12 +40,17 @@ export function TokensCard() {
 
 function TokenRow({ token: k, inUse, sure, onDeleted }: { token: CanvasToken; inUse: boolean; sure: boolean; onDeleted: () => void }) {
   const api = useApi();
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const name = k.purpose?.trim() || k.visible_token || String(k.id);
   const expired = !!k.expires_at && Date.parse(k.expires_at) < Date.now();
   const remove = async () => {
+    const text = !inUse
+      ? t('Whatever uses this token stops working at once. Delete it?')
+      : sure
+        ? t('Courseline signs in with this token: deleting it signs you out. Delete it?')
+        : t('Courseline may be signed in with this token: deleting it may sign you out. Delete it?');
+    if (!(await ask({ text, action: t('Delete token') }))) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -74,31 +80,10 @@ function TokenRow({ token: k, inUse, sure, onDeleted }: { token: CanvasToken; in
               .join(' · ')}
           </p>
         </div>
-        {!asking && (
-          <button type="button" onClick={() => setAsking(true)} aria-label={t('Delete {name}', { name })} className={buttonClass('ghost', 'xs')}>
-            {t('Delete')}
-          </button>
-        )}
+        <button type="button" disabled={busy} onClick={() => void remove()} aria-label={t('Delete {name}', { name })} className={buttonClass('ghost', 'xs')}>
+          {busy ? t('Deleting…') : t('Delete')}
+        </button>
       </div>
-      {asking && (
-        <div className="mt-2 rounded-md bg-surface-2 p-3">
-          <p>
-            {!inUse
-              ? t('Whatever uses this token stops working at once. Delete it?')
-              : sure
-                ? t('Courseline signs in with this token: deleting it signs you out. Delete it?')
-                : t('Courseline may be signed in with this token: deleting it may sign you out. Delete it?')}
-          </p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" disabled={busy} onClick={() => void remove()} className={`${buttonClass('secondary', 'sm')} text-red-700 dark:text-red-300`}>
-              {busy ? t('Deleting…') : t('Delete token')}
-            </button>
-            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('ghost', 'sm')}>
-              {t('Cancel')}
-            </button>
-          </div>
-        </div>
-      )}
       {problem && (
         <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
           {problem}

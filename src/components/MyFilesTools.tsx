@@ -8,6 +8,7 @@ import { changedByMyFiles, moveTargets, quotaShare } from '../lib/myFiles';
 import { folderTrail } from './FolderRows';
 import { UiIcon } from './icons';
 import { Select } from './Select';
+import { ask } from './Question';
 import { buttonClass, ErrorMessage, fieldClass, iconButtonClass } from './ui';
 import { t } from '../i18n';
 
@@ -116,11 +117,11 @@ export function FolderTools({ folderId }: { folderId: number }) {
   );
 }
 
-type Mode = 'rename' | 'move' | 'delete' | null;
+type Mode = 'rename' | 'move' | null;
 
 /**
- * Rename, move and delete for one file or folder of My files: three buttons at the row's end; the one pressed opens
- * its form on a line of its own under the row (the row wraps).
+ * Rename, move and delete for one file or folder of My files: three buttons at the row's end. Rename and move
+ * open a form on a line of its own under the row (the row wraps); delete asks first.
  */
 export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file' | 'folder'; id: number; name: string; parentId: number | null; folder?: Folder }) {
   const api = useApi();
@@ -139,8 +140,8 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
     setTarget('');
     setError(null);
   };
-  const run = async (e: FormEvent, change: () => Promise<unknown>) => {
-    e.preventDefault();
+  const run = async (e: FormEvent | null, change: () => Promise<unknown>) => {
+    e?.preventDefault();
     setBusy(true);
     setError(null);
     try {
@@ -157,9 +158,13 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
     run(e, () => (kind === 'file' ? api.updateFile(id, { name: value.trim() }) : api.updateFolder(id, { name: value.trim() })));
   const move = (e: FormEvent) =>
     run(e, () => (kind === 'file' ? api.updateFile(id, { parent_folder_id: Number(target) }) : api.updateFolder(id, { parent_folder_id: Number(target) })));
-  const remove = (e: FormEvent) => run(e, () => (kind === 'file' ? api.deleteFile(id) : api.deleteFolder(id)));
+  const remove = async () => {
+    open(null);
+    const text = kind === 'folder' && (folder?.files_count || folder?.folders_count) ? t('Delete {name} and everything in it? Canvas cannot bring it back.', { name }) : t('Delete {name}? Canvas cannot bring it back.', { name });
+    if (await ask({ text, action: t('Delete') })) void run(null, () => (kind === 'file' ? api.deleteFile(id) : api.deleteFolder(id)));
+  };
 
-  const button = (m: Exclude<Mode, null>, icon: 'pencil' | 'folder' | 'trash', label: string) => (
+  const button = (m: Exclude<Mode, null>, icon: 'pencil' | 'folder', label: string) => (
     <button type="button" onClick={() => open(m)} aria-label={label} title={label} aria-pressed={mode === m} className={iconButtonClass('sm')}>
       <UiIcon name={icon} className="h-3.5 w-3.5" />
     </button>
@@ -170,9 +175,11 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
       <span className="flex shrink-0 items-center">
         {button('rename', 'pencil', t('Rename {name}', { name }))}
         {button('move', 'folder', t('Move {name}', { name }))}
-        {button('delete', 'trash', t('Delete {name}', { name }))}
+        <button type="button" disabled={busy} onClick={() => void remove()} aria-label={t('Delete {name}', { name })} title={t('Delete {name}', { name })} className={iconButtonClass('sm')}>
+          <UiIcon name="trash" className="h-3.5 w-3.5" />
+        </button>
       </span>
-      {mode && (
+      {(mode || error) && (
         <div className="min-w-0 basis-full space-y-2 pb-1 pl-7">
           {mode === 'rename' && (
             <form onSubmit={rename} className="flex flex-wrap items-center gap-2">
@@ -196,21 +203,6 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
               />
               <button disabled={busy || !target} className={buttonClass('primary', 'sm')}>
                 {t('Move')}
-              </button>
-              <button type="button" onClick={() => setMode(null)} className={buttonClass('secondary', 'sm')}>
-                {t('Cancel')}
-              </button>
-            </form>
-          )}
-          {mode === 'delete' && (
-            <form onSubmit={remove} className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-muted">
-                {kind === 'folder' && (folder?.files_count || folder?.folders_count)
-                  ? t('Delete {name} and everything in it? Canvas cannot bring it back.', { name })
-                  : t('Delete {name}? Canvas cannot bring it back.', { name })}
-              </span>
-              <button disabled={busy} className={`${buttonClass('secondary', 'sm')} text-red-700 dark:text-red-300`}>
-                {t('Delete')}
               </button>
               <button type="button" onClick={() => setMode(null)} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}

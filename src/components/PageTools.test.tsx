@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Page, PageRevision } from '../api/types';
 import { PageTools } from './PageTools';
+import { answer } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -62,7 +63,7 @@ describe('PageTools', () => {
     await show(page({ editing_roles: 'members' }), 'group');
     await click('Delete page');
     expect(api.deletePage).not.toHaveBeenCalled();
-    await click('Delete');
+    await answer('Delete page');
     expect(api.deletePage).toHaveBeenCalledWith('groups/1', 'lab-notes');
     expect(refreshMatching).toHaveBeenCalled();
   });

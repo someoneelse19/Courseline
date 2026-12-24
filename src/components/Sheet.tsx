@@ -4,6 +4,7 @@ import { useEscape } from '../hooks/useEscape';
 import { t } from '../i18n';
 import { useTyped } from './Calendar/useTyped';
 import { UiIcon } from './icons';
+import { discardFirst } from './Question';
 
 /** How far its top is pulled down before letting go closes it. */
 const FAR = 90;
@@ -21,9 +22,7 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
   const [pull, setPull] = useState(0);
   const from = useRef<number | null>(null);
   const { onInput, typed } = useTyped();
-  const leave = () => {
-    if (!typed() || window.confirm(t('Discard what you typed?'))) onClose();
-  };
+  const leave = () => discardFirst(typed(), onClose);
   useEscape(leave);
 
   useEffect(() => {

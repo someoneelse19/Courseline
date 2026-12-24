@@ -10,6 +10,7 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { dateKey } from '../lib/calendar';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { stubPhone } from '../test/phoneScreen';
+import { answer, question } from '../test/question';
 
 // The phone calendar (components/PhoneCalendar), through the app, on a phone-size screen against a fake Canvas.
 
@@ -38,7 +39,6 @@ beforeEach(() => {
   localStorage.setItem('courseline.welcome', 'done');
   localStorage.setItem('theme', 'light');
   screen = stubPhone();
-  vi.stubGlobal('confirm', vi.fn(() => true));
   ({ calls } = installFetch((c) => {
     const p = path(c);
     if (p === '/api/v1/users/self/profile') return json({ id: 42, name: 'Sam Student', short_name: 'Sam' });
@@ -172,8 +172,6 @@ describe('the calendar on a phone', () => {
   }, 20_000);
 
   it('asks before dropping what was typed in a sheet, and not when nothing was', async () => {
-    const ask = vi.fn(() => false);
-    vi.stubGlobal('confirm', ask);
     const press = (target: Element) => act(async () => void target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
     const escape = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     await show(`/calendar?view=day&date=${today}`);
@@ -183,18 +181,19 @@ describe('the calendar on a phone', () => {
     await click('New event');
     await press(sheet()!.parentElement!);
     expect(sheet()).toBeNull();
-    expect(ask).not.toHaveBeenCalled();
+    expect(question()).toBeNull();
 
     await click('New event');
     await type('Event title', 'Dentist');
     await press(sheet()!.parentElement!); // outside: nothing, not even a question
-    expect(ask).not.toHaveBeenCalled();
+    expect(question()).toBeNull();
     await click('Close');
+    await answer('Keep working');
     await escape();
-    expect(ask).toHaveBeenCalledTimes(2);
+    await answer('Keep working');
     expect(field('Event title').value).toBe('Dentist');
-    ask.mockReturnValue(true);
     await click('Close');
+    await answer('Discard');
     expect(sheet()).toBeNull();
   }, 20_000);
 
@@ -205,8 +204,8 @@ describe('the calendar on a phone', () => {
     await type('Location (optional)', 'Main street');
     await click('Note');
     expect(field('Note').value).toBe('Dentist');
-    vi.stubGlobal('confirm', vi.fn(() => false));
     await click('Close');
+    await answer('Keep working');
     expect(sheet()).not.toBeNull();
     await click('Event');
     expect(field('Location (optional)').value).toBe('Main street');
@@ -218,7 +217,8 @@ describe('the calendar on a phone', () => {
     await type('Event title', 'Dentist');
     await screen.turn(true);
     expect(field('Event title').value).toBe('Dentist');
-    await click('Close'); // yes, discard it
+    await click('Close');
+    await answer('Discard');
     await until(() => !find('Search the calendar'), 'the wide calendar, once the sheet has gone');
     await screen.turn(false);
     await until(() => find('Search the calendar'), 'the phone’s again');

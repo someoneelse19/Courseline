@@ -8,6 +8,7 @@ import { canEditPage, changedByPageEdit, pageContext } from '../lib/pageEditing'
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { RichTextOverlay } from './RichTextOverlay';
+import { ask } from './Question';
 import { buttonClass, EmptyState, ErrorMessage, Spinner } from './ui';
 import { t } from '../i18n';
 
@@ -21,7 +22,6 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
   const store = useQueryStore();
   const [editing, setEditing] = useState(false);
   const [history, setHistory] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const slug = page.url ?? '';
@@ -36,6 +36,7 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
   };
 
   const remove = async () => {
+    if (!(await ask({ text: t('Delete this page for everyone in the group?'), action: t('Delete page') }))) return;
     setBusy(true);
     setError(null);
     try {
@@ -55,23 +56,12 @@ export function PageTools({ where, id, page }: { where: 'course' | 'group'; id: 
       <button type="button" onClick={() => setHistory(true)} className={buttonClass('ghost', 'sm')}>
         {t('History')}
       </button>
-      {where === 'group' && !asking && (
-        <button type="button" onClick={() => setAsking(true)} className={buttonClass('ghost', 'sm')}>
+      {where === 'group' && (
+        <button type="button" disabled={busy} onClick={() => void remove()} className={buttonClass('ghost', 'sm')}>
           {t('Delete page')}
         </button>
       )}
-      {asking && (
-        <div role="group" aria-label={t('Delete page')} className="flex w-full flex-wrap items-center gap-2 rounded-md bg-fill p-3 text-sm">
-          <span className="w-full">{t('Delete this page for everyone in the group?')}</span>
-          <button type="button" disabled={busy} onClick={() => void remove()} className={`${buttonClass('secondary', 'sm')} text-red-700 dark:text-red-400`}>
-            {t('Delete')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('ghost', 'sm')}>
-            {t('Cancel')}
-          </button>
-          {error && <ErrorMessage error={error} />}
-        </div>
-      )}
+      {error && <ErrorMessage error={error} />}
       {editing && (
         <RichTextOverlay
           title={t('Edit {title}', { title: page.title ?? slug })}

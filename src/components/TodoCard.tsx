@@ -10,6 +10,7 @@ import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
 import { Select } from './Select';
+import { ask } from './Question';
 import { buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
 import { useKept } from '../context/TrailContext';
 
@@ -100,7 +101,8 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
       setFailed(err as Error);
     }
   };
-  const removeNote = async (item: PlannerItem) => {
+  const removeNote = async (item: PlannerItem, name: string) => {
+    if (!(await ask({ text: t('Delete the note “{name}”? This cannot be undone.', { name }), action: t('Delete') }))) return;
     setFailed(null);
     try {
       await api.deletePlannerNote(item.plannable_id);
@@ -166,7 +168,7 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
                   <button type="button" onClick={() => setEditing(keyOf(item))} aria-label={t('Edit note {name}', { name: title })} title={t('Edit note {name}', { name: title })} className={iconButtonClass()}>
                     <UiIcon name="pencil" className="h-3.5 w-3.5" />
                   </button>
-                  <RemoveButton label={t('Delete note {name}', { name: title })} onClick={() => removeNote(item)} />
+                  <RemoveButton label={t('Delete note {name}', { name: title })} onClick={() => void removeNote(item, title)} />
                 </>
               )}
             </li>

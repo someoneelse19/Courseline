@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
+import { discardFirst } from './Question';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { buttonClass, ErrorMessage, Spinner } from './ui';
 
@@ -53,9 +54,7 @@ export function RichTextOverlay({
   // The editor writes the same text its own way as soon as it is touched: that alone is no change.
   const asOpened = useRef(initial);
   const changed = !onTyped && (headerChanged || (html !== initial && html !== asOpened.current));
-  const leave = () => {
-    if (!changed || window.confirm(t('Discard what you typed?'))) onClose();
-  };
+  const leave = () => discardFirst(changed, onClose);
   const type = (next: string) => {
     setHtml(next);
     onTyped?.(isEditorEmpty(next) ? '' : cleanEditorHtml(next));

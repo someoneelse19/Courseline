@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEscape } from '../../hooks/useEscape';
-import { t } from '../../i18n';
 import { useLeaveMotion } from '../../lib/leaveMotion';
+import { discardFirst } from '../Question';
 import { useTyped } from './useTyped';
 
 const GAP = 8;
@@ -36,9 +36,7 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
   const { onInput, typed } = useTyped();
   const close = useRef(onClose);
   close.current = onClose;
-  useEscape(() => {
-    if (!typed() || window.confirm(t('Discard what you typed?'))) onClose();
-  });
+  useEscape(() => discardFirst(typed(), onClose));
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = ref.current!;

@@ -9,6 +9,7 @@ import { InboxCard } from './InboxCard';
 import { RegionCard } from './RegionCard';
 import { TokensCard } from './TokensCard';
 import { choose, dropdown, optionsOf } from '../../test/select';
+import { answer } from '../../test/question';
 
 // The cards that change the student's Canvas account, over the real requests and a fake Canvas.
 
@@ -122,7 +123,7 @@ describe('ContactsCard', () => {
     await show(<ContactsCard />);
     await click('Remove');
     expect(writes()).toEqual([]);
-    await click('Remove');
+    await answer('Remove');
     expect(writes()).toEqual([['DELETE', '/users/self/communication_channels/1', {}]]);
   });
 });
@@ -133,16 +134,15 @@ describe('TokensCard', () => {
     expect(host.querySelectorAll('li')[0].textContent).toContain('Courseline uses this one');
     expect(host.querySelectorAll('li')[1].textContent).toContain('Never expires');
     await click('Delete');
-    expect(host.textContent).toContain('deleting it signs you out');
     expect(writes()).toEqual([]);
-    await click('Delete token');
+    expect(await answer('Delete token')).toContain('deleting it signs you out');
     expect(writes()).toEqual([['DELETE', '/users/self/tokens/10', {}]]);
     expect(logout).toHaveBeenCalledTimes(1);
   });
   it('deletes another without signing out', async () => {
     await show(<TokensCard />);
     await click('Delete', 1);
-    await click('Delete token');
+    await answer('Delete token');
     expect(writes()).toEqual([['DELETE', '/users/self/tokens/11', {}]]);
     expect(logout).not.toHaveBeenCalled();
   });

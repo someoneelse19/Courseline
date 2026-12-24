@@ -45,7 +45,7 @@ export function LogoutButton({ className, children }: { className: string; child
                     clearDrafts(owner);
                     logout();
                   }}
-                  className={buttonClass('primary')}
+                  className={buttonClass('danger')}
                 >
                   {t('Delete them and log out')}
                 </button>

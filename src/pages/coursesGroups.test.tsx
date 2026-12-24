@@ -13,6 +13,7 @@ import { splitGroups } from '../lib/groups';
 import { orderCourseGroups } from '../components/CourseGroups';
 import { folderTrail } from '../components/FolderRows';
 import { courseMatches, groupCourses } from './CoursesPage';
+import { answer } from '../test/question';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
 // courses, invitations, favorites and filter.
@@ -261,9 +262,8 @@ describe('courses page', () => {
     await click('Show future courses');
     await until('Chemistry', 'Spring', 'Accept');
     await click('Decline');
-    await until('Decline the invitation to Chemistry?');
+    expect(await answer('Cancel')).toBe('Decline the invitation to Chemistry?');
     expect(calls.some((c) => c.init?.method === 'POST')).toBe(false);
-    await click('Cancel');
     await click('Accept');
     await until('Biology');
     expect(calls.filter((c) => c.init?.method === 'POST').map(path)).toEqual(['/api/v1/courses/3/enrollments/900/accept']);

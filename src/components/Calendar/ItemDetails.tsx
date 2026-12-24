@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { Assignment, CalendarEvent, Course, PlannerNote, SeriesScope } from '../../api/types';
+import type { Assignment, CalendarEvent, Course, PlannerNote } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useCalendarRefresh, useRemoveEvent, type CalendarSources } from '../../hooks/useCalendarRange';
 import { t } from '../../i18n';
@@ -12,6 +12,7 @@ import { PersonalEventForm } from '../CalendarTools';
 import { HtmlContent } from '../HtmlContent';
 import { EditNoteForm } from '../TodoCard';
 import { buttonClass, ErrorMessage, ExternalLabel, linkClass, NewPill } from '../ui';
+import { askRemoveEvent, askRemoveNote } from './askRemove';
 import { clockTime, dayLabel } from './pieces';
 
 const NO_BOOKINGS: ReadonlyMap<number, number> = new Map();
@@ -67,7 +68,6 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
   const refresh = useCalendarRefresh();
   const remove = useRemoveEvent(cancels);
   const [editing, setEditing] = useState(false);
-  const [asking, setAsking] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
   const booked = cancels.has(e.id);
   const own = !!onClose && !booked && isOwnPersonalEvent(e, userId);
@@ -77,13 +77,12 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
   const last = lastWholeDay(e);
   const day = e.all_day && e.all_day_date ? `${e.all_day_date}T12:00:00` : e.start_at;
 
-  const removeIt = async (which?: SeriesScope) => {
-    // One of a series: which ones was asked already.
-    const question = booked ? t('Cancel your booking “{name}”?', { name: e.title }) : t('Delete the event “{name}”? This cannot be undone.', { name: e.title });
-    if (!which && !window.confirm(question)) return;
+  const removeIt = async () => {
+    const sure = await askRemoveEvent(e, booked);
+    if (!sure) return;
     setFailed(null);
     try {
-      await remove(e, which);
+      await remove(e, sure.which);
       onClose?.();
     } catch (err) {
       setFailed(err as Error);
@@ -119,41 +118,20 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
         </div>
       )}
       {failed && <ErrorMessage error={failed} />}
-      {asking ? (
-        <div role="group" aria-label={t('Delete which events?')} className="space-y-2 border-t border-separator pt-3">
-          <p className="text-muted">{t('Delete which events?')}</p>
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ['one', t('This event')],
-                ['following', t('This and the following')],
-                ['all', t('All in the series')],
-              ] as [SeriesScope, string][]
-            ).map(([which, label]) => (
-              <button key={which} type="button" onClick={() => removeIt(which)} className={buttonClass('secondary', 'sm')}>
-                {label}
-              </button>
-            ))}
-            <button type="button" onClick={() => setAsking(false)} className={buttonClass('ghost', 'sm')}>
-              {t('Cancel')}
-            </button>
-          </div>
-        </div>
-      ) : (
-        (own || (booked && onClose) || e.html_url) && (
+      {(own || (booked && onClose) || e.html_url) && (
           <div className="flex flex-wrap items-center gap-2">
             {own && (
               <>
                 <button type="button" onClick={() => setEditing(true)} className={buttonClass('secondary', 'sm')}>
                   {t('Edit')}
                 </button>
-                <button type="button" onClick={() => (series ? setAsking(true) : removeIt())} className={buttonClass('secondary', 'sm')}>
+                <button type="button" onClick={() => void removeIt()} className={buttonClass('secondary', 'sm')}>
                   {t('Delete')}
                 </button>
               </>
             )}
             {booked && onClose && (
-              <button type="button" onClick={() => removeIt()} className={buttonClass('secondary', 'sm')}>
+              <button type="button" onClick={() => void removeIt()} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel booking')}
               </button>
             )}
@@ -163,8 +141,7 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
               </a>
             )}
           </div>
-        )
-      )}
+        )}
     </div>
   );
 }
@@ -203,6 +180,7 @@ function NoteDetails({ note: n, courses, color, course, onClose }: { note: Plann
     onClose();
   };
   const remove = async () => {
+    if (!(await askRemoveNote(n.title))) return;
     setFailed(null);
     try {
       await api.deletePlannerNote(n.id);

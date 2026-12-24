@@ -5,6 +5,7 @@ import { useQueryStore } from '../context/DataContext';
 import { t } from '../i18n';
 import { changedByTopic } from '../lib/discussions';
 import { RichTextOverlay } from './RichTextOverlay';
+import { ask } from './Question';
 import { buttonClass, fieldClass } from './ui';
 
 /**
@@ -18,7 +19,6 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
   const store = useQueryStore();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(topic.title);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canEdit = !!topic.permissions?.update;
@@ -31,6 +31,7 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
     setEditing(false);
   };
   const remove = async () => {
+    if (!(await ask({ text: t('Delete “{title}”? Its replies go too, and Canvas cannot bring it back.', { title: topic.title }), action: t('Delete') }))) return;
     setBusy(true);
     setError(null);
     try {
@@ -57,21 +58,10 @@ export function TopicEdit({ context, topic, onDeleted }: { context: TopicContext
           {t('Edit')}
         </button>
       )}
-      {canDelete && !confirming && (
-        <button type="button" onClick={() => setConfirming(true)} className={buttonClass()}>
-          {t('Delete')}
+      {canDelete && (
+        <button type="button" onClick={() => void remove()} disabled={busy} className={buttonClass()}>
+          {busy ? t('Deleting…') : t('Delete')}
         </button>
-      )}
-      {confirming && (
-        <div className="flex w-full flex-wrap items-center justify-end gap-2 text-sm">
-          <span>{t('Delete “{title}”? Its replies go too, and Canvas cannot bring it back.', { title: topic.title })}</span>
-          <button type="button" onClick={() => void remove()} disabled={busy} className={`${buttonClass('secondary', 'sm')} text-red-700 dark:text-red-300`}>
-            {busy ? t('Deleting…') : t('Delete')}
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} disabled={busy} className={buttonClass('ghost', 'sm')}>
-            {t('Cancel')}
-          </button>
-        </div>
       )}
       {error && (
         <p role="alert" className="w-full text-right text-xs text-red-700 dark:text-red-300">

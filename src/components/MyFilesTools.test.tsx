@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Folder } from '../api/types';
 import { FolderTools, ItemActions, StorageUsed } from './MyFilesTools';
 import { choose, dropdown, optionsOf } from '../test/select';
+import { answer } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -102,17 +103,15 @@ describe('ItemActions', () => {
   it('deletes after asking, warning when a folder has things in it', async () => {
     await show(<li><ItemActions kind="folder" id={2} name="Notes" parentId={1} folder={{ id: 2, name: 'Notes', files_count: 3 }} /></li>);
     await click('Delete Notes');
-    expect(host.textContent).toContain('Delete Notes and everything in it?');
-    await click('Delete');
+    expect(await answer('Delete')).toContain('Delete Notes and everything in it?');
     expect(api.deleteFolder).toHaveBeenCalledWith(2);
   });
 
-  it("shows Canvas's refusal and keeps the form open", async () => {
+  it("shows Canvas's refusal under the row", async () => {
     api.deleteFile.mockRejectedValue(new Error('This file is locked'));
     await show(<li><ItemActions kind="file" id={9} name="a.pdf" parentId={2} /></li>);
     await click('Delete a.pdf');
-    await click('Delete');
+    await answer('Delete');
     expect(host.textContent).toContain('This file is locked');
-    expect(button('Delete')).toBeDefined();
   });
 });

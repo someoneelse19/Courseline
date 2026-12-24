@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { question } from '../../test/question';
 import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
 import { watchQuietFocus } from '../../lib/quietFocus';
 import { QuizTakePage } from './QuizTakePage';
@@ -228,7 +229,6 @@ describe('QuizTakePage', () => {
     });
 
     it('is saved once typing pauses, and closing the editor never asks or loses it', async () => {
-      const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
       await openEditor();
       expect(document.querySelector('[role=timer]')).toBeNull(); // no time limit
       await write('<p>one</p>');
@@ -244,11 +244,10 @@ describe('QuizTakePage', () => {
       await write('<p>one two three</p>');
       await click(document.querySelector<HTMLElement>('button[aria-label=Close]')!);
       expect(editor()).toBeNull();
-      expect(ask).not.toHaveBeenCalled();
+      expect(question()).toBeNull();
       expect(host.textContent).toContain('one two three');
       await later(TYPING_PAUSE_MS);
       expect(sent()).toEqual(['<p>one two</p>', '<p>one two three</p>']);
-      ask.mockRestore();
     });
 
     it('says in the editor that Canvas refused it, and a cleared answer is sent empty', async () => {

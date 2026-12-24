@@ -5,6 +5,7 @@ import type { CommunicationChannel } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useContacts } from '../../hooks/useCanvasData';
+import { ask } from '../../components/Question';
 import { buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
@@ -36,10 +37,10 @@ export function ContactsCard() {
 
 function ContactRow({ contact: c, onRemoved }: { contact: CommunicationChannel; onRemoved: () => void }) {
   const api = useApi();
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const remove = async () => {
+    if (!(await ask({ text: `${c.address}: ${t('Canvas will stop writing to it. Remove it?')}`, action: t('Remove') }))) return;
     setBusy(true);
     setProblem(null);
     try {
@@ -47,7 +48,6 @@ function ContactRow({ contact: c, onRemoved }: { contact: CommunicationChannel; 
       onRemoved();
     } catch (err) {
       setProblem(changeProblem(err));
-      setAsking(false);
     } finally {
       setBusy(false);
     }
@@ -57,21 +57,9 @@ function ContactRow({ contact: c, onRemoved }: { contact: CommunicationChannel; 
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 truncate">{c.address}</span>
         {c.workflow_state !== 'active' && <span className={chipClass}>{t('Not confirmed')}</span>}
-        {asking ? (
-          <>
-            <span className="text-xs">{t('Canvas will stop writing to it. Remove it?')}</span>
-            <button type="button" disabled={busy} onClick={() => void remove()} className={`${buttonClass('secondary', 'xs')} text-red-700 dark:text-red-300`}>
-              {t('Remove')}
-            </button>
-            <button type="button" disabled={busy} onClick={() => setAsking(false)} className={buttonClass('ghost', 'xs')}>
-              {t('Cancel')}
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setAsking(true)} aria-label={t('Remove {name}', { name: c.address })} className={buttonClass('ghost', 'xs')}>
-            {t('Remove')}
-          </button>
-        )}
+        <button type="button" disabled={busy} onClick={() => void remove()} aria-label={t('Remove {name}', { name: c.address })} className={buttonClass('ghost', 'xs')}>
+          {t('Remove')}
+        </button>
       </div>
       {c.workflow_state !== 'active' && (
         <p className="mt-1 text-xs text-muted">{c.type === 'sms' ? t('Enter the code Canvas sent it, on Canvas’s settings page.') : t('Open the link in the email Canvas sent to it.')}</p>

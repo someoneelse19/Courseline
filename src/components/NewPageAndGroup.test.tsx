@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { parseEmails } from '../lib/groups';
 import { installFetch, json, type Call } from '../test/fakeFetch';
+import { answer, question } from '../test/question';
 // The pages App loads when they are first shown: loaded here, before the clock of the first test on each starts.
 import '../pages/CoursePagesPage';
 import '../pages/GroupsPage';
@@ -113,23 +114,22 @@ describe('New page', () => {
   });
 
   it('asks before a title typed for it is thrown away, and starts empty after that', async () => {
-    const confirm = vi.fn(() => false);
-    vi.stubGlobal('confirm', confirm);
     await show('/courses/1/pages');
     await until('Notes', 'New page');
     await click('New page');
     const title = () => document.querySelector<HTMLInputElement>('input[aria-label="Title"]');
     await fill(title()!, 'Cells');
     await click('Cancel');
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
     expect(title()!.value).toBe('Cells');
-    confirm.mockReturnValue(true);
     await click('Cancel');
+    await answer('Discard');
     expect(title()).toBeNull();
     await click('New page');
     expect(title()!.value).toBe('');
     await click('Cancel');
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(question()).toBeNull();
+    expect(title()).toBeNull();
   });
 
   it('is not offered where only teachers write pages', async () => {

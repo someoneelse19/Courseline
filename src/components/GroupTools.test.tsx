@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Group } from '../api/types';
 import { GroupFileUpload, MembershipButton } from './GroupTools';
 import { NewDiscussion } from './NewDiscussion';
+import { answer } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,8 +75,7 @@ describe('MembershipButton', () => {
     await render(<MembershipButton group={selfSignup(2)} onLeft={onLeft} />);
     await click('Leave');
     expect(api.leaveGroup).not.toHaveBeenCalled();
-    expect(host.textContent).toContain('Leave Team 2?');
-    await click('Leave');
+    expect(await answer('Leave')).toBe('Leave Team 2?');
     expect(api.leaveGroup).toHaveBeenCalledWith(2);
     expect(onLeft).toHaveBeenCalled();
   });

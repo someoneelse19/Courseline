@@ -5,6 +5,7 @@ import { useQueryStore } from '../context/DataContext';
 import { useMyGroups } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { changedByMembership, membershipChoice } from '../lib/groups';
+import { ask } from './Question';
 import { buttonClass, chipClass } from './ui';
 
 // courses-groups: what a student can change about a group (token mode): joining or leaving it (the People tab's
@@ -20,7 +21,6 @@ export function MembershipButton({ group, onLeft }: { group: Group; onLeft?: () 
   const store = useQueryStore();
   const mine = useMyGroups().data;
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [asked, setAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!mine) return null;
@@ -30,13 +30,13 @@ export function MembershipButton({ group, onLeft }: { group: Group; onLeft?: () 
   if (asked) return <span className={chipClass}>{t('Asked to join')}</span>;
 
   const run = async () => {
+    if (choice === 'leave' && !(await ask({ text: t('Leave {name}?', { name: group.name }), action: t('Leave') }))) return;
     setBusy(true);
     setError(null);
     try {
       if (choice === 'leave') await api.leaveGroup(group.id);
       else if ((await api.joinGroup(group.id)).workflow_state === 'requested') setAsked(true);
       store.refreshMatching((key) => changedByMembership(key, group.id));
-      setConfirming(false);
       if (choice === 'leave') onLeft?.();
     } catch (e) {
       setError((e as Error).message);
@@ -47,27 +47,15 @@ export function MembershipButton({ group, onLeft }: { group: Group; onLeft?: () 
   const label = { join: t('Join'), request: t('Ask to join'), switch: t('Switch to this group'), leave: t('Leave') }[choice];
   return (
     <span className="flex flex-wrap items-center justify-end gap-2">
-      {confirming ? (
-        <>
-          <span className="text-xs">{t('Leave {name}?', { name: group.name })}</span>
-          <button type="button" onClick={() => void run()} disabled={busy} className={`${buttonClass('secondary', 'xs')} text-red-700 dark:text-red-300`}>
-            {busy ? t('Leaving…') : t('Leave')}
-          </button>
-          <button type="button" onClick={() => setConfirming(false)} disabled={busy} className={buttonClass('ghost', 'xs')}>
-            {t('Cancel')}
-          </button>
-        </>
-      ) : (
-        <button
-          type="button"
-          onClick={() => (choice === 'leave' ? setConfirming(true) : void run())}
-          disabled={busy}
-          aria-label={`${label}: ${group.name}`}
-          className={buttonClass(choice === 'leave' ? 'secondary' : 'primary', 'xs')}
-        >
-          {busy ? t('Joining…') : label}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => void run()}
+        disabled={busy}
+        aria-label={`${label}: ${group.name}`}
+        className={buttonClass(choice === 'leave' ? 'secondary' : 'primary', 'xs')}
+      >
+        {!busy ? label : choice === 'leave' ? t('Leaving…') : t('Joining…')}
+      </button>
       {error && (
         <span role="alert" className="w-full text-right text-xs text-red-700 dark:text-red-300">
           {error}

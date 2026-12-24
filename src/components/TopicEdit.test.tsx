@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiscussionTopic, TopicContext } from '../api/types';
 import { TopicEdit } from './TopicEdit';
+import { answer } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -78,11 +79,10 @@ describe('TopicEdit', () => {
   it('deletes only after asking, then leaves the page', async () => {
     await show(topic({ delete: true }), { groupId: 34 });
     await click('Delete');
-    expect(host.textContent).toContain('Delete “My question”? Its replies go too');
-    await click('Cancel');
+    expect(await answer('Cancel')).toContain('Delete “My question”? Its replies go too');
     expect(api.deleteDiscussion).not.toHaveBeenCalled();
     await click('Delete');
-    await click('Delete');
+    await answer('Delete');
     expect(api.deleteDiscussion).toHaveBeenCalledWith({ groupId: 34 }, 91);
     const refreshed = refreshMatching.mock.calls[0][0] as (key: string) => boolean;
     expect(['groupDiscussions:34', 'discussionTopic:g34:91'].filter(refreshed)).toEqual(['groupDiscussions:34']);
@@ -93,7 +93,7 @@ describe('TopicEdit', () => {
     api.deleteDiscussion.mockRejectedValue(new Error('Not allowed'));
     await show(topic({ delete: true }));
     await click('Delete');
-    await click('Delete');
+    await answer('Delete');
     expect(host.querySelector('[role="alert"]')!.textContent).toBe('Not allowed');
     expect(onDeleted).not.toHaveBeenCalled();
     expect(button('Delete')!.disabled).toBe(false);

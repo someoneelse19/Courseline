@@ -6,6 +6,7 @@ import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
 import { Composer, useAttachments } from '../../components/Composer';
 import { UiIcon } from '../../components/icons';
 import { SignatureNote } from '../../components/SignatureNote';
+import { ask } from '../../components/Question';
 import { buttonClass, ErrorMessage, iconButtonClass, Spinner } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useConversation, useConversations, useSignature } from '../../hooks/useCanvasData';
@@ -201,7 +202,6 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   const act = useConversationAction();
   const deleteWithUndo = useDeleteWithUndo();
   const leave = useLeaveTo();
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const archived = c.workflow_state === 'archived';
@@ -212,7 +212,6 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
     }
     setBusy(true);
     setError(null);
-    setConfirming(false);
     // Marking unread leaves the thread first (while it is open it would be marked read again); archiving
     // leaves it once Canvas has agreed.
     if (action === 'unread') leave('/messages');
@@ -225,6 +224,9 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
       setBusy(false);
     }
   };
+  const askDelete = async () => {
+    if (await ask({ text: t('Delete this conversation? It goes from your messages only; the others keep it.'), action: t('Delete') })) void run('delete');
+  };
   // On a phone, one button with the rest in a menu.
   const phone = usePhone();
   const more = useRef<HTMLButtonElement>(null);
@@ -235,10 +237,10 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
     { label: c.starred ? t('Unstar') : t('Star'), icon: 'star', onClick: () => void run(c.starred ? 'unstar' : 'star') },
     { label: t('Mark as unread'), icon: 'mailUnread', onClick: () => void run('unread') },
     { label: archived ? t('Move to inbox') : t('Archive'), icon: 'archive', onClick: () => void run(archived ? 'unarchive' : 'archive') },
-    { label: t('Delete'), icon: 'trash', onClick: () => setConfirming(true) },
+    { label: t('Delete'), icon: 'trash', onClick: () => void askDelete() },
   ];
   const button = (action: ConversationAction, icon: 'star' | 'mailUnread' | 'archive' | 'trash', label: string, extra = '') => (
-    <button type="button" disabled={busy} onClick={() => (action === 'delete' ? setConfirming(true) : void run(action))} aria-label={label} title={label} className={`${iconButtonClass('sm')} ${extra}`}>
+    <button type="button" disabled={busy} onClick={() => void (action === 'delete' ? askDelete() : run(action))} aria-label={label} title={label} className={`${iconButtonClass('sm')} ${extra}`}>
       <UiIcon name={icon} className={`h-4 w-4 ${action === 'unstar' ? 'fill-current text-amber-500' : ''}`} />
     </button>
   );
@@ -289,28 +291,14 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
           {button('delete', 'trash', t('Delete'))}
         </>
       )}
-      {(confirming || error) && (
+      {error && (
         <div role="alert" className="absolute right-0 top-full z-10 mt-2 w-64 rounded-lg border border-edge bg-surface p-3 shadow-lg">
-          {error ? (
-            <>
-              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-              <button type="button" onClick={() => setError(null)} className={`mt-3 ${buttonClass('secondary', 'sm')}`}>
-                {t('Close')}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-sm">{t('Delete this conversation? It goes from your messages only; the others keep it.')}</p>
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => void run('delete')} className={buttonClass('primary', 'sm')}>
-                  {t('Delete')}
-                </button>
-                <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
-                  {t('Cancel')}
-                </button>
-              </div>
-            </>
-          )}
+          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <div className="mt-3 flex justify-end">
+            <button type="button" onClick={() => setError(null)} className={buttonClass('secondary', 'sm')}>
+              {t('Close')}
+            </button>
+          </div>
         </div>
       )}
     </div>

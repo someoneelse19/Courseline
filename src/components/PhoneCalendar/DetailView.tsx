@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useApi } from '../../context/AuthContext';
-import type { SeriesScope } from '../../api/types';
 import { useCalendarRefresh, useRemoveEvent } from '../../hooks/useCalendarRange';
 import { useUndatedEvents } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
 import { inSeries, isOwnPersonalEvent } from '../../lib/calendar';
 import { eventCalendar } from '../../lib/calendarFilter';
 import type { CalItem } from '../../lib/calendarLayout';
+import { askRemoveEvent, askRemoveNote } from '../Calendar/askRemove';
 import { HtmlContent } from '../HtmlContent';
 import { UiIcon } from '../icons';
-import { barButton, RowGroup, Sheet } from '../Sheet';
+import { barButton, RowGroup } from '../Sheet';
 import { EmptyState, ErrorMessage, Spinner } from '../ui';
 import { useMonthItems, usePhoneCalendar } from './CalendarContext';
 import { BackButton, Bar } from './Bar';
@@ -69,7 +69,6 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
   const api = useApi();
   const refresh = useCalendarRefresh();
   const removeEvent = useRemoveEvent(cancels);
-  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
   const event = item.kind === 'event' ? item.event : null;
@@ -77,18 +76,16 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
   const where = event ? [event.location_name, event.location_address].filter(Boolean).join(', ') : '';
   const calendar = placeOf(item, sources) ?? (item.kind === 'note' ? t('Notes') : t('My events'));
 
-  const remove = async (which?: SeriesScope) => {
-    const question = booked ? t('Cancel your booking “{name}”?', { name: item.title }) : t('Delete the event “{name}”? This cannot be undone.', { name: item.title });
-    if (!which && event && !window.confirm(question)) return;
-    if (item.kind === 'note' && !window.confirm(t('Delete the note “{name}”? This cannot be undone.', { name: item.title }))) return;
-    setAsking(false);
+  const remove = async () => {
+    const sure = event ? await askRemoveEvent(event, booked) : (await askRemoveNote(item.title)) && {};
+    if (!sure) return;
     setBusy(true);
     setFailed(null);
     try {
       if (item.kind === 'note') {
         await api.deletePlannerNote(item.note.id);
         refresh();
-      } else if (event) await removeEvent(event, which);
+      } else if (event) await removeEvent(event, sure.which);
       onGone();
     } catch (err) {
       setFailed(err as Error);
@@ -130,21 +127,10 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
       {failed && <ErrorMessage error={failed} />}
       {(own || booked) && (
         <RowGroup>
-          <button type="button" disabled={busy} onClick={() => (series && !booked ? setAsking(true) : void remove())} className={danger}>
+          <button type="button" disabled={busy} onClick={() => void remove()} className={danger}>
             {booked ? t('Cancel booking') : t('Delete')}
           </button>
         </RowGroup>
-      )}
-      {asking && (
-        <Sheet title={t('Delete which events?')} onClose={() => setAsking(false)}>
-          <RowGroup>
-            {([['one', t('This event')], ['following', t('This and the following')], ['all', t('All in the series')]] as [SeriesScope, string][]).map(([scope, label]) => (
-              <button key={scope} type="button" onClick={() => void remove(scope)} className={danger}>
-                {label}
-              </button>
-            ))}
-          </RowGroup>
-        </Sheet>
       )}
     </>
   );

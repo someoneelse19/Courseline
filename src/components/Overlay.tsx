@@ -21,12 +21,17 @@ export function Overlay({
   onPressOutside = onClose,
   children,
   label,
+  describedBy,
+  alert,
 }: {
   onClose: () => void;
   /** A press on the backdrop, when it is not to close it as Escape does. */
   onPressOutside?: () => void;
   children: ReactNode;
   label?: string;
+  describedBy?: string;
+  /** It asks something that has to be answered first. */
+  alert?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useLeaveMotion(box, 'dialog');
@@ -59,9 +64,10 @@ export function Overlay({
     <div
       ref={box}
       hidden={behind}
-      role="dialog"
+      role={alert ? 'alertdialog' : 'dialog'}
       aria-modal="true"
       aria-label={label}
+      aria-describedby={describedBy}
       tabIndex={-1}
       data-follows-viewport
       className="animate-dialog fixed inset-0 z-50 flex [&[hidden]]:hidden items-center justify-center bg-black/50 p-3 outline-none max-md:top-[var(--app-top,0px)] max-md:bottom-auto max-md:h-[var(--app-height,100dvh)] max-md:pt-[calc(0.75rem+env(safe-area-inset-top))] max-md:pb-[calc(0.75rem+var(--safe-bottom))]"

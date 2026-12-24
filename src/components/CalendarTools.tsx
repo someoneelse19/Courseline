@@ -4,6 +4,7 @@ import { useApi } from '../context/AuthContext';
 import { getLocale, t } from '../i18n';
 import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
+import { ask } from './Question';
 import { buttonClass, Card, ErrorMessage, ExternalLabel, fieldClass, linkClass } from './ui';
 
 // calendar-dashboard (finish): the calendar's scheduler sign-ups, personal event form and calendar feed button.
@@ -29,7 +30,7 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
     const question = team
       ? t('Reserve {name} on {date}, {time} for {group}?', { name: group.title, date: slotDay(slot), time: eventTime(slot), group: team.name })
       : t('Reserve {name} on {date}, {time}?', { name: group.title, date: slotDay(slot), time: eventTime(slot) });
-    if (!window.confirm(question)) return;
+    if (!(await ask({ text: question, action: t('Reserve'), safe: true }))) return;
     setBusy(slot.id);
     setFailed(null);
     try {

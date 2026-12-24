@@ -19,6 +19,7 @@ import { Composer, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { RichTextOverlay } from './RichTextOverlay';
 import { UiIcon } from './icons';
+import { ask } from './Question';
 import { buttonClass, EmptyState, ErrorMessage, ExternalLabel, linkClass, NewPill, Spinner } from './ui';
 
 // The replies to an announcement or a discussion, drawn like a conversation in Messages: bubbles in the order they were
@@ -269,8 +270,8 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
     change({ ...r, message: saved.message || html });
     setEditing(null);
   };
-  const remove = (r: TopicReply) => {
-    if (!window.confirm(t('Delete this reply? This cannot be undone.'))) return;
+  const remove = async (r: TopicReply) => {
+    if (!(await ask({ text: t('Delete this reply? This cannot be undone.'), action: t('Delete') }))) return;
     void act(async () => {
       await api.deleteReply(context, topic.id, r.id);
       setRemoved((s) => new Set([...s, r.id]));
@@ -346,7 +347,7 @@ export function TopicReplies({ context, topic, onPanel }: { context: TopicContex
                     mine
                       ? [
                           { label: t('Edit'), onClick: () => setEditing(r.id) },
-                          { label: t('Delete'), onClick: () => remove(r) },
+                          { label: t('Delete'), onClick: () => void remove(r) },
                         ]
                       : unreadAgain.has(r.id)
                         ? []

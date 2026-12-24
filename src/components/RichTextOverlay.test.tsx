@@ -2,6 +2,7 @@ import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RichTextOverlay } from './RichTextOverlay';
+import { answer, question } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -72,26 +73,23 @@ describe('RichTextOverlay', () => {
     };
     const close = (way: keyof typeof ways) => act(async () => void ways[way]());
     const onClose = vi.fn();
-    const confirm = vi.fn();
     const open = async (props: { headerChanged?: boolean; onSave?: () => Promise<void> } = {}) => {
       await act(async () => root.render(<RichTextOverlay title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={vi.fn()} onClose={onClose} {...props} />));
       await settle();
     };
-    beforeEach(() => {
-      onClose.mockReset();
-      vi.stubGlobal('confirm', confirm.mockReset().mockReturnValue(false));
-    });
-    afterEach(() => vi.unstubAllGlobals());
+    beforeEach(() => void onClose.mockReset());
 
     it.each(['Escape', 'Close', 'Cancel'] as const)('%s asks before what was typed is lost', async (way) => {
       await open();
       await type('<p>Hi there</p>');
       await close(way);
-      expect(confirm).toHaveBeenCalledWith('Discard what you typed?');
+      expect(question()).toBe('Discard what you typed?');
+      await close('Escape'); // the question only
+      expect(question()).toBeNull();
       expect(onClose).not.toHaveBeenCalled();
       expect(document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!.value).toBe('<p>Hi there</p>');
-      confirm.mockReturnValue(true);
       await close(way);
+      await answer('Discard');
       expect(onClose).toHaveBeenCalledOnce();
     });
 
@@ -101,11 +99,11 @@ describe('RichTextOverlay', () => {
       await open();
       await type('<p>Hi there</p>');
       await close('outside');
-      expect(confirm).not.toHaveBeenCalled();
+      expect(question()).toBeNull();
       expect(onClose).not.toHaveBeenCalled();
       await open({ headerChanged: true });
       await close('Escape');
-      expect(confirm).toHaveBeenCalledOnce();
+      await answer('Keep working');
     });
 
     it.each(['Escape', 'Close', 'Cancel', 'outside'] as const)('%s closes at once when nothing changed', async (way) => {
@@ -113,7 +111,7 @@ describe('RichTextOverlay', () => {
       await type('<p>Hi there</p>');
       await type('<p>Hi</p><!-- own -->'); // undone: the editor's own writing of what it opened with
       await close(way);
-      expect(confirm).not.toHaveBeenCalled();
+      expect(question()).toBeNull();
       expect(onClose).toHaveBeenCalledOnce();
     });
 
@@ -125,11 +123,11 @@ describe('RichTextOverlay', () => {
       await type('<p>Hi there</p>');
       await act(async () => button('Send').click());
       await close('Escape');
-      expect(confirm).toHaveBeenCalledOnce();
+      await answer('Keep working');
       await open({ onSave: async () => act(() => root.render(null)) }); // as its users do: gone once saved
       await act(async () => button('Send').click());
       expect(document.querySelector('[role=dialog]')).toBeNull();
-      expect(confirm).toHaveBeenCalledOnce();
+      expect(question()).toBeNull();
     });
   });
 
