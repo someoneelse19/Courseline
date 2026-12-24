@@ -105,7 +105,7 @@ function Calendar({ courses }: { courses: Course[] }) {
     const to = view === 'year' ? new Date(year + n, month, 1) : new Date(year, month + n, 1);
     go(view, dateKey(to).slice(0, 7) === todayKey.slice(0, 7) ? todayKey : dateKey(to));
   };
-  const weekBox = useRef<HTMLDivElement>(null);
+  const weekBox = useRef<HTMLElement>(null);
   const weekSlide = useRef<HTMLDivElement>(null);
   useWeekSwipe(weekBox, weekSlide, step, view === 'week');
 
@@ -131,7 +131,7 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   return (
     <div className="space-y-6">
-      <section aria-label={t('Calendar')} className={`${cardClass} flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
+      <section ref={weekBox} aria-label={t('Calendar')} className={`${cardClass} flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
         {list && (
           <div className="hidden md:flex">
             <CalendarList courses={courses} sources={sources} token={token} shown={date} selected={selected} weekStart={weekStart} onDay={(day) => go(view, day)} />
@@ -207,8 +207,8 @@ function Calendar({ courses }: { courses: Course[] }) {
             <MonthView days={monthGrid(year, month, weekStart)} month={month} items={items} selected={selected} openKey={shown?.key ?? null} onSelect={setSelected} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
           )}
           {view === 'week' && (
-            // Two fingers sideways on a trackpad: the week before or after (useWeekSwipe).
-            <div ref={weekBox} className="flex min-h-0 flex-1 touch-pan-y overflow-hidden">
+            // Two fingers sideways on a trackpad, anywhere on the calendar: the week before or after (useWeekSwipe).
+            <div className="flex min-h-0 flex-1 overflow-hidden">
               <div ref={weekSlide} className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <TimeGrid days={weekOf(date, weekStart)} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day)} onNew={add} />
               </div>

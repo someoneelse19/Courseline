@@ -54,10 +54,39 @@ let holders = 0;
  */
 let latched: { take: (e: WheelEvent) => boolean; at: number } | null = null;
 function holdBrowserSwipe(): () => void {
-  if (holders++ === 0) for (const el of [document.documentElement, document.body]) el.style.overscrollBehaviorX = 'none';
+  if (holders++ === 0) {
+    for (const el of [document.documentElement, document.body]) el.style.overscrollBehaviorX = 'none';
+    window.addEventListener('wheel', guardWheel, { passive: false });
+  }
   return () => {
-    if (--holders === 0) for (const el of [document.documentElement, document.body]) el.style.overscrollBehaviorX = '';
+    if (--holders > 0) return;
+    for (const el of [document.documentElement, document.body]) el.style.overscrollBehaviorX = '';
+    window.removeEventListener('wheel', guardWheel);
   };
+}
+
+/** Events further apart than this are two trackpad gestures, in ms (a glide's come at most 70 ms apart). */
+const GESTURE_GAP = 120;
+let gesture = { at: -Infinity, taken: null as boolean | null };
+/**
+ * The style alone does not always stop Chrome's back / forward swipe (the owner's Mac, Dec 17 and Dec 24, 2026): what
+ * does is cancelling the gesture's wheel events from its first, as a swipeable element does with its own. So while one
+ * is on screen, a sideways gesture anywhere else on the page (a header, a list beside it, the gaps) is taken from the
+ * browser too, decided on its first event as the swipes are: one that goes neither way is held, one mostly up or down is
+ * left to scroll, and so is one over something that scrolls sideways itself.
+ */
+function guardWheel(e: WheelEvent) {
+  if (e.timeStamp - gesture.at > GESTURE_GAP) gesture = { at: e.timeStamp, taken: null };
+  gesture.at = e.timeStamp;
+  if (gesture.taken === null) {
+    const [sideways, upDown] = [Math.abs(e.deltaX), Math.abs(e.deltaY)];
+    if (sideways === upDown) {
+      if (e.cancelable) e.preventDefault();
+      return;
+    }
+    gesture.taken = sideways > upDown && !keepsSideways(e.target, document.documentElement, -e.deltaX);
+  }
+  if (gesture.taken && e.cancelable) e.preventDefault();
 }
 
 /** Whether a touch that moved (dx, dy) is a sideways swipe (true), a scroll (false) or still undecided (null). */

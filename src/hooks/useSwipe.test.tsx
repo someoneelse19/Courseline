@@ -209,4 +209,34 @@ describe('useSwipe', () => {
     for (const d of [2, 6, 9, 12]) wheel('b', 600, d); // a new swipe, over the other row
     expect(got.b.length).toBeGreaterThan(0);
   });
+
+  it("takes a sideways gesture anywhere on the page from Chrome while a swipe is shown, from its first event, but not a scroll", async () => {
+    const outside = document.createElement('div');
+    const wide = document.createElement('div'); // something that scrolls sideways itself
+    wide.style.overflowX = 'auto';
+    Object.defineProperty(wide, 'scrollWidth', { value: 500 });
+    Object.defineProperty(wide, 'clientWidth', { value: 100 });
+    document.body.append(outside, wide);
+    let t = 5000;
+    const gesture = (on: Element, events: [number, number][]) => {
+      t += 1000; // a new gesture
+      return events.map(([dx, dy]) => {
+        const e = new WheelEvent('wheel', { deltaX: dx, deltaY: dy, bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'timeStamp', { value: (t += 8) });
+        on.dispatchEvent(e);
+        return e.defaultPrevented;
+      });
+    };
+    const sideways: [number, number][] = [[0, 0], [3, 1], [8, 2], [12, 1]];
+    expect(gesture(outside, sideways)).toEqual([false, false, false, false]); // nothing swipeable shown: the browser's
+    await act(async () => root.render(<Box />));
+    expect(gesture(outside, sideways)).toEqual([true, true, true, true]);
+    expect(gesture(outside, [[1, 6], [3, 9], [9, 2]])).toEqual([false, false, false]); // a scroll stays one
+    expect(gesture(wide, [[4, 1], [9, 0]])).toEqual([false, false]);
+    act(() => root.unmount());
+    root = createRoot(host);
+    expect(gesture(outside, sideways)).toEqual([false, false, false, false]);
+    outside.remove();
+    wide.remove();
+  });
 });

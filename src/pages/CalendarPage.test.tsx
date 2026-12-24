@@ -286,7 +286,7 @@ describe('calendar views', () => {
     // Sent at once, with the Mac's own times: the swipe ends where the fingers left, whatever the machine's speed.
     const flick = (way: 1 | -1) => {
       t += 1000;
-      const box = columns()[0].closest('.touch-pan-y')!;
+      const box = columns()[0].closest('section')!;
       const events: [number, number][] = [
         ...[3, 8, 7, 14, 12, 24, 29, 25, 33].map((px): [number, number] => [8, px]),
         ...Array.from({ length: 30 }, (_, i): [number, number] => [i ? 16.7 : 25, Math.round(60 * 0.95 ** i)]),
