@@ -135,7 +135,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
   community also keeps a banner in its color, around its icon and title.
 - **Rows:** posts are `Topic` and people have `PersonAvatar` and `MessagePersonLink` wherever they are listed (a course, a
   group, a community). A post's preview is cut by `previewText`, at a word. Finished work is faded in every list (`isFaded`).
-- **Dates:** when something is due is `formatDue` (day and time) everywhere; `formatDay` is for days that have no time.
+- **Dates:** when something is due is `formatDue` (day and time) everywhere, but for the Grades table on a window
+  under 1024 px, which has no room for the time; `formatDay` is for days that have no time.
 - **Nothing here:** a page with nothing to show says so in a card (`EmptyCard`); inside a card that is already there, `EmptyState`.
 
 ## Dropdowns
