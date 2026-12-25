@@ -138,7 +138,7 @@ it or seals it again. The others then save nothing and go on with what is saved.
 tabs could each make a key otherwise, and a tab that goes back to the form leaves the cookie secret while a sealed token is saved.
 
 **A refused token** ends only the sign-in it belongs to (`refusedHere`, `isSaved`): when another tab has saved another one since,
-that stays, with its cookie, and the tab whose token was refused goes on with it. The session's number is noted under
+that stays, with its cookie, and the tab whose token was refused goes on with it. A refusal that comes late, about the session a page had before the one it has gone on with, ends nothing (`by` in `onUnauthorized`). The session's number is noted under
 `courseline.refused` before the record is deleted, so that the other tabs say that Canvas refused the token, not that the
 student logged out.
 

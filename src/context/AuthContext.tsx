@@ -430,9 +430,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           proxyPrefix: USE_PROXY ? '/canvas-proxy' : proxy ? hostedProxyPrefix(creds.baseUrl, proxy) : undefined,
           // Canvas rejected this token → back to login, saying why, unless the student logged out or signed in with
           // another one meanwhile.
-          onUnauthorized: (reason: string, ended?: SessionEnd) => {
+          onUnauthorized: (reason: string, ended?: SessionEnd, by?: string) => {
             if (firstRef.current !== creds) return;
             if (ended) return sessionGone(reason);
+            // A late answer about the session before the one this page has gone on with: that one is over already.
+            if ((by ?? null) !== sessionOf(credsRef.current)) return;
             void refusedHere(creds, reason);
           },
           sessionSince: (gone) => sessionSince(creds, gone),

@@ -43,9 +43,10 @@ export interface ClientConfig {
   proxyPrefix?: string;
   /**
    * Called when Canvas rejects the token (not on every 401) so the app can drop it and show login, with the reason.
-   * `ended`: it is the session that is gone, not the token that was rejected.
+   * `ended`: it is the session that is gone, not the token that was rejected. `by`: the session that request was signed
+   * with, if any: the client may have gone on with another since (`sessionSince`).
    */
-  onUnauthorized?: (reason: string, ended?: SessionEnd) => void;
+  onUnauthorized?: (reason: string, ended?: SessionEnd, by?: string) => void;
   /**
    * Asked when the hosted proxy says that this session (`gone`) is over: another sign-in of the same student to go on with,
    * or null. The request is then made once more, whatever it does: that answer is the proxy's own, given instead of
@@ -248,7 +249,7 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
         }
       }
       const err = await toApiError(res, () => tokenRejected(sent), SESSION_HEADER in auth);
-      if (err.kind === 'unauthorized') onUnauthorized?.(err.message, endOf(res) ?? undefined);
+      if (err.kind === 'unauthorized') onUnauthorized?.(err.message, endOf(res) ?? undefined, auth[SESSION_HEADER]);
       throw err;
     }
     return res;

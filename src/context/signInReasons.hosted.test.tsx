@@ -14,12 +14,14 @@ import { AuthProvider, useAuth } from './AuthContext';
 
 const KEY = 'courseline.credentials';
 const SAM = '1234~SAMSECRETSECRET';
+const SAM_ANEW = '1234~SAMSECONDSECOND';
 const ANA = '1234~ANASECRETSECRET';
 const REFUSED = 'Canvas rejected the token (invalid, expired, or revoked).';
 const LOGGED_OUT = 'You logged out in another tab. Sign in again to go on here.';
 
 let h: Hosted;
 let revoked: string[];
+let held: Promise<void> | null; // Canvas's answers to Sam's first token for the courses wait for it
 let mounted: (() => void)[];
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
@@ -69,11 +71,13 @@ beforeEach(() => {
   let key: CryptoKey | undefined;
   setKeyStore({ get: async () => key, put: async (k) => void (key = k) });
   revoked = [];
+  held = null;
   mounted = [];
-  h = installHosted(({ url, headers }) => {
+  h = installHosted(async ({ url, headers }) => {
     const token = headers.authorization?.replace('Bearer ', '');
-    if (!token || ![SAM, ANA].includes(token) || revoked.includes(token)) return json({ errors: [{ message: 'Invalid access token.' }] }, { status: 401 });
-    return /\/users\/self(\/profile)?$/.test(url.pathname) ? json(token === SAM ? { id: 1, name: 'Sam' } : { id: 2, name: 'Ana' }) : json([]);
+    if (held && token === SAM && url.pathname.endsWith('/courses')) await held;
+    if (!token || ![SAM, SAM_ANEW, ANA].includes(token) || revoked.includes(token)) return json({ errors: [{ message: 'Invalid access token.' }] }, { status: 401 });
+    return /\/users\/self(\/profile)?$/.test(url.pathname) ? json(token === ANA ? { id: 2, name: 'Ana' } : { id: 1, name: 'Sam' }) : json([]);
   });
 });
 afterEach(() => {
@@ -141,6 +145,29 @@ describe('the other tabs say why', () => {
     await settle();
     expect(b.is()).toEqual(['unauthenticated', null, REFUSED]);
   });
+});
+
+it('a late refusal of the session before does not end the newer one this tab has gone on with', async () => {
+  const a = await tab();
+  await a.login(SAM);
+  const b = await tab();
+  let go = () => {};
+  held = new Promise<void>((r) => (go = r));
+  let late: unknown;
+  await a.now((auth) => void auth.api!.getCourses().catch((e: unknown) => (late = e)));
+  await pause(30);
+  await b.login(SAM_ANEW);
+  await a.asks(); // finds its session gone, and goes on with the new one
+  const saved = localStorage.getItem(KEY);
+  revoked = [SAM];
+  go();
+  await settle();
+  expect((late as CanvasApiError).message).toBe(REFUSED); // it did come
+  expect([a.is(), b.is()]).toEqual([['authenticated', 'Sam', null], ['authenticated', 'Sam', null]]);
+  expect([localStorage.getItem(KEY), h.jar.size]).toEqual([saved, 1]);
+  revoked = [SAM, SAM_ANEW];
+  await a.asks();
+  expect(a.is()).toEqual(['unauthenticated', null, REFUSED]); // its own still does
 });
 
 describe('a server that does not answer', () => {
