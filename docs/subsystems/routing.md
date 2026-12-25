@@ -70,8 +70,9 @@ so Back never steps through them, and steps with the same address as this screen
 
 Going back never waits for an answer: holding up the browser's history is fragile on an iPhone. So text typed in an editor
 (`RichTextOverlay`), in a message, a comment, the box under the replies, a new discussion's or group's card, a submission, a rubric or the
-calendar's and To do's event and note forms is kept instead: `useUnsaved(id, now)`
-(`context/TrailContext.tsx`), instead of `useState`.
+calendar's and To do's event and note forms, or in Settings → Account (the Canvas profile, a new email or phone, the
+signature and automatic reply) is kept instead: `useUnsaved(id, now)` (`context/TrailContext.tsx`), instead of `useState`.
+Never an access token: `TokenForm` and the Canvas address in it keep nothing.
 
 - `id` says what is written, with the numbers of its course and of itself (`page courses/1 cells`, `reply 1 92 all`), so it
   can never come back in another one. Opening the same again starts with the text, and `<TypedBack>` says so, with
@@ -79,8 +80,12 @@ calendar's and To do's event and note forms is kept instead: `useUnsaved(id, now
 - A new event or note is kept for the day its form was opened on. When its own day is another by then, the note says which.
 - When what the form starts from (`now`) is no longer what it was, the note says that too: the text was changed in Canvas
   since, and saving replaces that change.
-- A sheet or popover tells its form that it is discarded with a `reset` event (`Calendar/useTyped.ts`); the form's `onReset`
-  is `forget`. The form is `inert` while it is sent.
+- A sheet or popover tells its forms that they are discarded with a `reset` event (`Calendar/useTyped.ts`); a form's
+  `onReset` is `forget`. The form is `inert` while it is sent. It is marked `data-typed` while it has text of its own, so that
+  closing asks also when that text came back from before, or is under the other tab (New event's Event and Note).
+- A form that a button opens opens by itself when it has text kept (`useHasUnsaved`), as the profile's fields do.
+- A course's nickname has no Save: leaving its field saves it, and so does leaving the page
+  (`useLeaving`). When the sign-in ends or another student takes the tab over, what is half typed is dropped.
 - Saving (through `send`), discarding and logging out in this tab remove it. A sign-in that ends by itself does not
   ([When the sign-in ends](auth.md#text-not-sent-when-the-sign-in-ends)). While it is being sent it is not offered in another form,
   so nothing is sent twice; if that fails it is there again, and the note says that it could not be sent. In memory only

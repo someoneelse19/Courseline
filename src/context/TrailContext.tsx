@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from 'react';
 import { useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
 import { onPageLeft, pageLeft } from '../lib/pageLeft';
 import { unsentOf, type Unsent } from '../lib/unsent';
@@ -10,6 +10,8 @@ interface TrailValue {
   kept: Map<string, unknown>;
   /** What useUnsaved keeps, by what is written (lib/unsent.ts). */
   unsent: Unsent;
+  /** The student's app is going: signed out, or another student's comes in its place. */
+  gone: { current: boolean };
 }
 const TrailContext = createContext<TrailValue | null>(null);
 
@@ -26,7 +28,13 @@ export function TrailProvider({ owner = null, children }: { owner?: string | nul
   useEffect(() => pageLeft, [key]); // a question belongs to the screen that asked it
   const kept = useRef(new Map<string, unknown>()).current;
   const [unsent] = useState(() => unsentOf(owner));
-  const value = useMemo(() => ({ trail: next, kept, unsent }), [next, kept, unsent]);
+  const gone = useRef(false);
+  // A layout effect: it ends before any effect of the screens does, which then know (useLeaving).
+  useLayoutEffect(() => {
+    gone.current = false;
+    return () => void (gone.current = true);
+  }, []);
+  const value = useMemo(() => ({ trail: next, kept, unsent, gone }), [next, kept, unsent]);
   return <TrailContext.Provider value={value}>{children}</TrailContext.Provider>;
 }
 
@@ -159,6 +167,23 @@ const ASIDE = ['to', 'picked', 'kind', 'toGroup', 'sign'];
 const same = (a: unknown, b: unknown) => {
   const text = (v: unknown) => JSON.stringify(v, (key, x: unknown) => (ASIDE.includes(key) ? undefined : x));
   return text(a) === text(b);
+};
+
+/**
+ * Runs `save` when this goes with its page or its section, for a field that has no Save. Not when the sign-in ends or
+ * another student takes the tab over: what is half typed is then dropped.
+ */
+export function useLeaving(save: () => void): void {
+  const gone = useContext(TrailContext)?.gone;
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => () => void (!gone?.current && latest.current()), [gone]);
+}
+
+/** Whether something typed is kept for this `id` of useUnsaved, for a form that a button opens: it opens by itself then. */
+export const useHasUnsaved = () => {
+  const kept = useUnsent();
+  return (id: string) => !!kept?.has(`unsaved ${id}`);
 };
 
 /**

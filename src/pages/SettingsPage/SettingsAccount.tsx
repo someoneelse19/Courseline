@@ -7,8 +7,10 @@ import { useId, useRef, useState } from 'react';
 import type { CanvasProfileChange } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
+import { useHasUnsaved, useUnsaved } from '../../context/TrailContext';
 import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
 import { discardFirst } from '../../components/Question';
+import { changedInCanvas, TypedBack } from '../../components/TypedBack';
 import { PersonAvatar } from '../../components/PersonAvatar';
 import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner, tapAreaClass } from '../../components/ui';
 import { t } from '../../i18n';
@@ -94,8 +96,9 @@ function CanvasProfile() {
       </div>
       {picking && <AvatarPicker onDone={() => setPicking(false)} />}
       <dl className={rowsClass(2.5)}>
-        <ProfileField label={t('Full name')} value={data.name} editable={data.canUpdateName} onSave={(v) => save({ name: v })} required />
+        <ProfileField name="name" label={t('Full name')} value={data.name} editable={data.canUpdateName} onSave={(v) => save({ name: v })} required />
         <ProfileField
+          name="short name"
           label={t('Display name')}
           hint={t('The name others see in discussions, messages and comments.')}
           value={data.short_name ?? ''}
@@ -105,6 +108,7 @@ function CanvasProfile() {
         />
         {data.pronounsEnabled && (
           <ProfileField
+            name="pronouns"
             label={t('Pronouns')}
             hint={t('Your school has a list of allowed pronouns; Canvas refuses others.')}
             value={data.pronouns ?? ''}
@@ -112,7 +116,7 @@ function CanvasProfile() {
             onSave={(v) => save({ pronouns: v })}
           />
         )}
-        <ProfileField label={t('Bio')} value={data.bio ?? ''} editable onSave={(v) => save({ bio: v })} multiline />
+        <ProfileField name="bio" label={t('Bio')} value={data.bio ?? ''} editable onSave={(v) => save({ bio: v })} multiline />
       </dl>
     </Card>
   );
@@ -123,6 +127,7 @@ function CanvasProfile() {
  * means the school does not allow the change, so the field becomes read-only.
  */
 export function ProfileField({
+  name,
   label,
   hint,
   value,
@@ -131,6 +136,8 @@ export function ProfileField({
   multiline,
   required,
 }: {
+  /** What it is called where typed text is kept, the same in every language. */
+  name: string;
   label: string;
   hint?: string;
   value: string;
@@ -140,77 +147,112 @@ export function ProfileField({
   required?: boolean;
 }) {
   const id = useId();
-  const [draft, setDraft] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const keepAs = `profile ${name}`;
+  const has = useHasUnsaved();
+  const [open, setOpen] = useState(() => editable && has(keepAs));
   const [refused, setRefused] = useState(false);
   const canEdit = editable && !refused;
 
-  const submit = async () => {
-    if (draft === null) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await onSave(draft.trim());
-      setDraft(null);
-    } catch (err) {
-      if (refusedByCanvas(err)) {
-        setRefused(true);
-        setDraft(null);
-      } else setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const field = `w-full px-2.5 py-1.5 ${fieldClass}`;
   return (
     <div className="py-2.5">
       <div className="flex items-start justify-between gap-3">
         <dt className="text-xs font-medium text-muted">
           <label htmlFor={id}>{label}</label>
         </dt>
-        {canEdit && draft === null && (
-          <button type="button" onClick={() => setDraft(value)} className={buttonClass('ghost', 'xs')} aria-label={t('Edit {field}', { field: label })}>
+        {canEdit && !open && (
+          <button type="button" onClick={() => setOpen(true)} className={buttonClass('ghost', 'xs')} aria-label={t('Edit {field}', { field: label })}>
             {t('Edit')}
           </button>
         )}
       </div>
       <dd className="mt-0.5">
-        {draft === null ? (
-          <p className={`whitespace-pre-wrap text-sm ${value ? '' : 'text-faint'}`}>{value || t('Not set')}</p>
+        {open ? (
+          <ProfileForm id={id} keepAs={keepAs} hint={hint} value={value} onSave={onSave} multiline={multiline} required={required} onClose={() => setOpen(false)} onRefused={() => setRefused(true)} />
         ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-            className="mt-1 space-y-2"
-          >
-            {multiline ? (
-              <textarea id={id} value={draft} rows={4} onChange={(e) => setDraft(e.target.value)} className={field} />
-            ) : (
-              <input id={id} value={draft} onChange={(e) => setDraft(e.target.value)} className={`max-w-sm ${field}`} />
-            )}
-            {hint && <p className="text-xs text-muted">{hint}</p>}
-            <div className={actionsClass}>
-              <button type="button" disabled={busy} onClick={() => discardFirst(draft !== value, () => (setDraft(null), setError(null)))} className={buttonClass('secondary', 'sm')}>
-                {t('Cancel')}
-              </button>
-              <button disabled={busy || (required && !draft.trim()) || draft.trim() === value} className={buttonClass('primary', 'sm')}>
-                {busy ? t('Saving…') : t('Save')}
-              </button>
-            </div>
-          </form>
+          <p className={`whitespace-pre-wrap text-sm ${value ? '' : 'text-faint'}`}>{value || t('Not set')}</p>
         )}
         {refused && <p className="mt-1 text-xs text-muted">{t('Canvas did not allow this change. Your school decides what can be changed.')}</p>}
-        {error && (
-          <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
-            {error}
-          </p>
-        )}
       </dd>
     </div>
+  );
+}
+
+/** The field being edited. Left with the page, what is typed is kept (`useUnsaved`). */
+function ProfileForm({
+  id,
+  keepAs,
+  hint,
+  value,
+  onSave,
+  multiline,
+  required,
+  onClose,
+  onRefused,
+}: {
+  id: string;
+  keepAs: string;
+  hint?: string;
+  value: string;
+  onSave: (value: string) => Promise<void>;
+  multiline?: boolean;
+  required?: boolean;
+  onClose: () => void;
+  onRefused: () => void;
+}) {
+  const typed = useUnsaved(keepAs, { text: value });
+  const { text } = typed.value;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await typed.send(() => onSave(text.trim()));
+      onClose();
+    } catch (err) {
+      if (refusedByCanvas(err)) {
+        typed.forget();
+        onRefused();
+        onClose();
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+        setBusy(false);
+      }
+    }
+  };
+
+  const field = `w-full px-2.5 py-1.5 ${fieldClass}`;
+  return (
+    <form
+      {...(busy && { inert: '' })}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+      className="mt-1 space-y-2"
+    >
+      <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setError(null))} changed={changedInCanvas()} busy={busy} />
+      {multiline ? (
+        <textarea id={id} value={text} rows={4} onChange={(e) => typed.change({ text: e.target.value })} className={field} />
+      ) : (
+        <input id={id} value={text} onChange={(e) => typed.change({ text: e.target.value })} className={`max-w-sm ${field}`} />
+      )}
+      {hint && <p className="text-xs text-muted">{hint}</p>}
+      <div className={actionsClass}>
+        <button type="button" disabled={busy} onClick={() => discardFirst(typed.typed, () => (typed.forget(), onClose()))} className={buttonClass('secondary', 'sm')}>
+          {t('Cancel')}
+        </button>
+        <button disabled={busy || (required && !text.trim()) || text.trim() === value} className={buttonClass('primary', 'sm')}>
+          {busy ? t('Saving…') : t('Save')}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 

@@ -288,6 +288,41 @@ describe.each(Object.entries(forms))('%s, when only looking at the tab again not
   });
 });
 
+describe('a course’s nickname half typed', () => {
+  const nickname = () => (JSON.parse(localStorage.getItem('courseline.course-styles') ?? '{}') as Record<string, { nickname?: string }>)[1]?.nickname;
+  const sent = () => h.canvas.filter((c) => /course_nicknames/.test(c.url.pathname) && c.method !== 'GET');
+  const write = async () => {
+    localStorage.setItem('courseline.sync-course-styles', '1'); // in step with Canvas
+    await open('/settings?tab=courses');
+    await act(async () => el.querySelector<HTMLButtonElement>('button[aria-label^="Change the name, color and icon of"]')!.click());
+    await type(el.querySelector('input[maxlength]'), 'Half ty');
+    expect(el.querySelector<HTMLInputElement>('input[maxlength]')!.value).toBe('Half ty');
+  };
+
+  it('is saved when the student goes to another page', async () => {
+    await write();
+    await act(async () => el.querySelector<HTMLElement>('a[href="/"]')!.click());
+    await settle();
+    expect([nickname(), sent().length]).toEqual(['Half ty', 1]);
+  });
+
+  it('is dropped when the sign-in ends in another tab', async () => {
+    await write();
+    await otherTab.logsOut();
+    await lookedAt();
+    expect([atForm(), nickname(), sent()]).toEqual([true, undefined, []]);
+  });
+
+  it('is dropped when another student takes the tab over', async () => {
+    await write();
+    await otherTab.logsOut();
+    await otherTab.signsIn(ANA);
+    await lookedAt();
+    expect(text()).toContain('Another student signed in in another tab');
+    expect([atForm(), nickname(), sent()]).toEqual([false, undefined, []]);
+  });
+});
+
 describe('the form of a tab whose sign-in ended', () => {
   const { message } = places;
   const noticed = async () => {

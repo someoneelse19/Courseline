@@ -215,7 +215,7 @@ export function NewNote({ courses, onAdded }: { courses: Course[]; onAdded: () =
 }
 
 /** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. */
-export function AddNoteForm({ courses, day, onAdded, onCancel }: { courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void }) {
+export function AddNoteForm({ courses, day, onAdded, onCancel, leave }: { courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void; leave?: (then: () => void) => void }) {
   const api = useApi();
   return (
     <NoteForm
@@ -224,6 +224,7 @@ export function AddNoteForm({ courses, day, onAdded, onCancel }: { courses: Cour
       initial={{ title: '', date: day ?? dateKey(new Date()), course: '' }}
       submitLabel={t('Add note')}
       onCancel={onCancel}
+      leave={leave}
       onSubmit={async (note) => {
         await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
         onAdded();
@@ -260,6 +261,7 @@ function NoteForm({
   submitLabel,
   onSubmit,
   onCancel,
+  leave,
 }: {
   courses: Course[];
   /** As in RichTextOverlay. */
@@ -269,6 +271,8 @@ function NoteForm({
   submitLabel: string;
   onSubmit: (note: { title: string; todo_date: string; course_id?: number }) => Promise<void>;
   onCancel: () => void;
+  /** Asks for this form and those beside it (`useTyped`). */
+  leave?: (then: () => void) => void;
 }) {
   const typed = useUnsaved(keepAs, initial);
   const { title, date, course } = typed.value;
@@ -291,7 +295,7 @@ function NoteForm({
   };
 
   return (
-    <form {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3">
+    <form data-typed={typed.typed || undefined} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3">
       <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setFailed(null))} changed={changedNote} day={!changedNote && date !== initial.date ? date : undefined} />
       <div className="flex flex-wrap gap-2">
         <input value={title} onChange={(e) => typed.change({ title: e.target.value })} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
@@ -300,7 +304,7 @@ function NoteForm({
       </div>
       {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={() => discardFirst(typed.typed, () => (typed.forget(), onCancel()))} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => (leave ? leave(onCancel) : discardFirst(typed.typed, () => (typed.forget(), onCancel())))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>

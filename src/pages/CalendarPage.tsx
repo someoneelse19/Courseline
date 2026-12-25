@@ -90,7 +90,8 @@ function Calendar({ courses }: { courses: Course[] }) {
   useEscape(() => setOver(false), cramped && over);
 
   // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
-  const panel = useTyped();
+  const panelBox = useRef<HTMLElement>(null);
+  const panel = useTyped(panelBox);
   const leavePanel = panel.leave;
 
   const put = (v: CalendarView, day: string, click: string | null) =>
@@ -234,7 +235,7 @@ function Calendar({ courses }: { courses: Course[] }) {
           {view === 'day' && (
             <div className="flex min-h-0 flex-1">
               <TimeGrid days={[at]} items={items} openKey={shown?.key ?? null} onOpen={openItem} onNew={add} />
-              <aside aria-label={t('Details')} onInput={panel.onInput} className="hidden w-72 shrink-0 overflow-y-auto border-l border-t border-separator p-4 lg:block">
+              <aside ref={panelBox} aria-label={t('Details')} onInput={panel.onInput} className="hidden w-72 shrink-0 overflow-y-auto border-l border-t border-separator p-4 lg:block">
                 {beside && details ? details : <p className="grid h-full place-items-center text-sm text-muted">{t('No event selected')}</p>}
               </aside>
             </div>
