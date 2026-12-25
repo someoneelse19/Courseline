@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from 'react';
 import { UiIcon } from './icons';
-import { fieldClass } from './ui';
+import { fieldClass, touchFieldClass } from './ui';
 
 /**
  * The app's one search field: a magnifier, and what it searches as its name and placeholder ("Search files", no
@@ -12,7 +12,7 @@ export function SearchField({ label, value, onChange, className = '', ...input }
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center text-muted">
         <UiIcon name="search" />
       </span>
-      <input {...input} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} className={`w-full py-1.5 pl-8 pr-3 ${fieldClass}`} />
+      <input {...input} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} className={`w-full py-1.5 pl-8 pr-3 ${fieldClass} ${touchFieldClass}`} />
     </div>
   );
 }

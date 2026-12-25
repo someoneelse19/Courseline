@@ -75,7 +75,7 @@
   that off. A small control that cannot grow
   takes `tapAreaClass`.
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
-  its results in a panel under it, `SearchBox`.
+  its results in a panel under it, `SearchBox`. On a touch screen it is 44 px high, as a dropdown is (`touchFieldClass`).
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
   hover, in no other shade. A name that opens its page keeps the text's color and underlines on hover; a link in a status box
   or a message bubble takes that box's color, always underlined.
@@ -92,6 +92,8 @@
 - **A tablet is a computer with less width, not a big phone.** Its version is closer to the desktop one than to the
   phone's: keep the desktop layout and adapt it only for touch (bigger controls, nothing that shows only on hover) and for
   less width. With the sidebar open a page has about 480 px at 768 and 736 px at 1024, so look at both, in Spanish too.
+  - *Two columns* are `columnsClass` and `mainColumnClass` (`ui.tsx`): thirds from `xl`; from `lg` to `xl` the narrow one is
+    20rem, as a third is too little for a form or a reply box. Below `lg`, one column.
   - *Turned, or in split view*, what floats is placed again: the calendar's `Popover` does it on `resize` and stays inside
     the window, with its text and focus.
 - What a phone does its own way (screens, files, the keyboard, the calendar) is in [Phones](phones.md).

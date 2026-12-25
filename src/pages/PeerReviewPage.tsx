@@ -7,7 +7,7 @@ import { Attachments } from '../components/Attachments';
 import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass } from '../components/ui';
+import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -114,8 +114,8 @@ function Review({ courseId, assignment: a, who, sub, done, inCanvas }: { courseI
   const freeForm = !!a.rubric_settings?.free_form_criterion_comments;
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2">
+    <div className={columnsClass}>
+      <div className={mainColumnClass}>
         <Card title={t('Their work')}>
           <ClassmateWork sub={sub} inCanvas={inCanvas} />
         </Card>

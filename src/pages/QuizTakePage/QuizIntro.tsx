@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CanvasApiError } from '../../api/client';
 import type { Quiz, QuizSubmission } from '../../api/types';
 import { HtmlContent } from '../../components/HtmlContent';
-import { buttonClass, Card, ErrorMessage, fieldClass } from '../../components/ui';
+import { buttonClass, Card, columnsClass, mainColumnClass, ErrorMessage, fieldClass } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { t, tn } from '../../i18n';
 import { formatDue, formatPoints } from '../../lib/format';
@@ -63,8 +63,8 @@ export function QuizIntro({ courseId, quizId, quiz, attempts, onStale, onBegin }
   const showScore = latest && used > 0 && latest.kept_score != null && quiz.hide_results !== 'always';
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2">
+    <div className={columnsClass}>
+      <div className={mainColumnClass}>
         <Card title={t('Instructions')}>{quiz.description ? <HtmlContent html={quiz.description} /> : <p className="text-sm text-muted">{t('No instructions.')}</p>}</Card>
       </div>
       <Card title={open ? t('Attempt in progress') : t('Take the quiz')}>
