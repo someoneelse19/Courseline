@@ -13,8 +13,8 @@ import { forgetTrail } from '../lib/trail';
 // secret in a cookie, which Chrome encrypts with the OS key store), so a copy of the storage does not reveal it. A script running on this origin (an
 // XSS bug or a malicious npm dependency) can still use it: it can ask the browser to decrypt, or read it in memory.
 // A Canvas personal token acts as YOU, with full access, until it expires/is revoked.
-// Fine for a local MVP. Before sharing/deploying: move to a backend that holds the
-// token (or use Canvas OAuth2 with a server-side secret), and keep tokens short-lived.
+// Still open (risk 1 in docs/security.md), with courseline.app open to every student. The fix is a backend that holds
+// the token (or Canvas OAuth2 with a server-side secret). Until then, keep tokens short-lived.
 const STORAGE_KEY = 'courseline.credentials';
 const USE_PROXY = import.meta.env.VITE_USE_DEV_PROXY === 'true';
 // The hosted proxy (proxy/worker.js) for builds served from a site Canvas sends no CORS headers to (courseline.app).
