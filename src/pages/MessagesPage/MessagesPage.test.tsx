@@ -19,7 +19,7 @@ const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 const conversation = (n: number) => ({
   id: n,
   subject: `Subject ${n}`,
-  workflow_state: 'read',
+  workflow_state: n === unread ? 'unread' : 'read',
   last_message: `Message ${n}`,
   last_message_at: new Date(Date.UTC(2026, 11, 14) - n * 86_400_000).toISOString(),
   message_count: 1,
@@ -49,9 +49,13 @@ let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 let gone = false; // conversation 3 was deleted
 let refuse = false; // ...or Canvas will not delete it
+let unread: number; // this conversation is
+let endRead: ((r: Response) => void) | null; // ends the request that marks it read
 
 beforeEach(() => {
   gone = refuse = false;
+  unread = 0;
+  endRead = null;
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
   sessionStorage.clear();
@@ -82,6 +86,7 @@ beforeEach(() => {
         messages: [{ id: 950, author_id: 5, body: 'Look at this', created_at: '2026-12-12T09:00:00Z', forwarded_messages: [{ id: 940, author_id: 9, body: 'The exam is on Friday', created_at: '2026-12-11T09:00:00Z' }] }],
       });
     if (p === '/api/v1/conversations/3' && c.init?.method === 'DELETE') return refuse ? json({ message: 'no' }, { status: 500 }) : ((gone = true), json({}));
+    if (c.init?.method === 'PUT' && String(c.init.body).includes('"read"')) return new Promise<Response>((end) => (endRead = end));
     if (p === '/api/v1/conversations/1' && c.init?.method === 'PUT') return json({ ...conversation(1), starred: true });
     if (p === '/api/v1/conversations/1')
       return json({ ...conversation(1), messages: [{ id: 900, author_id: 5, body: 'See you in the lab', created_at: '2026-12-13T09:00:00Z', attachments: [] }] });
@@ -149,6 +154,25 @@ describe('Messages', () => {
     await until(() => calls.some((c) => path(c) === '/api/v1/conversations/1' && c.init?.method === 'PUT'), 'told Canvas');
     await until(() => inboxPages().length > before, 'reloaded the list');
     expect(inboxPages().slice(before)).toEqual([1]); // one page, as shown, not the whole mailbox
+  }, 15_000);
+
+  it.each([['worked', () => json({})], ['failed', () => new Response('{}', { status: 500 })]] as const)('archives only once marking it read has %s, and shows it at once', async (_how, answer) => {
+    unread = 1;
+    await show('/messages/1');
+    await until(() => !!endRead, 'marked it read');
+    await until(says('Subject 50'), 'showed the list');
+    const states = () => calls.filter((c) => c.init?.method === 'PUT').map((c) => JSON.parse(String(c.init!.body)).conversation.workflow_state);
+    const rows = () => [...host.querySelectorAll('main a[href^="/messages/"]')].filter((a) => a.getAttribute('href') === '/messages/1').length;
+    expect(rows()).toBe(1);
+    const before = inboxPages().length;
+    await act(async () => host.querySelector<HTMLElement>('main header button[aria-label="Archive"]')!.click());
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect([states(), rows()]).toEqual([['read'], 0]);
+    await act(async () => endRead!(answer()));
+    await until(() => states().length > 1, 'archived it');
+    expect(states()).toEqual(['read', 'archived']);
+    await until(() => inboxPages().length > before, 'reloaded the list');
+    expect(inboxPages().slice(before)).toEqual([1]); // after the last change only
   }, 15_000);
 
   it("has an arrow back to the screen the thread was opened from, and to the list when it was opened directly", async () => {

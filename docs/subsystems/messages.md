@@ -45,6 +45,9 @@ and [risk 17](../security.md#risk-register)).
   The choice lives in `MessagesPage` state, so it stays while conversations are opened. Keys: the unfiltered inbox and
   sent folder keep `conversations:inbox` / `conversations:sent`; every other list is `conversations:<scope>|<filter>`
   (`conversationsKey` in `hooks/useCanvasData/messages.ts`), so `conversations:unread` stays the badge's.
+- **One change at a time.** Marking read, star, unread and archive for the same conversation go out one after another
+  (`inTurn` in `mailActions.ts`): "read" arriving after "archived" would put it back in the inbox. The screen changes at
+  once; the lists reload after the last one. Deleting never waits.
 - **Thread actions** (token mode only). Star / Unstar, Mark as unread, Archive / Move to inbox, Delete (an inline
   confirm, then a moment to undo it, see below; Canvas deletes the student's copy only). `useConversationAction` changes every loaded `conversations:` list
   at once (`listAfterAction`: dropped from a folder it no longer belongs to), moves the badge (`unreadDelta`) and the

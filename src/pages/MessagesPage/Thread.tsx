@@ -12,7 +12,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useConversation, useConversations, useSignature } from '../../hooks/useCanvasData';
 import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, withSignature, type QuotedMessage, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
-import { useMailRefresh, useConversationAction, useActionShown } from './mailActions';
+import { inTurn, useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
 import { usePhone } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
@@ -101,7 +101,7 @@ export function Thread({ id }: { id: number }) {
     markedRef.current = true;
     // The dot and the count go at once, from the list's copy (the thread's may say read already, and count for nothing).
     show(inbox.data?.find((c) => Number(c.id) === id) ?? data, 'read');
-    void api.markConversationRead(id).then(() => refresh(), () => refresh());
+    inTurn(id, () => api.markConversationRead(id), refresh).catch(() => {});
   }, [data, source, api, id, refresh, listedUnread, show, inbox.data]);
 
   // Braces on purpose: an effect's return value is its cleanup, and scrollIntoView() returns a Promise in recent
