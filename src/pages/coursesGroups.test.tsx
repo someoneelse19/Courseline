@@ -205,6 +205,25 @@ describe('People tab: profile card', () => {
     }
   }, 15_000);
 
+  it('opens from any cell of the row on a touch screen, and only from the name with a mouse', async () => {
+    const mine = window.matchMedia;
+    let touch = false;
+    window.matchMedia = ((query: string) => ({ matches: touch && query === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} })) as never;
+    try {
+      await show('/courses/1/people');
+      await until('Ana Pérez');
+      const row = host.querySelector('button[aria-label="Open the profile of Ana Pérez"]')!.closest('tr')!;
+      const role = () => act(async () => row.querySelectorAll('td')[1].click());
+      await role();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      touch = true;
+      await role();
+      expect(document.querySelector('[role="dialog"]')!.textContent).toContain('Ana Pérez');
+    } finally {
+      window.matchMedia = mine;
+    }
+  }, 15_000);
+
   it('falls back to the roster when Canvas refuses the profile', async () => {
     await openCard('Ana Pérez');
     await until('Profile');

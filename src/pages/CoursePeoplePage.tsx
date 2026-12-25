@@ -210,7 +210,13 @@ function PeopleList() {
             </thead>
             <tbody className="divide-y divide-separator">
               {shown.slice(0, limit).map((p) => (
-                <tr key={p.id}>
+                // The name's area fills only its own cell (rowLinkClass): on a touch screen the other cells open the person too.
+                <tr
+                  key={p.id}
+                  onClick={(e) => {
+                    if (!(e.target as Element).closest('a, button') && window.matchMedia?.('(pointer: coarse)').matches) setCard(p);
+                  }}
+                >
                   <td className="relative py-2 pr-3">
                     <span className="flex items-center gap-2.5">
                       <PersonAvatar person={p} />
