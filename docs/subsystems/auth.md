@@ -21,7 +21,7 @@
   `unauthenticated` (the login page explains what to do and keeps listening, so the first capture signs the student
   in), and an extension that does not answer in time leaves a signed-in student signed in.
 - `createCanvasApi` is given `onUnauthorized: logout`, so **a token Canvas rejects returns you to the login
-  screen**. Most 401s are not that but a permission problem (`forbidden`): `api/tokenVerdict.ts` reads which, and where
+  screen**, which says why (at the start and in the middle of a visit; not after logging out). Most 401s are not that but a permission problem (`forbidden`): `api/tokenVerdict.ts` reads which, and where
   the answer does not say, the client asks Canvas for `/users/self` once. No answer to that question signs nobody out.
   See [Canvas quirks](../canvas-quirks.md).
 - `useApi()` returns the API object (either kind; both have the `CanvasApi` type) and throws if called while logged out.

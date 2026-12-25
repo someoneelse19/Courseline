@@ -155,6 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCreds(null);
     setSnapshot(null);
     setUser(null);
+    setError(null);
     setStatus('unauthenticated');
   }, []);
 
@@ -232,8 +233,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? createCanvasApi({
             ...creds,
             proxyPrefix: USE_PROXY ? '/canvas-proxy' : HOSTED_PROXY ? hostedProxyPrefix(creds.baseUrl, HOSTED_PROXY) : undefined,
-            // Canvas rejected this token → back to login, unless another one was signed in with meanwhile.
-            onUnauthorized: () => credsRef.current === creds && logout(),
+            // Canvas rejected this token → back to login, saying why, unless the student logged out or signed in with
+            // another one meanwhile.
+            onUnauthorized: (reason) => {
+              if (credsRef.current !== creds) return;
+              logout();
+              setError(reason);
+            },
           })
         : snapshot && extensionActive
           ? createExtensionApi(snapshot)

@@ -34,8 +34,8 @@ export interface ClientConfig {
   token: string;
   /** If set, requests go to this same-origin prefix (Vite dev proxy) instead of baseUrl. */
   proxyPrefix?: string;
-  /** Called when Canvas rejects the token (not on every 401) so the app can drop it and show login. */
-  onUnauthorized?: () => void;
+  /** Called when Canvas rejects the token (not on every 401) so the app can drop it and show login, with the reason. */
+  onUnauthorized?: (reason: string) => void;
 }
 
 /**
@@ -210,7 +210,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
 
     if (!res.ok) {
       const err = await toApiError(res, () => tokenRejected(sent));
-      if (err.kind === 'unauthorized') onUnauthorized?.();
+      if (err.kind === 'unauthorized') onUnauthorized?.(err.message);
       throw err;
     }
     return res;
