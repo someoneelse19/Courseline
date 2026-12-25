@@ -95,6 +95,7 @@
   - *Two columns* are `columnsClass` and `mainColumnClass` (`ui.tsx`): thirds from `xl`; from `lg` to `xl` the narrow one is
     20rem, as a third is too little for a form or a reply box. Below `lg`, one column.
   - *What shows on hover* always shows on touch (`pointer-coarse:opacity-100`), as the pencil in Settings, Courses.
+  - *A post's row* below `lg` has what is new at the end of the title's line and the date under it: one line has no room.
   - *Turned, or in split view*, what floats is placed again: the calendar's `Popover` does it on `resize` and stays inside
     the window, with its text and focus.
 - What a phone does its own way (screens, files, the keyboard, the calendar) is in [Phones](phones.md).
