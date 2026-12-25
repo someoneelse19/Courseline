@@ -193,7 +193,7 @@ export function Sidebar({ open, touring, onClose, menuButton }: { open: boolean;
               <Spinner label="" />
             ) : courses.length === 0 ? (
               <p className="px-3 text-xs text-muted">
-                {t('None selected.')} <Link to="/settings?tab=courses" className={linkClass}>{t('Choose courses')}</Link>
+                {t('None selected.')} <Link to="/settings?tab=courses" className={linkClass}>{t('Choose your courses')}</Link>
               </p>
             ) : (
               courses.map((c) => (

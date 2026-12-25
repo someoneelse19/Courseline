@@ -9,7 +9,7 @@ import { TabBar } from './TabBar';
 import { TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass, linkClass } from './ui';
 import { htmlText } from '../lib/html';
-import { formatNumber } from '../lib/format';
+import { formatBytes } from '../lib/format';
 import { t, tc } from '../i18n';
 import { UiIcon } from './icons';
 
@@ -40,7 +40,6 @@ interface Upload {
 }
 
 const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
-const megabytes = (bytes: number) => formatNumber(bytes / 1024 / 1024, 1);
 
 export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted, resubmit = false }: SubmissionFormProps) {
   const api = useApi();
@@ -202,7 +201,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{item.file.name}</p>
-                      <p className="text-xs text-muted">{megabytes(item.file.size)} MB</p>
+                      <p className="text-xs text-muted">{formatBytes(item.file.size)}</p>
                       {item.status === 'uploading' && <p className="text-xs text-accent-600 dark:text-accent-400">{t('Uploading…')}</p>}
                       {item.status === 'uploaded' && <p className="flex items-center gap-1 text-xs text-green-700 dark:text-green-400"><UiIcon name="check" className="h-3.5 w-3.5" />{t('Uploaded')}</p>}
                       {item.status === 'error' && <p className="text-xs text-red-700 dark:text-red-400">{item.error}</p>}

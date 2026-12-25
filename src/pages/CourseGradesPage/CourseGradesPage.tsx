@@ -15,7 +15,7 @@ import { startFeedbackRecord } from '../../lib/feedback';
 import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../../lib/grades';
 import { formatDifference, formatDue, formatGradeText, formatNumber, formatPercent, formatPoints } from '../../lib/format';
 import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../../lib/letterGrades';
-import { t } from '../../i18n';
+import { t, tc } from '../../i18n';
 import { GradeFilter, type Filter, type FilterOption } from './GradeFilter';
 import { GradeLinks, gradesView } from './GradeLinks';
 import { GradeRowDetails, NewLabels } from './GradeRowDetails';
@@ -196,9 +196,9 @@ export function CourseGradesPage() {
   const unreadIn = (f: Filter) => model.items.some((i) => (f === 'all' || kind(i.id) === f) && isUnread(i.id));
   const filters: FilterOption[] = [
     { key: 'all', label: t('All'), n: model.items.length, unread: unreadIn('all') },
-    { key: 'graded', label: t('Graded'), n: counts.graded, unread: unreadIn('graded') },
-    { key: 'missing', label: t('Missing'), n: counts.missing, unread: unreadIn('missing') },
-    { key: 'pending', label: t('Not graded yet'), n: counts.pending, unread: unreadIn('pending') },
+    { key: 'graded', label: tc('Graded', 'many'), n: counts.graded, unread: unreadIn('graded') },
+    { key: 'missing', label: tc('Missing', 'many'), n: counts.missing, unread: unreadIn('missing') },
+    { key: 'pending', label: t('Not graded'), n: counts.pending, unread: unreadIn('pending') },
   ];
   // No what-if on a phone, where it leaves the names no room. The what-if column works out totals: none when the total is hidden. Its cells stay (empty, no width) so the last one
   // still carries the row's rounded right edge.

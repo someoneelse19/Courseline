@@ -161,8 +161,8 @@ export function CourseFilesPage() {
       {hiddenUnits > 0 && units.length > 0 && !q && (
         <p className="mt-3 text-xs text-muted">
           {hiddenUnits === 1
-            ? t('1 unit hidden because it contains no files. Switch to “Everything” to see it.')
-            : t('{n} units hidden because they contain no files. Switch to “Everything” to see them.', { n: hiddenUnits })}
+            ? t('1 unit hidden because it contains no files. Switch to “{choice}” to see it.', { choice: t('Everything in each unit') })
+            : t('{n} units hidden because they contain no files. Switch to “{choice}” to see them.', { n: hiddenUnits, choice: t('Everything in each unit') })}
         </p>
       )}
       <EpubDownload courseId={courseId} />

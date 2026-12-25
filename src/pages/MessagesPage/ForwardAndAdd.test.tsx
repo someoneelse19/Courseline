@@ -14,7 +14,9 @@ import { dropdown } from '../../test/select';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const api = { createConversation: vi.fn(), addRecipients: vi.fn(), getConversation: vi.fn() };
-vi.mock('../../context/AuthContext', () => ({ useApi: () => api, useAuth: () => ({ source: 'token', user: { id: '42', name: 'Sam Student' } }) }));
+let source: 'token' | 'extension' = 'token';
+let classmates = [{ id: 5, name: 'Ana Pérez', role: 'student' }, { id: 6, name: 'Luis Gil', role: 'student' }];
+vi.mock('../../context/AuthContext', () => ({ useApi: () => api, useAuth: () => ({ source, user: { id: '42', name: 'Sam Student' } }) }));
 const store = { refreshStartingWith: vi.fn(), load: vi.fn() };
 vi.mock('../../context/DataContext', () => ({ useQueryStore: () => store }));
 const loaded = <T,>(data: T) => ({ data, error: undefined, loading: false, refetch: vi.fn() });
@@ -23,7 +25,7 @@ vi.mock('../../hooks/useCanvasData', () => ({
   useVisibleCourses: () => loaded([{ id: 7, name: 'Physics' }]),
   useConversations: () => loaded([]),
   useCourseStaff: (id: number | null) => loaded(id ? [{ id: 3, name: 'Prof Ruiz', role: 'teacher' }] : []),
-  useClassmates: (id: number | null, q: { userIds?: number[] }) => loaded(id && !q.userIds ? [{ id: 5, name: 'Ana Pérez', role: 'student' }, { id: 6, name: 'Luis Gil', role: 'student' }] : []),
+  useClassmates: (id: number | null, q: { userIds?: number[] }) => loaded(id && !q.userIds ? classmates : []),
   useCourseRecipients: () => loaded([]),
   useMyGroups: () => loaded([{ id: 34, name: 'Lab team', course_id: 7 }, { id: 35, name: 'Chess club' }]),
 }));
@@ -136,6 +138,24 @@ describe('Cancel', () => {
     await click('Cancel');
     expect(question()).toBeNull();
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('A course with no classmates to write to', () => {
+  const everyone = classmates;
+  afterEach(() => {
+    source = 'token';
+    classmates = everyone;
+  });
+
+  it('names Sync now only in the extension, which has it', async () => {
+    classmates = [];
+    await render('/messages/1', <ForwardForm conversation={thread} onClose={vi.fn()} />);
+    expect(host.textContent).toContain('No one found for this course.');
+    expect(host.textContent).not.toContain('Sync now');
+    source = 'extension';
+    await render('/messages/1', <ForwardForm conversation={thread} onClose={vi.fn()} />);
+    expect(host.textContent).toContain('Open its People page in Canvas, or press Sync now.');
   });
 });
 

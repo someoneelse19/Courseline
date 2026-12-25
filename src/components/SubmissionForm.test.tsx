@@ -57,6 +57,15 @@ afterEach(() => {
 });
 
 describe('SubmissionForm: file upload', () => {
+  it('gives a small file its size in KB', async () => {
+    await render();
+    const input = q<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'.repeat(30 * 1024)], 'notes.txt')] });
+    await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+    expect(text()).toContain('30 KB');
+    expect(text()).not.toContain('MB');
+  });
+
   it('uploads every file in order, then submits all their ids together', async () => {
     api.uploadSubmissionFile.mockResolvedValueOnce({ id: 11 }).mockResolvedValueOnce({ id: 12 });
     await render();

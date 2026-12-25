@@ -252,6 +252,41 @@ describe('My files', () => {
 
 const click = (text: string) => act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === text)!.click());
 
+describe('no courses to show', () => {
+  it.each(['/', '/assignments', '/calendar', '/courses'])('links to Choose your courses from %s', async (at) => {
+    const mine = routes['/api/v1/courses'];
+    routes['/api/v1/courses'] = [];
+    try {
+      await show(at);
+      await until('No courses to show.');
+      const link = [...host.querySelectorAll('main a')].find((a) => a.textContent === 'Choose your courses');
+      expect(link?.getAttribute('href')).toBe('/settings?tab=courses');
+    } finally {
+      routes['/api/v1/courses'] = mine;
+    }
+  }, 15_000);
+});
+
+describe('the Files tab', () => {
+  it('names the dropdown’s own choice in the note about hidden units', async () => {
+    const mine = {
+      '/api/v1/courses/1/modules': [
+        { id: 1, name: 'Unit 1', position: 1, items_count: 1, items: [{ id: 11, module_id: 1, type: 'File', title: 'Plan.pdf', content_id: 300, position: 1, indent: 0 }] },
+        { id: 2, name: 'Unit 2', position: 2, items_count: 1, items: [{ id: 12, module_id: 2, type: 'ExternalUrl', title: 'A site', position: 1, indent: 0, external_url: 'https://site.test' }] },
+      ],
+      '/api/v1/courses/1/files': [{ id: 300, display_name: 'Plan.pdf', filename: 'plan.pdf', url: '', size: 10 }],
+    };
+    Object.assign(routes, mine);
+    try {
+      await show('/courses/1/files');
+      await until('1 unit hidden');
+      expect(host.textContent).toContain('Switch to “Everything in each unit” to see it.');
+    } finally {
+      for (const key of Object.keys(mine)) delete routes[key];
+    }
+  }, 15_000);
+});
+
 describe('courses page', () => {
   it('shows past courses only when asked', async () => {
     await show('/courses');

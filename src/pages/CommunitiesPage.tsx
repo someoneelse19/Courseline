@@ -67,7 +67,7 @@ function OtherClasses({ classes }: { classes: Course[] }) {
         </FoldTitle>
         <p className="mt-2 text-xs text-muted">
           {t('Classes you are enrolled in, like next semester’s, that are not among your courses.')}{' '}
-          <Link to="/settings?tab=courses" className={linkClass}>{t('Choose courses')}</Link>
+          <Link to="/settings?tab=courses" className={linkClass}>{t('Choose your courses')}</Link>
         </p>
         <ul className="-mx-2 mt-2">
           {classes.map((c) => (
