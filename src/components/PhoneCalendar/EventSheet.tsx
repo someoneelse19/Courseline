@@ -80,7 +80,7 @@ export function EventSheet({
   const typed = useUnsaved(event ? `sheet event ${event.id}` : note ? `sheet note ${note.id}` : `new on ${day}`, initial);
   const { value: fields, change } = typed;
   const { kind, course } = fields;
-  const { busy, failed, save } = useSave(typed.send, onSaved);
+  const { busy, failed, save, clear } = useSave(typed.send, onSaved);
   const input = personalEventInput(fields);
   const ready = kind === 'event' ? !!input : !!fields.title.trim() && !!fields.date;
 
@@ -119,7 +119,7 @@ export function EventSheet({
   return (
     <Sheet title={title} label={typeof title === 'string' ? title : t('New event or note')} onClose={onClose} action={<SaveButton label={event || note ? t('Save') : kind === 'event' ? t('Add event') : t('Add note')} disabled={busy || !ready} />}>
       <form id={FORM} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget}>
-        <TypedBack back={typed.back} failed={typed.failed} restart={typed.restart} changed={event || note ? changedInCanvas() : undefined} day={!event && !note && fields.date !== day ? fields.date : undefined} className="px-4 pb-4" />
+        <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), clear())} changed={event || note ? changedInCanvas() : undefined} day={!event && !note && fields.date !== day ? fields.date : undefined} className="px-4 pb-4" />
         <RowGroup>
           <input value={fields.title} onChange={(e) => change({ title: e.target.value })} placeholder={name} aria-label={name} required className={`${bare} block w-full px-4 py-3`} />
           {kind === 'event' && (
@@ -207,5 +207,5 @@ function useSave(send: (run: () => Promise<unknown>) => Promise<unknown>, onSave
       setBusy(false);
     }
   };
-  return { busy, failed, save };
+  return { busy, failed, save, clear: () => setFailed(null) };
 }

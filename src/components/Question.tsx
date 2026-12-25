@@ -29,7 +29,10 @@ export async function ask({ text, action, cancel, safe }: Asked): Promise<boolea
 /** The same with more than one way to go on (which events of a series). Null for none. */
 export const askWhich = <T extends string>(asked: { title: string; text: string; choices: { value: T; label: string }[] }) => open<T>(asked);
 
-/** Runs `leave`, first asking when something was typed; at once when nothing was. */
+/**
+ * Runs `leave`, first asking when something was typed; at once when nothing was. Not to be reached while what was typed is
+ * being sent (disable the button): once it is sent the question would still be there, about nothing.
+ */
 export function discardFirst(typed: boolean, leave: () => void) {
   if (!typed) return leave();
   void ask({ text: t('Discard what you typed?'), action: t('Discard'), cancel: t('Keep working') }).then((yes) => yes && leave());

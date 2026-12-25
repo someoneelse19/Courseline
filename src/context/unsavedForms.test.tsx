@@ -137,6 +137,20 @@ describe.each(Object.entries(forms))('%s', (_, form) => {
     expect(note$()).toBeNull();
   });
 
+  it('Discard takes the error of a save that failed with it', async () => {
+    api[form.call].mockRejectedValue(new Error('Canvas said no'));
+    await go(form.at);
+    await type(title(), 'Mine');
+    await go('/');
+    await go(form.at);
+    await press(form.save);
+    expect(document.body.textContent).toContain('Canvas said no');
+    await press('Discard');
+    await answer('Discard');
+    expect(title().value).toBe(form.empty);
+    expect(document.body.textContent).not.toContain('Canvas said no');
+  });
+
   it('left while it is being saved is there again only if that fails', async () => {
     for (const fails of [false, true]) {
       let end = () => {};

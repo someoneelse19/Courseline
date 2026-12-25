@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFetch, json, redirected } from '../test/fakeFetch';
 import { CanvasApiError, createClient, downloadTarget, hostedProxyPrefix, normalizeBaseUrl } from './client';
+import { setLanguage } from '../i18n';
 import { isCut } from './cutList';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -216,6 +217,19 @@ describe('error mapping', () => {
     expect((await failing(404, '')).err.kind).toBe('not_found');
     expect((await failing(503, '')).err.kind).toBe('server');
     expect((await failing(400, JSON.stringify({ errors: [{ message: 'bad include' }] }))).err.message).toBe('bad include');
+  });
+
+  it("is told in the student's language; what Canvas says stays as it came", async () => {
+    try {
+      setLanguage('es');
+      expect((await failing(503, '')).err.message).toBe('Canvas tuvo un error en su servidor. Inténtalo de nuevo en un momento.');
+      expect((await failing(418, '')).err.message).toBe('La petición falló (418).');
+      expect((await failing(404, JSON.stringify({ errors: [{ message: 'El recurso no existe.' }] }))).err.message).toBe('El recurso no existe.');
+      setLanguage('pt');
+      expect((await failing(403, '')).err.message).toBe('Você não tem permissão para ver isto.');
+    } finally {
+      setLanguage('en');
+    }
   });
 
   it('a failed fetch (offline, DNS, CORS) is a "network" error', async () => {

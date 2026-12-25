@@ -292,7 +292,7 @@ describe('a 401 from Canvas', () => {
     expect(signedOut()).toBe(false);
   }, 15_000);
 
-  it('signs out when the token was revoked meanwhile', async () => {
+  it('signs out when the token was revoked meanwhile, saying why', async () => {
     let revoked = false;
     installFetch((c) => (revoked ? refused({ errors: [{ message: 'Revoked access token.' }] }) : path(c) in routes ? json(routes[path(c)]) : undefined));
     await show('/courses');
@@ -300,8 +300,24 @@ describe('a 401 from Canvas', () => {
     expect(signedOut()).toBe(false);
     revoked = true;
     await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/calendar"]')!.click());
-    for (let i = 0; i < 200 && !signedOut(); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    await until('Canvas rejected the token');
     expect(signedOut()).toBe(true);
+  }, 15_000);
+
+  it('gives no reason after the student logs out, not even when Canvas rejects the token after that', async () => {
+    let late = () => {};
+    let hold = false;
+    installFetch((c) => (hold ? new Promise<Response>((done) => (late = () => done(refused({ errors: [{ message: 'Invalid access token.' }] })))) : path(c) in routes ? json(routes[path(c)]) : undefined));
+    await show('/courses');
+    await until('BIO101 · Fall');
+    hold = true;
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/calendar"]')!.click());
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    await act(async () => host.querySelector<HTMLButtonElement>('button[title="Log out"]')!.click());
+    expect(signedOut()).toBe(true);
+    await act(async () => late());
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(host.querySelector('[role=alert]')).toBeNull();
   }, 15_000);
 
   it('signs out at the start when the token expired, saying why', async () => {

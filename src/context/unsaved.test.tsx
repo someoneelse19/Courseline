@@ -355,6 +355,22 @@ describe.each(Object.entries(forms))('%s, left while it is being sent', (name, f
     expect(note()).toBe('What you typed before is back. It could not be sent to Canvas. Discard');
   });
 
+  it('Discard takes the error with the text', async () => {
+    await leaveSending();
+    await act(async () => end.no());
+    await open();
+    api[form.call].mockRejectedValue(new Error('Canvas said no'));
+    await press(form.save);
+    expect(document.body.textContent).toContain('Canvas said no');
+    await act(async () => document.querySelector<HTMLElement>('p[role=status] button')!.click());
+    await answer('Keep working');
+    expect(document.body.textContent).toContain('Canvas said no');
+    await act(async () => document.querySelector<HTMLElement>('p[role=status] button')!.click());
+    await answer('Discard');
+    expect(note()).toBeNull();
+    expect(document.body.textContent).not.toContain('Canvas said no');
+  });
+
   it.each(['yes', 'no'] as const)('leaves what is written meanwhile alone (it worked: %s)', async (how) => {
     await leaveSending();
     await open();

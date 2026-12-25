@@ -11,6 +11,7 @@
 - **Naming:** hooks `useThing`; Canvas endpoint functions `getThing`; cache keys `thing:<ids>`; storage keys
   `courseline.<name>`.
 - **Styling:** `neutral-*` grays, `accent-*` brand, `dark:` twin on every colored class, status colors only for status.
+- **Error sentences** of our own (`api/client.ts`) go through `t()` where the error is made; what Canvas says is shown as it came.
 - **Error handling:** API errors flow through `useQuery.error` → `<ErrorMessage>`. Handle expected failures
   (hidden tabs) in `api/canvas/`, not in components.
 - **Accessibility:** interactive elements are real buttons/links with labels; charts have a table view; keyboard

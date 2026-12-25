@@ -114,7 +114,8 @@ if (!(await ask({ text: t('Delete this reply? This cannot be undone.'), action: 
   accent color, for a question that loses nothing (reserving a place).
 - `askWhich` has several ways to go on (which events of a series). `discardFirst(typed, leave)` leaves at once when nothing
   was typed and asks "Discard what you typed?" otherwise; `Sheet`, `Popover`, `RichTextOverlay` and
-  the Cancel button of every form with a text field use it, and the text is then forgotten. An attached file counts as typed. Leaving the
+  the Cancel button of every form with a text field use it, and the text is then forgotten. An attached file counts as typed. While what was typed is being
+  sent, none of them asks or closes (the question would outlive the form): disable the button, or make the form `inert`. Leaving the
   page asks nothing; the editors and forms keep the text ([Text left unsaved](routing.md#text-left-unsaved)).
 - It is over everything, a file or another dialog included. Cancel has the focus, so Enter alone deletes nothing; Escape,
   Close and a click outside are a no, and close only the question. So is leaving the page (Back, a swipe, any other change of
