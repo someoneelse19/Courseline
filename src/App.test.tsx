@@ -266,6 +266,51 @@ describe('replies to an announcement', () => {
   }, 15_000);
 });
 
+describe('a 401 from Canvas', () => {
+  const refused = (body: unknown) => json(body, { status: 401 });
+  const signedOut = () => !!host.querySelector('input[type=password]') && !host.querySelector('nav');
+
+  it("leaves a finished quiz's page as it is when its results are hidden: signed in, without the questions", async () => {
+    const taken = { ...(routes['/api/v1/courses/1/assignments/5'] as object), name: 'Cells quiz', quiz_id: 70, submission_types: ['online_quiz'] };
+    const attempt = { attempt: 1, workflow_state: 'graded', score: 8, submitted_at: '2026-09-22T10:00:00Z' };
+    ({ calls } = installFetch((c) => {
+      const p = path(c);
+      if (p === '/api/v1/courses/1/assignments/5') return json(taken);
+      if (p === '/api/v1/courses/1/assignments/5/submissions/self') return json({ ...(routes[p] as object), ...attempt, submission_history: [attempt] });
+      if (p === '/api/v1/courses/1/quizzes/70/submissions') return json({ quiz_submissions: [{ id: 900, attempt: 1, workflow_state: 'complete', score: 8 }] });
+      if (p === '/api/v1/courses/1/quizzes/70/questions' || p === '/api/v1/quiz_submissions/900/questions') return refused({ status: 'unauthorized', message: 'Cannot view questions due to quiz settings' });
+      return p in routes ? json(routes[p]) : undefined;
+    }));
+    await show('/courses/1/assignments/5');
+    await until('Cells quiz', 'Nice work');
+    for (let i = 0; i < 100 && !calls.some((c) => path(c) === '/api/v1/quiz_submissions/900/questions'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(calls.some((c) => path(c) === '/api/v1/quiz_submissions/900/questions')).toBe(true);
+    expect(host.textContent).toContain('Cells quiz');
+    expect(host.textContent).not.toContain('Question results');
+    expect(signedOut()).toBe(false);
+  }, 15_000);
+
+  it('signs out when the token was revoked meanwhile', async () => {
+    let revoked = false;
+    installFetch((c) => (revoked ? refused({ errors: [{ message: 'Revoked access token.' }] }) : path(c) in routes ? json(routes[path(c)]) : undefined));
+    await show('/courses');
+    await until('BIO101 · Fall');
+    expect(signedOut()).toBe(false);
+    revoked = true;
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/calendar"]')!.click());
+    for (let i = 0; i < 200 && !signedOut(); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(signedOut()).toBe(true);
+  }, 15_000);
+
+  it('signs out at the start when the token expired, saying why', async () => {
+    installFetch(() => refused({ errors: [{ message: 'Expired access token.' }] }));
+    await show('/');
+    await until('Canvas rejected the token');
+    expect(signedOut()).toBe(true);
+  }, 15_000);
+});
+
 describe('answering one message in Messages', () => {
   it('quotes it in the text sent, and shows the quote in the thread', async () => {
     Element.prototype.scrollIntoView ??= () => {}; // jsdom has none

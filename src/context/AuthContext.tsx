@@ -232,7 +232,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? createCanvasApi({
             ...creds,
             proxyPrefix: USE_PROXY ? '/canvas-proxy' : HOSTED_PROXY ? hostedProxyPrefix(creds.baseUrl, HOSTED_PROXY) : undefined,
-            onUnauthorized: logout, // any 401 anywhere → back to login
+            // Canvas rejected this token → back to login, unless another one was signed in with meanwhile.
+            onUnauthorized: () => credsRef.current === creds && logout(),
           })
         : snapshot && extensionActive
           ? createExtensionApi(snapshot)
