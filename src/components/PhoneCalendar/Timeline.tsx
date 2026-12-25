@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react';
 import { getLocale, t } from '../../i18n';
+import { formatClock } from '../../lib/format';
 import { assignmentTone } from '../../lib/assignmentState';
 import { eventTime } from '../../lib/calendar';
 import { dayBlocks, type CalItem } from '../../lib/calendarLayout';
@@ -122,7 +123,7 @@ function HourLabels({ hour, minute, now }: { hour: number; minute: number | null
       ))}
       {minute !== null && (
         <span style={{ top: (minute / 60) * hour }} className="absolute right-0.5 z-20 -translate-y-1/2 rounded-full bg-red-600 px-1 py-px text-[10px] font-semibold whitespace-nowrap text-white">
-          {clockText(now).replace(/\s?[ap]\.?\s?m\.?$/i, '')}
+          {formatClock(now)}
         </span>
       )}
     </div>

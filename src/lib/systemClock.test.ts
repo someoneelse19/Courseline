@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setLanguage } from '../i18n';
-import { formatDue } from './format';
+import { formatClock, formatDue } from './format';
 import { timeOf } from './messages';
 import { CLOCK_KEY, clockIsGuessed, hourCycleFromWidth, loadClockChoice, parseClock, resetClock, saveClockChoice, weekStartDay, withClock, zoneUses24h } from './systemClock';
 import { localeTag } from './systemClockServer';
@@ -111,5 +111,19 @@ describe('system clock', () => {
     expect(localeTag('en_GB@rg=eszzzz')).toBe('en-ES');
     expect(localeTag('zh_Hans_CN')).toBe('zh-CN');
     expect(localeTag('fr')).toBe('fr');
+  });
+});
+
+describe('formatClock', () => {
+  it.each(['en', 'es', 'pt'] as const)('has no AM or PM on either clock (%s)', (language) => {
+    setLanguage(language);
+    const times = () => [new Date(2026, 9, 5, 11, 0), new Date(2026, 9, 5, 15, 5)].map(formatClock);
+    saveClockChoice({ hourCycle: 'h12' });
+    resetClock();
+    expect(times()).toEqual(['11:00', '3:05']);
+    saveClockChoice({ hourCycle: 'h23' });
+    resetClock();
+    expect(times()).toEqual(['11:00', '15:05']);
+    setLanguage('en');
   });
 });

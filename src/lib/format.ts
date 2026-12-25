@@ -19,6 +19,14 @@ export function formatDue(iso: string | null | undefined): string {
   return iso ? dateFmt().format(new Date(iso)) : t('No due date');
 }
 
+/** The time without AM or PM ("11:00" for "11:00 a. m."), for the calendar's red label of the time now, which has no room for it. */
+export const formatClock = (at: Date): string =>
+  new Intl.DateTimeFormat(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' }))
+    .formatToParts(at)
+    .map((p) => (p.type === 'dayPeriod' ? '' : p.value))
+    .join('')
+    .trim();
+
 /** A time today ("14:30"); on another day, the day too. */
 export function formatEnd(iso: string): string {
   const at = new Date(iso);

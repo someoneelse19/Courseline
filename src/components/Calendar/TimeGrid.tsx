@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { getLocale, t } from '../../i18n';
+import { formatClock } from '../../lib/format';
 import { dateKey } from '../../lib/calendar';
 import { dayBlocks, weekLines, type CalItem } from '../../lib/calendarLayout';
 import { withClock } from '../../lib/systemClock';
@@ -113,7 +114,7 @@ export function TimeGrid({
               ))}
             {showsToday && (
               <span className="absolute right-1 z-10 -translate-y-1/2 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-px text-[10px] font-semibold tabular-nums text-white" style={{ top: (minutesNow / 60) * HOUR }}>
-                {clockTime(now.getTime()).replace(/\s?[AP]M$/i, '')}
+                {formatClock(now)}
               </span>
             )}
           </div>
