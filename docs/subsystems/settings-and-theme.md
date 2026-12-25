@@ -52,10 +52,14 @@ signed out by the rename.
 
 **Dark mode:** class-based: the `@custom-variant dark` line in `src/index.css` makes every `dark:` utility follow the `.dark` class (not the OS setting), except inside an element with the `.force-light` class, where `dark:` styles are off again and the color roles below take their light values (the text-entry editor's white page; give that element its own light colors, e.g. `force-light bg-white text-neutral-900`). `ThemeContext` toggles the `dark` class on `<html>`. `index.html` applies the
 choice, or what the device says, before React loads. Only a choice is saved, never what the device said. Until Dec 25, 2026 the first
-visit saved that too. So the script in `index.html` looks at a saved theme once per browser (`courseline.theme-checked`): the same as the
-device's at that moment, it is dropped, which changes nothing on screen, and the student is on Automatic; a different one was a choice and
-stays. Later choices are never dropped, nor is the theme of an imported settings file, old ones included: the mark is the browser's, not a
-setting, and is there before anything can be imported. If the mark cannot be saved, nothing is dropped. The same blocks that set the color roles also set `color-scheme` (`dark` on
+visit saved that too. So the script in `index.html` looks at a saved theme once per browser (`courseline.theme-checked`). The same as the
+device's at that moment, it is dropped and the student is on Automatic. Nothing changes on screen then, but it can later: someone who
+always wanted Dark, on a device that switches by itself, is on light the next morning and has to pick Dark again in Settings. A
+different one stays: it was a choice, or what the device said on the first visit, and keeping it changes nothing for the student. What is
+picked after that look is never dropped, nor is the theme of an imported settings file, old ones included: the mark is the browser's, not a
+setting, and is there before anything can be imported. A Light or Dark picked before it can be: Automatic went live on Dec 25, 2026 (about
+23:20) without the look, so a choice made between then and the first start with it is dropped too if it is the device's. If the mark cannot
+be saved, nothing is dropped. The same blocks that set the color roles also set `color-scheme` (`dark` on
 `.dark`, `light` on `:root` and `.force-light`), so what the browser draws itself follows the theme class too: without
 it, a Mac set to always show scrollbars got white scrollbar tracks on every dark scrolling list (the conversation list
 most visibly), and native form controls stayed light.
