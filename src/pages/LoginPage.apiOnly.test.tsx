@@ -28,6 +28,7 @@ describe('API-token edition', () => {
     await act(async () => root.render(<MemoryRouter><LanguageProvider><LoginPage /></LanguageProvider></MemoryRouter>));
     const text = el.textContent ?? '';
     expect(text).toContain('Access token');
+    expect(text).toContain('Canvas address'); // as on UnreachablePage
     expect(text).not.toMatch(/extension/i);
     expect(el.querySelector('input[type="password"]')).not.toBeNull();
     expect(el.querySelector('a[target="_blank"][href$="#start-using-it"] [data-leave-label]')).not.toBeNull(); // the README's steps, in a new tab

@@ -61,7 +61,7 @@ export const pt: Record<string, string> = {
   'View all': 'Ver todos',
   'No active courses.': 'Não há cursos ativos.',
   'No courses to show.': 'Não há cursos para mostrar.',
-  'Canvas URL': 'URL do Canvas',
+  'Canvas address': 'Endereço do Canvas',
   'Access token': 'Token de acesso',
   'Canvas → Account → Settings → “+ New Access Token”.': 'Canvas → Conta → Configurações → “+ Novo token de acesso”.',
   'How to get a token': 'Como conseguir um token',

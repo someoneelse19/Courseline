@@ -37,7 +37,7 @@ export function UnreachablePage({ onOtherToken }: { onOtherToken: () => void }) 
         )}
         {baseUrl && (
           <p className="text-xs text-muted [overflow-wrap:anywhere]">
-            {t('Your Canvas address')}: {hostOf(baseUrl)}
+            {t('Canvas address')}: {hostOf(baseUrl)}
           </p>
         )}
         <div className="flex flex-wrap gap-2">

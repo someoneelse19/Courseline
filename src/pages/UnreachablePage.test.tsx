@@ -118,7 +118,8 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     expect(here()).toBe(true);
     expect(form()).toBe(false);
     expect(host.textContent!.includes('Only Canvas could not be reached')).toBe(why === 'offline');
-    expect(host.textContent).toContain('school.test');
+    expect(host.textContent).toContain('Canvas address: school.test');
+    expect(host.textContent).not.toContain('Your Canvas address');
     await vi.waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull());
   });
 
