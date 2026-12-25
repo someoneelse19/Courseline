@@ -194,7 +194,7 @@ export function ProfileField({
             )}
             {hint && <p className="text-xs text-muted">{hint}</p>}
             <div className={actionsClass}>
-              <button type="button" onClick={() => discardFirst(draft !== value, () => (setDraft(null), setError(null)))} className={buttonClass('secondary', 'sm')}>
+              <button type="button" disabled={busy} onClick={() => discardFirst(draft !== value, () => (setDraft(null), setError(null)))} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
               </button>
               <button disabled={busy || (required && !draft.trim()) || draft.trim() === value} className={buttonClass('primary', 'sm')}>

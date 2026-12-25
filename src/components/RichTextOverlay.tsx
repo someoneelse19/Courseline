@@ -71,11 +71,14 @@ export function RichTextOverlay({
   const ready = canSave && !isEditorEmpty(html) && (heading === undefined || !!text.value.heading.trim());
   const editor = useRef<HTMLDivElement>(null);
   const byKey = useFocusBack(sends && saving, () => editor.current?.querySelector<HTMLElement>('[contenteditable=true], textarea'), boxAfter);
-  const leave = () =>
+  // Not while it is being sent, as Cancel cannot be pressed then either: it may be gone before the question is answered.
+  const leave = () => {
+    if (saving) return;
     discardFirst(changed, () => {
       text.forget();
       onClose();
     });
+  };
   const type = (next: string) => {
     text.change({ html: next === asOpened.current ? initial : next });
     onTyped?.(isEditorEmpty(next) ? '' : cleanEditorHtml(next));
@@ -94,7 +97,7 @@ export function RichTextOverlay({
     }
   };
   return (
-    <Overlay onClose={leave} onPressOutside={() => !changed && onClose()} label={title}>
+    <Overlay onClose={leave} onPressOutside={() => !changed && !saving && onClose()} label={title}>
       <OverlayPanel
         tall
         title={title}

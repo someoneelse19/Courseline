@@ -150,6 +150,28 @@ describe('RichTextOverlay', () => {
     expect(onSave).toHaveBeenCalledOnce();
   });
 
+  it('does not ask, nor close, while it is being sent; asks again once that failed', async () => {
+    let fail = (_: Error) => {};
+    const onClose = vi.fn();
+    await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" sends onSave={() => new Promise((_, no) => (fail = no))} onClose={onClose} />));
+    await settle();
+    const box = document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, '<p>Hi there</p>');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const escape = () => act(async () => void document.querySelector('[role=dialog]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await act(async () => button('Send').click());
+    await escape();
+    await act(async () => document.querySelector<HTMLButtonElement>('button[aria-label=Close]')!.click());
+    expect(question()).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await act(async () => fail(new Error('Canvas said no')));
+    await escape();
+    expect(question()).toBe('Discard what you typed?');
+    await answer('Keep working');
+  });
+
   it('after sending, has the focus back when it failed, and gives it to the box that stays when it went', async () => {
     const stays = host.parentElement!.appendChild(document.createElement('textarea'));
     let end: { sent: () => void; failed: (e: Error) => void } | undefined;

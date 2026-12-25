@@ -45,6 +45,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
   const [namingIn, setNamingIn] = useState<number | null>(null);
   const naming = namingIn === folderId;
   const [name, setName] = useState('');
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
   const upload = async (files: FileList | null) => {
@@ -68,14 +69,17 @@ export function FolderTools({ folderId }: { folderId: number }) {
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || creating) return;
     setError(null);
+    setCreating(true);
     try {
       await api.createFolder(folderId, name.trim());
       setNamingIn((now) => (now === folderId ? null : now));
       refresh();
     } catch (err) {
       setError(err as Error);
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -87,7 +91,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
           <UiIcon name="upload" />
           {t('Upload files')}
         </button>
-        <button type="button" disabled={!!progress} onClick={() => discardFirst(naming && !!name, () => (setName(''), setError(null), setNamingIn(naming ? null : folderId)))} className={buttonClass('secondary', 'sm')}>
+        <button type="button" disabled={!!progress || creating} onClick={() => discardFirst(naming && !!name, () => (setName(''), setError(null), setNamingIn(naming ? null : folderId)))} className={buttonClass('secondary', 'sm')}>
           <UiIcon name="plus" />
           {t('New folder')}
         </button>
@@ -100,10 +104,10 @@ export function FolderTools({ folderId }: { folderId: number }) {
       {naming && (
         <form onSubmit={create} className={actionsClass}>
           <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder={t('Folder name')} aria-label={t('Folder name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-          <button type="button" onClick={() => discardFirst(!!name, () => setNamingIn(null))} className={buttonClass('secondary', 'sm')}>
+          <button type="button" disabled={creating} onClick={() => discardFirst(!!name, () => setNamingIn(null))} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
-          <button disabled={!name.trim()} className={buttonClass('primary', 'sm')}>
+          <button disabled={creating || !name.trim()} className={buttonClass('primary', 'sm')}>
             {t('Create')}
           </button>
         </form>
@@ -166,7 +170,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
   };
 
   const button = (m: Exclude<Mode, null>, icon: 'pencil' | 'folder', label: string) => (
-    <button type="button" onClick={() => discardFirst(mode === 'rename' && value !== name, () => open(m))} aria-label={label} title={label} aria-pressed={mode === m} className={iconButtonClass('sm')}>
+    <button type="button" disabled={busy} onClick={() => discardFirst(mode === 'rename' && value !== name, () => open(m))} aria-label={label} title={label} aria-pressed={mode === m} className={iconButtonClass('sm')}>
       <UiIcon name={icon} className="h-3.5 w-3.5" />
     </button>
   );
@@ -185,7 +189,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
           {mode === 'rename' && (
             <form onSubmit={rename} className={actionsClass}>
               <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label={t('New name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-              <button type="button" onClick={() => discardFirst(value !== name, () => setMode(null))} className={buttonClass('secondary', 'sm')}>
+              <button type="button" disabled={busy} onClick={() => discardFirst(value !== name, () => setMode(null))} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
               </button>
               <button disabled={busy || !value.trim() || value.trim() === name} className={buttonClass('primary', 'sm')}>
