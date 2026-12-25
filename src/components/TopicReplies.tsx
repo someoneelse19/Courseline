@@ -135,6 +135,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
           initial={text.trim() ? html() : ''}
           ariaLabel={t('Your reply')}
           saveLabel={t('Send')}
+          sends
           keepAs={`reply ${contextKey(context)} ${topic.id} ${to?.id ?? 'all'}`}
           changedNote={t('What you typed before is back, in place of what is in the box now.')}
           onSave={post}

@@ -16,11 +16,12 @@ import { TableKit } from '@tiptap/extension-table';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import type { UploadedFile } from '../../api/client';
 import { cleanEditorHtml, countWords } from '../../lib/editorHtml';
+import { isSendKey } from '../../lib/sendKey';
 import { t } from '../../i18n';
 import { useIsDark } from '../../context/ThemeContext';
 import { UiIcon } from '../icons';
 import { BlockExtras, CanvasImage, CanvasMention } from './extensions';
-import { type MenuId, SHORTCUTS } from './options';
+import { type MenuId, shortcuts } from './options';
 import { elementPath, htmlToText, prettyHtml } from './editorState';
 import { Menu } from './controls';
 import { TableBar, Toolbar } from './Toolbar';
@@ -44,6 +45,8 @@ interface RichTextEditorProps {
   onChange: (html: string) => void;
   /** The HTML it starts with, as the editor itself writes it. */
   onReady?: (html: string) => void;
+  /** Where the text is sent to people: Shift+Enter does this. Without it, Shift+Enter is a line break. */
+  onSend?: () => void;
   ariaLabel: string;
   placeholder?: string;
   /** Canvas's address: equations are drawn there, and uploaded files are linked there. */
@@ -54,7 +57,7 @@ interface RichTextEditorProps {
   upload?: (file: File) => Promise<UploadedFile>;
 }
 
-export function RichTextEditor({ value, onChange, onReady, ariaLabel, placeholder, baseUrl, userId, upload }: RichTextEditorProps) {
+export function RichTextEditor({ value, onChange, onReady, onSend, ariaLabel, placeholder, baseUrl, userId, upload }: RichTextEditorProps) {
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [htmlMode, setHtmlMode] = useState(false);
   const [rawHtml, setRawHtml] = useState('');
@@ -72,6 +75,14 @@ export function RichTextEditor({ value, onChange, onReady, ariaLabel, placeholde
   };
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onSendRef = useRef(onSend);
+  onSendRef.current = onSend;
+  const sendKey = (e: KeyboardEvent) => {
+    if (!onSendRef.current || !isSendKey(e)) return false;
+    e.preventDefault();
+    onSendRef.current();
+    return true;
+  };
 
   const editor = useEditor({
     shouldRerenderOnTransaction: true,
@@ -102,6 +113,8 @@ export function RichTextEditor({ value, onChange, onReady, ariaLabel, placeholde
         'aria-label': ariaLabel,
         class: 'canvas-html rce-content min-h-full max-w-none px-6 py-4 outline-none',
       },
+      // Before the editor's own handling, which on an iPad turns Shift+Enter into Enter.
+      handleDOMEvents: { keydown: (_view, e) => sendKey(e) },
       handleKeyDown: (_view, e) => {
         if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
           setMenu('link');
@@ -145,6 +158,7 @@ export function RichTextEditor({ value, onChange, onReady, ariaLabel, placeholde
             aria-label={t('HTML editor')}
             spellCheck={false}
             value={rawHtml}
+            onKeyDown={(e) => void sendKey(e.nativeEvent)}
             onChange={(e) => {
               setRawHtml(e.target.value);
               onChange(cleanEditorHtml(e.target.value));
@@ -175,7 +189,7 @@ export function RichTextEditor({ value, onChange, onReady, ariaLabel, placeholde
         <Menu id="shortcuts" menu={menu} setMenu={setMenu} title={t('Keyboard shortcuts')} label={<UiIcon name="keyboard" />} align="right" up>
           <table className="text-xs">
             <tbody>
-              {SHORTCUTS.map(([keys, what]) => (
+              {shortcuts(!!onSend).map(([keys, what]) => (
                 <tr key={keys}>
                   <td className="whitespace-nowrap py-0.5 pr-4 font-mono">{keys}</td>
                   <td className="py-0.5">{t(what)}</td>

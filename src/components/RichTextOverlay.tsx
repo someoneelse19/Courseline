@@ -3,6 +3,7 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { useUnsaved } from '../context/TrailContext';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
+import { withSendKey } from '../lib/sendKey';
 import { discardFirst } from './Question';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { TypedBack } from './TypedBack';
@@ -26,6 +27,7 @@ export function RichTextOverlay({
   ariaLabel,
   placeholder,
   saveLabel,
+  sends = false,
   canSave = true,
   heading,
   keepAs,
@@ -40,6 +42,8 @@ export function RichTextOverlay({
   ariaLabel: string;
   placeholder?: string;
   saveLabel: string;
+  /** The button sends the text to people, so Shift+Enter does too. Not where it saves, or is part of handing in work. */
+  sends?: boolean;
   /** Something else must be filled in too (a title). */
   canSave?: boolean;
   /** The title it has, or '': shows a field for it above the text, which must be filled in to save. */
@@ -99,7 +103,7 @@ export function RichTextOverlay({
                   {t('Cancel')}
                 </button>
               )}
-              <button type="button" onClick={() => void save()} disabled={!!onSave && (saving || !ready)} className={buttonClass('primary')}>
+              <button type="button" onClick={() => void save()} disabled={!!onSave && (saving || !ready)} title={sends ? withSendKey(saveLabel) : undefined} className={buttonClass('primary')}>
                 {saving ? t('Saving…') : saveLabel}
               </button>
             </div>
@@ -133,7 +137,7 @@ export function RichTextOverlay({
           )}
           <div className="min-h-0 flex-1">
             <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
-              <RichTextEditor key={round} value={html} onChange={type} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+              <RichTextEditor key={round} value={html} onChange={type} onSend={sends ? () => void save() : undefined} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
             </Suspense>
           </div>
         </div>

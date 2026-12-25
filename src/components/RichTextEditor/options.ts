@@ -13,13 +13,14 @@ export const NUMBER_STYLES: [string | null, string][] = [
 export const EQUATION_SNIPPETS = ['\\frac{a}{b}', '\\sqrt{x}', 'x^{2}', 'x_{i}', '\\sum_{i=1}^{n}', '\\int_{a}^{b}', '\\lim_{x \\to \\infty}', '\\pi', '\\alpha', '\\beta', '\\theta', '\\Delta', '\\le', '\\ge', '\\ne', '\\pm', '\\times', '\\div', '\\infty', '\\rightarrow'];
 
 export const mod = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
-export const SHORTCUTS: [string, string][] = [
+/** The keyboard shortcuts. Where the text is sent to people (`sends`), Shift+Enter sends it, and the line break keeps its other keys. */
+export const shortcuts = (sends: boolean): [string, string][] => [
   [`${mod}+B`, 'Bold'], [`${mod}+I`, 'Italic'], [`${mod}+U`, 'Underline'], [`${mod}+Shift+S`, 'Strikethrough'],
   [`${mod}+.`, 'Superscript'], [`${mod}+,`, 'Subscript'], [`${mod}+E`, 'Code'], [`${mod}+K`, 'Link'],
   [`${mod}+Alt+2…4`, 'Heading 2–4'], [`${mod}+Alt+0`, 'Paragraph'], [`${mod}+Alt+C`, 'Preformatted'],
   [`${mod}+Shift+7`, 'Numbered list'], [`${mod}+Shift+8`, 'Bulleted list'], ['Tab / Shift+Tab', 'Indent / outdent a list item'],
   [`${mod}+Shift+L / E / R / J`, 'Align left / center / right / justify'], [`${mod}+Shift+B`, 'Quote'],
-  [`${mod}+Z`, 'Undo'], [`${mod}+Shift+Z`, 'Redo'], ['Shift+Enter', 'Line break'], ['Esc', 'Close the editor (the draft is kept)'],
+  [`${mod}+Z`, 'Undo'], [`${mod}+Shift+Z`, 'Redo'], ...(sends ? [['Shift+Enter', 'Send'], [`${mod}+Enter`, 'Line break']] as [string, string][] : [['Shift+Enter', 'Line break']] as [string, string][]), ['Esc', 'Close the editor (the draft is kept)'],
 ];
 
 export type MenuId = 'block' | 'size' | 'color' | 'highlight' | 'align' | 'bullets' | 'numbers' | 'link' | 'image' | 'document' | 'equation' | 'table' | 'shortcuts';

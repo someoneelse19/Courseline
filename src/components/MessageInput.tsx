@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
 import { insertMention, mentionAt, type Mentionable } from '../lib/mentions';
 import { RIDES } from '../lib/quietFocus';
+import { isSendKey } from '../lib/sendKey';
 import { FloatingBox } from './Menu';
 
 /** Naming people with @ in the box: who matches what is typed, and who was picked so far. */
@@ -13,7 +14,7 @@ export interface MentionSupport {
   onPick: (person: Mentionable) => void;
 }
 
-/** A textarea that sends on Enter (Shift+Enter for a new line) and grows with its text. With `mentions`, typing @ lists people to name. */
+/** A textarea that sends on Shift+Enter (`lib/sendKey.ts`; Enter is a new line) and grows with its text. With `mentions`, typing @ lists people to name. */
 export function MessageInput({
   value,
   onChange,
@@ -86,7 +87,7 @@ export function MessageInput({
         return;
       }
     }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (isSendKey(e.nativeEvent)) {
       e.preventDefault();
       onSend();
     }
@@ -118,6 +119,7 @@ export function MessageInput({
         rows={1}
         value={value}
         disabled={disabled}
+        enterKeyHint="enter" // a phone's key says what it does: a new line
         aria-label={label}
         placeholder={label}
         {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-controls': open ? listId : undefined, 'aria-activedescendant': open ? `${listId}-${active}` : undefined } : {})}
