@@ -41,7 +41,6 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = ref.current!;
-    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
     // A press in a dialog opened over it (a file from its details) is that one's.
     const outside = (e: Event) => !el.contains(e.target as Node) && !(e.target as Element).closest?.('[aria-modal="true"]');
     const press = (e: PointerEvent) => {
@@ -63,6 +62,11 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
       if (el.contains(document.activeElement) || document.activeElement === document.body) before?.focus?.({ preventScroll: true });
     };
   }, [typed]);
+  // Not before it has its place: until then it is hidden, and the browser gives no focus to what is hidden.
+  const placed = !!place;
+  useEffect(() => {
+    if (placed && !ref.current!.contains(document.activeElement)) ref.current!.focus({ preventScroll: true });
+  }, [placed]);
 
   return createPortal(
     <div

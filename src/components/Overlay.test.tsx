@@ -143,3 +143,30 @@ it('waits behind a file opened from it with its text kept, out of reach of Escap
   await escape();
   expect(onClose).toHaveBeenCalledOnce();
 });
+
+it('a popover takes the focus once it can be seen, as a browser gives none to what is hidden, and gives it back', async () => {
+  const at = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 } as DOMRect;
+  const page = (open: boolean) => (
+    <>
+      <button id="open">Open</button>
+      {open && (
+        <Popover at={at} label="Event" onClose={() => {}}>
+          text
+        </Popover>
+      )}
+    </>
+  );
+  await render(page(false));
+  const button = document.querySelector<HTMLButtonElement>('#open')!;
+  button.focus();
+  const seen: string[] = [];
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+    seen.push(`${this.getAttribute('aria-label') ?? this.id} ${this.style.visibility || 'visible'}`);
+  });
+  await render(page(true));
+  expect(seen).toEqual(['Event visible']);
+  focus.mockRestore();
+  dialog('Event')!.focus();
+  await render(page(false));
+  expect(document.activeElement).toBe(button);
+});
