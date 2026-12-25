@@ -27,7 +27,7 @@ in the vault:
 - **`unreachable`**: the check of a *saved* token failed for any other reason (no connection, a server error, the rate
   limit, an unclear 401). The token stays, and `UnreachablePage` says that the student is still signed in, with **Try
   again** (`retry()`; the screen stays, `checking` turns the button to "Checking…"), **Sign in with another token** (the
-  login form with **Back**; the saved token goes only when a new one is entered) and **Log out**. The address is not
+  login form with **Back**; the saved token goes only when a new one has worked, on a local run as soon as one is entered) and **Log out**. The address is not
   touched, so the page asked for opens. It also tries by itself (`hooks/useAutoRetry.ts`) when the connection comes back
   or the app is looked at again: one check at a time, at least 5 s after the last one (a minute after the rate limit), at
   most twice for each such moment, and not while the form is open. `courseline.user` (`lib/savedUser.ts`) tells **Log
@@ -64,22 +64,29 @@ make one request with the cookie; and only when that worked, save `{ v: 3, baseU
 `courseline.credentials`. From then on requests carry `X-Courseline-Session` and the cookie, and no `Authorization`.
 The status is `loading` meanwhile, which takes the form off the screen and the typed token with it.
 
+**A sign-in that fails changes nothing.** The sign-in there was before stays saved, keeps its cookie and goes on in the
+other tabs; the form shows the error, and its **Back** (`resume`) returns to it. Only once the new one has worked is the
+old session written down as ended and what was saved on this computer deleted (`take` in `AuthContext`), before anything
+of the new student is shown.
+
 | What goes wrong | At a sign-in | For a token saved before |
 |---|---|---|
-| The proxy keeps no tokens (501, 404) | The old way: the vault | Stays in the vault |
+| The proxy keeps no tokens (501, 404) | The old way, once Canvas has taken the token: the vault, and the session before it is ended | Stays in the vault |
 | The proxy says the cookie did not come back | The old way | Stays in the vault; tried again after a week (`courseline.no-cookie`) |
 | No connection, a server error | The form, with the error. Never the old way | Used as before; tried again at the next start |
 | Canvas refuses the token | The form, with Canvas's reason | The same |
+| Another tab has the turn for over 10 s | The form, asking to close the other tabs | Used as before; tried again at the next start |
 
 **Students signed in before.** At the start the saved token is opened and moved in the same steps. The sealed token is
 replaced only by the last one, so nobody is signed out by it, and it may hold up the start for 8 s at most
 (`MOVE_LIMIT`). The vault's two keys stay: what Canvas sent is kept under them too (`lib/savedData.ts`).
 
-**The session's number** is made by the app and is not a secret. It keeps apart what one cookie for all tabs would mix
-up: a tab signed in as one student never reads as another, and a late sign-out does not end the sign-in after it.
+**The session's number** is made by the app and is not a secret. Each session has a cookie of its own,
+`__Host-courseline-<number>`, so a tab signed in as one student never reads as another, a new sign-in does not replace the
+one before it until it has worked, and a late sign-out does not end the sign-in after it.
 
 **When the proxy cannot use its cookie** it says so in its own header (`X-Courseline-Session`, which it never passes on
-from Canvas): `missing`, `changed` (another sign-in's, or for another Canvas) and `unreadable` (made with another key)
+from Canvas): `missing` (signed out, or signed in anew, in another tab), `changed` (for another Canvas) and `unreadable` (made with another key)
 mean signing in again, unless another tab has saved a newer session, which this one then goes on with. `off` (no
 `TOKEN_KEY`) is the server's fault: a 503, and the student stays signed in.
 
@@ -88,9 +95,15 @@ out at once and the rest happens at the next start, when the connection returns 
 all. A session is on that list from before it is made until all of it has worked, so a sign-in cut off halfway leaves
 no cookie either.
 
+**One at a time.** Whatever sets or deletes a cookie waits for its turn, across tabs (`inTurn`, a Web Lock). A phone can
+freeze a background tab in the middle of its turn, so the wait ends after 10 s and *nothing* is asked then. This cannot
+bring a cookie back after a log out: the log out is on the list already and never waits, no cookie is set without a turn,
+and one that the frozen tab sets when it wakes is still on the list, so it goes at the next chance.
+
 **The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
 number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:
-if any answer could, one that comes late would bring the cookie back after signing out. Safari may keep it for only
+if any answer could, one that comes late would bring the cookie back after signing out. It also deletes the cookies of all
+other sessions, should one be left over. Safari may keep it for only
 7 days after it was last set: WebKit does that to cookies from a server it takes for a third party's
 ([its rule for CNAMEs](https://webkit.org/blog/11338/cname-cloaking-and-web-privacy/)), and, by reports from others,
 since Safari 16.4 also where the two servers' addresses differ. Not tried on a real Safari. If so, a student away for a
@@ -100,3 +113,4 @@ week signs in again; the vault's cookie, set by a script, has had that limit all
 set anew, so keep `TOKEN_KEY_OLD` for as long as a student may stay away.
 Without `TOKEN_KEY_OLD` everybody signs in again. **Going back:** with an older Worker, or without the key, students
 who had moved see "You are still signed in", and **Sign in with another token** works there, the old way.
+An older *app* cannot read the new record (`v: 3`): everyone who had moved has to sign in again.

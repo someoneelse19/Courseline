@@ -6,7 +6,8 @@
 // sign-out: not without a connection, and not when the page is closed halfway.
 
 import { CanvasApiError } from '../api/client';
-import { endSession, newSession, renewSession, sessionsOffered, sessionWorks, startSession } from '../api/session';
+import { t } from '../i18n';
+import { checkToken, endSession, newSession, renewSession, sessionsOffered, sessionWorks, startSession } from '../api/session';
 import type { Credentials } from '../lib/tokenVault';
 
 export const STORAGE_KEY = 'courseline.credentials';
@@ -62,11 +63,32 @@ const saveSession = (s: SessionCredentials) => write(STORAGE_KEY, JSON.stringify
 
 // --- One at a time ------------------------------------------------------------------------------------------------
 
+/** How long to wait for another tab (ms). A phone can freeze a tab in the background in the middle of its turn. */
+const TURN_LIMIT = 10_000;
 let last: Promise<unknown> = Promise.resolve();
-/** Signing in and out change the one cookie, so they wait for each other, in the other tabs too. */
-function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  const run = async (): Promise<T> => (navigator.locks ? ((await navigator.locks.request('courseline-session', work)) as T) : work());
-  const mine = last.then(run, run);
+/**
+ * What sets or deletes cookies waits for its turn, in the other tabs too. Rejects without having asked anything when the
+ * turn does not come: going on without one could set a cookie anew that another tab is just deleting.
+ */
+async function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (navigator.locks) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), TURN_LIMIT);
+    let begun = false;
+    try {
+      return (await navigator.locks.request('courseline-session', { signal: ctl.signal }, () => {
+        begun = true;
+        clearTimeout(timer);
+        return work();
+      })) as T;
+    } catch (err) {
+      if (begun || !ctl.signal.aborted) throw err;
+      throw new CanvasApiError(t('Courseline is busy in another tab. Close its other tabs, then try again.'), 0, 'network');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  const mine = last.then(work, work); // an older browser: at least within this tab, where each request has its limit
   last = mine.catch(() => undefined);
   return mine;
 }
@@ -84,7 +106,7 @@ function endings(): string[] {
 const setEndings = (list: string[]) => write(ENDING_KEY, list.length ? JSON.stringify(list) : null);
 
 /** Writes down that this session is over. `finishEndings` then has its cookie deleted. */
-export const markEnded = (session: string): void => setEndings([...endings().filter((s) => s !== session), session].slice(-5));
+export const markEnded = (session: string): void => setEndings([...endings().filter((s) => s !== session), session].slice(-50));
 
 /** Has the cookies of ended sessions deleted; what cannot be done now stays written down. */
 export async function finishEndings(proxy: string): Promise<void> {
@@ -121,12 +143,14 @@ export async function tendSession(proxy: string): Promise<void> {
 /**
  * Hands the token to the proxy and saves the session, which also deletes the sealed token, but only once a request with
  * the cookie has worked. Null: the token stays with the app as before, because the proxy keeps none or the browser did
- * not send the cookie back. Rejects when Canvas refuses the token or could not be asked. `still`: whether the student is
- * still waiting for this. `moving`: the token was saved before, so another tab may have moved it already.
+ * not send the cookie back. The session before it is ended at that same moment, and not touched if this one does not come
+ * about. Rejects when Canvas refuses the token or could not be asked. `still`: whether the student is still waiting for
+ * this. `moving`: the token was saved before, so another tab may have moved it already.
  */
 export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false): Promise<SessionCredentials | null> {
   return inTurn(async () => {
     if (!still()) return null;
+    checkToken(token);
     if (moving) {
       const other = savedSession();
       if (other) return other;
@@ -147,9 +171,12 @@ export function beginSession(proxy: string, { baseUrl, token }: Credentials, sti
     }
     if (!still()) return null;
     const next = { baseUrl, session, hint: tokenHint(token), at: Date.now() };
+    // All at once: whenever the page is closed, one of the two is saved and the other is to be ended.
+    const before = savedSession()?.session;
+    if (before) markEnded(before);
+    setEndings(endings().filter((s) => s !== session));
     saveSession(next);
     write(NO_COOKIE_KEY, null);
-    setEndings([]); // its cookie took the place of any other
     return next;
   });
 }

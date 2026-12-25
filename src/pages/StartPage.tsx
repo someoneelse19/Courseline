@@ -10,13 +10,13 @@ import { UnreachablePage } from './UnreachablePage';
  * rejects the saved token meanwhile: it only gets the reason, and loses its way back.
  */
 export function StartPage() {
-  const { status, startError, checking, retry, stopRetry } = useAuth();
+  const { status, startError, checking, retry, stopRetry, resume } = useAuth();
   const [form, setForm] = useState(false);
   const unreachable = status === 'unreachable';
   // Not while a new token is being typed: the form would go from under it.
   useAutoRetry({ error: startError, trying: checking, paused: form || !unreachable, retry });
 
-  if (form || !unreachable) return <LoginPage onBack={unreachable ? () => setForm(false) : undefined} />;
+  if (form || !unreachable) return <LoginPage onBack={unreachable ? () => setForm(false) : (resume ?? undefined)} />;
   return (
     <UnreachablePage
       onOtherToken={() => {

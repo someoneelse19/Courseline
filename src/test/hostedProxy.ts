@@ -23,9 +23,11 @@ export interface Asked {
 
 export interface Hosted {
   env: { TOKEN_KEY?: string; TOKEN_KEY_OLD?: string };
-  /** What the browser keeps for the proxy: name=value, or null. */
-  cookie: string | null;
-  /** The browser drops the proxy's cookies. */
+  /** What the browser keeps for the proxy, by name. */
+  jar: Map<string, string>;
+  /** The same as it is sent, or null. */
+  readonly cookie: string | null;
+  /** The browser keeps no new cookie of the proxy's. */
   refusesCookies: boolean;
   /** No connection from the page to the proxy. */
   offline: boolean;
@@ -40,7 +42,7 @@ export interface Hosted {
 }
 
 export function installHosted(...handlers: Handler[]): Hosted {
-  const h: Hosted = { env: { TOKEN_KEY: testKey(7) }, cookie: null, refusesCookies: false, offline: false, oldWorker: false, broken: null, asked: [], canvas: [] };
+  const h: Hosted = { env: { TOKEN_KEY: testKey(7) }, jar: new Map(), get cookie() { return this.jar.size ? [...this.jar].map((c) => c.join('=')).join('; ') : null; }, refusesCookies: false, offline: false, oldWorker: false, broken: null, asked: [], canvas: [] };
 
   const fromPage = async (url: URL, init: RequestInit = {}): Promise<Response> => {
     if (h.offline) throw new TypeError('Failed to fetch');
@@ -57,8 +59,11 @@ export function installHosted(...handlers: Handler[]): Hosted {
     if (h.oldWorker && (withCookies || headers.has('X-Courseline-Session'))) throw new TypeError('Failed to fetch');
     const res: Response =
       h.broken?.(url.pathname, method) ?? (h.oldWorker && url.pathname === '/session' ? new Response('Use /<canvas-host>/<path>.', { status: 404 }) : await worker.fetch(request, h.env));
-    const set = res.headers.get('Set-Cookie');
-    if (withCookies && set && !h.refusesCookies) h.cookie = /Max-Age=0/.test(set) ? null : set.split(';')[0];
+    for (const set of withCookies ? res.headers.getSetCookie() : []) {
+      const [, name, value] = /^([^=]+)=([^;]*)/.exec(set)!;
+      if (/Max-Age=0/.test(set)) h.jar.delete(name);
+      else if (!h.refusesCookies) h.jar.set(name, value);
+    }
     h.asked.push({ method, url, headers: kept.headers, body: method === 'GET' ? '' : await kept.text(), status: res.status });
     if (withCookies && res.headers.get('Access-Control-Allow-Origin') !== PAGE) throw new TypeError('Failed to fetch');
     return res;

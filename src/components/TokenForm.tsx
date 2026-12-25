@@ -2,7 +2,6 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { proxyTargetMismatch } from '../lib/devProxy';
-import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { TokenExpiryInput } from './TokenExpiry';
 import { UiIcon } from './icons';
 import { buttonClass, ExternalLabel, fieldClass, linkClass } from './ui';
@@ -28,8 +27,7 @@ export function TokenForm() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    saveTokenExpiry(expires || null); // belongs to this token: the old one's day goes with it
-    login(baseUrl, token);
+    login(baseUrl, token, expires || null);
     // Signing in takes the form away, but the page keeps hold of the last field that was typed in, with its text.
     setToken('');
     if (tokenField.current) tokenField.current.value = tokenField.current.defaultValue = ''; // React writes both

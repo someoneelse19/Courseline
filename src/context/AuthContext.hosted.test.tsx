@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { saveUserId, savedUserId } from '../lib/savedUser';
 import { forgetCookieKey, seal, setKeyStore } from '../lib/tokenVault';
+import { setLanguage } from '../i18n';
+import { TOKEN_EXPIRY_KEY } from '../lib/tokenExpiry';
 import { json } from '../test/fakeFetch';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
 import { AuthProvider, useAuth } from './AuthContext';
@@ -39,6 +41,7 @@ function Probe() {
       <button onClick={a.logout}>logout</button>
       <button onClick={() => void a.api?.getCourses().catch(() => undefined)}>courses</button>
       <button onClick={a.retry}>retry</button>
+      {a.resume && <button onClick={a.resume}>back</button>}
     </div>
   );
 }
@@ -111,7 +114,7 @@ describe('signing in', () => {
     const first = await tab();
     await first.press('login');
     expect(first.text()).toBe('authenticated|Sam|1234~SAMSE');
-    expect(h.cookie).toContain('__Host-courseline=');
+    expect(h.cookie).toContain('__Host-courseline-');
     expect(kept()).not.toContain('SAMSECRET');
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ v: 3, baseUrl: SCHOOL, session: expect.any(String), hint: '1234~SAMSE', at: expect.any(Number) });
     expect(JSON.stringify(auth)).not.toContain('SAMSECRET');
@@ -135,7 +138,7 @@ describe('signing in', () => {
     expect([h.cookie, localStorage.getItem(KEY)]).toEqual([null, null]);
   });
 
-  it('takes the place of the sign-in before it, also when it fails', async () => {
+  it('takes the place of the sign-in before it', async () => {
     const t = await tab();
     await t.press('login');
     typed = ANA;
@@ -144,9 +147,30 @@ describe('signing in', () => {
     h.canvas = [];
     await t.press('courses');
     expect([...canvasAuths()]).toEqual([`Bearer ${ANA}`]);
-    typed = '1234~WRONG';
-    await t.press('login');
-    expect([t.text(), h.cookie, localStorage.getItem(KEY)]).toEqual(['unauthenticated|-|-', null, null]);
+    expect(h.jar.size).toBe(1);
+    expect(localStorage.getItem(ENDING)).toBeNull();
+  });
+
+  it('says in the student’s language what is wrong with the address', async () => {
+    setLanguage('es');
+    try {
+      const t = await tab();
+      for (const address of ['nonsense', 'two words', 'localhost']) {
+        act(() => auth.login(address, SAM));
+        await settle();
+        expect([address, t.error()]).toEqual([address, 'Courseline no conoce ningún Canvas en esta dirección. Compruébala: es parecida a tuescuela.instructure.com.']);
+      }
+      typed = 'two words';
+      await t.press('login');
+      const said = t.error();
+      h.oldWorker = true;
+      typed = '1234~é';
+      await t.press('login');
+      expect(t.error()).toBe(said);
+      expect(t.error()).toBe('Eso no parece un token de acceso. Cópialo de nuevo desde Canvas, sin espacios.');
+    } finally {
+      setLanguage('en');
+    }
   });
 
   it.each([
@@ -263,7 +287,7 @@ describe('when the sign-in is gone', () => {
     const t = await tab();
     await t.press('login');
     t.close();
-    h.cookie = null;
+    h.jar.clear();
     const again = await tab();
     expect(again.text()).toBe('unauthenticated|-|-');
     expect(again.error()).toBe('This browser no longer has your sign-in. Sign in again with your token.');
@@ -353,7 +377,171 @@ describe('logging out', () => {
   });
 });
 
+describe('a sign-in that does not come about leaves the one before it alone', () => {
+  const lost = (path: string, method: string) => () => {
+    // The answer gets lost after the other end did its work.
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const res = await real(url, init);
+      if (new URL(url).pathname.endsWith(path) && (init?.method ?? 'GET') === method) throw new TypeError('Failed to fetch');
+      return res;
+    });
+    return () => vi.stubGlobal('fetch', real);
+  };
+  const during = (set: () => void, undo: () => void) => () => (set(), undo);
+
+  it.each([
+    ['a wrong token', during(() => (typed = '1234~WRONG'), () => {})],
+    ['a wrong token and a proxy without its key', during(() => ((typed = '1234~WRONG'), (h.env = {})), () => (h.env = { TOKEN_KEY: testKey(7) }))],
+    ['a wrong token and an older proxy', during(() => ((typed = '1234~WRONG'), (h.oldWorker = true)), () => (h.oldWorker = false))],
+    ['a wrong token and a browser that refuses the cookie', during(() => ((typed = '1234~WRONG'), (h.refusesCookies = true)), () => (h.refusesCookies = false))],
+    ['no connection', during(() => (h.offline = true), () => (h.offline = false))],
+    ['the proxy failing', during(() => (h.broken = (_p, m) => (m === 'POST' ? new Response('', { status: 502 }) : undefined)), () => (h.broken = null))],
+    ['the answer to the sign-in lost', lost('/session', 'POST')],
+    ['the first use of the new cookie failing', lost('/users/self', 'GET')],
+  ])('%s', async (_what, set) => {
+    const a = await tab();
+    const b = await tab(); // still on the form
+    act(() => auth.login(SCHOOL, SAM, '2027-01-10')); // in b
+    await settle();
+    await a.close();
+    const other = await tab(); // signed in as Sam
+    const saved = localStorage.getItem(KEY);
+    expect(other.text()).toBe('authenticated|Sam|1234~SAMSE');
+
+    typed = ANA;
+    const undo = set();
+    await b.press('login');
+    undo();
+    expect(b.text()).toBe('unauthenticated|-|-');
+    expect(b.error()).not.toBe('');
+    expect(localStorage.getItem(KEY)).toBe(saved);
+    expect(localStorage.getItem(TOKEN_EXPIRY_KEY)).toBe('2027-01-10');
+    expect(savedUserId()).toBe('1');
+
+    h.canvas = [];
+    await other.press('courses');
+    expect(other.text()).toBe('authenticated|Sam|1234~SAMSE');
+    expect([...canvasAuths()]).toEqual([`Bearer ${SAM}`]);
+    await b.press('back');
+    expect(b.text()).toBe('authenticated|Sam|1234~SAMSE');
+    // Nothing of the failed one is left.
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await settle();
+    expect([h.jar.size, localStorage.getItem(ENDING)]).toEqual([1, null]);
+  });
+
+  it('also when the page is closed halfway', async () => {
+    let giveUp = (_: Error) => {};
+    const t = await tab();
+    await t.press('login');
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const res = await real(url, init);
+      return init?.method === 'POST' ? new Promise((_, no) => (giveUp = no)) : res;
+    });
+    await act(async () => auth.login(SCHOOL, ANA));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(h.jar.size).toBe(2);
+    t.close();
+    // A new page has a chain of its own; here the old one still waits for its answer.
+    vi.resetModules();
+    vi.stubGlobal('fetch', real);
+    const { tendSession } = await import('./hostedSignIn');
+    await tendSession(PROXY);
+    expect([h.jar.size, localStorage.getItem(ENDING)]).toEqual([1, null]);
+    giveUp(new Error('closed'));
+    expect((await tab()).text()).toBe('authenticated|Sam|1234~SAMSE');
+  });
+});
+
+describe('while another tab has the turn and does not give it back (a phone froze it)', () => {
+  /** Navigator.locks with someone else's turn, which `free` ends. Limits of seconds are cut short here. */
+  function frozen() {
+    let free = () => {};
+    let before: Promise<unknown> = new Promise<void>((done) => (free = done));
+    const request = (_: string, { signal }: { signal: AbortSignal }, work: () => Promise<unknown>) => {
+      const calledOff = new Promise<never>((_ok, no) => signal.addEventListener('abort', () => no(signal.reason)));
+      const mine = before.then(() => (signal.aborted ? undefined : work()));
+      before = mine.catch(() => undefined);
+      return Promise.race([mine, calledOff]);
+    };
+    vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: { request } } }));
+    const real = globalThis.setTimeout;
+    vi.stubGlobal('setTimeout', (f: () => void, ms = 0, ...more: []) => real(f, ms >= 8000 && ms <= 10_000 ? ms / 100 : ms, ...more));
+    return () => free();
+  }
+
+  it('gives the form back, saying why, and changes nothing', async () => {
+    const free = frozen();
+    const t = await tab();
+    await t.press('login');
+    expect([t.text(), t.error()]).toEqual(['unauthenticated|-|-', 'Courseline is busy in another tab. Close its other tabs, then try again.']);
+    free();
+    await settle();
+    expect([h.asked, h.cookie, localStorage.getItem(KEY)]).toEqual([[], null, null]);
+    await t.press('login');
+    expect(t.text()).toBe('authenticated|Sam|1234~SAMSE');
+  });
+
+  it('goes on with a token saved before', async () => {
+    localStorage.setItem(KEY, JSON.stringify(await seal({ baseUrl: SCHOOL, token: SAM })));
+    frozen();
+    const t = await tab();
+    expect(t.text()).toBe('authenticated|Sam|1234~SAMSE');
+    expect([h.cookie, localStorage.getItem(KEY)?.includes('"v":2')]).toEqual([null, true]);
+  });
+
+  it('logs out at once, and the cookie goes when the turn comes', async () => {
+    const t = await tab();
+    await t.press('login');
+    const free = frozen();
+    await t.press('logout');
+    expect([t.text(), localStorage.getItem(KEY)]).toEqual(['unauthenticated|-|-', null]);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 150)))); // it has given up
+    expect([h.jar.size, localStorage.getItem(ENDING)]).toEqual([1, expect.any(String)]);
+    free();
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await settle();
+    expect([h.jar.size, localStorage.getItem(ENDING)]).toEqual([0, null]);
+  });
+});
+
 describe('two tabs', () => {
+  it.each([
+    ['the browser refuses the cookie', () => (h.refusesCookies = true)],
+    ['the proxy lost its key', () => (h.env = {})],
+  ])('another student signs in the old way when %s: the old session ends, and no tab shows the first student', async (_what, set) => {
+    const a = await tab();
+    await a.press('login');
+    const b = await tab();
+    set();
+    typed = ANA;
+    await b.press('login');
+    expect(b.text()).toBe('authenticated|Ana|1234~ANASE');
+    expect(localStorage.getItem(KEY)).toContain('"v":2');
+    h.env = { TOKEN_KEY: testKey(7) };
+    h.refusesCookies = false;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await settle();
+    expect([h.cookie, localStorage.getItem(ENDING)]).toEqual([null, null]);
+    h.canvas = [];
+    await a.press('courses');
+    expect(a.text()).toBe('authenticated|Ana|1234~ANASE');
+    expect([...canvasAuths()]).toEqual([`Bearer ${ANA}`]);
+    expect(b.text()).toBe('authenticated|Ana|1234~ANASE');
+    expect(localStorage.getItem(KEY)).toContain('"v":2');
+  });
+
+  it('go on when the same student signs in again', async () => {
+    const a = await tab();
+    await a.press('login');
+    const b = await tab();
+    await b.press('login');
+    await a.press('courses');
+    expect([a.text(), b.text(), h.jar.size]).toEqual(['authenticated|Sam|1234~SAMSE', 'authenticated|Sam|1234~SAMSE', 1]);
+  });
+
   it('go on as the student who signed in last', async () => {
     const a = await tab();
     await a.press('login');

@@ -45,7 +45,7 @@ describe('signing in', () => {
     expect(res.status).toBe(204);
     expect(sent.map((s) => [s.url, s.headers.get('authorization')])).toEqual([[`https://${HOST}/api/v1/users/self`, 'Bearer SECRET-TOKEN']]);
     const set = res.headers.get('set-cookie');
-    expect(set).toMatch(/^__Host-courseline=/);
+    expect(set).toMatch(new RegExp(`^__Host-courseline-${SESSION}=`));
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/', 'Max-Age=34560000']) expect(set).toContain(flag);
     expect(set).not.toMatch(/Domain/i);
     expect(set + atob(set.split('.').at(-1).split(';')[0].replace(/-/g, '+').replace(/_/g, '/'))).not.toContain('SECRET');
@@ -127,10 +127,11 @@ describe('using the cookie', () => {
   it('says in its own words that the sign-in is gone', async () => {
     const cookie = await signIn();
     expect(await problem(await use(null, '/api/v1/courses'))).toEqual([401, 'missing', true]);
-    expect(await problem(await use(cookie, '/api/v1/courses', { session: 'b'.repeat(32) }))).toEqual([401, 'changed', true]);
+    expect(await problem(await use(cookie, '/api/v1/courses', { session: 'b'.repeat(32) }))).toEqual([401, 'missing', true]);
+    expect(await problem(await use(cookie, '/api/v1/courses', { session: '' }))).toEqual([401, 'missing', true]);
     expect(await problem(await use(cookie, '/api/v1/courses', { host: 'other.instructure.com' }))).toEqual([401, 'changed', true]);
     // Changed by hand, to another host or another session.
-    const forged = [cookie.replace(HOST, 'other.instructure.com'), cookie.replace(SESSION, 'b'.repeat(32)), `${cookie.slice(0, -1)}${cookie.endsWith('A') ? 'B' : 'A'}`, '__Host-courseline=nonsense'];
+    const forged = [cookie.replace(HOST, 'other.instructure.com'), cookie.replace(SESSION, 'b'.repeat(32)), `${cookie.slice(0, -1)}${cookie.endsWith('A') ? 'B' : 'A'}`, `__Host-courseline-${SESSION}=nonsense`];
     expect(await problem(await use(forged[0], '/api/v1/courses', { host: 'other.instructure.com' }))).toEqual([401, 'unreadable', true]);
     expect(await problem(await use(forged[1], '/api/v1/courses', { session: 'b'.repeat(32) }))).toEqual([401, 'unreadable', true]);
     expect(await problem(await use(forged[2], '/api/v1/courses'))).toEqual([401, 'unreadable', true]);
@@ -150,7 +151,16 @@ describe('using the cookie', () => {
     expect([res.status, res.headers.get('set-cookie')]).toEqual([204, expect.stringMatching(/Max-Age=34560000.*HttpOnly/)]);
     expect((await use(res.headers.get('set-cookie').split(';')[0], '/api/v1/courses')).status).toBe(200);
     expect(await problem(await renew(null))).toEqual([401, 'missing', true]);
-    expect(await problem(await renew(cookie, { session: 'b'.repeat(32) }))).toEqual([401, 'changed', true]);
+    expect(await problem(await renew(cookie, { session: 'b'.repeat(32) }))).toEqual([401, 'missing', true]);
+  });
+
+  it('is one for each session, and setting one anew takes the others away', async () => {
+    const [one, two] = [await signIn(), await signIn({}, 'b'.repeat(32))];
+    const both = `${one}; ${two}`;
+    for (const session of [SESSION, 'b'.repeat(32)]) expect((await use(both, '/api/v1/courses', { session })).status).toBe(200);
+    const set = (await renew(both)).headers.getSetCookie();
+    expect(set.map((c) => c.split('=')[0])).toEqual([`__Host-courseline-${SESSION}`, `__Host-courseline-${'b'.repeat(32)}`]);
+    expect(set.map((c) => c.includes('Max-Age=0'))).toEqual([false, true]);
   });
 
   it('moves to a new key when set anew, and is gone when neither key is its own', async () => {
@@ -185,12 +195,32 @@ describe('signing out', () => {
   it('deletes the cookie, also without a key, but never one of a later sign-in', async () => {
     const cookie = await signIn();
     const gone = await end(cookie);
-    expect([gone.status, gone.headers.get('set-cookie')]).toEqual([204, '__Host-courseline=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict']);
+    expect([gone.status, gone.headers.get('set-cookie')]).toEqual([204, `__Host-courseline-${SESSION}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`]);
     expect((await end(cookie, SESSION, {})).headers.get('set-cookie')).toContain('Max-Age=0');
-    expect((await end('__Host-courseline=nonsense')).headers.get('set-cookie')).toContain('Max-Age=0');
-    const other = await end(cookie, 'b'.repeat(32));
-    expect([other.status, other.headers.get('set-cookie')]).toEqual([204, null]);
+    expect((await end(cookie, 'b'.repeat(32))).headers.get('set-cookie')).not.toContain(SESSION);
     expect((await end(null)).status).toBe(204);
+    for (const odd of ['', 'x; Domain=courseline.app', 'a=b']) {
+      const res = await end(cookie, odd);
+      expect([res.status, res.headers.get('set-cookie')]).toEqual([400, null]);
+    }
+  });
+});
+
+describe('what a student may get to read', () => {
+  it('has a word the app says in their language', async () => {
+    const cookie = await signIn();
+    const problem = async (res) => [(await res).status, (await res).headers.get('x-courseline-problem'), (await res).headers.get('access-control-expose-headers').includes('X-Courseline-Problem')];
+    expect(await problem(post({ host: 'nonsense', token: 'T', session: SESSION }))).toEqual([400, 'address', true]);
+    expect(await problem(post({ host: HOST, token: 'a b', session: SESSION }))).toEqual([400, 'token', true]);
+    expect(await problem(ask('/nonsense/api/v1/courses'))).toEqual([400, 'address', true]);
+    answers = [Response.json({ Status: 0, Answer: [] })];
+    expect(await problem(ask('/unknown.test/api/v1/courses'))).toEqual([400, 'address', true]);
+    answers = [new Response('other site')];
+    expect(await problem(ask(`/${HOST}/api/v1/courses`))).toEqual([502, 'no-canvas', true]);
+    expect(await problem(use(cookie, '/api/v1/jwts'))).toEqual([403, 'not-passed-on', true]);
+    // Not on what Canvas itself says.
+    answers = [Response.json({}, { status: 403, headers: { ...CANVAS, 'X-Courseline-Problem': 'address' } })];
+    expect(await problem(use(cookie, '/api/v1/courses'))).toEqual([403, null, true]);
   });
 });
 

@@ -3,7 +3,7 @@
 
 import { t } from '../i18n';
 import { withMore, type CutList } from './cutList';
-import { endOf, SESSION_HEADER, type SessionEnd } from './session';
+import { endOf, serverProblem, SESSION_HEADER, type SessionEnd } from './session';
 import { tokenVerdict } from './tokenVerdict';
 
 export type ErrorKind =
@@ -112,6 +112,8 @@ export async function toApiError(res: Response, tokenRejected: () => Promise<boo
   // Canvas error bodies look like {"errors":[{"message":"..."}]} or {"message":"..."}, but rate-limit
   // responses are plain text, so be defensive.
   const text = await res.text().catch(() => '');
+  const problem = serverProblem(res, text);
+  if (problem) return new CanvasApiError(problem, res.status, res.status === 403 ? 'forbidden' : res.status >= 500 ? 'server' : 'unknown');
   let detail = /^\s*</.test(text) ? '' : text; // a whole web page says nothing in a line
   try {
     const answer = JSON.parse(text);

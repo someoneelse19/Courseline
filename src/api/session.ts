@@ -8,13 +8,32 @@ import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl, toApiError } from 
 export const SESSION_HEADER = 'X-Courseline-Session';
 
 /**
- * Why the proxy did not use its cookie. missing: there is none. changed: it is another sign-in's (another tab signed in
- * since). unreadable: it cannot be opened (the key was changed). off: the proxy has no key at the moment.
+ * Why the proxy did not use its cookie. missing: there is none (another tab may have signed in or out since). changed: it
+ * is for another Canvas. unreadable: it cannot be opened (the key was changed). off: the proxy has no key at the moment.
  */
 export type SessionEnd = 'missing' | 'changed' | 'unreadable' | 'off';
 
 /** What the proxy says of the session on this answer, or null when the answer is Canvas's. */
 export const endOf = (res: Response): SessionEnd | null => (res.status === 401 || res.status === 503 ? (res.headers.get(SESSION_HEADER) as SessionEnd | null) : null);
+
+const oddToken = () => t('That does not look like an access token. Copy it again from Canvas, without spaces.');
+/** Rejects a token with a space or a letter no token has, which could not even be sent. */
+export function checkToken(token: string): void {
+  if (!/^[\x21-\x7e]+$/.test(token)) throw new CanvasApiError(oddToken(), 400, 'unknown');
+}
+
+/**
+ * What the proxy says for itself, in the student's language, or null when the answer is Canvas's. By its header; an older
+ * proxy has none, and only its words about the address are known.
+ */
+export function serverProblem(res: Response, text: string): string | null {
+  const problem = res.headers.get('X-Courseline-Problem') ?? (res.status === 400 && /not a (valid )?canvas address/i.test(text) ? 'address' : null);
+  if (problem === 'address') return t('Courseline knows no Canvas at this address. Check it: it looks like yourschool.instructure.com.');
+  if (problem === 'token') return oddToken();
+  if (problem === 'no-canvas') return t('No Canvas answered at this address. Check the address, or try again shortly.');
+  if (problem === 'not-passed-on') return t('Courseline cannot do this at the moment. Do it in Canvas instead.');
+  return null;
+}
 
 /** The session's number. Not a secret: without the cookie it opens nothing. */
 export const newSession = (): string => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -48,13 +67,22 @@ export async function sessionsOffered(proxy: string): Promise<boolean> {
   throw await toApiError(res, async () => false);
 }
 
+/** The host of a typed address; for what is no address, words the proxy refuses as such. */
+function hostOf(baseUrl: string): string {
+  try {
+    return new URL(normalizeBaseUrl(baseUrl)).host;
+  } catch {
+    return '-';
+  }
+}
+
 /** Hands the token over. Rejects with Canvas's reason when Canvas does not take it. */
 export async function startSession(proxy: string, baseUrl: string, token: string, session: string): Promise<void> {
   const res = await call(proxy, '/session', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ host: new URL(normalizeBaseUrl(baseUrl)).host, token, session }),
+    body: JSON.stringify({ host: hostOf(baseUrl), token, session }),
   });
   // Canvas was asked for the student themself, so a 401 can only be about the token.
   if (!res.ok) throw await toApiError(res, async () => true);

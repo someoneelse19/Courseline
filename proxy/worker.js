@@ -25,7 +25,7 @@
 // when the app has it set anew, at the student's first visit a day or more after the last time.
 //
 // One file without imports, so that it can also be pasted into Cloudflare's editor. A new Canvas call in the app needs
-// its line in ROUTES, deployed before the app (worker.routes.test.js fails without it).
+// its line in ROUTES, deployed before the app (src/api/canvas/workerRoutes.test.ts fails without it).
 
 const ALLOWED_ORIGINS = new Set(['https://courseline.app', 'https://www.courseline.app']);
 
@@ -54,7 +54,7 @@ const PASS_RESPONSE_HEADERS = [
   'etag',
   'last-modified',
 ];
-const EXPOSE_HEADERS = 'Link, X-Rate-Limit-Remaining, X-Request-Cost, Content-Disposition, Content-Length, X-Courseline-Session';
+const EXPOSE_HEADERS = 'Link, X-Rate-Limit-Remaining, X-Request-Cost, Content-Disposition, Content-Length, X-Courseline-Session, X-Courseline-Problem';
 
 const MAX_REDIRECTS = 5;
 
@@ -100,14 +100,21 @@ function corsHeaders(origin) {
   };
 }
 
+/**
+ * An answer of this Worker's own that a student may get to see. The app says it in their language, by `problem` (the
+ * header; src/api/session.ts, serverProblem); the sentence is for whoever reads it here.
+ */
+const problemAnswer = (status, problem, message, origin) => plain(status, message, origin, { 'X-Courseline-Problem': problem });
+
 function plain(status, message, origin, extra = {}) {
   return new Response(message, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...(origin ? corsHeaders(origin) : {}), ...extra } });
 }
 
 // --- The session cookie -------------------------------------------------------------------------------------------
 //
-// `1.<key id>.<host>.<session>.<iv>.<sealed>`: the token and the time, AES-GCM under TOKEN_KEY. The parts before it are
-// authenticated too, so the token goes nowhere but where it was made for.
+// `__Host-courseline-<session>=1.<key id>.<host>.<iv>.<sealed>`: the token and the time, AES-GCM under TOKEN_KEY. The name
+// and the parts before it are authenticated too, so the token goes nowhere but where it was made for. One for each
+// session: a sign-in that fails, wherever it stops, leaves the one before it as it was.
 //
 // The session's number is made by the app and is no secret. It has to come with each request (X-Courseline-Session):
 // a request from elsewhere cannot carry it without a preflight, and a tab that is still signed in as another student
@@ -146,16 +153,20 @@ async function sealCookie({ id, key }, host, token, session) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const text = new TextEncoder().encode(JSON.stringify({ token, at: Date.now() }));
   const sealed = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: boundTo(id, host, session) }, key, text);
-  return `${COOKIE}=1.${id}.${host}.${session}.${toBase64Url(iv)}.${toBase64Url(sealed)}; Max-Age=${COOKIE_MAX_AGE}; ${COOKIE_FLAGS}`;
+  return `${COOKIE}-${session}=1.${id}.${host}.${toBase64Url(iv)}.${toBase64Url(sealed)}; Max-Age=${COOKIE_MAX_AGE}; ${COOKIE_FLAGS}`;
 }
 
-/** The cookie as sent: null when there is none, undefined when it is not one of ours. */
-function readCookie(request) {
-  const pair = (request.headers.get('Cookie') ?? '').split(/;\s*/).find((part) => part.startsWith(`${COOKIE}=`));
+const cookiesOf = (request) => (request.headers.get('Cookie') ?? '').split(/;\s*/).filter((part) => part.startsWith(COOKIE));
+const gone = (name) => `${name}=; Max-Age=0; ${COOKIE_FLAGS}`;
+
+/** This session's cookie as sent: null when there is none, undefined when it is not one of ours. */
+function readCookie(request, session) {
+  const name = `${COOKIE}-${session}=`;
+  const pair = cookiesOf(request).find((part) => part.startsWith(name));
   if (!pair) return null;
-  // The host has dots of its own, so it is what lies between the first two parts and the last three.
-  const m = pair.slice(COOKIE.length + 1).match(/^1\.([\w-]+)\.([a-z0-9.-]+)\.([\w-]+)\.([\w-]+)\.([\w-]+)$/);
-  return m ? { keyId: m[1], host: m[2], session: m[3], iv: m[4], sealed: m[5] } : undefined;
+  // The host has dots of its own, so it is what lies between the first two parts and the last two.
+  const m = pair.slice(name.length).match(/^1\.([\w-]+)\.([a-z0-9.-]+)\.([\w-]+)\.([\w-]+)$/);
+  return m ? { session, keyId: m[1], host: m[2], iv: m[3], sealed: m[4] } : undefined;
 }
 
 /** What is in the cookie; null when neither key opens it. */
@@ -176,9 +187,9 @@ async function openCookie(cookie, env) {
 /** The token of this session (for `host`, when given), or why there is none (see sessionProblem). */
 async function tokenOf(request, env, session, host) {
   if (!(await importKey(env?.TOKEN_KEY))) return { problem: 'off' };
-  const cookie = readCookie(request);
+  const cookie = readCookie(request, session);
   if (cookie === null) return { problem: 'missing' };
-  if (cookie && (cookie.session !== session || (host && cookie.host !== host))) return { problem: 'changed' };
+  if (cookie && host && cookie.host !== host) return { problem: 'changed' };
   const open = cookie && (await openCookie(cookie, env));
   return open ? { cookie, token: open.token } : { problem: 'unreadable' };
 }
@@ -189,17 +200,16 @@ const sessionProblem = (reason, origin) =>
 
 /**
  * GET: can this Worker keep tokens? With a session named: sets its cookie anew, for longer and under the current key.
- * Only this does, never an answer from Canvas: one that arrives after signing out would bring the cookie back.
+ * Only this does, never an answer from Canvas: one that arrives after signing out would bring the cookie back. Cookies
+ * of other sessions go: the app has one, and what else is there was left by a browser whose storage was cleared.
  * POST: sign in. DELETE: sign out.
  */
 async function handleSession(request, env, origin) {
   const answer = (status, extra = {}, body = null) => new Response(body, { status, headers: { ...corsHeaders(origin), 'Cache-Control': 'no-store', ...extra } });
 
   if (request.method === 'DELETE') {
-    // Only the session that ends: a sign-out that arrives late must not end the one that began after it.
-    const cookie = readCookie(request);
-    if (cookie === null || (cookie && cookie.session !== request.headers.get('X-Courseline-Session'))) return answer(204);
-    return answer(204, { 'Set-Cookie': `${COOKIE}=; Max-Age=0; ${COOKIE_FLAGS}` });
+    const session = request.headers.get('X-Courseline-Session') ?? '';
+    return SESSION_ID.test(session) ? answer(204, { 'Set-Cookie': gone(`${COOKIE}-${session}`) }) : plain(400, 'Which session?', origin);
   }
 
   const key = await importKey(env?.TOKEN_KEY);
@@ -208,19 +218,22 @@ async function handleSession(request, env, origin) {
     const session = request.headers.get('X-Courseline-Session');
     if (session === null) return answer(204);
     const { problem, cookie, token } = await tokenOf(request, env, session);
-    return problem ? sessionProblem(problem, origin) : answer(204, { 'Set-Cookie': await sealCookie(key, cookie.host, token, session) });
+    if (problem) return sessionProblem(problem, origin);
+    const res = answer(204, { 'Set-Cookie': await sealCookie(key, cookie.host, token, session) });
+    for (const name of cookiesOf(request).map((part) => part.split('=')[0])) if (name !== `${COOKIE}-${session}`) res.headers.append('Set-Cookie', gone(name));
+    return res;
   }
   if (request.method !== 'POST') return plain(405, 'Method not allowed.', origin);
 
   const { host: typed, token, session } = (await request.json().catch(() => null)) ?? {};
   const host = String(typed).toLowerCase();
-  if (typeof token !== 'string' || !/^[\x21-\x7e]{1,1000}$/.test(token) || !SESSION_ID.test(String(session))) return plain(400, 'Not a valid sign-in.', origin);
-  if (!validHost(host)) return plain(400, 'Not a valid Canvas address.', origin);
-  if (!(await isCanvasHost(host))) return plain(400, `${host} is not a Canvas address this proxy knows.`, origin);
+  if (typeof token !== 'string' || !/^[\x21-\x7e]{1,1000}$/.test(token) || !SESSION_ID.test(String(session))) return problemAnswer(400, 'token', 'Not a valid sign-in.', origin);
+  if (!validHost(host)) return problemAnswer(400, 'address', 'Not a valid Canvas address.', origin);
+  if (!(await isCanvasHost(host))) return problemAnswer(400, 'address', `${host} is not a Canvas address this proxy knows.`, origin);
 
   const headers = { authorization: `Bearer ${token}`, accept: 'application/json', 'user-agent': request.headers.get('User-Agent') || OWN_AGENT };
   const res = await fetch(`https://${host}/api/v1/users/self`, { headers, redirect: 'manual' });
-  if (!CANVAS_HEADERS.some((h) => res.headers.has(h))) return plain(502, `${host} did not answer like Canvas (${res.status}).`, origin);
+  if (!CANVAS_HEADERS.some((h) => res.headers.has(h))) return problemAnswer(502, 'no-canvas', `${host} did not answer like Canvas (${res.status}).`, origin);
   // Canvas's own words, for the app to read as it reads any other answer.
   if (res.status !== 200) return answer(res.status < 400 ? 502 : res.status, { 'Content-Type': res.headers.get('Content-Type') ?? 'text/plain' }, res.status < 400 ? null : res.body);
   return answer(204, { 'Set-Cookie': await sealCookie(key, host, token, session) });
@@ -549,9 +562,9 @@ async function handle(request, env) {
   if (!match) return plain(404, 'Use /<canvas-host>/<path>.', origin);
   const host = match[1].toLowerCase();
   const path = match[2];
-  if (!validHost(host)) return plain(400, 'Not a valid Canvas address.', origin);
-  if (!allowedPath(path)) return plain(403, 'Only Canvas API and file requests go through this proxy.', origin);
-  if (!(await isCanvasHost(host))) return plain(400, `${host} is not a Canvas address this proxy knows.`, origin);
+  if (!validHost(host)) return problemAnswer(400, 'address', 'Not a valid Canvas address.', origin);
+  if (!allowedPath(path)) return problemAnswer(403, 'not-passed-on', 'Only Canvas API and file requests go through this proxy.', origin);
+  if (!(await isCanvasHost(host))) return problemAnswer(400, 'address', `${host} is not a Canvas address this proxy knows.`, origin);
 
   const headers = new Headers();
   for (const name of PASS_REQUEST_HEADERS) {
@@ -568,7 +581,7 @@ async function handle(request, env) {
     const { problem, token } = await tokenOf(request, env, session, host);
     if (problem) return sessionProblem(problem, origin);
     const checked = await checkedBody(request, path, url.search);
-    if (!checked) return plain(403, 'Courseline’s server does not pass this request on.', origin);
+    if (!checked) return problemAnswer(403, 'not-passed-on', 'Courseline’s server does not pass this request on.', origin);
     body = checked.body;
     headers.set('authorization', `Bearer ${token}`);
   }
@@ -577,14 +590,14 @@ async function handle(request, env) {
   let res = await fetch(target, { method: request.method, headers, body, redirect: 'manual' });
 
   // A second check that this is Canvas: anything else is refused before a byte of it reaches the browser.
-  if (!CANVAS_HEADERS.some((h) => res.headers.has(h))) return plain(502, `${host} did not answer like Canvas (${res.status}).`, origin);
+  if (!CANVAS_HEADERS.some((h) => res.headers.has(h))) return problemAnswer(502, 'no-canvas', `${host} did not answer like Canvas (${res.status}).`, origin);
 
   // Follow redirects here, so the browser never has to (file downloads go to Canvas's storage on another host).
   // The token stays on the Canvas host; the storage address carries its own signature. The User-Agent goes along: the
   // storage answers 403 without one, and then no file opens (seen Dec 19, 2026).
   for (let hop = 0; hop < MAX_REDIRECTS && res.status >= 300 && res.status < 400 && res.headers.get('Location'); hop++) {
     target = new URL(res.headers.get('Location'), target);
-    if (target.protocol !== 'https:') return plain(502, 'Canvas redirected to an insecure address.', origin);
+    if (target.protocol !== 'https:') return problemAnswer(502, 'no-canvas', 'Canvas redirected to an insecure address.', origin);
     const sameHost = target.host === host;
     const nextHeaders = new Headers();
     if (sameHost) for (const [k, v] of headers) nextHeaders.set(k, v);
@@ -609,7 +622,7 @@ export default {
       return await handle(request, env);
     } catch {
       const origin = request.headers.get('Origin');
-      return plain(502, 'Could not reach Canvas.', origin && originAllowed(origin, env) ? origin : null);
+      return problemAnswer(502, 'no-canvas', 'Could not reach Canvas.', origin && originAllowed(origin, env) ? origin : null);
     }
   },
 };

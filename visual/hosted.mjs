@@ -87,7 +87,8 @@ http
     const worker = state.worker === 'old' ? await old() : current;
     const answer = await worker.fetch(new Request(API + req.url, { method: req.method, headers: req.headers, body }), { DEV_ORIGIN: PAGE, TOKEN_KEY: KEYS[state.key] });
     const headers = Object.fromEntries(answer.headers);
-    seen.push([req.method, req.url, answer.status, req.headers.authorization ? 'token' : req.headers['x-courseline-session'] ? 'session' : '-', headers['x-courseline-session'] ?? '', headers['set-cookie']?.replace(/=[^;]*/, '=…') ?? ''].join(' '));
+    if (headers['set-cookie']) headers['set-cookie'] = answer.headers.getSetCookie();
+    seen.push([req.method, req.url, answer.status, req.headers.authorization ? 'token' : req.headers['x-courseline-session'] ? 'session' : '-', headers['x-courseline-session'] ?? '', (headers['set-cookie'] ?? []).map((c) => c.replace(/=[^;]*/, '=…')).join(' + ')].join(' '));
     if (state.cookies === 'off') delete headers['set-cookie'];
     res.writeHead(answer.status, headers);
     res.end(Buffer.from(await answer.arrayBuffer()));

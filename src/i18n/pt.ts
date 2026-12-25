@@ -1706,4 +1706,9 @@ export const pt: Record<string, string> = {
   'Sign in with another token': 'Entrar com outro token',
   'This browser no longer has your sign-in. Sign in again with your token.': 'Este navegador não tem mais a sua sessão. Entre novamente com seu token.',
   'Courseline’s server cannot be used right now. Try again shortly.': 'O servidor do Courseline não está disponível agora. Tente de novo em instantes.',
+  'Courseline knows no Canvas at this address. Check it: it looks like yourschool.instructure.com.': 'O Courseline não conhece nenhum Canvas neste endereço. Verifique: ele se parece com suaescola.instructure.com.',
+  'That does not look like an access token. Copy it again from Canvas, without spaces.': 'Isso não parece um token de acesso. Copie-o novamente do Canvas, sem espaços.',
+  'Courseline is busy in another tab. Close its other tabs, then try again.': 'O Courseline está ocupado em outra aba. Feche as outras abas dele e tente de novo.',
+  'No Canvas answered at this address. Check the address, or try again shortly.': 'Nenhum Canvas respondeu neste endereço. Verifique o endereço ou tente de novo em instantes.',
+  'Courseline cannot do this at the moment. Do it in Canvas instead.': 'O Courseline não consegue fazer isso no momento. Faça no Canvas.',
 };
