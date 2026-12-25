@@ -98,7 +98,8 @@ Read in Canvas's published code on Dec 25, 2026 (`quiz_submission_service.rb`, `
   its time limit and `lock_at`, or with neither the end of the student's enrolment.
 - **Canvas hands in by itself** an attempt whose end has passed, with the answers it has, but only once something asks
   about it: `GET /courses/:id/quizzes/:qid/submissions` does (in the background, so the next request shows it).
-- A second hand-in is refused with 400 "quiz submission is already complete".
+- A second hand-in is refused with 400 "quiz submission is already complete". So a hand-in Canvas does not answer can safely
+  go again: `useHandIn.ts` gives Submit back after 30 seconds, and takes that refusal as handed in.
 - **Saves can undo each other**: a save reads all the attempt's answers, adds its own and writes them all back, with no
   lock. Two at the same moment can lose one although both answer 200. One request with several answers is safe, but one
   invalid answer in it refuses them all. A flag is such a save too. `useAnswerSaver.ts` sends one at a time.

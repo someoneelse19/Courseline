@@ -22,8 +22,8 @@ type Props = {
   quiz: Quiz;
   sub: QuizSubmission;
   accessCode?: string;
-  /** When the time was up: the numbers of the questions whose last answer Canvas did not take, or may not have. */
-  onDone: (result: QuizSubmission, notTaken: number[], unsure: number[]) => void;
+  /** `forTime`: because the time was up. The numbers of the questions whose last answer Canvas did not take, or may not have. */
+  onDone: (result: QuizSubmission, forTime: boolean, notTaken: number[], unsure: number[]) => void;
 };
 
 export function QuizAttempt(props: Props) {
@@ -148,10 +148,11 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
       // sent, or a file that was still uploading (the hand-in does not wait for it).
       const refused = new Set([...saver.notTaken(), ...uploading.current]);
       const unsent = (q: QuizQuestion, value: Answer) => typeof value === 'string' && value.trim() !== '' && toCanvas(q, value) === undefined;
-      const lost = forTime ? numbered.filter((q) => refused.has(String(q.id)) || (kindOf(q) === 'number' && unsent(q, answersRef.current[String(q.id)] ?? null))) : [];
-      const unsure = new Set(forTime ? saver.unsure() : []);
+      // When the student hands it in, only what was answered while it was on its way.
+      const lost = numbered.filter((q) => refused.has(String(q.id)) || (forTime && kindOf(q) === 'number' && unsent(q, answersRef.current[String(q.id)] ?? null)));
+      const unsure = new Set(saver.unsure());
       const numbers = (qs: QuizQuestion[]) => qs.map((q) => numberOf.get(String(q.id))!);
-      onDone(result, numbers(lost), numbers(numbered.filter((q) => unsure.has(String(q.id)) && !lost.includes(q))));
+      onDone(result, forTime, numbers(lost), numbers(numbered.filter((q) => unsure.has(String(q.id)) && !lost.includes(q))));
     },
   });
   hurryRef.current = hurry;

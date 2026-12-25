@@ -414,14 +414,137 @@ describe('QuizTakePage', () => {
 
     it('takes an attempt Canvas has handed in already as handed in, not an earlier one', async () => {
       api.completeQuizAttempt.mockRejectedValue(new Error('quiz submission is already complete'));
+      api.getMyQuizSubmissions.mockResolvedValue([{ ...complete, attempt: 0, score: 1 }, { ...complete, score: 2 }]);
+      await begin(5);
+      await later(5500);
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent).toContain('Score: 2');
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+    });
+
+    it('goes by the attempt Canvas shows when it does not say that it is complete, not by an earlier one', async () => {
+      api.completeQuizAttempt.mockRejectedValue(new Error('offline'));
       api.getMyQuizSubmissions.mockResolvedValueOnce([{ ...complete, attempt: 0 }]).mockResolvedValue([{ ...complete, attempt: 0 }, { ...complete, score: 2 }]);
       await begin(5);
       await later(5500);
       expect(host.textContent).not.toContain('Quiz submitted');
       await later(1000);
-      expect(host.textContent).toContain('Quiz submitted');
       expect(host.textContent).toContain('Score: 2');
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(2);
+    });
+
+    describe('a hand-in Canvas does not answer', () => {
+      const submit = async () => {
+        const first = button('Submit quiz');
+        if (first) await click(first);
+        await click(button('Submit'));
+      };
+      const comeBack = async () => {
+        act(() => root.unmount());
+        root = createRoot(host);
+        await render();
+        await click(button('Resume attempt'));
+      };
+
+      it.each(['stays', 'leaves and returns'])('gives Submit back after half a minute; the student %s', async (how) => {
+        api.completeQuizAttempt.mockImplementationOnce(never);
+        await begin(600);
+        await choose(1);
+        await submit();
+        await later(5000);
+        if (how !== 'stays') await comeBack();
+        await later(24_000);
+        expect(host.textContent).toContain('Submitting…');
+        await later(1500);
+        expect(host.textContent).toContain('Canvas has not confirmed that the quiz is submitted.');
+        expect(host.textContent).not.toContain('Submitting…');
+        await comeBack(); // a page opened now does not wait for it
+        expect(host.textContent).not.toContain('Submitting…');
+        await submit();
+        await later(500);
+        expect(host.textContent).toContain('Quiz submitted');
+        expect(api.completeQuizAttempt).toHaveBeenCalledTimes(2);
+      });
+
+      it('is submitted when Canvas has it, and when Canvas cannot be asked either there is a Submit', async () => {
+        api.completeQuizAttempt.mockImplementation(never);
+        api.getMyQuizSubmissions.mockImplementation(never);
+        await begin(600);
+        await choose(1);
+        await submit();
+        await later(41_000);
+        expect(host.textContent).toContain('Canvas has not confirmed');
+        api.getMyQuizSubmissions.mockResolvedValue([{ ...complete, score: 2 }]);
+        await submit(); // it has: nothing is sent
+        await later(500);
+        expect(host.textContent).toContain('Score: 2');
+        expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      });
+
+      it('ends on "Quiz submitted" when the answer comes late, and names what was answered since', async () => {
+        api.completeQuizAttempt.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(complete), 45_000)));
+        await begin(600);
+        await choose(1);
+        await submit();
+        await later(31_000);
+        expect(host.textContent).toContain('Canvas has not confirmed');
+        canvas(() => refuse('quiz submission is already complete'));
+        await choose(0);
+        await later(15_000);
+        expect(host.textContent).toContain('Quiz submitted');
+        expect(host.textContent).toContain('already submitted when you gave your last answer to question 1');
+        expect(host.textContent).not.toContain('The time was up');
+      });
+
+      it('"already complete" is enough, although the attempt cannot be read', async () => {
+        api.completeQuizAttempt.mockRejectedValue(new Error('quiz submission is already complete'));
+        api.getMyQuizSubmissions.mockRejectedValue(new Error('offline'));
+        await begin(600);
+        await choose(1);
+        await submit();
+        await later(500);
+        expect(host.textContent).toContain('Quiz submitted');
+        expect(host.textContent).not.toContain('Score');
+      });
+
+      it.each([
+        ['stays', 5000],
+        ['leaves and returns', 5000],
+        ['stays', 26_500], // just before: it still gets some seconds, not those of the next hand-in
+      ])('is sent again before the quiz closes; the student %s, sent after %i ms', async (how, after) => {
+        const end = Date.now() + 34_000;
+        quiz = { ...quiz, time_limit: null, lock_at: new Date(end).toISOString() };
+        const sentAt: number[] = [];
+        api.completeQuizAttempt.mockImplementation(() => {
+          sentAt.push(Date.now());
+          return sentAt.length === 1 ? never() : new Promise((resolve, reject) => setTimeout(() => (Date.now() < end ? resolve(complete) : reject(new Error('quiz is locked'))), 700));
+        });
+        canvas(() => new Promise((resolve) => setTimeout(() => resolve({}), 300)));
+        await begin(34);
+        await choose(1);
+        await later(after);
+        await submit();
+        await later(500);
+        if (how !== 'stays') {
+          api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: (end - Date.now()) / 1000 });
+          await comeBack();
+        }
+        await later(end - Date.now());
+        expect(sentAt).toHaveLength(2);
+        expect(end - sentAt[1]).toBeGreaterThanOrEqual(2000);
+        expect(host.textContent).toContain('Quiz submitted');
+        expect(host.textContent).not.toContain('did not take');
+      });
+
+      it('with a time limit, one that is older than ten seconds is not waited for again', async () => {
+        api.completeQuizAttempt.mockImplementationOnce(never);
+        await begin(20);
+        await choose(1);
+        await submit();
+        await later(21_000);
+        expect(api.completeQuizAttempt).toHaveBeenCalledTimes(2);
+        expect(host.textContent).toContain('Quiz submitted');
+      });
     });
 
     it('says so when Canvas keeps failing, and goes on until it is handed in', async () => {

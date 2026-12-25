@@ -32,6 +32,7 @@ export function QuizTakePage() {
   const [taking, setTaking] = useState<{ sub: QuizSubmission; accessCode?: string } | null>(null);
   const [result, setResult] = useState<QuizSubmission | null>(null);
   const [notTaken, setNotTaken] = useState<number[]>([]);
+  const [forTime, setForTime] = useState(false);
   const [unsure, setUnsure] = useState<number[]>([]);
 
   const canvasUrl = `${baseUrl ?? ''}/courses/${courseId}/quizzes/${quizId}`;
@@ -56,11 +57,12 @@ export function QuizTakePage() {
   const attempts = attemptsOf(q, submissions.data);
   const reason = takenInCanvas(q);
 
-  const done = (sub: QuizSubmission, lost: number[], doubtful: number[]) => {
+  const done = (sub: QuizSubmission, timeUp: boolean, lost: number[], doubtful: number[]) => {
     setTaking(null);
     setResult(sub);
-    setNotTaken(lost);
-    setUnsure(doubtful);
+    setForTime(timeUp);
+    setNotTaken(timeUp ? lost : [...lost, ...doubtful].sort((a, b) => a - b));
+    setUnsure(timeUp ? doubtful : []);
     store.refreshStartingWith(`quizSubmissions:${courseId}:${quizId}`, `quizResult:${courseId}:${quizId}:`);
     if (q.assignment_id != null) refreshAfterSubmit(store, courseId, Number(q.assignment_id));
   };
@@ -72,12 +74,19 @@ export function QuizTakePage() {
       <Card title={t('Quiz submitted')}>
         {notTaken.length > 0 && (
           <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
-            {tn(
-              notTaken.length,
-              'The time was up, and Canvas did not take your last answer to question {list}. If it had saved an earlier answer to it, that one counts.',
-              'The time was up, and Canvas did not take your last answers to questions {list}. Where it had saved an earlier answer, that one counts.',
-              { list: notTaken.join(', ') },
-            )}
+            {forTime
+              ? tn(
+                  notTaken.length,
+                  'The time was up, and Canvas did not take your last answer to question {list}. If it had saved an earlier answer to it, that one counts.',
+                  'The time was up, and Canvas did not take your last answers to questions {list}. Where it had saved an earlier answer, that one counts.',
+                  { list: notTaken.join(', ') },
+                )
+              : tn(
+                  notTaken.length,
+                  'The quiz was already submitted when you gave your last answer to question {list}, so Canvas may not have it.',
+                  'The quiz was already submitted when you gave your last answers to questions {list}, so Canvas may not have them.',
+                  { list: notTaken.join(', ') },
+                )}
           </p>
         )}
         {unsure.length > 0 && (

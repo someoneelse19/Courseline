@@ -35,7 +35,7 @@ export function within<T>(ms: number, promise: Promise<T>): Promise<T> {
 const idOf = (w: QuizAnswerWrite) => String(w.id);
 
 /** What outlives the page: a student can leave the attempt while a save is still on its way, and come back or not. */
-interface Attempted {
+export interface Attempted {
   open: Map<Promise<unknown>, { alone: boolean }>; // requests on their way, late ones too
   /** The page that has the attempt: the one that shows it, or the one left last, which still mends what a late save undoes. */
   page: {
@@ -44,14 +44,16 @@ interface Attempted {
     /** For the next page: the answers Canvas may lack, and those it took only after `readAt`. */
     kept: (readAt: number) => Map<string, QuizAnswerWrite>;
   } | null;
-  /** The student's hand-in, unless it failed: a page opened meanwhile waits for it. */
-  handIn: Promise<QuizSubmission> | null;
+  /** The student's hand-in, until it fails or is given up on: a page opened meanwhile waits for it. */
+  handIn: { request: Promise<QuizSubmission>; sentAt: number } | null;
+  /** A hand-in was given up on: Canvas may have taken it. */
+  mayBeIn: boolean;
 }
 const attempts = new Map<string, Attempted>();
 const attemptedOf = (a: QuizAttempt): Attempted => {
   const key = `${a.submissionId}.${a.attempt}`;
   let it = attempts.get(key);
-  if (!it) attempts.set(key, (it = { open: new Map(), page: null, handIn: null }));
+  if (!it) attempts.set(key, (it = { open: new Map(), page: null, handIn: null, mayBeIn: false }));
   return it;
 };
 /** For tests: as after a reload. */
