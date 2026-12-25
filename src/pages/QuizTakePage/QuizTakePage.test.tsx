@@ -791,9 +791,32 @@ describe('QuizTakePage', () => {
       await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
       await later(21_000);
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
-      expect(host.textContent).toContain('did not take your last answer to question 1.');
+      expect(host.textContent).toContain('The file for question 1 was still uploading when the quiz was submitted');
+      expect(host.textContent).not.toContain('did not take');
       await act(async () => uploaded({ id: 5 }));
       expect(api.answerQuizQuestions).not.toHaveBeenCalled();
+    });
+
+    it.each(['submits anyway', 'waits for it'])('says before a Submit that a file is still uploading; the student %s', async (how) => {
+      questions = [{ id: 105, position: 1, question_type: 'file_upload_question', question_text: '<p>Your drawing</p>', points_possible: 1 }];
+      let uploaded!: (file: unknown) => void;
+      api.uploadQuizFile.mockReturnValueOnce(new Promise((resolve) => (uploaded = resolve)));
+      await begin(600);
+      const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [new File(['x'], 'drawing.png')] });
+      await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+      await click(button('Submit quiz'));
+      expect(host.textContent).toContain('The file for question 1 is still uploading.');
+      if (how === 'waits for it') {
+        await act(async () => uploaded({ id: 5 }));
+        expect(host.textContent).not.toContain('still uploading');
+      }
+      await click(button('Submit'));
+      await later(500);
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent!.includes('was still uploading when the quiz was submitted')).toBe(how === 'submits anyway');
+      expect(host.textContent).not.toContain('already submitted');
+      expect(saves().at(-1)).toEqual(how === 'submits anyway' ? undefined : [[105, [5]]]);
     });
 
     it('names a number that was never one, and so never sent', async () => {

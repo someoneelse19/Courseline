@@ -12,7 +12,7 @@ import { useRecordVisit } from '../../hooks/useRecordVisit';
 import { t, tn } from '../../i18n';
 import { formatPoints } from '../../lib/format';
 import { attemptsOf, takenInCanvas } from '../../lib/quizTaking';
-import { QuizAttempt } from './QuizAttempt';
+import { QuizAttempt, type HandedIn } from './QuizAttempt';
 import { QuizIntro } from './QuizIntro';
 
 // /courses/:courseId/quizzes/:quizId/take: a classic quiz taken in Courseline (token mode). First what the quiz is and
@@ -31,9 +31,7 @@ export function QuizTakePage() {
   useRecordVisit(quiz.data?.title, useCourse(courseId).data?.name);
   const [taking, setTaking] = useState<{ sub: QuizSubmission; accessCode?: string } | null>(null);
   const [result, setResult] = useState<QuizSubmission | null>(null);
-  const [notTaken, setNotTaken] = useState<number[]>([]);
-  const [forTime, setForTime] = useState(false);
-  const [unsure, setUnsure] = useState<number[]>([]);
+  const [{ forTime, notTaken, unsure, uploading }, setHandedIn] = useState<HandedIn>({ forTime: false, notTaken: [], unsure: [], uploading: [] });
 
   const canvasUrl = `${baseUrl ?? ''}/courses/${courseId}/quizzes/${quizId}`;
   const q = quiz.data;
@@ -57,12 +55,11 @@ export function QuizTakePage() {
   const attempts = attemptsOf(q, submissions.data);
   const reason = takenInCanvas(q);
 
-  const done = (sub: QuizSubmission, timeUp: boolean, lost: number[], doubtful: number[]) => {
+  const done = (sub: QuizSubmission, how: HandedIn) => {
     setTaking(null);
     setResult(sub);
-    setForTime(timeUp);
-    setNotTaken(timeUp ? lost : [...lost, ...doubtful].sort((a, b) => a - b));
-    setUnsure(timeUp ? doubtful : []);
+    // Handed in by the student, both are the same: answered while Canvas had the hand-in.
+    setHandedIn(how.forTime ? how : { ...how, notTaken: [...how.notTaken, ...how.unsure].sort((a, b) => a - b), unsure: [] });
     store.refreshStartingWith(`quizSubmissions:${courseId}:${quizId}`, `quizResult:${courseId}:${quizId}:`);
     if (q.assignment_id != null) refreshAfterSubmit(store, courseId, Number(q.assignment_id));
   };
@@ -87,6 +84,16 @@ export function QuizTakePage() {
                   'The quiz was already submitted when you gave your last answers to questions {list}, so Canvas may not have them.',
                   { list: notTaken.join(', ') },
                 )}
+          </p>
+        )}
+        {uploading.length > 0 && (
+          <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
+            {tn(
+              uploading.length,
+              'The file for question {list} was still uploading when the quiz was submitted, so it is not in your attempt.',
+              'The files for questions {list} were still uploading when the quiz was submitted, so they are not in your attempt.',
+              { list: uploading.join(', ') },
+            )}
           </p>
         )}
         {unsure.length > 0 && (
