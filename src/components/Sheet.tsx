@@ -19,7 +19,7 @@ export const barButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full 
  * right. Closes with ✕, Escape, a tap outside, or by pulling its top down. Once something is typed in a form in it, a tap
  * outside does nothing and the others ask first; Back within the page then leaves it open, with the text.
  */
-export function Sheet({ title, onClose, action, children }: { title: ReactNode; onClose: () => void; action?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, label, onClose, action, children }: { title: ReactNode; /** Its name, when `title` is not a text. */ label?: string; onClose: () => void; action?: ReactNode; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useLeaveMotion(box, 'sheet');
   const panel = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export function Sheet({ title, onClose, action, children }: { title: ReactNode; 
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label={typeof title === 'string' ? title : undefined}
+        aria-label={label ?? (typeof title === 'string' ? title : undefined)}
         tabIndex={-1}
         onInput={onInput}
         style={pull ? { translate: `0 ${pull}px` } : undefined}

@@ -855,6 +855,7 @@ export const es: Record<string, string> = {
   'Cancel your booking “{name}”?': '¿Cancelar tu reserva “{name}”?',
   'Add event': 'Añadir evento',
   'Edit event': 'Editar evento',
+  'New event or note': 'Nuevo evento o recordatorio',
   'New event': 'Nuevo evento',
   'Event title': 'Título del evento',
   'Starts': 'Empieza',

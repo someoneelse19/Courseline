@@ -179,6 +179,7 @@ it.each(['/wide/event/5', '/wide/note/5', '/phone/event/5', '/phone/note/5'])('s
 
 it('the phone’s sheet comes back on the tab it was on, and the tab alone is nothing typed', async () => {
   await go('/phone/new/2026-10-14');
+  expect(document.querySelector('[role=dialog]')!.getAttribute('aria-label')).toBe('New event or note'); // its title is the two tabs
   await press('Note');
   await go('/');
   await go('/phone/new/2026-10-14');
