@@ -117,7 +117,7 @@ const repeatLabel = (r: Repeat) => ({ none: t('Does not repeat'), daily: t('Ever
  * Add or edit a personal event: title, day, start and end time or all day, optional place; a new one can repeat (a
  * series of up to REPEAT_MAX) and starts at `time`, for an hour. Editing one of a series changes that one only.
  */
-export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, onCancel }: { userId: number; day: string; time?: string; event?: CalendarEvent; onDone: () => void; onCancel: () => void }) {
+export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, onCancel, leave }: { userId: number; day: string; time?: string; event?: CalendarEvent; onDone: () => void; onCancel: () => void; /** Asks for this form and those beside it (`useTyped`). */ leave?: (then: () => void) => void }) {
   const api = useApi();
   const typed = useUnsaved<PersonalEventFields>(
     event ? `event ${event.id}` : `new event ${day}`,
@@ -146,7 +146,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
   };
 
   return (
-    <form {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3" aria-label={event ? t('Edit event') : t('New event')}>
+    <form data-typed={typed.typed || undefined} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3" aria-label={event ? t('Edit event') : t('New event')}>
       <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setFailed(null))} changed={event && changedInCanvas()} day={!event && fields.date !== day ? fields.date : undefined} />
       <input value={fields.title} onChange={set('title')} placeholder={t('Event title')} aria-label={t('Event title')} required className={`${fieldClass} w-full px-2 py-1.5`} />
       <input value={fields.location} onChange={set('location')} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${fieldClass} w-full px-2 py-1.5`} />
@@ -186,7 +186,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
       {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={() => discardFirst(typed.typed, () => (typed.forget(), onCancel()))} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => (leave ? leave(onCancel) : discardFirst(typed.typed, () => (typed.forget(), onCancel())))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !input} className={buttonClass('primary', 'sm')}>

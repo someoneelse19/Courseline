@@ -25,7 +25,7 @@ export function Sheet({ title, label, onClose, action, children }: { title: Reac
   const panel = useRef<HTMLDivElement>(null);
   const [pull, setPull] = useState(0);
   const from = useRef<number | null>(null);
-  const { onInput, typed, leave: discard } = useTyped();
+  const { onInput, typed, leave: discard } = useTyped(panel);
   const leave = () => discard(onClose);
   useEscape(leave);
   const file = useFilePage(); // opened from the sheet: Back closes only that

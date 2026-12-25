@@ -33,7 +33,7 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
     return () => sizes.disconnect();
   }, [at]);
 
-  const { onInput, typed, leave } = useTyped();
+  const { onInput, typed, leave } = useTyped(ref);
   const close = useRef(onClose);
   close.current = onClose;
   useEscape(() => leave(onClose));

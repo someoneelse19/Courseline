@@ -118,7 +118,7 @@ export function EventSheet({
   const name = kind === 'event' ? t('Event title') : t('Note');
   return (
     <Sheet title={title} label={typeof title === 'string' ? title : t('New event or note')} onClose={onClose} action={<SaveButton label={event || note ? t('Save') : kind === 'event' ? t('Add event') : t('Add note')} disabled={busy || !ready} />}>
-      <form id={FORM} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget}>
+      <form id={FORM} data-typed={typed.typed || undefined} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget}>
         <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), clear())} changed={event || note ? changedInCanvas() : undefined} day={!event && !note && fields.date !== day ? fields.date : undefined} className="px-4 pb-4" />
         <RowGroup>
           <input value={fields.title} onChange={(e) => change({ title: e.target.value })} placeholder={name} aria-label={name} required className={`${bare} block w-full px-4 py-3`} />

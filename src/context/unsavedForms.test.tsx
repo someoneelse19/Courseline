@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useNavigate, useParams, type NavigateFunct
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendarEvent, PlannerNote } from '../api/types';
 import { Popover } from '../components/Calendar';
+import { NewItem } from '../components/Calendar/NewItem';
 import { PersonalEventForm } from '../components/CalendarTools';
 import { EventSheet } from '../components/PhoneCalendar/EventSheet';
 import { AddNoteForm, EditNoteForm } from '../components/TodoCard';
@@ -17,6 +18,7 @@ import { TrailProvider } from './TrailContext';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const api = { createPersonalEvent: vi.fn(), updatePersonalEvent: vi.fn(), createPlannerNote: vi.fn(), updatePlannerNote: vi.fn() };
+vi.mock('../hooks/useCalendarRange', () => ({ useCalendarRefresh: () => done }));
 vi.mock('./AuthContext', () => ({ useApi: () => api, useAuth: () => ({ source: 'token', baseUrl: 'https://school.test', user: { id: '42' } }) }));
 
 let inCanvas = 'Dentist';
@@ -33,6 +35,7 @@ function Screen() {
   const leave = () => navigate('/');
   return (
     <Popover key={what + id} at={at} label="Form" onClose={leave}>
+      {what === 'item' && <NewItem userId={42} courses={[]} notes day={id} onClose={leave} />}
       {what === 'new' && <PersonalEventForm userId={42} day={id} onDone={done} onCancel={leave} />}
       {what === 'event' && <PersonalEventForm userId={42} day="" event={event(n)} onDone={done} onCancel={leave} />}
       {what === 'newnote' && <AddNoteForm courses={[]} day={id} onAdded={done} onCancel={leave} />}
@@ -234,4 +237,65 @@ it('Cancel drops it, and signing out too', async () => {
   await start();
   await go('/wide/new/2026-10-14');
   expect([title().value, note$()]).toEqual(['', null]);
+});
+
+describe('closing a form with text that came back', () => {
+  it.each(['/wide/new/2026-10-14', '/wide/newnote/2026-10-14', '/phone/new/2026-10-14', '/phone/note/5'])('asks, and Discard empties it for the next time (%s)', async (path) => {
+    await go(path);
+    const before = title().value;
+    await type(title(), 'Mine');
+    await go('/');
+    await go(path);
+    await escape(); // nothing typed since it came back
+    await answer('Keep working');
+    expect(title().value).toBe('Mine');
+    await escape();
+    await answer('Discard');
+    expect(title()).toBeNull();
+    await go(path);
+    expect([title().value, note$()]).toEqual([before, null]);
+  });
+});
+
+describe('New event with its Event and Note tabs on a computer', () => {
+  const at = '/wide/item/2026-10-14';
+  const tab = (name: string) => act(async () => [...document.querySelectorAll<HTMLElement>('[role=dialog] button[aria-pressed]')].find((b) => b.textContent === name)!.click());
+  const values = () => [field('Event title').value, field('Note').value];
+
+  it.each([
+    ['Event', 'Event title', 'Note', 'Cancel'],
+    ['Note', 'Note', 'Event', 'Cancel'],
+    ['Event', 'Event title', 'Note', 'Escape'],
+    ['Note', 'Note', 'Event', 'Escape'],
+  ])('asks about what is typed under %s when closed from the other tab, and starts empty next time (%s, %s, %s)', async (from, name, other, how) => {
+    // The button of the tab that shows: the other's is there too, hidden.
+    const close = () => (how === 'Escape' ? escape() : act(async () => [...document.querySelectorAll<HTMLElement>('[role=dialog] button')].find((b) => b.textContent === 'Cancel' && !b.closest('[hidden]'))!.click()));
+    await go(at);
+    await tab(from);
+    await type(field(name), 'Mine');
+    await tab(other);
+    await close();
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
+    expect(field(name).value).toBe('Mine');
+    await close();
+    await answer('Discard');
+    expect([question(), field(name)]).toEqual([null, null]);
+    await go(at);
+    expect([values(), note$()]).toEqual([['', ''], null]);
+  });
+
+  it('left with the page, both are there again, and it opens on the note when only that was written', async () => {
+    const shows = () => (field('Note').closest('[hidden]') ? 'event' : 'note');
+    await go(at);
+    expect(shows()).toBe('event');
+    await tab('Note');
+    await type(field('Note'), 'Buy gloves');
+    await go('/');
+    await go(at);
+    expect([shows(), field('Note').value, note$()]).toEqual(['note', 'Buy gloves', BACK]);
+    await type(field('Event title'), 'Dentist');
+    await go('/');
+    await go(at);
+    expect([shows(), values()]).toEqual(['event', ['Dentist', 'Buy gloves']]);
+  });
 });

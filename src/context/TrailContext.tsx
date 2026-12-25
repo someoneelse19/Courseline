@@ -161,6 +161,12 @@ const same = (a: unknown, b: unknown) => {
   return text(a) === text(b);
 };
 
+/** Whether something typed is kept for this `id` of useUnsaved, for a form that a button opens: it opens by itself then. */
+export const useHasUnsaved = () => {
+  const kept = useUnsent();
+  return (id: string) => !!kept?.has(`unsaved ${id}`);
+};
+
 /**
  * useState for a form's fields that outlives the form: left with something typed (Back, a swipe, a link), the same form
  * opens with it again. `id` says what is written, with its number, so that it never comes back in another one ("new …" for
