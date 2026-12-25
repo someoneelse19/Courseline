@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../context/ThemeContext';
+import { pressShiftEnter } from '../../test/keys';
 import { RichTextEditor } from './RichTextEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -129,6 +130,34 @@ describe('RichTextEditor', () => {
     await click('Back to the rich text editor');
     expect(host.querySelector('[contenteditable]')!.innerHTML).toContain('new <em>text</em>');
     expect(last()).not.toContain('script');
+  });
+
+  it('breaks the line on Shift+Enter, and sends instead where its text goes to people', async () => {
+    const box = () => host.querySelector('[contenteditable]')!;
+    const breaks = () => box().querySelectorAll('br:not(.ProseMirror-trailingBreak)').length;
+    const listed = async () => {
+      await click('Keyboard shortcuts');
+      const rows = [...host.querySelectorAll('tr')].map((r) => [...r.cells].map((c) => c.textContent)).filter(([keys]) => /\+Enter$/.test(keys!));
+      await click('Keyboard shortcuts');
+      return rows.map(([keys, what]) => [keys!.replace(/^(⌘|Ctrl)/, 'Mod'), what]);
+    };
+    await act(async () => void pressShiftEnter(box()));
+    expect(breaks()).toBe(1);
+    expect(await listed()).toEqual([['Shift+Enter', 'Line break']]);
+
+    const onSend = vi.fn();
+    await act(async () => root.render(<RichTextEditor key="sends" value="<p>hello</p>" onChange={onChange} onSend={onSend} ariaLabel="Answer" baseUrl="https://school.test" userId={5} />));
+    expect(await listed()).toEqual([['Shift+Enter', 'Send'], ['Mod+Enter', 'Line break']]);
+    // An iPhone's own Shift, before a capital: no Shift key was pressed.
+    await act(async () => void box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, shiftKey: true, bubbles: true, cancelable: true })));
+    expect(onSend).not.toHaveBeenCalled();
+    const before = box().innerHTML;
+    await act(async () => void pressShiftEnter(box()));
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(box().innerHTML).toBe(before);
+    await click('Edit the HTML');
+    await act(async () => void pressShiftEnter(host.querySelector('textarea')!));
+    expect(onSend).toHaveBeenCalledTimes(2);
   });
 
   it('has no white-page switch in light mode', () => {

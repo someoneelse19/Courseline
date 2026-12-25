@@ -9,9 +9,9 @@ import { answer, question } from '../test/question';
 vi.mock('../context/AuthContext', () => ({ useApi: () => ({ uploadEditorFile: vi.fn() }), useAuth: () => ({ baseUrl: 'https://school.test', user: { id: 5 } }) }));
 // The real editor (Tiptap) has its own tests; a plain box that holds HTML stands in for it.
 vi.mock('./RichTextEditor', () => ({
-  RichTextEditor: ({ value, onChange, onReady }: { value: string; onChange: (html: string) => void; onReady?: (html: string) => void }) => {
+  RichTextEditor: ({ value, onChange, onReady, onSend }: { value: string; onSend?: () => void; onChange: (html: string) => void; onReady?: (html: string) => void }) => {
     useEffect(() => void onReady?.(`${value}<!-- own -->`), []);
-    return <textarea data-testid="editor" defaultValue={value} onChange={(e) => onChange(e.target.value)} />;
+    return <textarea data-testid="editor" defaultValue={value} onChange={(e) => onChange(e.target.value)} onDoubleClick={onSend} />;
   },
 }));
 
@@ -129,6 +129,25 @@ describe('RichTextOverlay', () => {
       expect(document.querySelector('[role=dialog]')).toBeNull();
       expect(question()).toBeNull();
     });
+  });
+
+  it('lets the editor send only where its button sends to people, and only when the button could be pressed', async () => {
+    const onSave = vi.fn(async () => {});
+    const show = async (props: { sends?: boolean; canSave?: boolean }) => {
+      await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={onSave} onClose={() => {}} {...props} />));
+      await settle();
+    };
+    const send = () => act(async () => void document.querySelector('[data-testid=editor]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    await show({});
+    await send();
+    expect(button('Send').title).toBe('');
+    await show({ sends: true, canSave: false });
+    await send();
+    expect(onSave).not.toHaveBeenCalled();
+    await show({ sends: true });
+    expect(button('Send').title).toBe('Send (Shift+Enter)');
+    await send();
+    expect(onSave).toHaveBeenCalledOnce();
   });
 
   it('cannot save while something else is missing (a title)', async () => {

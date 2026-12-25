@@ -56,11 +56,11 @@ export function otherPeople(c: Pick<Conversation, 'participants'>, meId: number 
   return others.length ? others : c.participants;
 }
 
-/** "Ana, Luis and 3 others". */
+/** "Ana, Luis and Eva", or "Ana, Luis and 2 others" from four people on. */
 export function peopleLabel(people: readonly ConversationParticipant[]): string {
   const names = people.map((p) => p.name).filter(Boolean);
   if (!names.length) return t('(no one)');
-  if (names.length <= 2) return names.join(` ${t('and')} `);
+  if (names.length <= 3) return [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(` ${t('and')} `);
   return t('{first}, {second} and {n} others', { first: names[0], second: names[1], n: names.length - 2 });
 }
 

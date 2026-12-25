@@ -92,7 +92,8 @@ and [risk 17](../security.md#risk-register)).
   (`getCommentThreads`, GraphQL `viewableSubmissionsConnection`; REST has no such list). A row shows the newest comment
   and opens the assignment, where they are all read and answered. At most 250 submissions; the course and person
   filters and the search work on what is loaded. Seen on the school's Canvas, Dec 20, 2026.
-- **Reply.** Enter sends, Shift+Enter adds a line (ignored while an input method is composing); the box grows to
+- **Reply.** Shift+Enter sends, Enter adds a line, in every box that sends (`lib/sendKey.ts`: only a Shift key really held
+  down counts, as an iPhone reports Shift by itself before a capital; ignored while an input method is composing). The box grows to
   160 px. `replyToConversation(id, body, files)` uploads each attachment first (three-step upload into the student's
   "conversation attachments" folder), then posts `add_message` with their ids. The message shows at once (Canvas's
   answer, or a local copy) and the lists and thread reload.

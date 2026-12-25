@@ -16,6 +16,7 @@ import { resetReadHere } from './lib/canvasRead';
 import { resetFeedbackSeen } from './lib/feedback';
 import { resetWelcome } from './lib/welcome';
 import { choose, dropdown } from './test/select';
+import { pressShiftEnter } from './test/keys';
 
 // Smoke test for the screens: every route renders against a small fake Canvas, through the real providers,
 // cache and lazy-loaded pages. It checks the screens come up with their data, not how they look.
@@ -196,7 +197,7 @@ describe('replies to an announcement', () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, text);
         box.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+      await act(async () => void pressShiftEnter(box));
     };
     const bubbles = () => [...host.querySelectorAll('.rounded-2xl:not(textarea)')].map((b) => [b.textContent, b.classList.contains('bubble-mine')]);
 
@@ -290,7 +291,7 @@ describe('answering one message in Messages', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Friday');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    await act(async () => void pressShiftEnter(box));
     await until('Prof RiveraWhen can you meet?Friday');
     const post = calls.find((c) => path(c).endsWith('/add_message'))!;
     expect(JSON.parse(String(post.init!.body)).body).toBe('Friday\n\n> Prof Rivera: When can you meet?');

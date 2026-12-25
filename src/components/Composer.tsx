@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { t } from '../i18n';
 import type { QuotedMessage } from '../lib/messages';
+import { withSendKey } from '../lib/sendKey';
 import { Quote } from './ChatBubbles';
 import { UiIcon } from './icons';
 import { MessageInput, type MentionSupport } from './MessageInput';
 import { RemoveButton } from './ui';
 
-// The box a message is written in: the attach button, the text (Enter sends) and Send. Used wherever the student writes
+// The box a message is written in: the attach button, the text (Shift+Enter sends, Enter is a new line) and Send. Used wherever the student writes
 // to someone: Messages, the replies to announcements and discussions, the comments on a submission and a peer review.
 
 const MAX_FILES = 10;
@@ -79,7 +80,7 @@ export function AttachedFiles({ files, onRemove, disabled }: { files: File[]; on
 }
 
 /**
- * The whole box, to put inside a <form> whose onSubmit sends (the Send button); `onSend` is for Enter. `attach` (from useAttachments) left out: no files can be added. `canSend`: anything else the caller
+ * The whole box, to put inside a <form> whose onSubmit sends (the Send button); `onSend` is for Shift+Enter, and only called when the button could be pressed. `attach` (from useAttachments) left out: no files can be added. `canSend`: anything else the caller
  * needs before sending (recipients). `answering`: the message being answered, quoted above with a × to drop it. `focusOn`: the text gets the focus when this changes to something.
  */
 export function Composer({
@@ -119,6 +120,7 @@ export function Composer({
 }) {
   const problem = error ?? attach?.problem;
   const empty = !text.trim() && !(fileAlone && attach?.files.length);
+  const blocked = sending || !canSend || empty;
   return (
     <>
       {problem && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{problem}</p>}
@@ -145,11 +147,11 @@ export function Composer({
             <UiIcon name="pencil" className="h-5 w-5" />
           </button>
         )}
-        <MessageInput value={text} onChange={onText} onSend={onSend} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
+        <MessageInput value={text} onChange={onText} onSend={() => !blocked && onSend()} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
-          disabled={sending || !canSend || empty}
-          title={t('Send')}
+          disabled={blocked}
+          title={withSendKey(t('Send'))}
           // As tall as the attach button and one line of the box, so the three line up; on a phone, a round icon.
           className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-accent-600 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50 ${narrow ? 'w-10' : 'px-4 max-md:w-10 max-md:px-0'}`}
         >
