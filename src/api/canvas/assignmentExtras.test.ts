@@ -253,7 +253,7 @@ describe('grading standards', () => {
   it('falls back to the list of visible standards when the single one is refused', async () => {
     const { calls } = installFetch(({ url }) =>
       url.pathname === '/api/v1/courses/7/grading_standards/5'
-        ? new Response(JSON.stringify({ errors: [{ message: 'user not authorized to perform that action' }] }), { status: 401 })
+        ? new Response(JSON.stringify({ status: 'unauthorized', errors: [{ message: 'user not authorized to perform that action' }] }), { status: 401 })
         : url.pathname === '/api/v1/courses/7/grading_standards'
           ? json([{ id: 4, grading_scheme: [{ name: 'X', value: 0 }] }, { id: 5, grading_scheme: scheme }])
           : undefined,

@@ -136,4 +136,21 @@ describe('AuthContext: the saved token is encrypted', () => {
     expect(localStorage.getItem(KEY)).toBeNull();
     await m.unmount();
   });
+
+  it('keeps a new sign-in when Canvas only then rejects the token of the one before', async () => {
+    setKeyStore(memoryStore());
+    let reject = () => {};
+    const late = new Promise<Response>((done) => (reject = () => done(new Response(JSON.stringify({ errors: [{ message: 'Invalid access token.' }] }), { status: 401 }))));
+    const good = fetch;
+    let first = true;
+    vi.stubGlobal('fetch', vi.fn((...args: Parameters<typeof fetch>) => (first ? ((first = false), late) : good(...args))));
+    const page = await mount();
+    await page.press('login');
+    await page.press('login');
+    expect(page.text()).toBe('authenticated|typed-token');
+    await act(async () => reject());
+    await settle();
+    expect(page.text()).toBe('authenticated|typed-token');
+    await page.unmount();
+  });
 });

@@ -20,9 +20,10 @@
   `unauthenticated` (login screen) with an error message. In extension mode an empty snapshot also means
   `unauthenticated` (the login page explains what to do and keeps listening, so the first capture signs the student
   in), and an extension that does not answer in time leaves a signed-in student signed in.
-- `createCanvasApi` is given `onUnauthorized: logout`, so **any 401 about a bad token returns you to the login
-  screen**. (A 401 whose message says "not authorized" is treated as a permission problem, not a bad token — see
-  [Canvas quirks](../canvas-quirks.md).)
+- `createCanvasApi` is given `onUnauthorized: logout`, so **a token Canvas rejects returns you to the login
+  screen**. Most 401s are not that but a permission problem (`forbidden`): `api/tokenVerdict.ts` reads which, and where
+  the answer does not say, the client asks Canvas for `/users/self` once. No answer to that question signs nobody out.
+  See [Canvas quirks](../canvas-quirks.md).
 - `useApi()` returns the API object (either kind; both have the `CanvasApi` type) and throws if called while logged out.
   `useAuth()` exposes `status`, `user`, `api`, `baseUrl`, `token`, `login`, `logout`, `error`, and for extension mode
   `source` (`'token'` or `'extension'`), `snapshot`, `dataVersion` (changes when new captured data arrives, see

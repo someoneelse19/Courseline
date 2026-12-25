@@ -2,6 +2,7 @@
 // Knows nothing about specific endpoints — see canvas/ for those.
 
 import { withMore, type CutList } from './cutList';
+import { tokenVerdict } from './tokenVerdict';
 
 export type ErrorKind =
   | 'unauthorized' // bad/expired/revoked token
@@ -32,7 +33,7 @@ export interface ClientConfig {
   token: string;
   /** If set, requests go to this same-origin prefix (Vite dev proxy) instead of baseUrl. */
   proxyPrefix?: string;
-  /** Called on any 401 so the app can drop the bad token and show login. */
+  /** Called when Canvas rejects the token (not on every 401) so the app can drop it and show login. */
   onUnauthorized?: () => void;
 }
 
@@ -94,19 +95,17 @@ function parseNextLink(header: string | null): string | null {
   return null;
 }
 
-async function toApiError(res: Response): Promise<CanvasApiError> {
-  // Canvas error bodies look like {"errors":[{"message":"..."}]} but rate-limit
+/** `tokenRejected`: asks Canvas whether the token is still good, for a 401 that does not say. */
+async function toApiError(res: Response, tokenRejected: () => Promise<boolean>): Promise<CanvasApiError> {
+  // Canvas error bodies look like {"errors":[{"message":"..."}]} or {"message":"..."}, but rate-limit
   // responses are plain text, so be defensive.
-  let detail = '';
+  const text = await res.text().catch(() => '');
+  let detail = /^\s*</.test(text) ? '' : text; // a whole web page says nothing in a line
   try {
-    const text = await res.text();
-    try {
-      detail = JSON.parse(text)?.errors?.[0]?.message ?? text;
-    } catch {
-      detail = text;
-    }
+    const answer = JSON.parse(text);
+    detail = answer?.errors?.[0]?.message ?? answer?.message ?? text;
   } catch {
-    /* ignore */
+    /* not JSON */
   }
 
   // QUIRK: rate limiting is signalled with 403 (body "403 Forbidden (Rate Limit
@@ -114,14 +113,14 @@ async function toApiError(res: Response): Promise<CanvasApiError> {
   if (res.status === 429 || (res.status === 403 && /rate limit/i.test(detail))) {
     return new CanvasApiError('Canvas rate limit hit. Wait a few seconds and retry.', res.status, 'rate_limit');
   }
-  // QUIRK: Canvas uses 401 for BOTH a bad token ("Invalid access token.") and for
-  // "you may not access this" ("user not authorized to perform that action", e.g. a
-  // course with its Files tab disabled). Only the first means we should log out.
-  if (res.status === 401 && /not authorized/i.test(detail)) {
-    return new CanvasApiError(detail, 401, 'forbidden');
-  }
+  // QUIRK: Canvas uses 401 for BOTH a bad token and "you may not access this" (a hidden tab, a quiz's hidden results).
+  // Only the first means we should log out, so where the answer does not say which (tokenVerdict.ts), Canvas is asked.
   if (res.status === 401) {
-    return new CanvasApiError('Canvas rejected the token (invalid, expired, or revoked).', 401, 'unauthorized');
+    const verdict = tokenVerdict(text);
+    if (verdict === 'rejected' || (verdict !== 'known' && (await tokenRejected()))) {
+      return new CanvasApiError('Canvas rejected the token (invalid, expired, or revoked).', 401, 'unauthorized');
+    }
+    return new CanvasApiError(detail || 'You do not have permission to view this.', 401, 'forbidden');
   }
   if (res.status === 403) {
     return new CanvasApiError(detail || 'You do not have permission to view this.', 403, 'forbidden');
@@ -161,7 +160,27 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
   const origin = proxyPrefix ?? canvasBase;
   const apiRoot = `${origin}/api/v1`;
 
+  /**
+   * Asks Canvas for the student themself, which takes no more than a good token. True only if Canvas says no to that: with
+   * no connection, a server error or the rate limit the token counts as good. One question for all the 401s of a moment:
+   * its answer holds for every request sent (`sent`) before it came.
+   */
+  let asking: Promise<boolean> | null = null;
+  let goodAt = -Infinity;
+  const ask = async () => {
+    try {
+      const res = await fetch(`${apiRoot}/users/self`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, credentials: 'omit' });
+      if (res.status === 401 && ['rejected', 'unclear'].includes(tokenVerdict(await res.text()))) return true;
+    } catch {
+      /* no answer */
+    }
+    goodAt = performance.now();
+    return false;
+  };
+  const tokenRejected = async (sent: number) => goodAt < sent && (asking ??= ask().finally(() => (asking = null)));
+
   async function fetchUrl(url: string, init?: RequestInit): Promise<Response> {
+    const sent = performance.now();
     let res: Response;
     try {
       res = await fetch(url, {
@@ -189,7 +208,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     }
 
     if (!res.ok) {
-      const err = await toApiError(res);
+      const err = await toApiError(res, () => tokenRejected(sent));
       if (err.kind === 'unauthorized') onUnauthorized?.();
       throw err;
     }
