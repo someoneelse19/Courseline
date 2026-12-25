@@ -75,7 +75,8 @@
   that off. A small control that cannot grow
   takes `tapAreaClass`. The name that opens a list's row (a file, a unit item, a person) takes `rowLinkClass`, so a tap
   anywhere on the row opens it: the row is `relative`, and any other link or button in it comes after the name and is
-  `relative` too, to keep its own taps. In a table the first cell is the `relative` one (Safari ignores it on a `tr`).
+  `relative` too, to keep its own taps. In a table the first cell is the `relative` one (Safari ignores it on a `tr`),
+  so there only that cell opens it.
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
   its results in a panel under it, `SearchBox`.
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on

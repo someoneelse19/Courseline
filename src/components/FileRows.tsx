@@ -22,7 +22,7 @@ export function FileRows({ files, actions }: { files: CourseFile[]; actions?: (f
         return (
           <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
             {/* The part a tap opens, as tall as the row; the buttons, and a form of theirs under it, are outside. */}
-            <span className="relative -my-2.5 flex min-w-0 flex-1 items-center gap-3 py-2.5">
+            <span className="relative -my-2.5 flex min-w-0 flex-1 items-center self-stretch gap-3 py-2.5">
               <span className={kind.className}>
                 <UiIcon name={kind.name} />
               </span>

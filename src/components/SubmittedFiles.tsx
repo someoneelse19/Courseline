@@ -50,7 +50,11 @@ function SubmittedRow({ courseId, item, assignment }: { courseId: number; item: 
           {file.display_name}
         </button>
         <span className="block text-xs text-muted">
-          <Link to={`/courses/${courseId}/assignments/${item.assignmentId}`} className="relative hover:underline">
+          {/* Its taps reach down to the row's edge, and only a little up, where the file's name is. */}
+          <Link
+            to={`/courses/${courseId}/assignments/${item.assignmentId}`}
+            className="relative hover:underline pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-bottom-2.5 pointer-coarse:after:-top-1 pointer-coarse:after:content-['']"
+          >
             {assignment ?? t('Assignment')}
           </Link>
           {meta && ` · ${meta}`}
