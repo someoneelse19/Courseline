@@ -150,6 +150,23 @@ describe('RichTextOverlay', () => {
     expect(onSave).toHaveBeenCalledOnce();
   });
 
+  it('after sending, has the focus back when it failed, and gives it to the box that stays when it went', async () => {
+    const stays = host.parentElement!.appendChild(document.createElement('textarea'));
+    let end: { sent: () => void; failed: (e: Error) => void } | undefined;
+    const onSave = () => new Promise<void>((sent, failed) => (end = { sent: () => (act(() => root.render(null)), sent()), failed }));
+    await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" sends boxAfter={() => stays} onSave={onSave} onClose={() => {}} />));
+    await settle();
+    const editor = document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!;
+    const send = () => act(async () => (editor.focus(), void editor.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), editor.blur())); // as `inert` does in a browser
+    await send();
+    await act(async () => end!.failed(new Error('no')));
+    expect(document.activeElement).toBe(editor);
+    await send();
+    await act(async () => end!.sent());
+    expect(document.activeElement).toBe(stays);
+    stays.remove();
+  });
+
   it('cannot save while something else is missing (a title)', async () => {
     await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="New" initial="<p>Hi</p>" ariaLabel="New" saveLabel="Start" canSave={false} onSave={vi.fn()} onClose={() => {}} />));
     await settle();

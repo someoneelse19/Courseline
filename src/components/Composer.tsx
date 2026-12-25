@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useFocusBack } from '../hooks/useFocusBack';
 import { t } from '../i18n';
 import type { QuotedMessage } from '../lib/messages';
 import { withSendKey } from '../lib/sendKey';
@@ -121,6 +122,13 @@ export function Composer({
   const problem = error ?? attach?.problem;
   const empty = !text.trim() && !(fileAlone && attach?.files.length);
   const blocked = sending || !canSend || empty;
+  const row = useRef<HTMLDivElement>(null);
+  const byKey = useFocusBack(sending, () => row.current?.querySelector('textarea'));
+  const sendByKey = () => {
+    if (blocked) return;
+    byKey.current = true;
+    onSend();
+  };
   return (
     <>
       {problem && <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300">{problem}</p>}
@@ -133,7 +141,7 @@ export function Composer({
         </div>
       )}
       {attach && <AttachedFiles files={attach.files} onRemove={attach.remove} disabled={sending} />}
-      <div className="flex items-end gap-2">
+      <div ref={row} className="flex items-end gap-2">
         {attach && <AttachButton onPick={attach.add} disabled={sending} multiple={attach.max > 1} />}
         {onFormat && (
           <button
@@ -147,9 +155,10 @@ export function Composer({
             <UiIcon name="pencil" className="h-5 w-5" />
           </button>
         )}
-        <MessageInput value={text} onChange={onText} onSend={() => !blocked && onSend()} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
+        <MessageInput value={text} onChange={onText} onSend={sendByKey} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
+          onClick={() => void (byKey.current = false)}
           disabled={blocked}
           title={withSendKey(t('Send'))}
           // As tall as the attach button and one line of the box, so the three line up; on a phone, a round icon.

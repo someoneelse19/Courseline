@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useUnsaved } from '../context/TrailContext';
+import { useFocusBack } from '../hooks/useFocusBack';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
 import { withSendKey } from '../lib/sendKey';
@@ -28,6 +29,7 @@ export function RichTextOverlay({
   placeholder,
   saveLabel,
   sends = false,
+  boxAfter,
   canSave = true,
   heading,
   keepAs,
@@ -44,6 +46,8 @@ export function RichTextOverlay({
   saveLabel: string;
   /** The button sends the text to people, so Shift+Enter does too. Not where it saves, or is part of handing in work. */
   sends?: boolean;
+  /** The box that stays on the page once this one has sent: the next text is written there. */
+  boxAfter?: () => HTMLElement | null | undefined;
   /** Something else must be filled in too (a title). */
   canSave?: boolean;
   /** The title it has, or '': shows a field for it above the text, which must be filled in to save. */
@@ -65,6 +69,8 @@ export function RichTextOverlay({
   const asOpened = useRef(initial);
   const changed = !onTyped && text.typed;
   const ready = canSave && !isEditorEmpty(html) && (heading === undefined || !!text.value.heading.trim());
+  const editor = useRef<HTMLDivElement>(null);
+  const byKey = useFocusBack(sends && saving, () => editor.current?.querySelector<HTMLElement>('[contenteditable=true], textarea'), boxAfter);
   const leave = () =>
     discardFirst(changed, () => {
       text.forget();
@@ -74,9 +80,10 @@ export function RichTextOverlay({
     text.change({ html: next === asOpened.current ? initial : next });
     onTyped?.(isEditorEmpty(next) ? '' : cleanEditorHtml(next));
   };
-  const save = async () => {
+  const save = async (key = false) => {
     if (!onSave) return onClose();
     if (saving || !ready) return;
+    byKey.current = key;
     setSaving(true);
     setError(null);
     try {
@@ -135,9 +142,9 @@ export function RichTextOverlay({
               />
             </div>
           )}
-          <div className="min-h-0 flex-1">
+          <div ref={editor} className="min-h-0 flex-1">
             <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
-              <RichTextEditor key={round} value={html} onChange={type} onSend={sends ? () => void save() : undefined} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+              <RichTextEditor key={round} value={html} onChange={type} onSend={sends ? () => void save(true) : undefined} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
             </Suspense>
           </div>
         </div>
