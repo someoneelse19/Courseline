@@ -29,11 +29,25 @@
       // Apply the saved theme, or the device's when none was picked, before first paint to avoid
       // a light-mode flash.
       // Keep in sync with src/context/ThemeContext.tsx.
+      var t = null;
+      var deviceDark = false;
       try {
-        var t = localStorage.getItem('theme');
-        var dark = t === 'light' || t === 'dark' ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (dark) document.documentElement.classList.add('dark');
+        deviceDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       } catch (e) {}
+      try {
+        t = localStorage.getItem('theme');
+        // Once per browser: until Dec 25, 2026 the first visit saved what the device said as if it had been picked. A
+        // saved theme the same as the device's is dropped, so it follows the device from now on; another was a choice.
+        // Marked first: if that cannot be saved, nothing is dropped, or a later choice would be too.
+        if (localStorage.getItem('courseline.theme-checked') === null) {
+          localStorage.setItem('courseline.theme-checked', '1');
+          if (t === (deviceDark ? 'dark' : 'light')) {
+            localStorage.removeItem('theme');
+            t = null;
+          }
+        }
+      } catch (e) {}
+      if (t === 'dark' || (t !== 'light' && deviceDark)) document.documentElement.classList.add('dark');
       // And the accessibility settings (src/lib/a11y.ts): higher contrast, the dyslexia-friendly font.
       try {
         var a = JSON.parse(localStorage.getItem('courseline.a11y') || 'null');
