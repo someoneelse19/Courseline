@@ -104,9 +104,17 @@ describe('ItemActions', () => {
       expect([question(), input()]).toEqual([null, null]);
       await click(open);
       await type(input()!, 'Labs');
-      await click('Cancel');
-      expect(await answer('Keep working')).toBe('Discard what you typed?');
-      expect(input()!.value).toBe('Labs');
+      for (const way of ['Cancel', open]) {
+        await click(way);
+        expect(await answer('Keep working')).toBe('Discard what you typed?');
+        expect(input()!.value).toBe('Labs');
+      }
+      await click(open);
+      await answer('Discard');
+      expect(input()).toBeNull();
+      await click(open);
+      expect(input()!.value).toBe(at);
+      await type(input()!, 'Labs');
       await click('Cancel');
       await answer('Discard');
       await click(open);

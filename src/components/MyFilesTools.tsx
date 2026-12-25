@@ -87,7 +87,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
           <UiIcon name="upload" />
           {t('Upload files')}
         </button>
-        <button type="button" disabled={!!progress} onClick={() => (setName(''), setError(null), setNamingIn(naming ? null : folderId))} className={buttonClass('secondary', 'sm')}>
+        <button type="button" disabled={!!progress} onClick={() => discardFirst(naming && !!name, () => (setName(''), setError(null), setNamingIn(naming ? null : folderId)))} className={buttonClass('secondary', 'sm')}>
           <UiIcon name="plus" />
           {t('New folder')}
         </button>
@@ -166,7 +166,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
   };
 
   const button = (m: Exclude<Mode, null>, icon: 'pencil' | 'folder', label: string) => (
-    <button type="button" onClick={() => open(m)} aria-label={label} title={label} aria-pressed={mode === m} className={iconButtonClass('sm')}>
+    <button type="button" onClick={() => discardFirst(mode === 'rename' && value !== name, () => open(m))} aria-label={label} title={label} aria-pressed={mode === m} className={iconButtonClass('sm')}>
       <UiIcon name={icon} className="h-3.5 w-3.5" />
     </button>
   );
