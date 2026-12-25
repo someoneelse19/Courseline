@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The inline script in index.html runs before the app: it moves settings saved under the old product name, then
 // applies the saved theme and accent before first paint. This runs that exact script.
@@ -12,6 +12,7 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   document.documentElement.className = '';
   document.documentElement.removeAttribute('style');
+  vi.unstubAllGlobals();
 });
 
 describe('index.html first-paint script', () => {
@@ -33,6 +34,17 @@ describe('index.html first-paint script', () => {
     run();
     expect(localStorage.getItem('courseline.accent')).toBe('#16a34a');
     expect(localStorage.getItem('better-canvas.accent')).toBeNull();
+  });
+
+  it('follows the device unless light or dark was picked', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true })); // a dark one
+    const dark = (saved: string | null) => {
+      document.documentElement.className = '';
+      if (saved) localStorage.setItem('theme', saved);
+      run();
+      return document.documentElement.classList.contains('dark');
+    };
+    expect([dark(null), dark('light'), dark('dark'), dark('blue')]).toEqual([true, false, true, true]);
   });
 
   it('applies a migrated accent palette and the dark theme in the same pass', () => {

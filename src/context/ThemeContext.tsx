@@ -1,11 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMedia } from '../hooks/usePhone';
 import { applyAccent, isHex } from '../lib/accent';
 
-type Theme = 'light' | 'dark';
+/** What the student picked; `auto` follows the device, also while the app is open. */
+export type ThemeChoice = 'auto' | 'light' | 'dark';
 
 interface ThemeValue {
-  theme: Theme;
-  toggle: () => void;
+  choice: ThemeChoice;
+  setChoice: (choice: ThemeChoice) => void;
+  /** Whether it is dark now: chosen, or the device is. */
+  dark: boolean;
   /** Custom accent color as #rrggbb, or null for the default. */
   accent: string | null;
   setAccent: (hex: string | null) => void;
@@ -13,6 +17,7 @@ interface ThemeValue {
 
 const ThemeContext = createContext<ThemeValue | null>(null);
 
+const THEME_KEY = 'theme';
 const ACCENT_KEY = 'courseline.accent';
 // Computed palette, so the inline script in index.html can apply it before first paint.
 const ACCENT_VARS_KEY = 'courseline.accent-vars';
@@ -27,28 +32,23 @@ function initialAccent(): string | null {
 }
 
 // Keep in sync with the inline script in index.html (prevents a flash on load).
-function initialTheme(): Theme {
+function savedChoice(): ThemeChoice {
   try {
-    const saved = localStorage.getItem('theme');
+    const saved = localStorage.getItem(THEME_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     /* ignore */
   }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'auto';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [choice, choose] = useState<ThemeChoice>(savedChoice);
+  const deviceDark = useMedia('(prefers-color-scheme: dark)');
+  const dark = choice === 'auto' ? deviceDark : choice === 'dark';
   const [accent, setAccent] = useState<string | null>(initialAccent);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    try {
-      localStorage.setItem('theme', theme);
-    } catch {
-      /* ignore */
-    }
-  }, [theme]);
+  useEffect(() => void document.documentElement.classList.toggle('dark', dark), [dark]);
 
   useEffect(() => {
     const vars = applyAccent(accent);
@@ -62,8 +62,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [accent]);
 
-  const toggle = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), []);
-  const value = useMemo(() => ({ theme, toggle, accent, setAccent }), [theme, toggle, accent]);
+  // Saved only here, as it is picked: what the device happened to say must not be kept as if it had been.
+  const setChoice = useCallback((next: ThemeChoice) => {
+    choose(next);
+    try {
+      if (next === 'auto') localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* ignore: still applied for this visit */
+    }
+  }, []);
+  const value = useMemo(() => ({ choice, setChoice, dark, accent, setAccent }), [choice, setChoice, dark, accent]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
@@ -75,5 +84,5 @@ export function useTheme(): ThemeValue {
 
 /** Whether dark mode is on; false outside <ThemeProvider> (components rendered on their own, as in tests). */
 export function useIsDark(): boolean {
-  return useContext(ThemeContext)?.theme === 'dark';
+  return useContext(ThemeContext)?.dark ?? false;
 }

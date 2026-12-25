@@ -26,11 +26,12 @@
           localStorage.removeItem(key);
         });
       } catch (e) {}
-      // Apply the saved/system theme before first paint to avoid a light-mode flash.
+      // Apply the saved theme, or the device's when none was picked, before first paint to avoid
+      // a light-mode flash.
       // Keep in sync with src/context/ThemeContext.tsx.
       try {
         var t = localStorage.getItem('theme');
-        var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var dark = t === 'light' || t === 'dark' ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
         if (dark) document.documentElement.classList.add('dark');
       } catch (e) {}
       // And the accessibility settings (src/lib/a11y.ts): higher contrast, the dyslexia-friendly font.

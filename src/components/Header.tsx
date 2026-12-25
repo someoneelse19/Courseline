@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
@@ -6,7 +6,7 @@ import { LogoutButton } from './LogoutButton';
 import { buttonClass, iconButtonClass } from './ui';
 import { ViewportReadout } from './ViewportReadout';
 
-export function Header({ onMenu }: { onMenu: () => void }) {
+export function Header({ menuOpen, menuButton, onMenu }: { menuOpen: boolean; menuButton: RefObject<HTMLButtonElement>; onMenu: () => void }) {
   const { user } = useAuth();
   const [readout, setReadout] = useState(false);
   const taps = useRef<number[]>([]);
@@ -22,7 +22,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
     // Sticky and opaque although nothing scrolls behind it: a web app on an iPhone's home screen blurs the top of the page
     // unless a sticky or fixed element with a solid background, as wide as the screen, is there (docs/subsystems/styling.md).
     <header className="sticky top-0 z-40 flex min-h-14 shrink-0 items-center gap-3 border-b border-edge bg-surface pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[env(safe-area-inset-top)] max-md:min-h-[calc(3rem+env(safe-area-inset-top))]">
-      <button onClick={onMenu} className={`md:hidden ${iconButtonClass()}`} aria-label={t('Toggle menu')}>
+      <button ref={menuButton} type="button" onClick={onMenu} className={`md:hidden ${iconButtonClass()}`} aria-label={t('Toggle menu')} aria-expanded={menuOpen}>
         <UiIcon name="menu" className="h-5 w-5" />
       </button>
       {/* Five taps: what the phone says about the keyboard (ViewportReadout.tsx). */}

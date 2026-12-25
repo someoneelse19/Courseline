@@ -1,6 +1,7 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { t } from '../i18n';
+import { keepFocus } from '../lib/keepFocus';
 import { onPageLeft } from '../lib/pageLeft';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass } from './ui';
@@ -64,18 +65,11 @@ function open<T>(shown: Shown<T>): Promise<T | null> {
 function Question<T>({ title, text, cancel, choices, safe, onAnswer }: Shown<T> & { onAnswer: (value: T | null) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const no = () => onAnswer(null);
-  // Tab stays in it, as it did in the browser's own box.
-  const keepFocus = (e: KeyboardEvent) => {
-    if (e.key !== 'Tab') return;
-    const buttons = [...box.current!.querySelectorAll('button')];
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    e.preventDefault();
-    buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
-  };
   const kind = safe ? 'primary' : 'danger';
   return (
     <Overlay onClose={no} label={title} describedBy="question-text" alert>
-      <div ref={box} onKeyDown={keepFocus} className="mx-auto max-w-md">
+      {/* Tab stays in it, as it did in the browser's own box. */}
+      <div ref={box} onKeyDown={(e) => keepFocus(e, box.current!)} className="mx-auto max-w-md">
         <OverlayPanel title={title} onClose={no} bodyClassName="space-y-4 p-4 text-sm">
           <p id="question-text" className="[overflow-wrap:anywhere]">
             {text}
