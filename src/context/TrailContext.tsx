@@ -1,17 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from 'react';
 import { useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router-dom';
 import { onPageLeft, pageLeft } from '../lib/pageLeft';
+import { unsentOf, type Unsent } from '../lib/unsent';
 import { advance, loadTrail, placeName, resume, saveTrail, type Trail } from '../lib/trail';
 
 interface TrailValue {
   trail: Trail;
-  /** What useKept keeps, by the history entry's key and its name, and useUnsaved, by what is written. Gone with the provider, so at signing out too. */
+  /** What useKept keeps, by the history entry's key and its name. Gone with the provider, so at signing out too. */
   kept: Map<string, unknown>;
+  /** What useUnsaved keeps, by what is written (lib/unsent.ts). */
+  unsent: Unsent;
 }
 const TrailContext = createContext<TrailValue | null>(null);
 
-/** Follows the screens visited in this tab (lib/trail.ts), for the back links. */
-export function TrailProvider({ children }: { children: ReactNode }) {
+/** Follows the screens visited in this tab (lib/trail.ts), for the back links. `owner`: whose app it is (draftOwner). */
+export function TrailProvider({ owner = null, children }: { owner?: string | null; children: ReactNode }) {
   const { key, pathname, search } = useLocation();
   const type = useNavigationType();
   const step = { key, path: pathname + search };
@@ -22,7 +25,8 @@ export function TrailProvider({ children }: { children: ReactNode }) {
   useEffect(() => saveTrail(next), [next]);
   useEffect(() => pageLeft, [key]); // a question belongs to the screen that asked it
   const kept = useRef(new Map<string, unknown>()).current;
-  const value = useMemo(() => ({ trail: next, kept }), [next, kept]);
+  const [unsent] = useState(() => unsentOf(owner));
+  const value = useMemo(() => ({ trail: next, kept, unsent }), [next, kept, unsent]);
   return <TrailContext.Provider value={value}>{children}</TrailContext.Provider>;
 }
 
@@ -140,6 +144,9 @@ export function useKept<T>(name: string, initial: T): [T, Dispatch<SetStateActio
   return [value, setValue];
 }
 
+/** What is kept of what this student types here (lib/unsent.ts), for what has its own way of keeping it (a quiz). */
+export const useUnsent = () => useContext(TrailContext)?.unsent;
+
 interface Unsaved<T> {
   value: T;
   /** What the form started from when it was typed. */
@@ -148,7 +155,7 @@ interface Unsaved<T> {
   failed?: boolean;
 }
 /** Kept with the text, but nothing typed by themselves: who a reply answers and names, and the tab a form is on. */
-const ASIDE = ['to', 'picked', 'kind'];
+const ASIDE = ['to', 'picked', 'kind', 'toGroup', 'sign'];
 const same = (a: unknown, b: unknown) => {
   const text = (v: unknown) => JSON.stringify(v, (key, x: unknown) => (ASIDE.includes(key) ? undefined : x));
   return text(a) === text(b);
@@ -157,11 +164,12 @@ const same = (a: unknown, b: unknown) => {
 /**
  * useState for a form's fields that outlives the form: left with something typed (Back, a swipe, a link), the same form
  * opens with it again. `id` says what is written, with its number, so that it never comes back in another one ("new …" for
- * what has none yet); null keeps nothing. In memory only. Save it through `send`, and call `forget` when it is discarded. `back`: it came back, and with "changed", what the
+ * what has none yet); null keeps nothing. In memory only (lib/unsent.ts): it also outlives a
+ * sign-in that ends by itself, for the same student. Save it through `send`, and call `forget` when it is discarded. `back`: it came back, and with "changed", what the
  * form starts from (`now`) is no longer what it was then; `failed`: sending it had failed; `restart` drops it. Show both with <TypedBack>.
  */
 export function useUnsaved<T extends object>(id: string | null, now: T) {
-  const kept = useContext(TrailContext)?.kept;
+  const kept = useContext(TrailContext)?.unsent;
   // Both as they were when the form opened: a form never moves to another thing.
   const key = useRef(id && `unsaved ${id}`).current;
   const start = useRef(now).current;
@@ -203,5 +211,7 @@ export function useUnsaved<T extends object>(id: string | null, now: T) {
     show(start);
     setBack(null);
   };
-  return { value, change, typed: !same(value, start), back, failed: !!was?.failed, restart, forget, send };
+  /** The fields as they are now, for what runs over several renders. */
+  const latestValue = () => latest.current;
+  return { value, now: latestValue, change, typed: !same(value, start), back, failed: !!was?.failed, restart, forget, send };
 }

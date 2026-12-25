@@ -14,9 +14,11 @@ import { RemoveButton } from './ui';
 const MAX_FILES = 10;
 const MAX_FILES_BYTES = 25 * 1024 * 1024; // the extension takes the same (extension/lib/message.js)
 
-/** Files to attach: adding (within the limits), removing, and an error when a limit is hit. With `max` 1, a new one replaces it. */
-export function useAttachments(max = MAX_FILES) {
-  const [files, setFiles] = useState<File[]>([]);
+/**
+ * Files to attach: adding (within the limits), removing, and an error when a limit is hit. With `max` 1, a new one replaces it.
+ * `files` and `setFiles` are the draft's, so that the files are kept with the text (`useUnsaved`).
+ */
+export function useAttachments(files: File[], setFiles: (files: File[]) => void, max = MAX_FILES) {
   const [problem, setProblem] = useState<string | null>(null);
   const add = (picked: FileList | null) => {
     if (!picked?.length) return;
@@ -26,8 +28,8 @@ export function useAttachments(max = MAX_FILES) {
     setProblem(null);
     setFiles(next);
   };
-  const remove = (i: number) => setFiles((list) => list.filter((_, j) => j !== i));
-  return { files, add, remove, clear: () => setFiles([]), problem, max };
+  const remove = (i: number) => setFiles(files.filter((_, j) => j !== i));
+  return { files, add, remove, problem, max };
 }
 
 /**

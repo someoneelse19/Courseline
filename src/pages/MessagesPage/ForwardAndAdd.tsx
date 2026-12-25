@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import type { Conversation } from '../../api/types';
 import { Composer, useAttachments } from '../../components/Composer';
 import { discardFirst } from '../../components/Question';
+import { TypedBack } from '../../components/TypedBack';
 import { buttonClass, ErrorMessage } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
-import { useOnScreen } from '../../context/TrailContext';
+import { useOnScreen, useUnsaved } from '../../context/TrailContext';
 import { forwardSubject } from '../../lib/messages';
 import { t, tn } from '../../i18n';
 import { useMailRefresh } from './mailActions';
@@ -47,26 +48,28 @@ export function ForwardForm({ conversation, onClose }: { conversation: Conversat
   const navigate = useNavigate();
   const onScreen = useOnScreen();
   const refresh = useMailRefresh();
-  const [courseId, setCourseId] = useState<number | null>(courseOf(conversation.context_code));
-  const [to, setTo] = useState<number[]>([]);
-  const [text, setText] = useState('');
+  const draft = useUnsaved(`forward ${conversation.id}`, { text: '', files: [] as File[], to: { courseId: courseOf(conversation.context_code), people: [] as number[] } });
+  const { text } = draft.value;
+  const { courseId, people: to } = draft.value.to;
+  const address = (part: Partial<typeof draft.value.to>) => draft.change({ to: { ...draft.now().to, ...part } });
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const attach = useAttachments();
+  const attach = useAttachments(draft.value.files, (files) => draft.change({ files }));
   const ids = (conversation.messages ?? []).map((m) => String(m.id));
   const send = async () => {
     if (sending || !to.length || !text.trim()) return;
     setSending(true);
     setError(null);
     try {
-      const created = await api.createConversation({
+      const created = await draft.send(() => api.createConversation({
         recipients: to,
         subject: forwardSubject(conversation.subject),
         body: text.trim(),
         contextCode: courseId ? `course_${courseId}` : undefined,
         files: attach.files,
         forwardedMessageIds: ids,
-      });
+      }));
+      draft.restart();
       refresh();
       if (onScreen()) navigate(created[0] ? `/messages/${created[0].id}` : '/messages');
     } catch (e) {
@@ -85,11 +88,12 @@ export function ForwardForm({ conversation, onClose }: { conversation: Conversat
       <Pane
         title={t('Forward “{subject}”', { subject: conversation.subject?.trim() || t('No subject') })}
         busy={sending}
-        onClose={() => discardFirst(!!text.trim() || attach.files.length > 0, onClose)}
-        footer={<Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={to.length > 0} onSend={() => void send()} label={t('Add a message')} />}
+        onClose={() => discardFirst(!!text.trim() || attach.files.length > 0, () => (draft.forget(), onClose()))}
+        footer={<Composer text={text} onText={(text) => draft.change({ text })} attach={attach} sending={sending} error={error} canSend={to.length > 0} onSend={() => void send()} label={t('Add a message')} />}
       >
-        <CourseSelect value={courseId} onChange={setCourseId} />
-        <RecipientPicker courseId={courseId} to={to} onToggle={(id) => setTo((l) => toggled(l, id))} />
+        <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} />
+        <CourseSelect value={courseId} onChange={(courseId) => address({ courseId })} />
+        <RecipientPicker courseId={courseId} to={to} onToggle={(id) => address({ people: toggled(to, id) })} />
         <p className="text-xs text-muted">{tn(ids.length, 'The message goes along with yours.', 'The {n} messages of this conversation go along with yours.')}</p>
       </Pane>
     </form>

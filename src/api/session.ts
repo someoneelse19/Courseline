@@ -24,13 +24,14 @@ export function checkToken(token: string): void {
 
 /**
  * What the proxy says for itself, in the student's language, or null when the answer is Canvas's. By its header; an older
- * proxy has none, and only its words about the address are known.
+ * proxy has none, and only its words about the address are known. `signedIn`: the address has worked, so an answer that is not
+ * Canvas's is a fault of the server, not of the address.
  */
-export function serverProblem(res: Response, text: string): string | null {
+export function serverProblem(res: Response, text: string, signedIn = false): string | null {
   const problem = res.headers.get('X-Courseline-Problem') ?? (res.status === 400 && /not a (valid )?canvas address/i.test(text) ? 'address' : null);
   if (problem === 'address') return t('Courseline knows no Canvas at this address. Check it: it looks like yourschool.instructure.com.');
   if (problem === 'token') return oddToken();
-  if (problem === 'no-canvas') return t('No Canvas answered at this address. Check the address, or try again shortly.');
+  if (problem === 'no-canvas' && !signedIn) return t('No Canvas answered at this address. Check the address, or try again shortly.');
   if (problem === 'not-passed-on') return t('Courseline cannot do this at the moment. Do it in Canvas instead.');
   return null;
 }

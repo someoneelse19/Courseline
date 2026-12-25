@@ -256,8 +256,13 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 - Canvas's server-side `bucket` filter for assignments (the TODO in `api/canvas/assignments.ts`).
 - The token on courseline.app is out of the scripts' reach, but still typed by hand and still usable from the page while it
   is open. Canvas OAuth2 would end the first (see the [open decisions](security.md#open-decisions-the-owners)).
-- A tab still running the app from before the session cookie, when it signs out, leaves the cookie behind. Without its
+- A tab still running the app from before the session cookie, when it logs out, leaves the cookie behind, unless a tab with
+  the new app is open, which then ends it. Without its
   number, which is gone, it opens nothing; it is deleted the day after the next sign-in, when that one's is set anew.
+- "Courseline is busy in another tab" can also show with one tab: signing in within seconds of logging out on a very slow
+  connection waits for that log out. Trying again works.
+- Text typed in the settings forms (bio, signature, automatic reply) is lost when the sign-in ends while it is typed.
+- A course's address pasted as the Canvas address is kept whole, which breaks the "Open in Canvas" links.
 - Try the hosted sign-in on a real iPhone and in Safari: whether the cookie lasts longer than 7 days, and that it is
   accepted at all ([Authentication](subsystems/auth.md#the-session-on-the-hosted-proxy)).
 - Adopt TanStack Query in place of `DataContext`.

@@ -36,7 +36,7 @@ export function PrivacyPage() {
           <p>{t('Whoever runs that server could change it to read what passes through. Using the site means trusting them with your token.')}</p>
         </Section>
         <Section title={t('What stays in this browser')}>
-          <p>{t('Your settings, what you have already seen, and unsent drafts are kept in this browser. Logging out leaves them there, and asks about drafts. Clearing this site’s data in your browser deletes everything.')}</p>
+          <p>{t('Your settings, what you have already seen, and the text you are writing to hand in for an assignment are kept in this browser. Logging out leaves them there, and asks about that text. Anything else you type and do not send is only in the open tab. Clearing this site’s data in your browser deletes everything.')}</p>
           <p>{t('So that it opens faster, an encrypted copy of your courses, grades, pages, announcements, discussion lists and calendar is also kept for up to a week. Logging out deletes it, and you can turn it off in Settings → General.')}</p>
         </Section>
         <Section title={t('Other companies involved')}>

@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import type { Assignment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
+import { useUnsaved } from '../context/TrailContext';
 import { cleanEditorHtml, countWords, draftOwner, isEditorEmpty, loadDraft, saveDraft } from '../lib/editorHtml';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { TabBar } from './TabBar';
+import { TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass, linkClass } from './ui';
 import { htmlText } from '../lib/html';
 import { formatNumber } from '../lib/format';
@@ -28,11 +30,13 @@ interface SubmissionFormProps {
 interface PickedFile {
   key: number;
   file: File;
+  /** Not one of the assignment's allowed file types: never uploaded, and blocks the submit until removed. */
+  blocked?: string;
+}
+interface Upload {
   uploadedId?: number;
   status: 'ready' | 'uploading' | 'uploaded' | 'error';
   error?: string;
-  /** Not one of the assignment's allowed file types: never uploaded, and blocks the submit until removed. */
-  blocked?: boolean;
 }
 
 const extensionOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
@@ -41,24 +45,23 @@ const megabytes = (bytes: number) => formatNumber(bytes / 1024 / 1024, 1);
 export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted, resubmit = false }: SubmissionFormProps) {
   const api = useApi();
   const { baseUrl, user } = useAuth();
-  const [tab, setTab] = useState<'upload' | 'text' | 'url'>('upload');
-  const [url, setUrl] = useState('');
-  const [files, setFiles] = useState<PickedFile[]>([]);
   // Text entry: written in the editor overlay, kept as a draft in this browser until it is submitted.
   const owner = draftOwner(baseUrl, user?.id);
-  const [text, setTextState] = useState(() => loadDraft(owner, courseId, assignmentId));
+  const [stored] = useState(() => loadDraft(owner, courseId, assignmentId));
+  const typed = useUnsaved(`submission ${courseId} ${assignmentId}`, { text: stored, url: '', files: [] as PickedFile[], kind: 'upload' as 'upload' | 'text' | 'url' });
+  const { text, url, files, kind: tab } = typed.value;
+  const setTab = (kind: typeof tab) => typed.change({ kind });
+  const [more] = useState(() => text !== stored || !!url || files.length > 0); // than the draft, which always comes back
+  const [uploads, setUploads] = useState<Record<number, Upload>>({});
   const [editorOpen, setEditorOpen] = useState(false);
-  const setText = useCallback(
-    (html: string) => {
-      setTextState(html);
-      saveDraft(owner, courseId, assignmentId, html);
-    },
-    [owner, courseId, assignmentId],
-  );
+  const setText = (html: string) => {
+    typed.change({ text: html });
+    saveDraft(owner, courseId, assignmentId, html);
+  };
   const closeEditor = useCallback(() => setEditorOpen(false), []);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const nextKey = useRef(0);
+  const nextKey = useRef(1 + Math.max(-1, ...files.map((f) => f.key)));
   const formId = useId();
 
   const types = assignment.submission_types ?? [];
@@ -72,7 +75,13 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
   const offered = { upload: canUpload, text: canText, url: canUrl };
   const activeTab = offered[tab] ? tab : canUpload ? 'upload' : canText ? 'text' : 'url';
 
-  const update = (key: number, patch: Partial<PickedFile>) => setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
+  const update = (key: number, upload: Upload) => setUploads((now) => ({ ...now, [key]: upload }));
+  /** Handed in: nothing of it comes back. */
+  const done = () => {
+    typed.change({ text: '', url: '', files: [] });
+    typed.forget();
+    onSubmitted?.();
+  };
 
   const addFiles = (picked: FileList | null) => {
     if (!picked) return;
@@ -81,21 +90,27 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
       return {
         key: nextKey.current++,
         file,
-        status: blocked ? 'error' : 'ready',
-        blocked,
-        error: blocked ? t('Not an allowed file type (allowed: {allowed})', { allowed: allowed.join(', ') }) : undefined,
+        blocked: blocked ? t('Not an allowed file type (allowed: {allowed})', { allowed: allowed.join(', ') }) : undefined,
       };
     });
-    setFiles((prev) => [...prev, ...next]);
+    typed.change({ files: [...files, ...next] });
   };
 
-  const removeFile = (key: number) => setFiles((prev) => prev.filter((f) => f.key !== key));
+  const removeFile = (key: number) => typed.change({ files: files.filter((f) => f.key !== key) });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
     try {
+      await typed.send(submit);
+    } catch (err) {
+      setError(err as Error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const submit = async () => {
       if (activeTab === 'upload') {
         if (files.some((f) => f.blocked)) {
           throw new Error(t('Remove the files with the wrong type, then submit again.'));
@@ -104,11 +119,12 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
         const ids: number[] = [];
         let failed = 0;
         for (const item of files) {
-          if (item.uploadedId !== undefined) {
-            ids.push(item.uploadedId);
+          const { uploadedId } = uploads[item.key] ?? {};
+          if (uploadedId !== undefined) {
+            ids.push(uploadedId);
             continue;
           }
-          update(item.key, { status: 'uploading', error: undefined });
+          update(item.key, { status: 'uploading' });
           try {
             const uploaded = await api.uploadSubmissionFile(courseId, assignmentId, item.file);
             ids.push(uploaded.id);
@@ -121,25 +137,18 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
         if (failed > 0) throw new Error(failed === 1 ? t('1 file could not be uploaded, so nothing was submitted. Fix or remove it and submit again.') : t('{n} files could not be uploaded, so nothing was submitted. Fix or remove them and submit again.', { n: failed }));
         if (ids.length === 0) throw new Error(t('Choose at least one file.'));
         await api.submitAssignment(courseId, assignmentId, { submission_type: 'online_upload', file_ids: ids });
-        setFiles([]);
-        onSubmitted?.();
+        done();
       } else if (activeTab === 'url') {
         if (!/^https?:\/\/\S+$/i.test(url.trim())) throw new Error(t('Enter a full web address, starting with https://'));
         await api.submitAssignment(courseId, assignmentId, { submission_type: 'online_url', url: url.trim() });
-        setUrl('');
-        onSubmitted?.();
+        done();
       } else {
         if (isEditorEmpty(text)) throw new Error(t('Write something to submit.'));
         await api.submitAssignment(courseId, assignmentId, { submission_type: 'online_text_entry', body: cleanEditorHtml(text) });
-        setText('');
+        saveDraft(owner, courseId, assignmentId, '');
         setEditorOpen(false);
-        onSubmitted?.();
+        done();
       }
-    } catch (err) {
-      setError(err as Error);
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const canSubmit = activeTab === 'upload' ? files.length > 0 : activeTab === 'url' ? url.trim() !== '' : !isEditorEmpty(text);
@@ -167,6 +176,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
       </TabBar>
 
       <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-4">
+        {more && <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setError(null))} busy={submitting} />}
         {activeTab === 'upload' && (
           <>
             <label className="block cursor-pointer rounded-lg border-2 border-dashed border-control p-6 text-center text-sm text-muted">
@@ -185,7 +195,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
 
             {files.length > 0 && (
               <ul className="space-y-2">
-                {files.map((item) => (
+                {files.map((file) => ({ ...file, ...(file.blocked ? { status: 'error', error: file.blocked } : (uploads[file.key] ?? { status: 'ready' })) } as PickedFile & Upload)).map((item) => (
                   <li
                     key={item.key}
                     className="flex items-center justify-between gap-2 rounded-lg bg-fill p-3"
@@ -209,7 +219,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
           <input
             type="url"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => typed.change({ url: e.target.value })}
             placeholder="https://"
             aria-label={t('Website URL')}
             className={`w-full px-3 py-2 ${fieldClass}`}

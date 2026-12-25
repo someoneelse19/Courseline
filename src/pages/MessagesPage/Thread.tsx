@@ -7,6 +7,7 @@ import { Composer, useAttachments } from '../../components/Composer';
 import { UiIcon } from '../../components/icons';
 import { SignatureNote } from '../../components/SignatureNote';
 import { ask } from '../../components/Question';
+import { TypedBack } from '../../components/TypedBack';
 import { buttonClass, ErrorMessage, iconButtonClass, Spinner } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useConversation, useConversations, useSignature } from '../../hooks/useCanvasData';
@@ -17,7 +18,7 @@ import { useDeleteWithUndo } from './undoDelete';
 import { useOnePane } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
-import { useBack, useLeaveTo } from '../../context/TrailContext';
+import { useBack, useLeaveTo, useUnsaved } from '../../context/TrailContext';
 import { Menu, type MenuItem } from '../../components/Menu';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
@@ -71,7 +72,8 @@ export function Thread({ id }: { id: number }) {
   const back = useBack('/messages');
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
-  const [to, setTo] = useState<QuotedMessage | null>(null); // the message being answered
+  const draft = useUnsaved<MessageDraft>(`message ${id}`, NO_MESSAGE);
+  const setTo = (to: QuotedMessage | null) => draft.change({ to });
   const [pending, setPending] = useState<ConversationMessage[]>([]); // sent, not yet in the loaded thread
   const [pane, setPane] = useState<'forward' | 'add' | null>(null); // Forward or Add people in the thread's place
   const bottom = useRef<HTMLDivElement>(null);
@@ -187,7 +189,7 @@ export function Thread({ id }: { id: number }) {
             <div ref={bottom} />
           </div>
 
-          <ReplyBox conversation={data} to={to} onCancelTo={() => setTo(null)} onSent={(m) => (setPending((p) => [...p, m]), setTo(null))} />
+          <ReplyBox conversation={data} draft={draft} onSent={(m) => setPending((p) => [...p, m])} />
         </>
       )}
     </>
@@ -292,17 +294,25 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   );
 }
 
-/** `to`: the message being answered; it goes in the text as a quote (withQuote in lib/messages.ts). */
-function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conversation; to: QuotedMessage | null; onCancelTo: () => void; onSent: (m: ConversationMessage) => void }) {
+/** `to`: the message being answered; it goes in the text as a quote (withQuote in lib/messages.ts). `sign`: with the signature. */
+interface MessageDraft {
+  text: string;
+  files: File[];
+  to: QuotedMessage | null;
+  sign: boolean;
+}
+const NO_MESSAGE: MessageDraft = { text: '', files: [], to: null, sign: true };
+
+function ReplyBox({ conversation, draft, onSent }: { conversation: Conversation; draft: ReturnType<typeof useUnsaved<MessageDraft>>; onSent: (m: ConversationMessage) => void }) {
   const api = useApi();
   const { user } = useAuth();
   const refresh = useMailRefresh();
-  const [text, setText] = useState('');
+  const { text, to, sign } = draft.value;
+  const [cameBack] = useState(to); // with kept text: no reason to put the cursor there, as choosing one is
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const attach = useAttachments();
+  const attach = useAttachments(draft.value.files, (files) => draft.change({ files }));
   const signature = useSignature();
-  const [sign, setSign] = useState(true);
 
   const send = async () => {
     if (!text.trim() || sending) return;
@@ -311,12 +321,11 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
     setSending(true);
     setError(null);
     try {
-      const answer = await api.replyToConversation(Number(conversation.id), body, attach.files);
+      const answer = await draft.send(() => api.replyToConversation(Number(conversation.id), body, attach.files));
       const sent = answer?.messages?.[0];
       const local = { id: `local-${Date.now()}`, body, created_at: new Date().toISOString(), author_id: Number(user?.id ?? 0), attachments: attach.files.map((f, i) => ({ id: -i - 1, display_name: f.name, 'content-type': f.type, size: f.size, url: URL.createObjectURL(f) })) };
       onSent(sent ?? local);
-      setText('');
-      attach.clear();
+      draft.restart();
       refresh(Number(conversation.id));
     } catch (e) {
       setError((e as Error).message);
@@ -332,18 +341,19 @@ function ReplyBox({ conversation, to, onCancelTo, onSent }: { conversation: Conv
       }}
       className="border-t border-separator px-4 py-3 pb-[calc(0.75rem+var(--safe-bottom))] max-md:px-3 max-md:pt-2"
     >
+      <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} className="mb-2" />
       <Composer
         text={text}
-        onText={setText}
+        onText={(text) => draft.change({ text })}
         attach={attach}
         sending={sending}
         error={error}
         onSend={() => void send()}
         label={to ? t('Reply to {name}', { name: to.name }) : t('Message')}
-        answering={to && { quoted: to, cancelLabel: t('Cancel reply'), onCancel: onCancelTo }}
-        focusOn={to}
+        answering={to && { quoted: to, cancelLabel: t('Cancel reply'), onCancel: () => draft.change({ to: null }) }}
+        focusOn={to === cameBack ? null : to}
       />
-      <SignatureNote signature={signature} on={sign} onChange={setSign} />
+      <SignatureNote signature={signature} on={sign} onChange={(sign) => draft.change({ sign })} />
     </form>
   );
 }

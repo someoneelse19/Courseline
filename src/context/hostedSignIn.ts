@@ -13,6 +13,7 @@ import type { Credentials } from '../lib/tokenVault';
 export const STORAGE_KEY = 'courseline.credentials';
 const ENDING_KEY = 'courseline.session-end';
 const NO_COOKIE_KEY = 'courseline.no-cookie';
+const SIGN_OUTS_KEY = 'courseline.sign-outs';
 /** After the browser refused the cookie, a start with a saved token does not ask again for this long (ms). */
 const NO_COOKIE_FOR = 7 * 24 * 3600_000;
 /** The cookie is set anew this often (ms): Safari may keep it for a week only, counted from the last time it was set. */
@@ -60,6 +61,20 @@ export function savedSession(): SessionCredentials | null {
 }
 
 const saveSession = (s: SessionCredentials) => write(STORAGE_KEY, JSON.stringify({ v: 3, ...s }));
+
+/** Another value after every log out in any tab: what was begun before one must not sign the student in after it. */
+export const signOuts = (): string => read(SIGN_OUTS_KEY) ?? '';
+export const noteSignOut = (): void => write(SIGN_OUTS_KEY, newSession());
+/** The student logged out, in another tab, while this one was signing in or moving the saved token. */
+export class SignedOutMeanwhile extends Error {
+  constructor() {
+    super(t('You logged out in another tab. Sign in again to go on here.'));
+  }
+}
+/** `since`: `signOuts()` when it was begun. */
+export function checkSignOuts(since: string): void {
+  if (signOuts() !== since) throw new SignedOutMeanwhile();
+}
 
 // --- One at a time ------------------------------------------------------------------------------------------------
 
@@ -146,10 +161,12 @@ export async function tendSession(proxy: string): Promise<void> {
  * not send the cookie back. The session before it is ended at that same moment, and not touched if this one does not come
  * about. Rejects when Canvas refuses the token or could not be asked. `still`: whether the student is still waiting for
  * this. `moving`: the token was saved before, so another tab may have moved it already.
+ * `since`: a log out in any tab after that wins: it rejects with SignedOutMeanwhile, and the session stays to be ended.
  */
-export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false): Promise<SessionCredentials | null> {
+export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false, since = signOuts()): Promise<SessionCredentials | null> {
   return inTurn(async () => {
     if (!still()) return null;
+    checkSignOuts(since);
     checkToken(token);
     if (moving) {
       const other = savedSession();
@@ -171,6 +188,7 @@ export function beginSession(proxy: string, { baseUrl, token }: Credentials, sti
     }
     if (!still()) return null;
     const next = { baseUrl, session, hint: tokenHint(token), at: Date.now() };
+    checkSignOuts(since); // nothing is waited for between this and saving
     // All at once: whenever the page is closed, one of the two is saved and the other is to be ended.
     const before = savedSession()?.session;
     if (before) markEnded(before);

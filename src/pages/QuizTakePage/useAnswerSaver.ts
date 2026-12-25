@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useUnsent } from '../../context/TrailContext';
 import type { QuizAnswerWrite, QuizAttempt } from '../../api/canvas';
 import type { QuizSubmission } from '../../api/types';
 import { CanvasApiError } from '../../api/client';
@@ -89,6 +90,9 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
   shared.current ??= attemptedOf(attempt);
   const [kept] = useState(() => shared.current.page?.kept(readAt) ?? new Map<string, QuizAnswerWrite>());
   const [states, setStates] = useState<Record<string, SaveState>>(() => Object.fromEntries([...kept.keys()].map((id) => [id, 'saving'])));
+  // Said at the sign-in form, should the sign-in end with answers Canvas lacks (lib/unsent.ts).
+  const unsent = useUnsent();
+  useEffect(() => unsent?.set(`quiz ${attempt.submissionId}.${attempt.attempt}`, () => !!shared.current.page?.kept(Infinity).size), [unsent, attempt.submissionId, attempt.attempt]);
   const [waiting, setWaiting] = useState(false);
   // Each question's newest answer given on this page, and the newest one Canvas took.
   const given = useRef(new Map(kept));

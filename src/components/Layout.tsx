@@ -8,6 +8,7 @@ import { FilePage } from './FilePage';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 import { Spinner } from './ui';
+import { UnsentNote } from './UnsentNote';
 import { Welcome } from './Welcome';
 import { usePhone } from '../hooks/usePhone';
 import { useRecordScreen } from '../hooks/useRecordVisit';
@@ -18,7 +19,7 @@ import { useScrollMemory } from '../hooks/useScrollMemory';
  * routed page on the right. THIS is the only place page padding lives — pages must
  * not add their own outer padding, so spacing is identical everywhere.
  */
-export function Layout() {
+export function Layout({ owner = null }: { owner?: string | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   useRecordScreen(); // the main screens go in Courseline's history (Settings → Account)
@@ -49,6 +50,7 @@ export function Layout() {
           <main ref={main} className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'relative isolate overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6'}`}>
             {/* School-wide announcements (calendar-dashboard); on padded screens the padding already spaces them. */}
             <div className={fullBleed ? '' : '-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6'}>
+              <UnsentNote owner={owner} />
               <TokenExpiryBanner />
               <AccountBanner />
             </div>

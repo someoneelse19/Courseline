@@ -455,6 +455,113 @@ describe('a sign-in that does not come about leaves the one before it alone', ()
   });
 });
 
+describe('a log out in another tab wins', () => {
+  /** Holds the answer to the sign-in until `go` is called. */
+  function slow(path: string, method: string) {
+    let go = () => {};
+    const held = new Promise<void>((r) => (go = r));
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const res = await real(url, init);
+      if (new URL(url).pathname.endsWith(path) && (init?.method ?? 'GET') === method) await held;
+      return res;
+    });
+    return async () => {
+      await act(async () => go());
+      await settle();
+      vi.stubGlobal('fetch', real);
+    };
+  }
+  const nobody = async (t: Awaited<ReturnType<typeof tab>>) => {
+    expect([t.text(), t.error()]).toEqual(['unauthenticated|-|-', 'You logged out in another tab. Sign in again to go on here.']);
+    expect([localStorage.getItem(KEY), h.jar.size, localStorage.getItem(ENDING)]).toEqual([null, 0, null]);
+    expect((await tab()).text()).toBe('unauthenticated|-|-');
+  };
+  const begun = () => act(async () => void (await new Promise((r) => setTimeout(r, 60))));
+
+  it.each([['/session', 'POST'], ['/users/self', 'GET']])('over a saved token being moved (%s %s)', async (path, method) => {
+    h.env = {};
+    const a = await tab();
+    await a.press('login'); // the old way
+    h.env = { TOKEN_KEY: testKey(7) };
+    const go = slow(path, method);
+    const el = document.createElement('div');
+    document.body.append(el);
+    const root = createRoot(el);
+    mounted.push(() => act(() => root.unmount()));
+    await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>));
+    await begun();
+    await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'logout')!.click()); // in a
+    await go();
+    await nobody({ text: () => el.querySelector('p')?.textContent, error: () => el.querySelector('output')?.textContent } as never);
+  });
+
+  it.each([
+    ['', '/session', 'POST', () => {}],
+    ['the old way', '/users/self/profile', 'GET', () => (h.env = {})],
+  ])('over a sign-in under way %s', async (_way, path, method, set) => {
+    const a = await tab();
+    const b = await tab();
+    await a.press('login');
+    set();
+    const go = slow(path, method);
+    typed = ANA;
+    const [, inB] = [...document.querySelectorAll('button')].filter((x) => x.textContent === 'login');
+    await act(async () => inB.click());
+    await begun();
+    await act(async () => [...document.querySelectorAll('button')].find((x) => x.textContent === 'logout')!.click());
+    await go();
+    h.env = { TOKEN_KEY: testKey(7) };
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await settle();
+    await nobody(b);
+  });
+});
+
+describe('a log out in a tab still on the older app, which deletes only the saved sign-in', () => {
+  const oldAppLogsOut = async () => {
+    localStorage.removeItem(KEY);
+    await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
+    await settle();
+  };
+
+  it('ends the session of a tab that is looked at', async () => {
+    const t = await tab();
+    await t.press('login');
+    await oldAppLogsOut();
+    expect([t.text(), t.error(), h.jar.size]).toEqual(['unauthenticated|-|-', 'You logged out in another tab. Sign in again to go on here.', 0]);
+  });
+
+  it('ends it in the background too, and shows it once looked at', async () => {
+    const t = await tab();
+    await t.press('login');
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    await oldAppLogsOut();
+    expect([t.text(), h.jar.size]).toEqual(['authenticated|Sam|1234~SAMSE', 0]);
+    // Other tabs do the same, and what each writes down reaches this one: it does not start over.
+    h.asked = [];
+    for (const key of [ENDING, KEY]) await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key })));
+    await settle();
+    expect(h.asked.filter((a) => a.method === 'DELETE')).toEqual([]);
+    hidden.mockRestore();
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await settle();
+    expect(t.text()).toBe('unauthenticated|-|-');
+  });
+
+  it('is not seen where the browser never kept the sign-in', async () => {
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    const t = await tab();
+    await t.press('login');
+    await act(async () => void window.dispatchEvent(new Event('focus')));
+    await settle();
+    expect(t.text()).toBe('authenticated|Sam|1234~SAMSE');
+    set.mockRestore();
+  });
+});
+
 describe('while another tab has the turn and does not give it back (a phone froze it)', () => {
   /** Navigator.locks with someone else's turn, which `free` ends. Limits of seconds are cut short here. */
   function frozen() {
@@ -575,6 +682,27 @@ describe('two tabs', () => {
     await settle();
     expect([...el.querySelectorAll('p')].map((p) => p.textContent)).toEqual(['authenticated|Sam|1234~SAMSE', 'authenticated|Sam|1234~SAMSE']);
     expect(h.asked.filter((r) => r.method === 'POST' && r.url.pathname === '/session')).toHaveLength(1);
+  });
+});
+
+describe('the form after a sign-in that failed', () => {
+  it.each([
+    ['refused by Canvas', '1234~WRONG', () => {}, () => {}, ''],
+    ['no connection', SAM, () => (h.offline = true), () => (h.offline = false), SAM],
+    ['the server failing', SAM, () => (h.broken = () => new Response('', { status: 502 })), () => (h.broken = null), SAM],
+  ])('%s: has what was typed again', async (_what, token, set, undo, back) => {
+    const t = await tab();
+    typed = token;
+    set();
+    act(() => auth.login('school.instructure.com', token, '2027-01-10'));
+    await settle();
+    undo();
+    const { tried } = auth;
+    expect({ ...tried }).toEqual({ baseUrl: 'school.instructure.com', token: back, expires: '2027-01-10' });
+    expect(kept()).not.toContain('SAMSECRET');
+    typed = ANA;
+    await t.press('login');
+    expect([auth.tried, tried!.token]).toEqual([null, '']);
   });
 });
 

@@ -32,12 +32,12 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
   const store = useQueryStore();
   const navigate = useNavigate();
   const onScreen = useOnScreen();
-  const draft = useUnsaved(`new topic ${contextKey(context)}`, { title: '', text: '' });
+  const draft = useUnsaved(`new topic ${contextKey(context)}`, { title: '', text: '', files: [] as File[] });
   const { title, text } = draft.value;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
-  const attach = useAttachments(1); // Canvas takes one file, as for replies
+  const attach = useAttachments(draft.value.files, (files) => draft.change({ files }), 1); // Canvas takes one file, as for replies
   const create = async (html: string) => {
     const topic = await draft.send(() => api.createDiscussion(context, title.trim(), html, attach.files[0]));
     if (typeof context === 'number') store.load(`discussions:${context}`, () => api.getDiscussions(context), true);

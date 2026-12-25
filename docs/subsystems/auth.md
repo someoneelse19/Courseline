@@ -65,7 +65,8 @@ make one request with the cookie; and only when that worked, save `{ v: 3, baseU
 The status is `loading` meanwhile, which takes the form off the screen and the typed token with it.
 
 **A sign-in that fails changes nothing.** The sign-in there was before stays saved, keeps its cookie and goes on in the
-other tabs; the form shows the error, and its **Back** (`resume`) returns to it. Only once the new one has worked is the
+other tabs; the form shows the error, and its **Back** (`resume`) returns to it. The form has the address and the date again (`tried`), and
+the token too unless Canvas refused it: Canvas shows a token only once. It is in memory only, wiped once a sign-in worked. Only once the new one has worked is the
 old session written down as ended and what was saved on this computer deleted (`take` in `AuthContext`), before anything
 of the new student is shown.
 
@@ -87,8 +88,26 @@ one before it until it has worked, and a late sign-out does not end the sign-in 
 
 **When the proxy cannot use its cookie** it says so in its own header (`X-Courseline-Session`, which it never passes on
 from Canvas): `missing` (signed out, or signed in anew, in another tab), `changed` (for another Canvas) and `unreadable` (made with another key)
-mean signing in again, unless another tab has saved a newer session, which this one then goes on with. `off` (no
+mean signing in again, unless another tab has saved a newer session, which this one then goes on with ([below](#text-not-sent-when-the-sign-in-ends)). `off` (no
 `TOKEN_KEY`) is the server's fault: a 503, and the student stays signed in.
+
+### Text not sent when the sign-in ends
+
+Another tab can log out, or sign in anew, while something is typed in this one, the server's key can change, or Canvas can
+revoke the token; whichever request notices it, coming back to the tab is enough.
+When the session is gone, the proxy answers so itself
+and asks Canvas nothing, so that request, and only that one, can safely be made again (`fetchUrl` in `api/client.ts`; a 401
+of Canvas's own is never repeated).
+
+| Since then, in another tab | This tab |
+|---|---|
+| The same student signed in | `sessionSince` asks Canvas whose the newer sign-in is (`sameStudentSince` in `context/otherTab.ts`), goes on with it and makes the request once more. `api` stays the same object, so the page, uploads under way and a quiz go on. When Canvas cannot be asked, the request fails and everything stays |
+| Nobody, or it ended without another tab | The sign-in form, saying that something was not sent. After the same student signs in, it is back where it was typed |
+| Another student | Their app, saying that another student signed in (`switched`), and that the one before typed something (`UnsentNote`; not who or what). It comes back when that student signs in again in this tab |
+
+What was typed is in this tab's memory, per student (`lib/unsent.ts`, `useUnsaved`), never in storage; logging out *in this
+tab* deletes it. A newer sign-in is never lent to a request that an earlier student's page left running. The text of
+the settings forms (bio, signature, automatic reply) is kept only in the first case.
 
 **Logging out** writes the session's number to `courseline.session-end` and has the cookie deleted (`DELETE /session`). Without a connection the app is logged
 out at once and the rest happens at the next start, when the connection returns or when the page is looked at, first of
@@ -99,6 +118,15 @@ no cookie either.
 freeze a background tab in the middle of its turn, so the wait ends after 10 s and *nothing* is asked then. This cannot
 bring a cookie back after a log out: the log out is on the list already and never waits, no cookie is set without a turn,
 and one that the frozen tab sets when it wakes is still on the list, so it goes at the next chance.
+
+**A log out is noticed** without a request too: when `courseline.credentials` is gone (a `storage` event, and a look when the
+tab is shown), the tab ends its own session and shows the form (a tab in the background
+only when it is looked at, as the same student may have signed in again by then). That covers a tab still on the app from before the cookie,
+which only deletes that record.
+
+**A log out wins** over a sign-in, or a saved token being moved, that another tab has under way. Each log out changes
+`courseline.sign-outs`; what was begun before notes the value first and looks again right before it saves anything
+(`checkSignOuts`). It then saves nothing, its session stays on the list, and that tab shows the form and why.
 
 **The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
 number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:

@@ -51,6 +51,7 @@ export function RubricCard({ courseId, assignment: a, sub, readOnly }: { courseI
         <>
           <p className="mb-4 text-sm text-muted">{t('Canvas takes one self-assessment, so check it before you submit.')}</p>
           <RubricForm
+            keepAs={`self rubric ${courseId} ${a.id}`}
             criteria={criteria}
             hidePoints={hidePoints}
             freeForm={!!a.rubric_settings?.free_form_criterion_comments}

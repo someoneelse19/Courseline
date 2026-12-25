@@ -72,8 +72,9 @@ interface ReplyDraft {
   text: string;
   to: TopicReply | null;
   picked: Mentionable[];
+  files: File[];
 }
-const NO_REPLY: ReplyDraft = { text: '', to: null, picked: [] };
+const NO_REPLY: ReplyDraft = { text: '', to: null, picked: [], files: [] };
 
 function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; topic: DiscussionTopic; draft: ReturnType<typeof useUnsaved<ReplyDraft>>; onSent: (reply: TopicReply) => void }) {
   const api = useApi();
@@ -82,7 +83,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
-  const attach = useAttachments(1); // Canvas takes one file per reply
+  const attach = useAttachments(draft.value.files, (files) => draft.change({ files }), 1); // Canvas takes one file per reply
   const form = useRef<HTMLFormElement>(null);
   // @Name tells that person in Canvas. Not where names are hidden.
   const [term, setTerm] = useState<string | null>(null);
@@ -92,7 +93,6 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
   const post = async (html: string) => {
     const sent = await draft.send(() => api.postReply(context, topic.id, html, { parentId: to?.id, file: attach.files[0] }));
     draft.restart();
-    attach.clear();
     setFormatting(false);
     onSent(sent);
   };

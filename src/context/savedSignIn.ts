@@ -29,6 +29,15 @@ export function readSaved(): { creds: SignIn | null; sealed: SealedCredentials |
   return { creds: baseUrl && token ? { baseUrl, token } : null, sealed: null, resave: false };
 }
 
+/** Whether storage works and holds no sign-in of any kind. */
+export function nothingSaved(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
 /** Deletes the saved sign-in. */
 export function forgetSaved() {
   saveUserId(null);

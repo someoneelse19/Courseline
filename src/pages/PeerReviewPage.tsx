@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { TypedBack } from '../components/TypedBack';
+import { useUnsaved } from '../context/TrailContext';
 import { useParams } from 'react-router-dom';
 import type { Assignment, Reviewee, RubricAssessmentRecord, RubricScores, Submission } from '../api/types';
 import { Attachments } from '../components/Attachments';
@@ -151,6 +153,7 @@ function Review({ courseId, assignment: a, who, sub, done, inCanvas }: { courseI
               </div>
             ) : (
               <RubricForm
+                keepAs={`peer rubric ${courseId} ${assignmentId} ${JSON.stringify(who)}`}
                 criteria={criteria}
                 initial={mine?.scores}
                 hidePoints={hidePoints}
@@ -200,7 +203,8 @@ function ClassmateWork({ sub, inCanvas }: { sub: Submission; inCanvas: string })
 function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId: number; assignmentId: number; who: Reviewee; sub: Submission; onSent: () => void }) {
   const api = useApi();
   const { user } = useAuth();
-  const [text, setText] = useState('');
+  const draft = useUnsaved(`peer comment ${courseId} ${assignmentId} ${JSON.stringify(who)}`, { text: '' });
+  const { text } = draft.value;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const comments = sub.submission_comments ?? [];
@@ -209,8 +213,8 @@ function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId
     setSending(true);
     setError(null);
     try {
-      await api.postPeerReviewComment(courseId, assignmentId, who, text.trim());
-      setText('');
+      await draft.send(() => api.postPeerReviewComment(courseId, assignmentId, who, text.trim()));
+      draft.restart();
       onSent();
     } catch (err) {
       setError((err as Error).message);
@@ -246,7 +250,8 @@ function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId
         }}
         className="mt-4 border-t border-separator pt-4"
       >
-        <Composer narrow text={text} onText={setText} sending={sending} error={error} onSend={() => void send()} label={t('Write a comment for them…')} />
+        <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} className="mb-2" />
+        <Composer narrow text={text} onText={(text) => draft.change({ text })} sending={sending} error={error} onSend={() => void send()} label={t('Write a comment for them…')} />
       </form>
     </Card>
   );

@@ -5,12 +5,14 @@ import { useAuth } from '../context/AuthContext';
 import { API_ONLY } from '../edition';
 import { extensionInstalled } from '../extension/bridge';
 import { t } from '../i18n';
+import { useUnsentOfOthers } from '../lib/unsent';
 import { buttonClass, cardClass, FoldTitle, linkClass } from '../components/ui';
 
 /** `onBack`: there is a sign-in to go back to, still saved: opened from UnreachablePage, or a new sign-in failed (StartPage). */
 export function LoginPage({ onBack }: { onBack?: () => void }) {
   const { error } = useAuth();
   const installed = extensionInstalled();
+  const unsent = useUnsentOfOthers(null);
 
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
@@ -22,6 +24,8 @@ export function LoginPage({ onBack }: { onBack?: () => void }) {
             {error}
           </p>
         )}
+
+        {unsent && <p role="status" className="rounded-md bg-fill p-3 text-sm">{t('What was typed here has not been sent. When the same student signs in again in this tab, it is back where it was typed.')}</p>}
 
         {API_ONLY ? (
           <TokenForm />

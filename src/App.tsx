@@ -90,21 +90,22 @@ export default function App() {
     );
   }
 
+  const owner = source === 'token' && user ? draftOwner(baseUrl, user.id) : null;
   return (
     // DataProvider lives inside the auth gate so logout wipes the cache, and is rebuilt when the way data arrives
     // changes (extension <-> token, or another Canvas). New captured data does NOT rebuild it: RefreshOnNewData
     // reloads what is on screen in place, so forms and scroll positions survive.
-    <DataProvider key={`${source}:${baseUrl}`} owner={source === 'token' && user ? draftOwner(baseUrl, user.id) : null}>
+    <DataProvider key={`${source}:${baseUrl}:${owner}`} owner={owner}>
       <RefreshOnNewData version={dataVersion} />
       <CourseFilterProvider>
       <CourseStyleProvider>
-      <TrailProvider>
+      <TrailProvider owner={owner}>
       <LeaveProvider>
       <FileViewerProvider>
       {!API_ONLY && <ExtensionPinnedSync />}
       <NewCourses />
       <Routes>
-        <Route element={<Layout />}>
+        <Route element={<Layout owner={owner} />}>
           <Route index element={<DashboardPage />} />
           <Route path="courses" element={<CoursesPage />} />
           <Route path="courses/:courseId" element={<CourseLayout />}>

@@ -55,7 +55,7 @@ describe('RubricView', () => {
 describe('RubricForm', () => {
   it('sends points and a comment on a free-form rubric (no ratings to pick)', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    await act(async () => root.render(<RubricForm criteria={criteria} freeForm submitLabel="Send" onSubmit={onSubmit} />));
+    await act(async () => root.render(<RubricForm keepAs="rubric" criteria={criteria} freeForm submitLabel="Send" onSubmit={onSubmit} />));
     expect(button('Strong · 4')).toBeUndefined();
     await act(async () => void button('Send')!.click());
     expect(host.textContent).toContain('Give this criterion points.');
@@ -71,7 +71,7 @@ describe('RubricForm', () => {
     const { calls } = installFetch(({ url }) => (url.pathname.includes('/rubric_assessments') ? json({ id: 5 }) : undefined));
     const api = createCanvasApi({ baseUrl: 'https://school.test', token: 'T' });
     const outOfTen = [{ ...criteria[0], points: 10 }];
-    await act(async () => root.render(<RubricForm criteria={outOfTen} freeForm submitLabel="Send" onSubmit={async (scores) => void (await api.assessWithRubric(1, 31, { userId: 7 }, 'peer_review', scores))} />));
+    await act(async () => root.render(<RubricForm keepAs="rubric" criteria={outOfTen} freeForm submitLabel="Send" onSubmit={async (scores) => void (await api.assessWithRubric(1, 31, { userId: 7 }, 'peer_review', scores))} />));
     const field = host.querySelector<HTMLInputElement>('input[inputmode=decimal]')!;
     await type(field, typed);
     expect(field.value).toBe(typed);
@@ -83,7 +83,7 @@ describe('RubricForm', () => {
   it('writes the points of ratings and of a range with the decimal mark of the language', async () => {
     setLanguage('es');
     const range = [{ ...criteria[0], points: 4.5, criterion_use_range: true, ratings: [{ id: 'a4', description: 'Strong', points: 4.5 }] }];
-    await act(async () => root.render(<RubricForm criteria={range} submitLabel="Send" onSubmit={vi.fn()} />));
+    await act(async () => root.render(<RubricForm keepAs="rubric" criteria={range} submitLabel="Send" onSubmit={vi.fn()} />));
     await act(async () => void button('Strong · 4,5')!.click());
     expect(host.querySelector<HTMLInputElement>('input[inputmode=decimal]')!.value).toBe('4,5');
     expect(host.querySelector('legend')!.textContent).toContain('4,5 pts');
@@ -92,7 +92,7 @@ describe('RubricForm', () => {
   it("shows Canvas's refusal and keeps what was filled in", async () => {
     const onSubmit = vi.fn().mockRejectedValue(new Error('You may not assess this.'));
     const onCancel = vi.fn();
-    await act(async () => root.render(<RubricForm criteria={criteria} submitLabel="Send" onSubmit={onSubmit} onCancel={onCancel} />));
+    await act(async () => root.render(<RubricForm keepAs="rubric" criteria={criteria} submitLabel="Send" onSubmit={onSubmit} onCancel={onCancel} />));
     await act(async () => void button('Weak · 0')!.click());
     await act(async () => void button('Send')!.click());
     expect(host.textContent).toContain('You may not assess this.');
@@ -107,7 +107,7 @@ describe('RubricForm', () => {
 
   it('closes at once on Cancel when the rating chosen was cleared again', async () => {
     const onCancel = vi.fn();
-    await act(async () => root.render(<RubricForm criteria={criteria} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));
+    await act(async () => root.render(<RubricForm keepAs="rubric" criteria={criteria} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));
     await act(async () => void button('Weak · 0')!.click());
     await act(async () => void button('Weak · 0')!.click());
     await act(async () => void button('Cancel')!.click());
@@ -117,7 +117,7 @@ describe('RubricForm', () => {
 
   it('closes at once on Cancel when nothing was changed', async () => {
     const onCancel = vi.fn();
-    await act(async () => root.render(<RubricForm criteria={criteria} initial={{ _a: { points: 4, comments: 'Good' } }} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));
+    await act(async () => root.render(<RubricForm keepAs="rubric" criteria={criteria} initial={{ _a: { points: 4, comments: 'Good' } }} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));
     await act(async () => void button('Cancel')!.click());
     expect(question()).toBeNull();
     expect(onCancel).toHaveBeenCalled();

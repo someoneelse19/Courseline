@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { SubmissionMarks } from './SubmissionMarks';
 import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
+import { useUnsaved } from '../context/TrailContext';
 import type { QueryResult } from '../hooks/useQuery';
 import { formatDue, formatGradeText, formatNumber, formatPoints } from '../lib/format';
 import { usePhone } from '../hooks/usePhone';
@@ -15,6 +16,7 @@ import { Composer, useAttachments } from './Composer';
 import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { Select } from './Select';
+import { TypedBack } from './TypedBack';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
 import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
@@ -157,9 +159,9 @@ export function FeedbackCard({
 function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number; assignmentId: number; group?: { individually: boolean }; onSent: () => void }) {
   const api = useApi();
   const { user } = useAuth();
-  const [text, setText] = useState('');
-  const [toGroup, setToGroup] = useState(!!group && !group.individually);
-  const attach = useAttachments(1);
+  const draft = useUnsaved(`comment ${courseId} ${assignmentId}`, { text: '', files: [] as File[], toGroup: !!group && !group.individually });
+  const { text, toGroup } = draft.value;
+  const attach = useAttachments(draft.value.files, (files) => draft.change({ files }), 1);
   const file = attach.files[0];
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,10 +172,11 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
     setError(null);
     try {
       // The file goes up first (to the comment's own upload slot); the comment then carries its id.
-      const fileIds = file ? [(await api.uploadSubmissionCommentFile(courseId, assignmentId, user.id, file)).id] : [];
-      await api.postSubmissionComment(courseId, assignmentId, user.id, text.trim(), fileIds, { group: !!group && toGroup });
-      setText('');
-      attach.clear();
+      await draft.send(async () => {
+        const fileIds = file ? [(await api.uploadSubmissionCommentFile(courseId, assignmentId, user.id, file)).id] : [];
+        await api.postSubmissionComment(courseId, assignmentId, user.id, text.trim(), fileIds, { group: !!group && toGroup });
+      });
+      draft.restart();
       onSent(); // refetch so the new message appears
     } catch (err) {
       setError((err as Error).message);
@@ -190,9 +193,10 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
       }}
       className="mt-4 space-y-2 border-t border-separator pt-4"
     >
+      <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} />
       <Composer
         text={text}
-        onText={setText}
+        onText={(text) => draft.change({ text })}
         attach={attach}
         fileAlone
         narrow
@@ -203,7 +207,7 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
       />
       {group && (
         <label className="flex w-fit items-center gap-2 text-xs text-muted">
-          <input type="checkbox" checked={toGroup} disabled={sending} onChange={(e) => setToGroup(e.target.checked)} />
+          <input type="checkbox" checked={toGroup} disabled={sending} onChange={(e) => draft.change({ toGroup: e.target.checked })} />
           {t('Send to the whole group')}
         </label>
       )}

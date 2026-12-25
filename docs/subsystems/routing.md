@@ -69,8 +69,8 @@ so Back never steps through them, and steps with the same address as this screen
 ### Text left unsaved
 
 Going back never waits for an answer: holding up the browser's history is fragile on an iPhone. So text typed in an editor
-(`RichTextOverlay`), in the box under the replies, in a new discussion's card or in the calendar's and To do's event and
-note forms is kept instead: `useUnsaved(id, now)`
+(`RichTextOverlay`), in a message, a comment, the box under the replies, a new discussion's or group's card, a submission, a rubric or the
+calendar's and To do's event and note forms is kept instead: `useUnsaved(id, now)`
 (`context/TrailContext.tsx`), instead of `useState`.
 
 - `id` says what is written, with the numbers of its course and of itself (`page courses/1 cells`, `reply 1 92 all`), so it
@@ -81,7 +81,9 @@ note forms is kept instead: `useUnsaved(id, now)`
   since, and saving replaces that change.
 - A sheet or popover tells its form that it is discarded with a `reset` event (`Calendar/useTyped.ts`); the form's `onReset`
   is `forget`. The form is `inert` while it is sent.
-- Saving (through `send`), discarding and signing out remove it. While it is being sent it is not offered in another form,
-  so nothing is sent twice; if that fails it is there again, and the note says that it could not be sent. In memory only: a reload or another language of the app loses it. An attached
-  file is not kept.
-- Not for a quiz's answers or an assignment's text, which are saved as they are typed.
+- Saving (through `send`), discarding and logging out in this tab remove it. A sign-in that ends by itself does not
+  ([When the sign-in ends](auth.md#text-not-sent-when-the-sign-in-ends)). While it is being sent it is not offered in another form,
+  so nothing is sent twice; if that fails it is there again, and the note says that it could not be sent. In memory only
+  (`lib/unsent.ts`): a reload loses it. Files chosen are kept with it (`useAttachments` works on the form's own fields).
+- A quiz's answers have their own way (`useAnswerSaver`). An assignment's text is also a draft in this browser, so the note
+  shows only when there is more than that draft.

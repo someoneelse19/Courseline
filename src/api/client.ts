@@ -43,6 +43,12 @@ export interface ClientConfig {
    * `ended`: it is the session that is gone, not the token that was rejected.
    */
   onUnauthorized?: (reason: string, ended?: SessionEnd) => void;
+  /**
+   * Asked when the hosted proxy says that this session (`gone`) is over: another sign-in of the same student to go on with,
+   * or null. The request is then made once more, whatever it does: that answer is the proxy's own, given instead of
+   * asking Canvas, so nothing can happen twice.
+   */
+  sessionSince?: (gone: string) => Promise<{ session: string } | { token: string } | null>;
 }
 
 /**
@@ -104,7 +110,7 @@ function parseNextLink(header: string | null): string | null {
 }
 
 /** `tokenRejected`: asks Canvas whether the token is still good, for a 401 that does not say. */
-export async function toApiError(res: Response, tokenRejected: () => Promise<boolean>): Promise<CanvasApiError> {
+export async function toApiError(res: Response, tokenRejected: () => Promise<boolean>, signedIn = false): Promise<CanvasApiError> {
   // The hosted proxy speaking for itself: the cookie with the token is gone, or the proxy cannot open any at the moment.
   const end = endOf(res);
   if (end === 'off') return new CanvasApiError(t('Courseline’s server cannot be used right now. Try again shortly.'), res.status, 'server');
@@ -112,7 +118,7 @@ export async function toApiError(res: Response, tokenRejected: () => Promise<boo
   // Canvas error bodies look like {"errors":[{"message":"..."}]} or {"message":"..."}, but rate-limit
   // responses are plain text, so be defensive.
   const text = await res.text().catch(() => '');
-  const problem = serverProblem(res, text);
+  const problem = serverProblem(res, text, signedIn);
   if (problem) return new CanvasApiError(problem, res.status, res.status === 403 ? 'forbidden' : res.status >= 500 ? 'server' : 'unknown');
   let detail = /^\s*</.test(text) ? '' : text; // a whole web page says nothing in a line
   try {
@@ -169,14 +175,15 @@ export interface UploadedFile {
   'content-type'?: string;
 }
 
-export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthorized }: ClientConfig) {
+export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthorized, sessionSince }: ClientConfig) {
   const canvasBase = normalizeBaseUrl(baseUrl);
   const origin = proxyPrefix ?? canvasBase;
   const apiRoot = `${origin}/api/v1`;
   // Never Canvas's own cookies: the token signs each request. With a session it is in the hosted proxy's cookie, which
   // goes only there.
-  const auth: Record<string, string> = session ? { [SESSION_HEADER]: session } : { Authorization: `Bearer ${token}` };
-  const credentials: RequestCredentials = session ? 'include' : 'omit';
+  const signedBy = (by: { session?: string; token?: string }): { auth: Record<string, string>; credentials: RequestCredentials } =>
+    by.session ? { auth: { [SESSION_HEADER]: by.session }, credentials: 'include' } : { auth: { Authorization: `Bearer ${by.token}` }, credentials: 'omit' };
+  let signed = signedBy({ session, token });
 
   /**
    * Asks Canvas for the student themself, which takes no more than a good token. True only if Canvas says no to that: with
@@ -186,6 +193,7 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
   let asking: Promise<boolean> | null = null;
   let goodAt = -Infinity;
   const ask = async () => {
+    const { auth, credentials } = signed;
     try {
       const res = await fetch(`${apiRoot}/users/self`, { headers: { ...auth, Accept: 'application/json' }, credentials });
       if (res.status === 401 && ['rejected', 'unclear'].includes(tokenVerdict(await res.text()))) return true;
@@ -197,8 +205,9 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
   };
   const tokenRejected = async (sent: number) => goodAt < sent && (asking ??= ask().finally(() => (asking = null)));
 
-  async function fetchUrl(url: string, init?: RequestInit): Promise<Response> {
+  async function fetchUrl(url: string, init?: RequestInit, again = false): Promise<Response> {
     const sent = performance.now();
+    const { auth, credentials } = signed;
     let res: Response;
     try {
       res = await fetch(url, {
@@ -209,7 +218,7 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
     } catch {
       // fetch() rejects (with no useful message) on offline, DNS failure AND CORS blocks.
       throw new CanvasApiError(
-        import.meta.env.DEV
+        import.meta.env.DEV && !proxyPrefix
           ? 'Could not reach Canvas. Check the base URL and your connection. If the console mentions CORS, enable VITE_USE_DEV_PROXY (see README).'
           : t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'),
         0,
@@ -225,7 +234,15 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
     }
 
     if (!res.ok) {
-      const err = await toApiError(res, () => tokenRejected(sent));
+      const end = endOf(res);
+      if (end && end !== 'off' && !again && sessionSince) {
+        const since = await sessionSince(auth[SESSION_HEADER]);
+        if (since) {
+          signed = signedBy(since);
+          return fetchUrl(url, init, true);
+        }
+      }
+      const err = await toApiError(res, () => tokenRejected(sent), SESSION_HEADER in auth);
       if (err.kind === 'unauthorized') onUnauthorized?.(err.message, endOf(res) ?? undefined);
       throw err;
     }

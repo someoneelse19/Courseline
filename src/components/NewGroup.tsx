@@ -4,7 +4,8 @@ import { CanvasApiError } from '../api/client';
 import type { NewGroupInput } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
-import { useOnScreen } from '../context/TrailContext';
+import { useOnScreen, useUnsaved } from '../context/TrailContext';
+import { TypedBack } from './TypedBack';
 import { useCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
@@ -26,10 +27,8 @@ export function NewGroup() {
   const courses = useCourses().data ?? [];
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [joinLevel, setJoinLevel] = useState<NewGroupInput['join_level']>('invitation_only');
-  const [emails, setEmails] = useState('');
+  const draft = useUnsaved('new group', { name: '', description: '', joinLevel: 'invitation_only' as NewGroupInput['join_level'], emails: '' });
+  const { name, description, joinLevel, emails } = draft.value;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const invited = parseEmails(emails);
@@ -38,10 +37,7 @@ export function NewGroup() {
 
   const close = () => {
     setOpen(false);
-    setName('');
-    setDescription('');
-    setJoinLevel('invitation_only');
-    setEmails('');
+    draft.restart();
     setError(null);
   };
   const create = async () => {
@@ -49,7 +45,7 @@ export function NewGroup() {
     setBusy(true);
     setError(null);
     try {
-      const group = await api.createGroup({ name: name.trim(), description: description.trim(), join_level: joinLevel });
+      const group = await draft.send(() => api.createGroup({ name: name.trim(), description: description.trim(), join_level: joinLevel }));
       store.refreshMatching((key) => key === 'groups');
       // The group is there whatever happens to the invitations, so it opens and says when they did not go out.
       const uninvited = invited.valid.length > 0 && (await api.inviteToGroup(group.id, invited.valid).then(() => false, () => true));
@@ -71,13 +67,14 @@ export function NewGroup() {
         className="max-w-xl space-y-3 text-sm"
       >
         <p className="text-muted">{t('This makes a group of the whole school, outside any course. You run it.')}</p>
+        <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={busy} />
         <div>
           <label htmlFor={`${id}-name`}>{t('Name')}</label>
-          <input id={`${id}-name`} value={name} autoFocus maxLength={255} onChange={(e) => setName(e.target.value)} className={field} />
+          <input id={`${id}-name`} value={name} autoFocus maxLength={255} onChange={(e) => draft.change({ name: e.target.value })} className={field} />
         </div>
         <div>
           <label htmlFor={`${id}-about`}>{t('What it is for (optional)')}</label>
-          <textarea id={`${id}-about`} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className={field} />
+          <textarea id={`${id}-about`} rows={2} value={description} onChange={(e) => draft.change({ description: e.target.value })} className={field} />
         </div>
         <div>
           <label htmlFor={`${id}-join`}>{t('Who can join')}</label>
@@ -87,7 +84,7 @@ export function NewGroup() {
             size="lg"
             className="mt-1 w-full"
             value={joinLevel}
-            onChange={setJoinLevel}
+            onChange={(joinLevel) => draft.change({ joinLevel })}
             options={[
               { value: 'invitation_only', label: t('Only people I invite') },
               { value: 'parent_context_request', label: t('Anyone at the school who asks, if I accept') },
@@ -97,7 +94,7 @@ export function NewGroup() {
         </div>
         <div>
           <label htmlFor={`${id}-mails`}>{t('Invite by email (optional)')}</label>
-          <textarea id={`${id}-mails`} rows={2} value={emails} onChange={(e) => setEmails(e.target.value)} className={field} />
+          <textarea id={`${id}-mails`} rows={2} value={emails} onChange={(e) => draft.change({ emails: e.target.value })} className={field} />
           <p className={`mt-1 text-xs ${invited.invalid.length ? 'text-red-700 dark:text-red-300' : 'text-muted'}`}>
             {invited.invalid.length ? t('Not an email address: {list}', { list: invited.invalid.join(', ') }) : t('Separate addresses with commas. Canvas sends each one an invitation.')}
           </p>

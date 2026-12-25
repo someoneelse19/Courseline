@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { useUnsaved } from '../context/TrailContext';
+import { TypedBack } from './TypedBack';
 import type { RubricCriterion, RubricScores } from '../api/types';
 import { formScores, pickRating, ratingFor, rubricMax, rubricTotal, sameScores, unscoredCriteria } from '../lib/rubric';
 import { formatNumber, formatPoints } from '../lib/format';
@@ -57,6 +59,7 @@ export function RubricForm({
   hidePoints = false,
   freeForm = false,
   submitLabel,
+  keepAs,
   onSubmit,
   onCancel,
 }: {
@@ -66,12 +69,16 @@ export function RubricForm({
   hidePoints?: boolean;
   freeForm?: boolean;
   submitLabel: string;
+  /** What is filled in, for `useUnsaved`. */
+  keepAs: string;
   onSubmit: (scores: RubricScores) => Promise<void>;
   onCancel?: () => void;
 }) {
-  const [scores, setScores] = useState<RubricScores>(() => formScores(criteria, initial));
+  const draft = useUnsaved(keepAs, { scores: formScores(criteria, initial) });
+  const { scores } = draft.value;
+  const setScores = (next: (now: RubricScores) => RubricScores) => draft.change({ scores: next(draft.now().scores) });
   // Criteria whose comment box is open (those with a comment start open).
-  const [commenting, setCommenting] = useState<ReadonlySet<string>>(() => new Set(criteria.filter((c) => initial?.[c.id]?.comments).map((c) => c.id)));
+  const [commenting, setCommenting] = useState<ReadonlySet<string>>(() => new Set(criteria.filter((c) => scores[c.id]?.comments).map((c) => c.id)));
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -86,7 +93,7 @@ export function RubricForm({
     setSending(true);
     setError(null);
     try {
-      await onSubmit(scores);
+      await draft.send(() => onSubmit(scores));
     } catch (err) {
       setError(err as Error);
     } finally {
@@ -96,6 +103,7 @@ export function RubricForm({
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
+      <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} />
       {criteria.map((c) => {
         const s = scores[c.id] ?? {};
         const flagged = tried && missing.includes(c.id);
@@ -162,7 +170,7 @@ export function RubricForm({
           </p>
         )}
         {onCancel && (
-          <button type="button" onClick={() => discardFirst(!sameScores(criteria, scores, formScores(criteria, initial)), onCancel)} disabled={sending} className={buttonClass('secondary')}>
+          <button type="button" onClick={() => discardFirst(!sameScores(criteria, scores, formScores(criteria, initial)), () => (draft.forget(), onCancel()))} disabled={sending} className={buttonClass('secondary')}>
             {t('Cancel')}
           </button>
         )}

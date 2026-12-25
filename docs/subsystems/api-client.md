@@ -46,7 +46,8 @@
   page, the storage with a 403, so no file opened; seen Dec 19, 2026). `proxy/worker.test.js` tests it.
   What it says for itself is English, for whoever reads the logs. Where a student can get to read it, the answer has a
   code in `X-Courseline-Problem` (`address`, `token`, `no-canvas`, `not-passed-on`), which `serverProblem` in
-  `api/session.ts` puts into the student's language; it is never passed on from Canvas.
+  `api/session.ts` puts into the student's language; it is never passed on from Canvas. With a session, `no-canvas` reads as a server
+  error: the address has worked.
   **With the session cookie it passes on only what `ROUTES` lists.** A new call in `src/api/` needs its line there, and
   the Worker deployed *before* the app, or the call gets a 403 on courseline.app while it works on a local run.
   `src/api/canvas/workerRoutes.test.ts` sends every function of the API through the real Worker, so it fails until the
