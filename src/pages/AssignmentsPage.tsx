@@ -72,7 +72,8 @@ function AllAssignments({ courses }: { courses: Course[] }) {
   const tabs = [option('pending', t('Pending')), option('missing', t('Missing')), option('done', t('Done'))];
   return (
     <>
-      <Segmented label={t('Show')} options={tabs} value={tab} onChange={setTab} className="mb-6 max-md:mb-3 max-md:flex" />
+      {/* Under 360 px in smaller letters and closer together, or Portuguese does not fit. */}
+      <Segmented label={t('Show')} options={tabs} value={tab} onChange={setTab} className="mb-6 max-md:mb-3 max-md:flex max-[359px]:[&>button]:px-1 max-[359px]:[&>button]:text-xs" />
       <AssignmentList assignments={lists[tab]} courseNames={names} missingFirst={tab === 'pending'} empty={tab === 'missing' ? t('Nothing missing.') : undefined} unread={unread} />
       {withUndated && undated.error && <ErrorMessage error={undated.error} onRetry={undated.refetch} />}
       {withUndated && !undated.data && !undated.error && <Spinner />}
