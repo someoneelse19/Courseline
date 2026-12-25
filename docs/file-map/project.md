@@ -21,11 +21,11 @@
 | `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png` | The browser-tab icon (`index.html` links all three). The `.ico` (16, 32, 48 px) is for browsers and places that don't take SVG icons, and the 180 px PNG (square, no rounded corners: iOS rounds them) is for iOS home screens. Both are made from the SVG: `rsvg-convert -w 32 -h 32 public/favicon.svg -o f32.png`, and the like. |
 | `DEVELOPER_GUIDE.md`, `docs/` | The developer documentation: the guide is the index, and each topic is one page in `docs/` (`docs/subsystems/` for how each part works, `docs/file-map/` for what each file is). The same on `main` and `extension-edition`. |
 | `CLAUDE.md` | Short instructions AI coding assistants load by themselves: commands, the rules that matter, and where to look in `docs/`. |
-| `README.md` | The public overview: the two editions (`main` is API-token only, `extension-edition` adds the extension), what it does, screenshots, using it without a token (`extension-edition` only), setup, security, status, Canvas API notes, license and contributing. |
+| `README.md` | The public page, for students first: what the app does, pictures, how to start, what it can't do yet, privacy and security, then running it, links into `docs/`, license and contributing. The login page points here for how to get a token (`TokenForm.tsx`). |
 | `.github/workflows/ci.yml` | CI: `npm ci`, typecheck, tests, build on Node 22, on pushes to `main` and on every pull request (a push to `extension-edition` alone does not run it). The build step builds whichever edition the branch's `edition.json` says; the tests always run the full app. |
 | `.gitignore` | Keeps `.env` (and `.env.local` variants), `node_modules`, `dist`, `coverage`, `.claude/`, logs, OS/editor files, sample Office files in `src/test/`, the e2e test's generated certificate, browser profile and screenshots, and the visual check's screenshots and baseline out of Git. |
 | `.claude/` | Claude Code settings for this folder (git-ignored; not part of the app). |
-| `docs/screenshots/` | The README's images. They were taken from a fake Canvas with made-up course data. |
+| `docs/screenshots/` | The README's images (`overview.png` is the dashboard and a phone put together), taken Dec 25, 2026 from a fake Canvas with made-up names, courses and grades. Computer: 1280 x 800 at 1.5x; phone: 390 x 844 at 2x; 256 colors each, `overview.png` in full color. |
 | `LICENSE.md` | Courseline Personal Use License 1.0.0: PolyForm Noncommercial 1.0.0 with the noncommercial-purpose and noncommercial-organization grants replaced by personal use by individuals only. Organizations (schools, edtech companies, non-profits, governments) need a separate written license. |
 
 ## Other

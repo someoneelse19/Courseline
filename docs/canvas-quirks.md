@@ -3,6 +3,20 @@
 Collected from the code comments and field experience. These explain code that otherwise looks odd. Rows marked
 *(extension mode)* are about Canvas's own web pages, which the extension reads; the rest are about the REST API.
 
+## The API in short
+
+Canvas's own documentation: <https://canvas.instructure.com/doc/api/>.
+
+| Topic | What to know |
+|---|---|
+| Address | `https://<school>/api/v1/...`, with an `Authorization: Bearer <token>` header on every request. |
+| Lists | 10 items a page unless asked for more: `per_page=100` is the most. The next page's address is in the `Link` header (`rel="next"`); follow it exactly as it is (`getAll()` in `api/client.ts`). |
+| Rate limits | A bucket of about 700 units that refills all the time; what is left is in `X-Rate-Limit-Remaining`. Avoid one request per course, prefer one that covers them all. |
+| Dates | ISO 8601, in UTC. |
+| CORS | Canvas usually answers browser calls that carry a token, but some schools block them: set `VITE_USE_DEV_PROXY=true` and restart `npm run dev`. |
+
+## Quirks
+
 | Quirk | Where it matters |
 |---|---|
 | A person **without a photo** still has an `avatar_url`: Canvas's placeholder, `/images/messages/avatar-50.png` on the school's host (`avatar-group-50.png` for a group), `/images/no_pic.gif` for a thumbnail it will not serve, or with Gravatar on a `secure.gravatar.com` address whose `d=` is that placeholder (canvas-lms `AvatarHelper#avatar_url_for_user`). A photo is `/images/thumbnails/<id>/<uuid>`. A photo that does not load shows in Safari on iOS as a blue square with a "?". | `lib/avatar.ts`, `components/PersonAvatar.tsx` |

@@ -1,5 +1,43 @@
 # Extension mode
 
+On the `extension-edition` branch only, and paused since Nov 19, 2026 (see [Branches and editions](../branches-and-editions.md)).
+
+## Setting it up, and what it shows
+
+Canvas is making access tokens harder to get, so Courseline can also work from the browser extension in `extension/`.
+It works in Chrome, Arc, Edge, Brave and other Chromium browsers.
+
+1. Open `chrome://extensions` (in Arc: the same address), turn on **Developer mode**, choose **Load unpacked**, and
+   pick the `extension/` folder of this project (on the `extension-edition` branch). Reload Courseline if it was already open.
+2. Start the app (`npm run dev`) and open <http://localhost:5173>.
+3. On the login page, type your Canvas address and press **Connect and load my courses**. A panel at the bottom right
+   shows your Canvas pages loading, a few at a time, in background tabs; you are signed in as soon as data arrives.
+4. **Settings → Account** has the whole setup: the extension, your Canvas address, Sync now, pulling any single page,
+   and everything that was captured. The sidebar's **Extension** item, under your courses, says how current the data is
+   and has Sync now and a refresh for each kind of data.
+
+What it can and cannot do: it shows courses, assignments, grades (Canvas's own total when its Grades page shows one for the
+whole course, that is in a course without grading periods or with "All grading periods" chosen, and no newer score has
+been seen since; otherwise worked out from the scores it saw and marked as an estimate), units, pages,
+announcements, discussions, the syllabus, your communities' news (the Communities screen's Sync button) and class
+lists (**Load everyone** on a People tab reads the whole list). Some of that Canvas builds into the page instead of loading it (the Grades
+page, the course home page, the syllabus), and the extension reads it from the page too. **Messages** work too: when you open
+Messages in Courseline, the extension reads your inbox, your sent folder and their threads from a Canvas tab it opens in
+the background (read-only, nothing is marked read, at most every two minutes; visiting Canvas's own Inbox adds to it),
+and when you press Send it sends the message, with any attachments, from such a tab too (only after your click, only to
+your Canvas). Opening files, submitting work and
+replying to assignment feedback need a token (those buttons say so and send you to Canvas). **If your school hides a course tab
+in Canvas** (some courses only show Home, Announcements, Grades and People), no Canvas page ever loads that data, so the
+extension cannot see it: Courseline says it is not in this course's Canvas menu there, and a token shows it. The Grades page still gives
+those courses their assignments and grade, and Sync now (not "Essentials only") opens each assignment's own page, which
+still opens there, for its title, instructions, points and rubric; due dates still come from the Grades page. Discussions
+is tried even when it is not in the menu (some schools serve it anyway). Units, Pages, Files, Syllabus and Quizzes of
+such a course stay out of reach without a token. A value from Canvas that cannot be right (a date with no time zone,
+a number it cannot read, class statistics that do not add up) is left out rather than shown, and listed under the
+sidebar's **Extension** item with what to do. It only reads what your own Canvas pages load, only from the address you saved, and keeps
+it on your computer. Read the security notes in [the security model](../security.md) before
+sharing it with anyone.
+
 ## The app side
 
 Full app only: in the API-token edition `extensionInstalled()` is always false, so none of this runs. With no saved token and the extension installed (it sets `data-courselineExtension` on
