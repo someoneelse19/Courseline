@@ -130,8 +130,9 @@ describe('using the cookie', () => {
     expect(await problem(await use(cookie, '/api/v1/courses', { session: 'b'.repeat(32) }))).toEqual([401, 'missing', true]);
     expect(await problem(await use(cookie, '/api/v1/courses', { session: '' }))).toEqual([401, 'missing', true]);
     expect(await problem(await use(cookie, '/api/v1/courses', { host: 'other.instructure.com' }))).toEqual([401, 'changed', true]);
-    // Changed by hand, to another host or another session.
-    const forged = [cookie.replace(HOST, 'other.instructure.com'), cookie.replace(SESSION, 'b'.repeat(32)), `${cookie.slice(0, -1)}${cookie.endsWith('A') ? 'B' : 'A'}`, `__Host-courseline-${SESSION}=nonsense`];
+    // Changed by hand, to another host or another session, or in what is sealed (its first character: the last one has bits that say nothing).
+    const sealedChanged = cookie.replace(/\.([\w-])([\w-]*)$/, (_, first, rest) => `.${first === 'A' ? 'B' : 'A'}${rest}`);
+    const forged = [cookie.replace(HOST, 'other.instructure.com'), cookie.replace(SESSION, 'b'.repeat(32)), sealedChanged, `__Host-courseline-${SESSION}=nonsense`];
     expect(await problem(await use(forged[0], '/api/v1/courses', { host: 'other.instructure.com' }))).toEqual([401, 'unreadable', true]);
     expect(await problem(await use(forged[1], '/api/v1/courses', { session: 'b'.repeat(32) }))).toEqual([401, 'unreadable', true]);
     expect(await problem(await use(forged[2], '/api/v1/courses'))).toEqual([401, 'unreadable', true]);
