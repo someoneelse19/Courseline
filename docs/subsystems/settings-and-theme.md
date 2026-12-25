@@ -10,7 +10,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.sign-outs` | another value after every log out on courseline.app, so that a sign-in under way in another tab does not outlive it | `context/hostedSignIn.ts` |
 | `courseline.no-cookie` | when the browser last refused the hosted proxy's cookie: a saved token is not moved again for a week | `context/hostedSignIn.ts` |
 | `courseline.selected-courses` | JSON array of course ids (absent = show all) | `CourseFilterContext` |
-| `theme` | `"light"` or `"dark"` (absent = follow the system) | `ThemeContext` |
+| `theme` | `"light"` or `"dark"` once picked in Settings → Appearance → **Theme** (absent = **Automatic**: as the device, also when it changes while the app is open) | `ThemeContext` |
 | `courseline.accent` | custom accent `#rrggbb` (absent = default) | `ThemeContext` |
 | `courseline.accent-vars` | the computed palette, so `index.html` can apply it before first paint | `ThemeContext` |
 | `courseline.pages.<courseId>` | `{order: string[], collapsed: string[]}` for the Pages tab | `CoursePagesPage` |
@@ -50,7 +50,9 @@ out: the sign-in, drafts, what was seen, and panel state. Add a new preference's
 signed out by the rename.
 
 **Dark mode:** class-based: the `@custom-variant dark` line in `src/index.css` makes every `dark:` utility follow the `.dark` class (not the OS setting), except inside an element with the `.force-light` class, where `dark:` styles are off again and the color roles below take their light values (the text-entry editor's white page; give that element its own light colors, e.g. `force-light bg-white text-neutral-900`). `ThemeContext` toggles the `dark` class on `<html>`. `index.html` applies the
-saved/system choice before React loads. The same blocks that set the color roles also set `color-scheme` (`dark` on
+choice, or what the device says, before React loads. Only a choice is saved, never what the device said. Until Dec 25, 2026 the first
+visit saved that too, and it cannot be told apart from a choice: a `light` or `dark` from before stays (settings files as well)
+until the student picks Automatic. The same blocks that set the color roles also set `color-scheme` (`dark` on
 `.dark`, `light` on `:root` and `.force-light`), so what the browser draws itself follows the theme class too: without
 it, a Mac set to always show scrollbars got white scrollbar tracks on every dark scrolling list (the conversation list
 most visibly), and native form controls stayed light.

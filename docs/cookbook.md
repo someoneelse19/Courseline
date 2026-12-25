@@ -268,7 +268,7 @@ Settings → General → Date and time applies at once. Where each comes from:
 ## Change the sidebar or header
 
 `components/Sidebar.tsx` (links, the Messages unread badge, which reloads every 60 s while the tab is visible, the course list, and the
-extension's sync status `ExtensionStatus`, full edition only), `components/Header.tsx` (user, log out; the theme toggle
+extension's sync status `ExtensionStatus`, full edition only), `components/Header.tsx` (user, log out; the theme
 is on the Settings page).
 
 ## Try the sign-in of courseline.app

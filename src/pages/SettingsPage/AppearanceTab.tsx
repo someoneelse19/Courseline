@@ -1,29 +1,31 @@
 import { useState } from 'react';
 import { buttonClass, Card } from '../../components/ui';
+import { Segmented } from '../../components/Segmented';
 import { useTheme } from '../../context/ThemeContext';
 import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../../lib/accent';
 import { t } from '../../i18n';
-import { UiIcon } from '../../components/icons';
 import { loadA11y, saveA11y, type A11ySettings } from '../../lib/a11y';
 import { Switch } from '../../components/Switch';
 
 // Settings → Appearance: how Courseline looks (theme, accent color, accessibility).
 
 export function ThemePicker() {
-  const { theme, toggle } = useTheme();
+  const { choice, setChoice } = useTheme();
   return (
     <Card title={t('Theme')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Saved in this browser. Defaults to your system setting.')}
+        {t('Saved in this browser. Automatic follows your device.')}
       </p>
-      <button
-        type="button"
-        onClick={toggle}
-        className={buttonClass()}
-      >
-        <UiIcon name={theme === 'dark' ? 'sun' : 'moon'} />
-        {theme === 'dark' ? t('Light mode') : t('Dark mode')}
-      </button>
+      <Segmented
+        label={t('Theme')}
+        value={choice}
+        onChange={setChoice}
+        options={[
+          { value: 'auto', label: t('Automatic') },
+          { value: 'light', label: t('Light') },
+          { value: 'dark', label: t('Dark') },
+        ]}
+      />
     </Card>
   );
 }
