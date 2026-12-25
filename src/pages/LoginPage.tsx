@@ -7,7 +7,7 @@ import { extensionInstalled } from '../extension/bridge';
 import { t } from '../i18n';
 import { buttonClass, cardClass, FoldTitle, linkClass } from '../components/ui';
 
-/** `onBack`: opened from UnreachablePage, where a token is still saved. */
+/** `onBack`: opened from UnreachablePage (StartPage), where a token is still saved. */
 export function LoginPage({ onBack }: { onBack?: () => void }) {
   const { error } = useAuth();
   const installed = extensionInstalled();

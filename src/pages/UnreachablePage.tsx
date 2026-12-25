@@ -1,11 +1,8 @@
-import { useState } from 'react';
 import { CanvasApiError } from '../api/client';
 import { LogoutButton } from '../components/LogoutButton';
 import { buttonClass, cardClass, ErrorMessage } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
-import { useAutoRetry } from '../hooks/useAutoRetry';
 import { t } from '../i18n';
-import { LoginPage } from './LoginPage';
 
 const hostOf = (url: string) => {
   try {
@@ -17,16 +14,10 @@ const hostOf = (url: string) => {
 
 /**
  * The app was opened with a saved token and Canvas could not be asked about it (no connection, a server error, the rate
- * limit): the student is still signed in, and this tries again. The address stays, so they land where they were going.
+ * limit): the student is still signed in, and StartPage tries again. The address stays, so they land where they were going.
  */
-export function UnreachablePage() {
-  const { startError, checking, retry, stopRetry, baseUrl } = useAuth();
-  const [form, setForm] = useState(false);
-  // Not while a new token is being typed: the form would go from under it.
-  useAutoRetry({ error: startError, trying: checking, paused: form, retry });
-
-  if (form) return <LoginPage onBack={() => setForm(false)} />;
-
+export function UnreachablePage({ onOtherToken }: { onOtherToken: () => void }) {
+  const { startError, checking, retry, baseUrl } = useAuth();
   const offline = startError instanceof CanvasApiError && startError.kind === 'network';
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
@@ -51,10 +42,7 @@ export function UnreachablePage() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              stopRetry();
-              setForm(true);
-            }}
+            onClick={onOtherToken}
             className={buttonClass('secondary')}
           >
             {t('Sign in with another token')}

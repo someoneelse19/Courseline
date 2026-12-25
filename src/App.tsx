@@ -17,8 +17,7 @@ import { TrailProvider } from './context/TrailContext';
 import { CoursesPage } from './pages/CoursesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { draftOwner } from './lib/editorHtml';
-import { LoginPage } from './pages/LoginPage';
-import { UnreachablePage } from './pages/UnreachablePage';
+import { StartPage } from './pages/StartPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 
 // The screens you land on are bundled with the app; the rest load the first time they are opened.
@@ -82,8 +81,7 @@ export default function App() {
 
   if (/^\/privacy\/?$/.test(pathname)) return <PrivacyPage />; // readable before signing in
 
-  if (status === 'unauthenticated') return <LoginPage />;
-  if (status === 'unreachable') return <UnreachablePage />;
+  if (status === 'unauthenticated' || status === 'unreachable') return <StartPage />;
   if (status === 'loading') {
     return (
       <div className="flex min-h-dvh items-center justify-center">
