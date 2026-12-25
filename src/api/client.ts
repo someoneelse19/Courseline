@@ -1,6 +1,7 @@
 // Low-level Canvas HTTP client: auth header, query building, pagination, errors.
 // Knows nothing about specific endpoints — see canvas/ for those.
 
+import { t } from '../i18n';
 import { withMore, type CutList } from './cutList';
 import { tokenVerdict } from './tokenVerdict';
 
@@ -111,27 +112,27 @@ async function toApiError(res: Response, tokenRejected: () => Promise<boolean>):
   // QUIRK: rate limiting is signalled with 403 (body "403 Forbidden (Rate Limit
   // Exceeded)"), not 429 — so you must read the body to tell it from a real 403.
   if (res.status === 429 || (res.status === 403 && /rate limit/i.test(detail))) {
-    return new CanvasApiError('Canvas rate limit hit. Wait a few seconds and retry.', res.status, 'rate_limit');
+    return new CanvasApiError(t('Canvas rate limit hit. Wait a few seconds and retry.'), res.status, 'rate_limit');
   }
   // QUIRK: Canvas uses 401 for BOTH a bad token and "you may not access this" (a hidden tab, a quiz's hidden results).
   // Only the first means we should log out, so where the answer does not say which (tokenVerdict.ts), Canvas is asked.
   if (res.status === 401) {
     const verdict = tokenVerdict(text);
     if (verdict === 'rejected' || (verdict !== 'known' && (await tokenRejected()))) {
-      return new CanvasApiError('Canvas rejected the token (invalid, expired, or revoked).', 401, 'unauthorized');
+      return new CanvasApiError(t('Canvas rejected the token (invalid, expired, or revoked).'), 401, 'unauthorized');
     }
-    return new CanvasApiError(detail || 'You do not have permission to view this.', 401, 'forbidden');
+    return new CanvasApiError(detail || t('You do not have permission to view this.'), 401, 'forbidden');
   }
   if (res.status === 403) {
-    return new CanvasApiError(detail || 'You do not have permission to view this.', 403, 'forbidden');
+    return new CanvasApiError(detail || t('You do not have permission to view this.'), 403, 'forbidden');
   }
   if (res.status === 404) {
-    return new CanvasApiError(detail || 'Not found.', 404, 'not_found');
+    return new CanvasApiError(detail || t('Not found.'), 404, 'not_found');
   }
   if (res.status >= 500) {
-    return new CanvasApiError('Canvas had a server error. Try again shortly.', res.status, 'server');
+    return new CanvasApiError(t('Canvas had a server error. Try again shortly.'), res.status, 'server');
   }
-  return new CanvasApiError(detail || `Request failed (${res.status}).`, res.status, 'unknown');
+  return new CanvasApiError(detail || t('Request failed ({status}).', { status: res.status }), res.status, 'unknown');
 }
 
 /**
@@ -194,7 +195,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
       throw new CanvasApiError(
         import.meta.env.DEV
           ? 'Could not reach Canvas. Check the base URL and your connection. If the console mentions CORS, enable VITE_USE_DEV_PROXY (see README).'
-          : 'Could not reach Canvas. Check the Canvas address and your connection, then try again.',
+          : t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'),
         0,
         'network',
       );
@@ -251,7 +252,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     });
     const answer = (await res.json()) as { data?: T; errors?: { message?: string }[] };
     if (answer.data && options.partial) return answer.data;
-    if (answer.errors?.length || !answer.data) throw new CanvasApiError(answer.errors?.[0]?.message ?? 'Canvas sent no data.', res.status, 'unknown');
+    if (answer.errors?.length || !answer.data) throw new CanvasApiError(answer.errors?.[0]?.message ?? t('Canvas sent no data.'), res.status, 'unknown');
     return answer.data;
   }
 
@@ -308,9 +309,9 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     try {
       res = await fetch(target, { credentials: 'omit' });
     } catch {
-      throw new CanvasApiError('Could not download the file.', 0, 'network');
+      throw new CanvasApiError(t('Could not download the file.'), 0, 'network');
     }
-    if (!res.ok) throw new CanvasApiError(`Could not download the file (${res.status}).`, res.status, 'unknown');
+    if (!res.ok) throw new CanvasApiError(t('Could not download the file ({status}).', { status: res.status }), res.status, 'unknown');
     return res.blob();
   }
 
@@ -340,7 +341,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     try {
       res = await fetch(downloadTarget(slot.upload_url, baseUrl, origin), { method: 'POST', body: form, credentials: 'omit' });
     } catch {
-      throw new CanvasApiError('The browser blocked the upload to Canvas\'s file storage. Submit this file in Canvas instead.', 0, 'network');
+      throw new CanvasApiError(t('The browser blocked the upload to Canvas’s file storage. Submit this file in Canvas instead.'), 0, 'network');
     }
 
     const asFile = async (r: Response): Promise<UploadedFile | null> => {
@@ -362,7 +363,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
       const confirmed = answer?.ok ? await asFile(answer) : null;
       if (confirmed) return confirmed;
     }
-    throw new CanvasApiError(`Canvas did not confirm the upload of ${file.name} (${res.status}).`, res.status, 'unknown');
+    throw new CanvasApiError(t('Canvas did not confirm the upload of {name} ({status}).', { name: file.name, status: res.status }), res.status, 'unknown');
   }
 
   return { get, getAll, getUpTo, getPage, send, graphql, getBlob, uploadFile, origin };

@@ -1665,4 +1665,18 @@ export const pt: Record<string, string> = {
   'Search courses': 'Buscar cursos',
   'Search': 'Buscar',
   'Show': 'Mostrar',
+  // Errors of a request to Canvas (api/client.ts)
+  'Canvas rate limit hit. Wait a few seconds and retry.': 'O limite de pedidos do Canvas foi atingido. Aguarde alguns segundos e tente de novo.',
+  'Canvas rejected the token (invalid, expired, or revoked).': 'O Canvas recusou o token (inválido, expirado ou revogado).',
+  'You do not have permission to view this.': 'Você não tem permissão para ver isto.',
+  'Not found.': 'Não encontrado.',
+  'Canvas had a server error. Try again shortly.': 'O Canvas teve um erro no servidor. Tente de novo daqui a pouco.',
+  'Request failed ({status}).': 'O pedido falhou ({status}).',
+  'Could not reach Canvas. Check the Canvas address and your connection, then try again.': 'Não foi possível conectar ao Canvas. Verifique o endereço do Canvas e a sua conexão e tente de novo.',
+  'Canvas sent no data.': 'O Canvas não enviou dados.',
+  'Could not download the file.': 'Não foi possível baixar o arquivo.',
+  'Could not download the file ({status}).': 'Não foi possível baixar o arquivo ({status}).',
+  'The browser blocked the upload to Canvas’s file storage. Submit this file in Canvas instead.': 'O navegador bloqueou o envio para o armazenamento de arquivos do Canvas. Entregue este arquivo no Canvas.',
+  'Canvas did not confirm the upload of {name} ({status}).': 'O Canvas não confirmou o envio de {name} ({status}).',
+  'Canvas did not offer the uploaded picture as a profile picture.': 'O Canvas não ofereceu a imagem enviada como foto de perfil.',
 };
