@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { question } from '../../test/question';
+import { CanvasApiError } from '../../api/client';
 import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
 import { watchQuietFocus } from '../../lib/quietFocus';
 import { QuizTakePage } from './QuizTakePage';
@@ -479,6 +480,39 @@ describe('QuizTakePage', () => {
         await later(500);
         expect(host.textContent).toContain('Score: 2');
         expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([1, 60_000])('is given up on by its timer, not by the clock: set back %i ms', async (back) => {
+        api.completeQuizAttempt.mockImplementation(never);
+        await begin(600);
+        await choose(1);
+        await submit();
+        vi.setSystemTime(Date.now() - back);
+        await later(31_000);
+        expect(host.textContent).toContain('Canvas has not confirmed');
+        api.getMyQuizSubmissions.mockResolvedValue([complete]);
+        await submit();
+        await later(500);
+        expect(host.textContent).toContain('Quiz submitted');
+        expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      });
+
+      it.each([
+        ['the network fails', new CanvasApiError('offline', 0, 'network'), true],
+        ['a server error', new CanvasApiError('bad gateway', 502, 'server'), true],
+        ['a refusal', new CanvasApiError('no', 400, 'unknown'), false],
+      ])('after %s, the next Submit asks Canvas first unless it said no', async (_, err, asks) => {
+        api.completeQuizAttempt.mockRejectedValueOnce(err).mockResolvedValue(complete);
+        await begin(600);
+        await choose(1);
+        await submit();
+        await later(500);
+        expect(host.textContent).toContain(err.message);
+        api.getMyQuizSubmissions.mockResolvedValue([complete]);
+        await submit();
+        await later(500);
+        expect(host.textContent).toContain('Quiz submitted');
+        expect(api.completeQuizAttempt).toHaveBeenCalledTimes(asks ? 1 : 2);
       });
 
       it('ends on "Quiz submitted" when the answer comes late, and names what was answered since', async () => {

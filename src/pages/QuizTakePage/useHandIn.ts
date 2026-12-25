@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { QuizAttempt } from '../../api/canvas';
+import { CanvasApiError } from '../../api/client';
 import type { Quiz, QuizSubmission } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { t, tn } from '../../i18n';
 import { steadyTimeout } from '../../lib/steadyTimer';
-import { within, type Attempted, type useAnswerSaver } from './useAnswerSaver';
+import { isLate, isRefusal, within, type Attempted, type useAnswerSaver } from './useAnswerSaver';
 
 // Handing an attempt in. By the student: a refused answer stops it, there is still time to correct it. When the time is
 // up: always, with what Canvas took. What Canvas allows at the end is in docs/canvas-quirks.md ("The end of a quiz").
@@ -107,16 +108,16 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
       setHandingIn(true);
       handIn.request.then(finish, () => {}); // also when its answer comes after the wait for it
       try {
-        await within(Math.max(0, handIn.sentAt + OWN_LIMIT_MS - Date.now()), handIn.request);
+        await within(Math.min(OWN_LIMIT_MS, Math.max(0, handIn.sentAt + OWN_LIMIT_MS - Date.now())), handIn.request);
       } catch (err) {
-        const late = Date.now() >= handIn.sentAt + OWN_LIMIT_MS;
         if (shared.current.handIn === handIn) shared.current.handIn = null; // a page opened from now on need not wait for it
-        if (late) shared.current.mayBeIn = true;
+        // Only Canvas's own no is sure: it may have taken one whose answer was lost, or was not Canvas's.
+        if (!(err instanceof CanvasApiError) || !isRefusal(err)) shared.current.mayBeIn = true;
         if (forTime.current || finished.current) return;
         const result = await alreadyIn(err);
         if (result) return finish(result);
         if (forTime.current || finished.current) return;
-        setProblem(late ? new Error(t('Canvas has not confirmed that the quiz is submitted. Your answers are saved. Submit again.')) : asError(err));
+        setProblem(isLate(err) ? new Error(t('Canvas has not confirmed that the quiz is submitted. Your answers are saved. Submit again.')) : asError(err));
         setHandingIn(false);
       } finally {
         own.current = null;

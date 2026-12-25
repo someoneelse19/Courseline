@@ -19,9 +19,11 @@ const GONE_MS = 60_000;
 const FLUSH_LIMIT_MS = 30_000;
 
 class Late extends Error {}
+/** Whether `within` gave up waiting, rather than the request failing. */
+export const isLate = (err: unknown) => err instanceof Late;
 
 /** Whether Canvas said no, rather than failing or being unreachable: asking again gives the same. */
-const isRefusal = (err: unknown) => !(err instanceof CanvasApiError) || (err.status >= 400 && err.status < 500 && err.kind !== 'rate_limit');
+export const isRefusal = (err: unknown) => !(err instanceof CanvasApiError) || (err.status >= 400 && err.status < 500 && err.kind !== 'rate_limit');
 
 /** The promise's result, or a rejection once `ms` have passed: a request that hangs must not hold up the hand-in. */
 export function within<T>(ms: number, promise: Promise<T>): Promise<T> {
@@ -46,7 +48,7 @@ export interface Attempted {
   } | null;
   /** The student's hand-in, until it fails or is given up on: a page opened meanwhile waits for it. */
   handIn: { request: Promise<QuizSubmission>; sentAt: number } | null;
-  /** A hand-in was given up on: Canvas may have taken it. */
+  /** A hand-in was given up on, or failed without a refusal: Canvas may have taken it. */
   mayBeIn: boolean;
 }
 const attempts = new Map<string, Attempted>();
