@@ -67,6 +67,7 @@
 | `viewport.ts` | Phones: which part of the page the keyboard leaves visible (`visualViewport`), in `--app-top`, `--app-height` and `data-keyboard` on `<html>`; started in `main.tsx`. |
 | `quietFocus.ts` | iPhone and iPad: keeps iOS from sliding the page as the keyboard opens. Every field one types in (not passwords, dates or the rich text editor) is transparent, with a copy in its place, until it is above the keyboard, and rides up in its scroll area; started in `main.tsx`. |
 | `version.ts` | The commit of the build (`VERSION`), for crash reports and the readout. |
+| `keepFocus.ts` | `keepFocus(e, box)`: Tab goes round the buttons of what covers the page (`Question`, the tour). |
 | `leaveMotion.ts` | `useLeaveMotion(ref, 'dialog' \| 'menu' \| 'sheet')`: a dialog or menu fades out, or a sheet slides down, after React has taken it away, as an inert picture ([Motion](../subsystems/styling.md#motion)). |
 | `pageLeft.ts` | For dialogs that do not go by themselves when their page is left: `onPageLeft` (questions), `useWentBack` (sheets, popovers, lists, "Leave Courseline?", logging out). |
 | `keyboardDrag.ts` | Phones, while the keyboard is up (turned on by `viewport.ts`): `holdPage` cancels a one-finger drag that would move the whole page, `scrollsUnder` says whether something under the finger can still scroll that way; a finger on a field or editable text (`inEditable`) is left alone. See [The keyboard and the home screen](../subsystems/phones.md#the-keyboard-and-the-home-screen). |

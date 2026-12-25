@@ -21,6 +21,8 @@ import { useScrollMemory } from '../hooks/useScrollMemory';
  */
 export function Layout({ owner = null }: { owner?: string | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [touring, setTouring] = useState(false); // the tour shows the menu, and has the focus and Escape itself
+  const menuButton = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
   useRecordScreen(); // the main screens go in Courseline's history (Settings → Account)
 
@@ -40,13 +42,18 @@ export function Layout({ owner = null }: { owner?: string | null }) {
 
   // Close the mobile drawer after navigating.
   useEffect(() => setMenuOpen(false), [pathname]);
+  // A wider window has the sidebar instead; narrow again, the drawer does not come back by itself.
+  useEffect(() => {
+    if (!phone) setMenuOpen(false);
+  }, [phone]);
 
   return (
     <div className="app-shell flex flex-col">
-      <Header onMenu={() => setMenuOpen((o) => !o)} />
+      <Header menuOpen={menuOpen} menuButton={menuButton} onMenu={() => setMenuOpen((o) => !o)} />
       <div className="relative flex flex-1 overflow-hidden">
-        <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
-        <div className="relative flex min-w-0 flex-1">
+        <Sidebar open={menuOpen} touring={touring} menuButton={menuButton} onClose={() => setMenuOpen(false)} />
+        {/* Behind the open drawer: Tab does not reach it. */}
+        <div {...(phone && menuOpen && { inert: '' })} className="relative flex min-w-0 flex-1">
           <main ref={main} className={`min-w-0 flex-1 ${fullBleed ? 'flex flex-col overflow-hidden' : 'relative isolate overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+var(--safe-bottom))] md:p-6'}`}>
             {/* School-wide announcements (calendar-dashboard); on padded screens the padding already spaces them. */}
             <div className={fullBleed ? '' : '-mx-4 -mt-4 mb-4 md:-mx-6 md:-mt-6'}>
@@ -65,7 +72,7 @@ export function Layout({ owner = null }: { owner?: string | null }) {
           <FilePage />
         </div>
       </div>
-      <Welcome onMenu={setMenuOpen} />
+      <Welcome onMenu={setTouring} menuButton={menuButton} />
     </div>
   );
 }

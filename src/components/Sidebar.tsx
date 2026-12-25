@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCommunities, useCommunityNews, useCourseColors, useCourses, useMyGroups, useUnreadCount, useVisibleCourses } from '../hooks/useCanvasData';
 import { splitGroups } from '../lib/groups';
+import { usePhone } from '../hooks/usePhone';
+import { useEscape } from '../hooks/useEscape';
 import { entryShown, useSidebarChoices } from '../lib/sidebarEntries';
 import type { Course } from '../api/types';
 import { newCount, useHiddenCommunities } from '../lib/communities';
@@ -75,6 +77,30 @@ function CourseRow({ course: c, active }: { course: Course; active: boolean }) {
   );
 }
 
+/**
+ * The drawer with a keyboard or a screen reader. Closed on a phone it is only out of sight, so it is inert too. Opened, it
+ * takes the focus, and Escape closes it. Closed again, the focus goes to the menu button, unless it is somewhere else by
+ * then. From `md` up it is the sidebar, always there, and nothing of this applies.
+ */
+function useDrawer(open: boolean, touring: boolean, onClose: () => void, menuButton: RefObject<HTMLButtonElement | null>) {
+  const ref = useRef<HTMLElement>(null);
+  const phone = usePhone();
+  const drawer = phone && open;
+  const closed = phone && !open && !touring;
+  useEscape(onClose, drawer);
+  useEffect(() => {
+    const el = ref.current!;
+    if (!drawer) return;
+    el.focus({ preventScroll: true });
+    return () => {
+      const now = document.activeElement;
+      // Not when the window has become wider: the sidebar stays, and what has the focus in it.
+      if (el.hasAttribute('inert') && (!now || now === document.body || el.contains(now))) menuButton.current?.focus({ preventScroll: true });
+    };
+  }, [drawer, menuButton]);
+  return { ref, ...(phone && { tabIndex: -1 }), ...(closed && { inert: '' }) };
+}
+
 /** Is the student in a current group? Asked only when Groups may show (token mode, switched on). */
 function useInAGroup(ask: boolean): boolean {
   const { data: groups } = useMyGroups(ask);
@@ -82,7 +108,10 @@ function useInAGroup(ask: boolean): boolean {
   return useMemo(() => ask && splitGroups(groups ?? [], new Set((courses ?? []).map((c) => c.id))).current.length > 0, [ask, groups, courses]);
 }
 
-export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** `touring`: the tour has it open on a phone, and looks after the focus and Escape itself. */
+export function Sidebar({ open, touring, onClose, menuButton }: { open: boolean; touring: boolean; onClose: () => void; menuButton: RefObject<HTMLButtonElement | null> }) {
+  const drawer = useDrawer(open, touring, onClose, menuButton);
+  const shown = open || touring;
   const { data: courses, error } = useVisibleCourses();
   const { data: unread, refetch: refetchUnread } = useUnreadCount();
   // The unread count stays current while the app is open (and reloads at once after reading, see MessagesPage). Not
@@ -106,10 +135,11 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   return (
     <>
       {/* Mobile backdrop */}
-      {open && <div className="absolute inset-0 z-20 bg-black/40 md:hidden" onClick={onClose} aria-hidden />}
+      {shown && <div className="absolute inset-0 z-20 bg-black/40 md:hidden" onClick={onClose} aria-hidden />}
       <aside
-        className={`absolute inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-edge bg-surface pl-[env(safe-area-inset-left)] transition-transform max-md:w-72 md:static md:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        {...drawer}
+        className={`absolute outline-none inset-y-0 left-0 z-30 flex w-60 shrink-0 flex-col border-r border-edge bg-surface pl-[env(safe-area-inset-left)] transition-transform max-md:w-72 md:static md:translate-x-0 ${
+          shown ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">

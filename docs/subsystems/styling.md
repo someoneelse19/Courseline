@@ -79,7 +79,8 @@
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
   hover, in no other shade. A name that opens its page keeps the text's color and underlines on hover; a link in a status box
   or a message bubble takes that box's color, always underlined.
-- Responsive: mobile-first; the sidebar is a drawer below `md`. Full-height frames use `h-dvh`/`min-h-dvh` (the
+- Responsive: mobile-first; the sidebar is a drawer below `md`. Closed, the drawer is `inert`; open, it has the focus, the page behind it is
+  `inert`, and Escape closes it and gives the focus to the menu button (`useDrawer` in `Sidebar.tsx`). Full-height frames use `h-dvh`/`min-h-dvh` (the
   height that is really visible on a phone, with Safari's toolbars), never `h-screen` or `vh`.
 - **Phones and tablets** (the rules at the end of `index.css`, outside every layer so they beat utilities): on a touch
   screen (`pointer: coarse`) every field you type into is 16 px, because iOS zooms the page in when a field
@@ -121,7 +122,7 @@ if (!(await ask({ text: t('Delete this reply? This cannot be undone.'), action: 
   Close and a click outside are a no, and close only the question. So is leaving the page (Back, a swipe, any other change of
   address, signing out): nothing asked there may still be answered on the next one. Any other dialog drawn outside its page, or
   by a page that Back can stay within, closes with `useWentBack` (`lib/pageLeft.ts`); a sheet or popover with something
-  typed in it stays open then, with the text. It needs no provider. In tests: `test/question.ts`.
+  typed in it stays open then, with the text. Tab goes round its buttons (`lib/keepFocus.ts`, the tour's too). It needs no provider. In tests: `test/question.ts`.
 - What went wrong afterwards is shown in the page. No question where there is an Undo instead (a conversation deleted from
   the list) or where nothing is lost (a file taken out of a message not sent yet).
 

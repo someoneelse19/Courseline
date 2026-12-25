@@ -88,11 +88,13 @@ const DROPDOWNS = [
   ['calendar-note', '/calendar?more', ['New event', 'Note', 'Course']],
   ['discussions-order', '/courses/1/discussions?more', ['Sort discussions']],
   ['welcome', '/?welcome&more', ['Language']],
+  ['tour', '/?welcome', ['Show me aroundA short tour of the screens, then your courses.']],
   // Menus and other panels (components/Menu.tsx).
   ['grade-filter', '/courses/1/grades?view=assignments&more', ['Filter assignments'], { computer: false }],
   ['menu-conversation', '/messages', ['Actions for Lab report question'], { phone: false }],
   ['menu-thread', '/messages/501', ['More actions'], { computer: false }],
   ['menu-filter', '/messages', ['All']],
+  ['menu-phone', '/', ['Toggle menu'], { computer: false }],
   ['menu-calendar', '/calendar', ['View'], { computer: false }],
   ['menu-editor', '/courses/1/discussions/92?more', ['Write with formatting', 'Blocks']],
   ['menu-editor-table', '/courses/1/discussions/92?more', ['Write with formatting', 'Table']],
@@ -267,9 +269,8 @@ async function connect(url) {
 }
 
 /** Run in every page before the app: the theme and language, and no animations, so a screen is the same every time. */
-const pageSetup = (theme) => `
+const pageSetup = () => `
   try {
-    localStorage.setItem('theme', ${JSON.stringify(theme)});
     localStorage.setItem('courseline.language', ${JSON.stringify(value('language') ?? 'en')});
     ${value('accent') ? `localStorage.setItem('courseline.accent', ${JSON.stringify(value('accent'))});` : ''}
   } catch {}
@@ -319,7 +320,7 @@ async function shoot(cdp, origin, variant, path, { probe, presses = [] } = {}) {
         { name: 'prefers-reduced-motion', value: 'reduce' },
       ],
     });
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: pageSetup(variant.theme) });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: pageSetup() });
     const loaded = new Promise((resolve) => {
       const off = cdp.on((msg) => msg.sessionId === sessionId && msg.method === 'Page.loadEventFired' && (off(), resolve()));
     });

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { useEscape } from '../../hooks/useEscape';
 import { t } from '../../i18n';
+import { keepFocus } from '../../lib/keepFocus';
 import { closeWelcome, openWelcome } from '../../lib/welcome';
 import { buttonClass, cardClass } from '../ui';
 
@@ -64,7 +66,6 @@ export function Tour({ onMenu }: { onMenu: (open: boolean) => void }) {
   useEffect(() => {
     if (!stop) return closeWelcome();
     document.querySelector(`[data-tour="${stop.target}"]`)?.scrollIntoView?.({ block: 'nearest' });
-    next.current?.focus();
     let frame = 0;
     let before = '';
     const follow = () => {
@@ -81,9 +82,15 @@ export function Tour({ onMenu }: { onMenu: (open: boolean) => void }) {
     return () => cancelAnimationFrame(frame);
   }, [stop]);
 
+  // On the step's main button, once the note is placed: hidden until then, it cannot take the focus.
+  const placed = !!place;
+  useEffect(() => {
+    if (placed) next.current?.focus({ preventScroll: true });
+  }, [placed, stop]);
+
+  useEscape(closeWelcome);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeWelcome();
       if (e.key === 'ArrowRight') setAt((i) => Math.min(i + 1, list.length - 1));
       if (e.key === 'ArrowLeft') setAt((i) => Math.max(i - 1, 0));
     };
@@ -93,7 +100,8 @@ export function Tour({ onMenu }: { onMenu: (open: boolean) => void }) {
 
   if (!stop) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label={t('Tour of Courseline')} className="fixed inset-0 z-50">
+    // `tabIndex`: a press beside the note leaves the focus on the tour, so Tab still goes to the note.
+    <div role="dialog" aria-modal="true" aria-label={t('Tour of Courseline')} tabIndex={-1} onKeyDown={(e) => keepFocus(e, note.current!)} className="fixed inset-0 z-50 outline-none">
       {/* The dimming is the lit area's own shadow, so the area itself stays as it is. */}
       <div aria-hidden style={place?.light} className="pointer-events-none fixed rounded-lg shadow-[0_0_0_200vmax_rgb(0_0_0/0.5)] ring-2 ring-accent-500" />
       <div

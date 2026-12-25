@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { usePhone } from '../../hooks/usePhone';
 import { t, LANGUAGES } from '../../i18n';
 import { closeWelcome, openWelcome, useWelcome } from '../../lib/welcome';
 import { UiIcon } from '../icons';
@@ -16,17 +17,43 @@ import { Tour } from './Tour';
 // Made of the Settings cards, so it loads with them, not with the app.
 const Setup = lazy(() => import('./Setup').then((m) => ({ default: m.Setup })));
 
-export function Welcome({ onMenu }: { onMenu: (open: boolean) => void }) {
+export function Welcome({ onMenu, menuButton }: { onMenu: (open: boolean) => void; menuButton: RefObject<HTMLButtonElement | null> }) {
   const { source } = useAuth();
   const step = useWelcome();
   if (source !== 'token' || !step) return null;
-  if (step === 'choose') return <Choice />;
-  if (step === 'tour') return <Tour onMenu={onMenu} />;
   return (
-    <Suspense fallback={null}>
-      <Setup step={step} />
-    </Suspense>
+    <>
+      <FocusAfter menuButton={menuButton} />
+      {step === 'choose' && <Choice />}
+      {step === 'tour' && <Tour onMenu={onMenu} />}
+      {step !== 'choose' && step !== 'tour' && (
+        <Suspense fallback={null}>
+          <Setup step={step} />
+        </Suspense>
+      )}
+    </>
   );
+}
+
+/**
+ * There from the first step to the last, whichever they are: each dialog only knows the one before it, which is gone by
+ * then. Gives the focus back to what opened the first one (a button in Settings); when it opened by itself, to where the
+ * screen starts: the first item of the sidebar, or on a phone the menu button.
+ */
+function FocusAfter({ menuButton }: { menuButton: RefObject<HTMLButtonElement | null> }) {
+  const [before] = useState(() => document.activeElement as HTMLElement | null);
+  const phone = usePhone();
+  const start = useRef<() => HTMLElement | null>(() => null);
+  start.current = () => (phone ? menuButton.current : document.querySelector<HTMLElement>('[data-tour="dashboard"]'));
+  useEffect(
+    () => () => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const to = before?.isConnected && before !== document.body ? before : start.current();
+      to?.focus({ preventScroll: true });
+    },
+    [before],
+  );
+  return null;
 }
 
 function Choice() {
