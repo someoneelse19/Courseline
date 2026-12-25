@@ -260,42 +260,55 @@ describe('closing a form with text that came back', () => {
 describe('New event with its Event and Note tabs on a computer', () => {
   const at = '/wide/item/2026-10-14';
   const tab = (name: string) => act(async () => [...document.querySelectorAll<HTMLElement>('[role=dialog] button[aria-pressed]')].find((b) => b.textContent === name)!.click());
-  const values = () => [field('Event title').value, field('Note').value];
 
-  it.each([
-    ['Event', 'Event title', 'Note', 'Cancel'],
-    ['Note', 'Note', 'Event', 'Cancel'],
-    ['Event', 'Event title', 'Note', 'Escape'],
-    ['Note', 'Note', 'Event', 'Escape'],
-  ])('asks about what is typed under %s when closed from the other tab, and starts empty next time (%s, %s, %s)', async (from, name, other, how) => {
-    // The button of the tab that shows: the other's is there too, hidden.
-    const close = () => (how === 'Escape' ? escape() : act(async () => [...document.querySelectorAll<HTMLElement>('[role=dialog] button')].find((b) => b.textContent === 'Cancel' && !b.closest('[hidden]'))!.click()));
+  it('keeps the title, the day and the place when going between Event and Note', async () => {
     await go(at);
-    await tab(from);
-    await type(field(name), 'Mine');
-    await tab(other);
-    await close();
-    expect(await answer('Keep working')).toBe('Discard what you typed?');
-    expect(field(name).value).toBe('Mine');
-    await close();
-    await answer('Discard');
-    expect([question(), field(name)]).toEqual([null, null]);
-    await go(at);
-    expect([values(), note$()]).toEqual([['', ''], null]);
+    await type(field('Event title'), 'Mine');
+    await type(field('Location (optional)'), 'Library');
+    await type(field('Day'), '2026-10-20');
+    await tab('Note');
+    expect([field('Note').value, field('Day').value]).toEqual(['Mine', '2026-10-20']);
+    await type(field('Note'), 'Mine, longer');
+    await tab('Event');
+    expect([field('Event title').value, field('Location (optional)').value, field('Day').value]).toEqual(['Mine, longer', 'Library', '2026-10-20']);
   });
 
-  it('left with the page, both are there again, and it opens on the note when only that was written', async () => {
-    const shows = () => (field('Note').closest('[hidden]') ? 'event' : 'note');
+  it.each([at, '/phone/new/2026-10-14'])('stays on its tab while it is being saved, and shows why that failed (%s)', async (path) => {
+    let fail = () => {};
+    api.createPersonalEvent.mockImplementation(() => new Promise((_, no) => (fail = () => no(new Error('Canvas said no')))));
+    await go(path);
+    await type(title(), 'Mine');
+    await press('Add event');
+    await tab('Note');
+    expect(!!field('Event title')).toBe(true);
+    await act(async () => fail());
+    expect(document.body.textContent).toContain('Canvas said no');
+    await tab('Note');
+    expect(field('Note').value).toBe('Mine');
+  });
+
+  it.each(['Cancel', 'Escape'])('asks about what is typed under the other tab, and starts empty next time (%s)', async (how) => {
+    const close = () => (how === 'Escape' ? escape() : press('Cancel'));
     await go(at);
-    expect(shows()).toBe('event');
+    await type(field('Location (optional)'), 'Library');
+    await tab('Note'); // nothing of it shows here
+    await close();
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
+    await close();
+    await answer('Discard');
+    expect([question(), title()]).toEqual([null, null]);
+    await go(at);
+    expect([field('Event title').value, field('Location (optional)').value, note$()]).toEqual(['', '', null]);
+  });
+
+  it('left with the page, it is there again on the tab it was on, also when the window has become a phone', async () => {
+    await go(at);
     await tab('Note');
     await type(field('Note'), 'Buy gloves');
-    await go('/');
-    await go(at);
-    expect([shows(), field('Note').value, note$()]).toEqual(['note', 'Buy gloves', BACK]);
-    await type(field('Event title'), 'Dentist');
-    await go('/');
-    await go(at);
-    expect([shows(), values()]).toEqual(['event', ['Dentist', 'Buy gloves']]);
+    for (const path of [at, '/phone/new/2026-10-14', at]) {
+      await go('/');
+      await go(path);
+      expect([field('Note')?.value, note$()]).toEqual(['Buy gloves', BACK]);
+    }
   });
 });

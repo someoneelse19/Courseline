@@ -142,6 +142,8 @@ describe('the calendar on a phone', () => {
     await type('Ends', '09:30');
     await type('Starts', '10:00');
     expect(field('Ends').value).toBe('11:30');
+    for (const passing of ['', '08:00', '23:00', '10:00']) await type('Starts', passing); // as it is typed
+    expect(field('Ends').value).toBe('11:30');
     await click('Add event');
     await until(() => !document.querySelector('[role=dialog]'), 'the sheet closed');
     const sent = calls.find((c) => method(c) === 'POST' && path(c) === '/api/v1/calendar_events')!;

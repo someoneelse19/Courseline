@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { choose, dropdown } from '../test/select';
+import { forgetUnsent } from '../lib/unsent';
 import { answer, question } from '../test/question';
 
 // The calendar page against a fake Canvas: its views, the list of calendars, an item's details, personal events (add,
@@ -31,12 +32,13 @@ const sheet = () => ({
     { id: 2, title: '', start_at: at(0, 8), end_at: at(0, 8, 30), context_code: 'course_1', reserved: true, child_events: [{ id: 20, own_reservation: true }] },
   ],
 });
-const personal: { id: number; title: string; start_at: string; end_at: string; context_code: string; location_name: string; series_uuid?: string } = {
+const personal: { id: number; title: string; start_at: string; end_at: string; context_code: string; location_name: string; html_url: string; series_uuid?: string } = {
   id: 300,
   title: 'Study group',
   start_at: at(0, 12),
   end_at: at(0, 13),
   context_code: 'user_42',
+  html_url: 'https://school.test/calendar?event_id=300',
   location_name: 'Library',
 };
 
@@ -90,6 +92,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  forgetUnsent(null); // a form left open keeps what is typed
   vi.unstubAllGlobals();
 });
 
@@ -240,6 +243,47 @@ describe('calendar personal events', () => {
     } finally {
       delete personal.series_uuid;
     }
+  }, 15_000);
+});
+
+describe('a new event on a computer', () => {
+  const at$ = (label: string) => document.querySelector<HTMLInputElement>(`[role=dialog] input[aria-label="${label}"]`)!.value;
+
+  it('starts at the next full hour, and another start keeps its length', async () => {
+    await show();
+    await until('Study group');
+    const hour = Math.min(23, new Date().getHours() + 1);
+    const two = (n: number) => String(n).padStart(2, '0');
+    await click('New event');
+    expect([at$('Starts'), at$('Ends')]).toEqual([`${two(hour)}:00`, hour === 23 ? '23:59' : `${two(hour + 1)}:00`]);
+    await type('Starts', '08:00');
+    await type('Ends', '09:30');
+    await type('Starts', '10:15');
+    expect(at$('Ends')).toBe('11:45');
+    // What the field says while a time is typed in it: empty, and 11 PM on the way to 11 AM.
+    for (const passing of ['', '08:00', '23:00', '11:00']) await type('Starts', passing);
+    expect(at$('Ends')).toBe('12:30');
+  }, 15_000);
+
+  it('starts at the hour that was double clicked in the day', async () => {
+    await show('/calendar?view=day');
+    await until('Study group');
+    const grid = host.querySelector<HTMLElement>('[data-day][role=group]')!;
+    await act(async () => void grid.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientY: 0 })));
+    expect([at$('Starts'), at$('Ends')]).toEqual(['00:00', '01:00']);
+  }, 15_000);
+});
+
+describe('an event’s details on a computer', () => {
+  it('have the year, Delete in red, and the link to Canvas that opens without asking', async () => {
+    await show();
+    await until('Study group');
+    await openItem('Study group');
+    expect(popover()!.textContent).toContain(String(new Date().getFullYear()));
+    expect(button('Delete').className).toContain('text-red-');
+    expect(button('Edit').className).not.toContain('text-red-');
+    const link = popover()!.querySelector('a[target=_blank]');
+    expect(link?.querySelector('[data-leave-label]')?.textContent).toBe('Open in Canvas');
   }, 15_000);
 });
 

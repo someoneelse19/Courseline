@@ -4,7 +4,7 @@ import { discardFirst } from '../Question';
 /**
  * Whether a form inside `box` has something typed in it, so that it is not closed by a stray click. Put `onInput` on the
  * element. A form that has gone (saved, or cancelled) no longer counts. One marked `data-typed` counts too, typed in here
- * or not: its text may have come back from before (`useUnsaved`), and it may be on a tab that is not showing. `leave` asks
+ * or not: its text may have come back from before, or be typed under the other tab (`useUnsaved`). `leave` asks
  * before that is lost, and tells the forms (`reset`) once it is discarded, so that they do not keep it. It does nothing
  * while a form is being saved (`inert`): it would be gone before the question is answered.
  */

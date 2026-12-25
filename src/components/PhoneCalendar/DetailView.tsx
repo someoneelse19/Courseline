@@ -9,6 +9,7 @@ import type { CalItem } from '../../lib/calendarLayout';
 import { askRemoveEvent, askRemoveNote } from '../Calendar/askRemove';
 import { HtmlContent } from '../HtmlContent';
 import { UiIcon } from '../icons';
+import { OpenInCanvas } from '../OpenInCanvas';
 import { barButton, RowGroup } from '../Sheet';
 import { EmptyState, ErrorMessage, Spinner } from '../ui';
 import { useMonthItems, usePhoneCalendar } from './CalendarContext';
@@ -34,11 +35,7 @@ export function DetailView({ itemKey, day, back, onBack, onEdit }: { itemKey: st
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <Bar left={<BackButton label={back} onClick={onBack} />}>
-        {canvas && (
-          <a href={canvas} target="_blank" rel="noreferrer" aria-label={t('Open in Canvas')} title={t('Open in Canvas')} className={barButton}>
-            <UiIcon name="newWindow" />
-          </a>
-        )}
+        {canvas && <OpenInCanvas href={canvas} inBar />}
         {own && item && (
           <button type="button" onClick={() => onEdit(item)} aria-label={t('Edit')} title={t('Edit')} className={barButton}>
             <UiIcon name="pencil" />
@@ -60,7 +57,7 @@ function when(item: CalItem): string[] {
   if (e.all_day || item.start === null) return [dayText(item.days[0], long), t('All day')];
   const [start, end] = [new Date(item.start), new Date(item.end ?? item.start)];
   if (item.days.length <= 1 && start.toDateString() === end.toDateString()) return [dayText(start, long), item.end && item.end !== item.start ? `${clockText(start)} – ${clockText(end)}` : clockText(start)];
-  const short = { weekday: 'short', month: 'short', day: 'numeric' } as const;
+  const short = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } as const;
   return [`${dayText(start, short)}, ${clockText(start)}`, `– ${dayText(end, short)}, ${clockText(end)}`];
 }
 

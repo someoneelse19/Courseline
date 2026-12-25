@@ -10,8 +10,9 @@ import { formatPoints } from '../../lib/format';
 import { assignmentStatus } from '../AssignmentList';
 import { PersonalEventForm } from '../CalendarTools';
 import { HtmlContent } from '../HtmlContent';
+import { OpenInCanvas } from '../OpenInCanvas';
 import { EditNoteForm } from '../TodoCard';
-import { buttonClass, ErrorMessage, ExternalLabel, linkClass, NewPill } from '../ui';
+import { buttonClass, ErrorMessage, NewPill } from '../ui';
 import { askRemoveEvent, askRemoveNote } from './askRemove';
 import { clockTime, dayLabel } from './pieces';
 
@@ -59,8 +60,8 @@ function Heading({ title, color, calendar, children }: { title: string; color: s
   );
 }
 
-const dayOf = (iso: string) => dayLabel(new Date(iso), { weekday: 'long', month: 'long', day: 'numeric' });
-const shortDay = (d: Date) => dayLabel(d, { weekday: 'short', month: 'short', day: 'numeric' });
+const dayOf = (iso: string) => dayLabel(new Date(iso), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const shortDay = (d: Date) => dayLabel(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
 /** An event's details; `onClose` missing: only shown (the Undated card's). */
 export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, onClose }: { event: CalendarEvent; color: string; sources: CalendarSources; cancels?: ReadonlyMap<number, number>; onClose?: () => void }) {
@@ -125,21 +126,17 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
                 <button type="button" onClick={() => setEditing(true)} className={buttonClass('secondary', 'sm')}>
                   {t('Edit')}
                 </button>
-                <button type="button" onClick={() => void removeIt()} className={buttonClass('secondary', 'sm')}>
+                <button type="button" onClick={() => void removeIt()} className={buttonClass('remove', 'sm')}>
                   {t('Delete')}
                 </button>
               </>
             )}
             {booked && onClose && (
-              <button type="button" onClick={() => void removeIt()} className={buttonClass('secondary', 'sm')}>
+              <button type="button" onClick={() => void removeIt()} className={buttonClass('remove', 'sm')}>
                 {t('Cancel booking')}
               </button>
             )}
-            {e.html_url && (
-              <a href={e.html_url} target="_blank" rel="noreferrer" className={`text-xs ${linkClass}`}>
-                <ExternalLabel>{t('Open in Canvas')}</ExternalLabel>
-              </a>
-            )}
+            {e.html_url && <OpenInCanvas href={e.html_url} />}
           </div>
         )}
     </div>
@@ -201,7 +198,7 @@ function NoteDetails({ note: n, courses, color, course, onClose }: { note: Plann
         <button type="button" onClick={() => setEditing(true)} aria-label={t('Edit note {name}', { name: n.title })} className={buttonClass('secondary', 'sm')}>
           {t('Edit')}
         </button>
-        <button type="button" onClick={remove} aria-label={t('Delete note {name}', { name: n.title })} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={remove} aria-label={t('Delete note {name}', { name: n.title })} className={buttonClass('remove', 'sm')}>
           {t('Delete')}
         </button>
       </div>

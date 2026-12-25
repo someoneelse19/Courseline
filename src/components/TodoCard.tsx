@@ -13,7 +13,7 @@ import { Select } from './Select';
 import { ask, discardFirst } from './Question';
 import { changedInCanvas, TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
-import { useKept, useUnsaved } from '../context/TrailContext';
+import { useKept, useUnsaved, type Typed } from '../context/TrailContext';
 
 /** Days the dashboard's To do card looks ahead. */
 const TODO_DAYS = 7;
@@ -214,8 +214,14 @@ export function NewNote({ courses, onAdded }: { courses: Course[]; onAdded: () =
   );
 }
 
-/** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. */
-export function AddNoteForm({ courses, day, onAdded, onCancel, leave }: { courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void; leave?: (then: () => void) => void }) {
+interface NoteFields {
+  title: string;
+  date: string;
+  course: string;
+}
+
+/** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. `typed`: as in PersonalEventForm. */
+export function AddNoteForm({ courses, day, onAdded, onCancel, typed }: { courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void; typed?: Typed<NoteFields> }) {
   const api = useApi();
   return (
     <NoteForm
@@ -224,7 +230,7 @@ export function AddNoteForm({ courses, day, onAdded, onCancel, leave }: { course
       initial={{ title: '', date: day ?? dateKey(new Date()), course: '' }}
       submitLabel={t('Add note')}
       onCancel={onCancel}
-      leave={leave}
+      typed={typed}
       onSubmit={async (note) => {
         await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
         onAdded();
@@ -261,20 +267,20 @@ function NoteForm({
   submitLabel,
   onSubmit,
   onCancel,
-  leave,
+  typed: given,
 }: {
   courses: Course[];
   /** As in RichTextOverlay. */
   keepAs: string;
   changedNote?: string;
-  initial: { title: string; date: string; course: string };
+  initial: NoteFields;
   submitLabel: string;
   onSubmit: (note: { title: string; todo_date: string; course_id?: number }) => Promise<void>;
   onCancel: () => void;
-  /** Asks for this form and those beside it (`useTyped`). */
-  leave?: (then: () => void) => void;
+  typed?: Typed<NoteFields>;
 }) {
-  const typed = useUnsaved(keepAs, initial);
+  const own = useUnsaved<NoteFields>(given ? null : keepAs, initial);
+  const typed = given ?? own;
   const { title, date, course } = typed.value;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
@@ -304,7 +310,7 @@ function NoteForm({
       </div>
       {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={() => (leave ? leave(onCancel) : discardFirst(typed.typed, () => (typed.forget(), onCancel())))} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => discardFirst(typed.typed, () => (typed.forget(), onCancel()))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>

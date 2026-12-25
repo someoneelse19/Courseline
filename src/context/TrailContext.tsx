@@ -162,8 +162,8 @@ interface Unsaved<T> {
   /** It was sent and that failed. */
   failed?: boolean;
 }
-/** Kept with the text, but nothing typed by themselves: who a reply answers and names, and the tab a form is on. */
-const ASIDE = ['to', 'picked', 'kind', 'toGroup', 'sign'];
+/** Kept with the text, but nothing typed by themselves: who a reply answers and names, the tab a form is on, and what follows from its times. */
+const ASIDE = ['minutes', 'to', 'picked', 'kind', 'toGroup', 'sign'];
 const same = (a: unknown, b: unknown) => {
   const text = (v: unknown) => JSON.stringify(v, (key, x: unknown) => (ASIDE.includes(key) ? undefined : x));
   return text(a) === text(b);
@@ -185,6 +185,9 @@ export const useHasUnsaved = () => {
   const kept = useUnsent();
   return (id: string) => !!kept?.has(`unsaved ${id}`);
 };
+
+/** What useUnsaved gives, for a form whose fields its parent keeps. */
+export type Typed<T extends object> = ReturnType<typeof useUnsaved<T>>;
 
 /**
  * useState for a form's fields that outlives the form: left with something typed (Back, a swipe, a link), the same form

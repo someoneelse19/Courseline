@@ -82,7 +82,8 @@ Never an access token: `TokenForm` and the Canvas address in it keep nothing.
   since, and saving replaces that change.
 - A sheet or popover tells its forms that they are discarded with a `reset` event (`Calendar/useTyped.ts`); a form's
   `onReset` is `forget`. The form is `inert` while it is sent. It is marked `data-typed` while it has text of its own, so that
-  closing asks also when that text came back from before, or is under the other tab (New event's Event and Note).
+  closing asks also when that text came back from before, or is under the other tab (New event's Event and Note, which
+  share one `useUnsaved` on the computer as on the phone).
 - A form that a button opens opens by itself when it has text kept (`useHasUnsaved`), as the profile's fields do.
 - A course's nickname has no Save: leaving its field saves it, and so does leaving the page
   (`useLeaving`). When the sign-in ends or another student takes the tab over, what is half typed is dropped.

@@ -203,6 +203,8 @@ export interface PersonalEventFields {
   date: string;
   start: string;
   end: string;
+  /** How long it is to last, which `end` cannot always say (cut off at midnight); none: the end stays when the start moves. */
+  minutes?: number;
   location: string;
   allDay?: boolean;
   repeat?: Repeat;
@@ -219,12 +221,40 @@ export function repeatRule(repeat: Repeat | undefined, count: number | undefined
 /** An event that is one of a repeating series. */
 export const inSeries = (e: Pick<CalendarEvent, 'series_uuid' | 'rrule'>): boolean => !!(e.series_uuid || e.rrule);
 
+const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+/** The minutes from `start` to `end`; undefined when one is empty (half typed) or the end is not after the start. */
+const lasting = (start: string, end: string) => (start && end > start ? toMinutes(end) - toMinutes(start) : undefined);
+
 /** The form's fields for an existing event (an all-day one gets 09:00 – 10:00 to start from). */
 export function personalEventFields(e: Pick<CalendarEvent, 'title' | 'start_at' | 'end_at' | 'all_day' | 'all_day_date' | 'location_name'>): PersonalEventFields {
   const time = (iso: string | null | undefined, fallback: string) => (iso && !e.all_day ? localInputValue(new Date(iso)).slice(11) : fallback);
   const date = e.all_day && e.all_day_date ? e.all_day_date : e.start_at ? dateKey(new Date(e.start_at)) : dateKey(new Date());
-  return { title: e.title, date, start: time(e.start_at, '09:00'), end: time(e.end_at ?? e.start_at, '10:00'), location: e.location_name ?? '', allDay: !!e.all_day };
+  const [start, end] = [time(e.start_at, '09:00'), time(e.end_at ?? e.start_at, '10:00')];
+  return { title: e.title, date, start, end, minutes: lasting(start, end), location: e.location_name ?? '', allDay: !!e.all_day };
 }
+
+/** "14:30"; what would be past midnight is the day's last minute. */
+const toTime = (minutes: number) => {
+  const m = Math.min(24 * 60 - 1, minutes);
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+/** The New event form's two tabs, Event and Note, which share the title and the day. */
+export type NewItemFields = PersonalEventFields & { kind: 'event' | 'note'; course: string };
+
+/** What a new event starts with: an hour on `day`, from `start` ("14:30") or, as on the iPhone, from the next full hour. */
+export function newEventFields(day: string, start = toTime(Math.min(23, new Date().getHours() + 1) * 60)): PersonalEventFields {
+  return { title: '', date: day, start, end: toTime(toMinutes(start) + 60), minutes: 60, location: '', allDay: false, repeat: 'none', count: 8 };
+}
+export const newItemFields = (day: string, start?: string): NewItemFields => ({ ...newEventFields(day, start), kind: 'event', course: '' });
+
+/**
+ * Another start keeps how long the event lasts: as it was opened, or since the student set the end (`moveEnd`). A time
+ * field passes through others while it is typed in (empty, 11 PM on the way to 11 AM), and those never change it.
+ */
+export const moveStart = (f: PersonalEventFields, start: string): Partial<PersonalEventFields> => ({ start, ...(start && f.minutes ? { end: toTime(toMinutes(start) + f.minutes) } : {}) });
+/** Another end: how long the event lasts from now on. */
+export const moveEnd = (f: PersonalEventFields, end: string): Partial<PersonalEventFields> => ({ end, minutes: lasting(f.start, end) });
 
 /**
  * The request body for the form's fields (local times to ISO), or null when the title is empty or it ends before it

@@ -3,7 +3,7 @@ import type { CalendarEvent, Course, PlannerNote } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useUnsaved } from '../../context/TrailContext';
 import { t } from '../../i18n';
-import { dateKey, inSeries, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, type PersonalEventFields, type Repeat } from '../../lib/calendar';
+import { dateKey, inSeries, moveEnd, moveStart, newItemFields, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, type NewItemFields, type PersonalEventFields, type Repeat } from '../../lib/calendar';
 import { UiIcon } from '../icons';
 import { barButton, RowGroup, Sheet } from '../Sheet';
 import { Select } from '../Select';
@@ -13,8 +13,8 @@ import { Switch } from '../Switch';
 import { Segmented } from '../Segmented';
 
 const FORM = 'phone-calendar-form';
-const pad = (n: number) => String(n).padStart(2, '0');
-const clock = (minute: number) => `${pad(Math.floor(minute / 60) % 24)}:${pad(minute % 60)}`;
+/** "14:30". */
+const clock = (minute: number) => `${String(Math.floor(minute / 60) % 24).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 const repeatName = (r: Repeat) => ({ none: t('Does not repeat'), daily: t('Every day'), weekly: t('Every week'), biweekly: t('Every two weeks'), monthly: t('Every month') })[r];
 
 /** What a field in a row looks like: no box of its own, the row is one. */
@@ -37,9 +37,6 @@ function SaveButton({ label, disabled }: { label: string; disabled: boolean }) {
     </button>
   );
 }
-
-/** Its two tabs' fields. */
-type SheetFields = PersonalEventFields & { kind: 'event' | 'note'; course: string };
 
 /**
  * New event or note, or a change to one of the student's own. A new one starts on `day`, from the timeline at
@@ -69,13 +66,10 @@ export function EventSheet({
   onClose: () => void;
 }) {
   const api = useApi();
-  const [initial] = useState((): SheetFields => {
-    const other = { kind: note ? ('note' as const) : ('event' as const), course: note?.course_id != null ? String(note.course_id) : '' };
-    if (event) return { ...personalEventFields(event), ...other };
-    // The next full hour, as on the iPhone; one that would end after midnight ends just before it.
-    const start = minute ?? Math.min(23, new Date().getHours() + 1) * 60;
-    const date = note ? dateKey(new Date(note.todo_date)) : day;
-    return { ...other, title: note?.title ?? '', date, start: clock(start), end: start >= 23 * 60 ? '23:59' : clock(start + 60), location: '', allDay: false, repeat: 'none', count: 8 };
+  const [initial] = useState((): NewItemFields => {
+    if (event) return { ...personalEventFields(event), kind: 'event', course: '' };
+    const fresh = newItemFields(day, minute === undefined ? undefined : clock(minute));
+    return note ? { ...fresh, title: note.title, date: dateKey(new Date(note.todo_date)), kind: 'note', course: note.course_id != null ? String(note.course_id) : '' } : fresh;
   });
   const typed = useUnsaved(event ? `sheet event ${event.id}` : note ? `sheet note ${note.id}` : `new on ${day}`, initial);
   const { value: fields, change } = typed;
@@ -106,6 +100,7 @@ export function EventSheet({
         ]}
         value={kind}
         onChange={(kind) => change({ kind })}
+        disabled={busy}
         className="mx-auto w-48"
       />
     ) : event ? (
@@ -133,14 +128,7 @@ export function EventSheet({
   );
 }
 
-const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-
 function EventRows({ fields, change, event }: { fields: PersonalEventFields; change: (next: Partial<PersonalEventFields>) => void; event?: CalendarEvent }) {
-  /** Another start keeps how long it lasts. */
-  const setStart = (start: string) => {
-    const long = minutes(fields.end) - minutes(fields.start);
-    change({ start, end: start && long > 0 ? clock(Math.min(24 * 60 - 1, minutes(start) + long)) : fields.end });
-  };
   const backwards = !fields.allDay && !!fields.start && !!fields.end && fields.end <= fields.start;
   return (
     <>
@@ -154,10 +142,10 @@ function EventRows({ fields, change, event }: { fields: PersonalEventFields; cha
         {!fields.allDay && (
           <>
             <Row label={t('Starts')}>
-              <input type="time" value={fields.start} onChange={(e) => setStart(e.target.value)} required className={pick} />
+              <input type="time" value={fields.start} onChange={(e) => change(moveStart(fields, e.target.value))} required className={pick} />
             </Row>
             <Row label={t('Ends')}>
-              <input type="time" value={fields.end} onChange={(e) => change({ end: e.target.value })} required className={`${pick} ${backwards ? 'text-red-700 line-through dark:text-red-400' : ''}`} />
+              <input type="time" value={fields.end} onChange={(e) => change(moveEnd(fields, e.target.value))} required className={`${pick} ${backwards ? 'text-red-700 line-through dark:text-red-400' : ''}`} />
             </Row>
           </>
         )}

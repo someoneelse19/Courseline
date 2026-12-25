@@ -8,7 +8,7 @@ import { Disclosure, UiIcon } from './icons';
 // The shared pieces every screen is built from, so the same kind of control looks the same everywhere. Colors are the
 // roles in index.css (bg-surface, bg-fill, text-muted…), never neutral-*.
 
-export type ButtonKind = 'primary' | 'danger' | 'secondary' | 'ghost';
+export type ButtonKind = 'primary' | 'danger' | 'secondary' | 'remove' | 'ghost';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 const BUTTON_KIND: Record<ButtonKind, string> = {
@@ -18,6 +18,8 @@ const BUTTON_KIND: Record<ButtonKind, string> = {
   danger: 'bg-red-600 text-white hover:bg-red-700',
   /** Every other action, Cancel beside the main one included: a gray fill, no outline. */
   secondary: 'bg-fill text-label hover:bg-fill-strong',
+  /** Delete beside other actions, where a question follows: `secondary` with red words. */
+  remove: 'bg-fill text-red-700 hover:bg-fill-strong dark:text-red-400',
   /** Low-key actions in toolbars and lists: no background until hovered. */
   ghost: 'text-muted hover:bg-fill hover:text-label',
 };

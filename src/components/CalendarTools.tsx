@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import type { AppointmentGroup, CalendarEvent, Group } from '../api/types';
 import { useApi } from '../context/AuthContext';
-import { useUnsaved } from '../context/TrailContext';
+import { useUnsaved, type Typed } from '../context/TrailContext';
 import { getLocale, t } from '../i18n';
-import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
+import { eventTime, inSeries, openSlots, moveEnd, moveStart, newEventFields, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, sheetGroups, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
 import { ask, discardFirst } from './Question';
 import { changedInCanvas, TypedBack } from './TypedBack';
@@ -108,21 +108,17 @@ export function SignupSlotsCard({ groups, bookings, myGroups = [], onChange }: {
   );
 }
 
-/** "14:30" to "15:30"; the last hour of the day ends at 23:59. */
-const hourAfter = (time: string) => (time >= '23' ? '23:59' : `${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}${time.slice(2)}`);
-
 const repeatLabel = (r: Repeat) => ({ none: t('Does not repeat'), daily: t('Every day'), weekly: t('Every week'), biweekly: t('Every two weeks'), monthly: t('Every month') })[r];
 
 /**
  * Add or edit a personal event: title, day, start and end time or all day, optional place; a new one can repeat (a
- * series of up to REPEAT_MAX) and starts at `time`, for an hour. Editing one of a series changes that one only.
+ * series of up to REPEAT_MAX). Editing one of a series changes that one only. `typed`: the fields, when the parent keeps
+ * them (NewItem, whose Event and Note share them).
  */
-export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, onCancel, leave }: { userId: number; day: string; time?: string; event?: CalendarEvent; onDone: () => void; onCancel: () => void; /** Asks for this form and those beside it (`useTyped`). */ leave?: (then: () => void) => void }) {
+export function PersonalEventForm({ userId, day, event, typed: given, onDone, onCancel }: { userId: number; day: string; event?: CalendarEvent; typed?: Typed<PersonalEventFields>; onDone: () => void; onCancel: () => void }) {
   const api = useApi();
-  const typed = useUnsaved<PersonalEventFields>(
-    event ? `event ${event.id}` : `new event ${day}`,
-    event ? personalEventFields(event) : { title: '', date: day, start: time, end: hourAfter(time), location: '', allDay: false, repeat: 'none', count: 8 },
-  );
+  const own = useUnsaved<PersonalEventFields>(given ? null : event ? `event ${event.id}` : `new event ${day}`, event ? personalEventFields(event) : newEventFields(day));
+  const typed = given ?? own;
   const { value: fields, change } = typed;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<Error | null>(null);
@@ -159,9 +155,9 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       </div>
       {!fields.allDay && (
         <div className="flex items-center gap-2 text-sm text-muted">
-          <input type="time" value={fields.start} onChange={set('start')} aria-label={t('Starts')} required className={`${fieldClass} px-2 py-1.5 text-label`} />
+          <input type="time" value={fields.start} onChange={(e) => change(moveStart(fields, e.target.value))} aria-label={t('Starts')} required className={`${fieldClass} px-2 py-1.5 text-label`} />
           <span aria-hidden>–</span>
-          <input type="time" value={fields.end} onChange={set('end')} aria-label={t('Ends')} required className={`${fieldClass} px-2 py-1.5 text-label`} />
+          <input type="time" value={fields.end} onChange={(e) => change(moveEnd(fields, e.target.value))} aria-label={t('Ends')} required className={`${fieldClass} px-2 py-1.5 text-label`} />
         </div>
       )}
       {!event && (
@@ -186,7 +182,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
       {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={() => (leave ? leave(onCancel) : discardFirst(typed.typed, () => (typed.forget(), onCancel())))} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => discardFirst(typed.typed, () => (typed.forget(), onCancel()))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !input} className={buttonClass('primary', 'sm')}>

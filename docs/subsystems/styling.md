@@ -109,7 +109,7 @@
 ## Buttons that end a form or a dialog
 
 `actionsClass` (`components/ui.tsx`) is their row, in a dialog and in a page alike: at the right, Cancel first and the
-main button last. Cancel is always `secondary` (gray), the same size as the main button, never `ghost`. A form with
+main button last. Delete beside Edit is `remove` (gray with red words); red-filled `danger` is only for the question's answer. Cancel is always `secondary` (gray), the same size as the main button, never `ghost`. A form with
 only a main button has it at the right too; something said beside it (a hint, "Saved in Canvas.") takes `mr-auto`. The
 buttons of a page's title row, and a full-width button (signing in, starting a quiz), are not part of this.
 
