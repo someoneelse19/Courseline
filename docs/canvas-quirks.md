@@ -95,6 +95,7 @@ Read in Canvas's published code on Dec 25, 2026 (`quiz_submission_service.rb`, `
   submission is overdue" from then on), and the hand-in (`/complete`) has no such limit.
 - **How long is left** is asked of Canvas (`…/submissions/:id/time`) and counted from there by the time that really passed
   (`useTimeLeft.ts`), as the computer's clock may be off or be set meanwhile. After such a jump, or a sleep, it is asked again.
+  It counts from when it was asked: a slow answer would else make the clock late, and a quiz that closes refuse the hand-in.
 - **A quiz that closes** (`lock_at`) stops it at that moment: answers and the hand-in are both refused with 400 "quiz is
   locked". So an attempt that ends with the quiz is handed in 6 seconds before, up to 15 where saves have been slow. An attempt's `end_at` is the earlier of
   its time limit and `lock_at`, or with neither the end of the student's enrolment.

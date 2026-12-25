@@ -976,6 +976,108 @@ describe('QuizTakePage', () => {
       spy.mockRestore();
     });
 
+    describe('with slow answers', () => {
+      /** Canvas works out the time as the question comes in, or only just before its answer arrives; `slow`: how many are. */
+      const slowly = (end: number, ms: number, when: 'at once' | 'late', slow = Infinity) =>
+        api.getQuizTimeLeft.mockImplementation(async () => {
+          const wait = slow-- > 0 ? ms : 100;
+          const left = () => (end - performance.now()) / 1000;
+          const early = left();
+          await new Promise((resolve) => setTimeout(resolve, wait));
+          return { time_left: when === 'late' ? left() : early };
+        });
+
+      describe.each(['on opening', 'after a sleep'])('%s', (at) => {
+        describe.each(['a time limit', 'a quiz that closes'])('%s', (kind) => {
+          it.each(([4000, 6000, 8000] as const).flatMap((ms) => (['at once', 'late'] as const).flatMap((when) => [[ms, when, Infinity] as const, [ms, when, 1] as const])))(
+            '%i ms, worked out %s, %d slow: handed in in time, never early by more than that',
+            async (ms, when, slow) => {
+              vi.useFakeTimers();
+              const closes = kind === 'a quiz that closes';
+              const sleep = at === 'after a sleep' ? 60_000 : 0;
+              // As the page's clock counts it; it misses the sleep.
+              const end = performance.now() + 60_000;
+              quiz = closes ? { ...quiz, time_limit: null, lock_at: new Date(Date.now() + 60_000 + sleep).toISOString() } : { ...quiz, time_limit: 30 };
+              const sentAt: number[] = [];
+              api.completeQuizAttempt.mockReset().mockImplementation(() => {
+                sentAt.push(performance.now());
+                return new Promise((resolve, reject) => setTimeout(() => (closes && performance.now() >= end ? reject(new Error('quiz is locked')) : resolve({ id: 900, attempt: 1, workflow_state: 'complete' })), 300));
+              });
+              subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(Date.now() + 60_000 + sleep).toISOString() } as QuizSubmission];
+              if (sleep) canvasSays(() => (end + sleep - performance.now()) / 1000);
+              else slowly(end, ms, when, slow);
+              await render();
+              await click(button('Resume attempt'));
+              if (sleep) {
+                await later(1000);
+                jump(sleep);
+                slowly(end, ms, when, slow);
+              }
+              await later(70_000);
+              expect(host.textContent).toContain('Quiz submitted');
+              expect(sentAt).toHaveLength(1);
+              const before = end - sentAt[0];
+              const early = closes ? 6000 : 0; // it is handed in before the close on purpose
+              const off = when === 'at once' || slow === 1 ? 200 : ms;
+              expect(before).toBeGreaterThan(closes ? 0 : -1500);
+              expect(before).toBeLessThanOrEqual(early + off + 1000);
+              expect(api.getQuizTimeLeft.mock.calls.length).toBeLessThanOrEqual(8);
+            },
+          );
+        });
+      });
+
+      it('the time shown never goes up in the last seconds, but goes down when the end is earlier', async () => {
+        await begin(36);
+        const end = performance.now() + 31_000;
+        jump(3_600_000);
+        slowly(end, 4000, 'late', 1);
+        await later(9500); // the exact answer is there too: 21.5 seconds
+        expect(timer()).toMatch(/0:1[78]/); // four seconds early
+        await later(3000);
+        expect(timer()).toMatch(/0:1[45]/);
+        jump(3_600_000);
+        canvasSays(() => 5);
+        await later(1000);
+        expect(timer()).toMatch(/0:0[45]/);
+      });
+
+      it('an end that is earlier by a further answer counts at once', async () => {
+        await begin(600);
+        jump(3_600_000);
+        slowly(performance.now() + 500_000, 3000, 'at once');
+        await later(2000);
+        canvasSays(() => 90);
+        await later(3000);
+        expect(timer()).toMatch(/1:(30|2\d)/);
+      });
+
+      it('the time shown gets exact with a better answer, and stays so with a worse one', async () => {
+        await begin(600);
+        const end = performance.now() + 595_000;
+        const shown = () => {
+          const [, m, s] = /(\d+):(\d\d)/.exec(timer())!;
+          return performance.now() + (Number(m) * 60 + Number(s)) * 1000 - end;
+        };
+        const waits = [4900, 3000, 7000, 4000];
+        api.getQuizTimeLeft.mockImplementation(async () => {
+          await new Promise((resolve) => setTimeout(resolve, waits.shift() ?? 5000));
+          return { time_left: (end - performance.now()) / 1000 };
+        });
+        jump(3_600_000);
+        await later(7000);
+        expect(shown()).toBeLessThan(-3500);
+        await later(4000);
+        expect(Math.abs(shown() + 3000)).toBeLessThan(1600);
+        const asked = api.getQuizTimeLeft.mock.calls.length;
+        await later(30_000);
+        expect(Math.abs(shown() + 3000)).toBeLessThan(1600);
+        expect(api.getQuizTimeLeft.mock.calls.length).toBeLessThanOrEqual(Math.max(asked, 5));
+        await later(60_000);
+        expect(api.getQuizTimeLeft.mock.calls.length).toBeLessThanOrEqual(5);
+      });
+    });
+
     it('an answer Canvas gave before the jump does not count', async () => {
       await begin(600);
       let first!: (r: { time_left: number }) => void;
