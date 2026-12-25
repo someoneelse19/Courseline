@@ -66,7 +66,7 @@ export function NewMessage({ search }: { search: string }) {
       className="flex min-h-0 flex-1 flex-col"
     >
       <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3">
-        <Link to={back.to} onClick={back.onClick} className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
+        <Link to={back.to} onClick={back.onClick} className={`-ml-2 panes:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <h2 className="text-sm font-semibold">{t('New message')}</h2>

@@ -77,10 +77,10 @@ export function MessagesPage() {
   return (
     <DeleteWithUndo>
       <div className="flex min-h-0 flex-1">
-        {/* The list: always on wide screens, alone on a phone until a conversation is opened. In dark mode it is the page's
+        {/* The list: always on wide screens; under the `panes` width (a phone, an upright tablet) alone until a conversation is opened. In dark mode it is the page's
             black like the pane below, under a title row the color of a conversation's header; in light mode it is gray beside
             the white conversation, and white on a phone. SwipeRow's rows match it. */}
-        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:w-80 md:border-r md:bg-surface-2 md:dark:bg-page md:shrink-0`}>
+        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden panes:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:bg-surface-2 md:dark:bg-page panes:w-80 panes:shrink-0 panes:border-r`}>
           <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
             <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight max-md:text-xl">{t('Messages')}</h1>
             {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
@@ -91,8 +91,9 @@ export function MessagesPage() {
           {choice.view === 'comments' ? <CommentList choice={choice} /> : <ConversationList openId={openId} choice={choice} />}
         </section>
 
-        {/* In dark mode, the page's black, which iOS also shows around the bar above the keyboard. The headers inside stay bg-surface. */}
-        <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden md:flex'} min-w-0 flex-1 flex-col bg-surface dark:bg-page`}>
+        {/* In dark mode, the page's black, which iOS also shows around the bar above the keyboard. The headers inside stay
+            bg-surface. In light mode a line parts it from the sidebar where the gray list is not between them. */}
+        <section aria-label={composing ? t('New message') : t('Conversation')} className={`${paneOpen ? 'flex' : 'hidden panes:flex'} min-w-0 flex-1 flex-col border-separator bg-surface dark:bg-page md:max-panes:not-dark:border-l`}>
           {composing ? <NewMessage search={search} /> : openId ? <Thread key={openId} id={openId} /> : <EmptyPane />}
         </section>
       </div>

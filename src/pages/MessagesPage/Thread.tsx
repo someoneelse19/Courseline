@@ -14,7 +14,7 @@ import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, thre
 import { t } from '../../i18n';
 import { inTurn, useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
-import { usePhone } from '../../hooks/usePhone';
+import { useOnePane } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 import { useBack, useLeaveTo } from '../../context/TrailContext';
@@ -137,7 +137,7 @@ export function Thread({ id }: { id: number }) {
   return (
     <>
       <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2">
-        <Link to={back.to} onClick={back.onClick} className={`-ml-2 md:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
+        <Link to={back.to} onClick={back.onClick} className={`-ml-2 panes:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
           <UiIcon name="chevronLeft" className="h-5 w-5" />
         </Link>
         <Avatar name={chatName(data, people)} contextCode={data.context_code} />
@@ -227,8 +227,8 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   const askDelete = async () => {
     if (await ask({ text: t('Delete this conversation? It goes from your messages only; the others keep it.'), action: t('Delete') })) void run('delete');
   };
-  // On a phone, one button with the rest in a menu.
-  const phone = usePhone();
+  // Where the conversation is alone, one button with the rest in a menu, so its name has the room.
+  const onePane = useOnePane();
   const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const items: MenuItem[] = [
     { label: t('Forward'), icon: 'forward', onClick: onForward },
@@ -250,7 +250,7 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   );
   return (
     <div className="relative flex shrink-0 items-center gap-0.5">
-      {phone ? (
+      {onePane ? (
         <>
           <button
             type="button"

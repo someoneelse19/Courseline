@@ -37,6 +37,9 @@
 }
 
 @theme {
+  /* Messages has room for the list beside a conversation (with the sidebar): `panes:`, and `max-panes:` for one of the
+     two at a time. hooks/usePhone.ts has the same width. */
+  --breakpoint-panes: 60rem;
   /* The accent color is user-configurable (Settings, src/lib/accent.ts): this scale reads CSS variables. */
   --color-accent-50: rgb(var(--accent-50));
   --color-accent-100: rgb(var(--accent-100));
