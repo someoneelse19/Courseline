@@ -31,7 +31,8 @@ function initialAccent(): string | null {
   }
 }
 
-// Keep in sync with the inline script in index.html (prevents a flash on load).
+// Keep in sync with the inline script in index.html (prevents a flash on load). That runs first, and there alone a theme
+// saved before Automatic existed is dropped, once, when it is the device's own.
 function savedChoice(): ThemeChoice {
   try {
     const saved = localStorage.getItem(THEME_KEY);
