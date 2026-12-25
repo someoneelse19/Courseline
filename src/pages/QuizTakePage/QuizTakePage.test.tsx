@@ -161,18 +161,13 @@ describe('QuizTakePage', () => {
     expect(api.answerQuizQuestions).toHaveBeenCalledWith(expect.objectContaining({ accessCode: 'open sesame' }), [{ id: 101, answer: 1 }]);
   });
 
-  it('one question at a time with no going back: no Previous, and how far it got is kept', async () => {
-    quiz = { ...quiz, one_question_at_a_time: true, cant_go_back: true };
+  it('sends a quiz that shows one question at a time to Canvas, also with an attempt open', async () => {
+    quiz = { ...quiz, one_question_at_a_time: true };
     subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken' } as QuizSubmission];
     await render();
-    await click(button('Resume attempt'));
-    expect(host.textContent).toContain('Two plus two?');
-    expect(host.textContent).not.toContain('Name a gas');
-    expect(button('Previous').disabled).toBe(true);
-    await click(button('Next'));
-    expect(host.textContent).toContain('Name a gas');
-    expect(button('Previous').disabled).toBe(true);
-    expect(localStorage.getItem('courseline.quizReached.900.1')).toBe('1');
+    expect(host.textContent).toContain('This quiz shows one question at a time.');
+    expect(host.querySelector('a[href="https://school.test/courses/3/quizzes/40"]')).not.toBeNull();
+    expect(button('Resume attempt')).toBeUndefined();
   });
 
   describe('a written answer', () => {

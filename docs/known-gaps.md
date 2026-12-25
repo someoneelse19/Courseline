@@ -41,12 +41,11 @@
 
 - Taking a quiz: with the same attempt open in two tabs or devices, saves at the same moment can still undo each other
   ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more. A file still uploading when the time is up
-  is not in the attempt, and the student is not told. A quiz with no going back is offered here, but Canvas's code
-  refuses it through the API (not tried).
+  is not in the attempt, and the student is not told.
 
 ## Limitations by design
 
-- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A classic quiz is the exception: with a token it is taken in Courseline itself (`pages/QuizTakePage/`), except one that needs LockDown Browser or has a kind of question Courseline does not know (hot spot, for one); a New Quiz has no student API and still opens in Canvas. Taking a quiz is unverified on the school's Canvas: starting an attempt there uses one of the student's real attempts. A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
+- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A classic quiz is the exception: with a token it is taken in Courseline itself (`pages/QuizTakePage/`), except one that needs LockDown Browser, shows one question at a time (Canvas's API refuses those) or has a kind of question Courseline does not know (hot spot, for one); a New Quiz has no student API and still opens in Canvas. Taking a quiz is unverified on the school's Canvas: starting an attempt there uses one of the student's real attempts. A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
 - Announcements and discussions are shown per course and per group: replies are shown (with a token; in extension
   mode "Open in Canvas" goes to them) and can be written, edited and deleted (one's own), liked where the topic allows
   it; a course's group discussion links to the student's group's copy, answered there. With a token a discussion can

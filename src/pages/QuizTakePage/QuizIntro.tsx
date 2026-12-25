@@ -59,7 +59,6 @@ export function QuizIntro({ courseId, quizId, quiz, attempts, onStale, onBegin }
     quiz.allowed_attempts != null && quiz.allowed_attempts < 0 ? t('Unlimited attempts') : tn((quiz.allowed_attempts ?? 1) + (latest?.extra_attempts ?? 0), '{n} attempt allowed', '{n} attempts allowed'),
     quiz.due_at && t('Due {date}', { date: formatDue(quiz.due_at) }),
     quiz.lock_at && t('Closes {date}', { date: formatDue(quiz.lock_at) }),
-    quiz.one_question_at_a_time && (quiz.cant_go_back ? t('One question at a time, no going back') : t('One question at a time')),
   ].filter((f): f is string => !!f);
   const showScore = latest && used > 0 && latest.kept_score != null && quiz.hide_results !== 'always';
 

@@ -17,7 +17,7 @@ import { QuizIntro } from './QuizIntro';
 
 // /courses/:courseId/quizzes/:quizId/take: a classic quiz taken in Courseline (token mode). First what the quiz is and
 // Start or Resume (QuizIntro), then the attempt (QuizAttempt), then what came of it. A quiz Courseline cannot take (it
-// needs LockDown Browser, or has a kind of question Courseline does not know) opens in Canvas, as does a New Quiz,
+// needs LockDown Browser, shows one question at a time, or has a kind of question Courseline does not know) opens in Canvas, as does a New Quiz,
 // which never comes here (it is an external tool).
 
 export function QuizTakePage() {
@@ -100,7 +100,9 @@ export function QuizTakePage() {
     body = inCanvas(
       reason === 'lockdown'
         ? t('This quiz needs LockDown Browser, so it is taken in Canvas.')
-        : t('This quiz has a kind of question Courseline cannot show, so it is taken in Canvas.'),
+        : reason === 'oneAtATime'
+          ? t('This quiz shows one question at a time. Canvas only allows that on its own page, so it is taken in Canvas.')
+          : t('This quiz has a kind of question Courseline cannot show, so it is taken in Canvas.'),
     );
   } else if (q.locked_for_user && !attempts.open) {
     body = (

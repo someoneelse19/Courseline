@@ -34,9 +34,13 @@ export function kindOf(q: Pick<QuizQuestion, 'question_type'>): QuestionKind | n
   return KINDS[q.question_type ?? ''] ?? null;
 }
 
-/** Why the quiz is taken in Canvas instead, or null when Courseline can take it. */
-export function takenInCanvas(quiz: Pick<Quiz, 'require_lockdown_browser' | 'question_types'>): 'lockdown' | 'questions' | null {
+/**
+ * Why the quiz is taken in Canvas instead, or null when Courseline can take it. One question at a time (with or without
+ * going back): Canvas's API does not give a student the questions of such a quiz, though it may start an attempt.
+ */
+export function takenInCanvas(quiz: Pick<Quiz, 'require_lockdown_browser' | 'question_types' | 'one_question_at_a_time' | 'cant_go_back'>): 'lockdown' | 'oneAtATime' | 'questions' | null {
   if (quiz.require_lockdown_browser) return 'lockdown';
+  if (quiz.one_question_at_a_time || quiz.cant_go_back) return 'oneAtATime';
   if ((quiz.question_types ?? []).some((type) => !(type in KINDS))) return 'questions';
   return null;
 }
@@ -222,33 +226,4 @@ export function formatTimeLeft(ms: number): string {
 /** The questions in the order the quiz gives them. */
 export function inOrder(questions: QuizQuestion[]): QuizQuestion[] {
   return [...questions].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
-}
-
-// One question at a time with no going back: how far the student has got, kept in this browser so that reloading the
-// page does not reopen questions already left. Cleared when the attempt is handed in.
-const reachedKey = (submissionId: number, attempt: number) => `courseline.quizReached.${submissionId}.${attempt}`;
-
-export function readReached(submissionId: number, attempt: number): number {
-  try {
-    const n = Number(localStorage.getItem(reachedKey(submissionId, attempt)));
-    return Number.isInteger(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
-}
-
-export function saveReached(submissionId: number, attempt: number, index: number): void {
-  try {
-    localStorage.setItem(reachedKey(submissionId, attempt), String(index));
-  } catch {
-    /* not kept: a reload starts at the first unanswered question */
-  }
-}
-
-export function forgetReached(submissionId: number, attempt: number): void {
-  try {
-    localStorage.removeItem(reachedKey(submissionId, attempt));
-  } catch {
-    /* nothing to clear */
-  }
 }

@@ -7,12 +7,12 @@ import { useApi } from '../../context/AuthContext';
 import { useAttemptQuestions } from '../../hooks/useCanvasData';
 import { t, tn } from '../../i18n';
 import { formatEnd, formatPoints } from '../../lib/format';
-import { forgetReached, formatTimeLeft, inOrder, isAnswered, kindOf, readReached, saveReached, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
+import { formatTimeLeft, inOrder, isAnswered, kindOf, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
 import { closingText, timeUpText, useHandIn } from './useHandIn';
 
-// The open attempt: its questions (all on one page, or one at a time as the quiz says), each answer saved as it is
+// The open attempt: its questions (all on one page), each answer saved as it is
 // given, flags, the time left, and handing it in (useHandIn.ts).
 
 type Props = {
@@ -83,9 +83,6 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const [answers, setAnswers] = useState<Record<string, Answer>>(() => Object.fromEntries(questions.map((q) => [String(q.id), savedAnswer(q)])));
   const [flags, setFlags] = useState<Record<string, boolean>>(() => Object.fromEntries(questions.map((q) => [String(q.id), !!q.flagged])));
   const [flagError, setFlagError] = useState<Error | null>(null);
-  const oneAtATime = !!quiz.one_question_at_a_time;
-  const noGoingBack = oneAtATime && !!quiz.cant_go_back;
-  const [index, setIndex] = useState(() => (noGoingBack ? Math.min(readReached(sub.id, attempt.attempt), questions.length - 1) : 0));
   const [confirming, setConfirming] = useState(false);
   const timeInCanvas = useTimeLeft(courseId, quizId, sub);
 
@@ -126,7 +123,6 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     saver,
     timeLeft: timeInCanvas,
     onHandedIn: (result, forTime) => {
-      forgetReached(sub.id, attempt.attempt);
       // The questions whose answer on the page is not the one Canvas has: refused, or not a number yet and never sent.
       const refused = new Set(forTime ? saver.notTaken() : []);
       const unsent = (q: QuizQuestion, value: Answer) => typeof value === 'string' && value.trim() !== '' && toCanvas(q, value) === undefined;
@@ -139,14 +135,6 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   useEffect(() => {
     if (timeUp) document.querySelector('main')?.scrollTo?.({ top: 0 });
   }, [timeUp]);
-
-  const go = (to: number) => {
-    if (noGoingBack) saveReached(sub.id, attempt.attempt, to);
-    setIndex(to);
-    document.querySelector('main')?.scrollTo?.({ top: 0 }); // Layout's scroll area, to the new question's top
-  };
-  const shown = oneAtATime ? questions.slice(index, index + 1) : questions;
-  const last = index >= questions.length - 1;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
@@ -165,9 +153,8 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
       )}
       {/* Nothing can be changed any more once the time is up. */}
       <div className="min-w-0 space-y-4" {...(timeUp && { inert: '' })}>
-        {noGoingBack && <p className="text-sm text-muted">{t('One question at a time: once you go on, you cannot come back to a question.')}</p>}
         {flagError && <ErrorMessage action error={flagError} />}
-        {shown.map((q) => (
+        {questions.map((q) => (
           <QuestionCard
             key={q.id}
             q={q}
@@ -184,17 +171,6 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
               } handingIn={handingIn} />
           </QuestionCard>
         ))}
-        {oneAtATime && (
-          <div className="flex items-center justify-between gap-3">
-            <button type="button" disabled={index === 0 || noGoingBack} onClick={() => go(index - 1)} className={buttonClass('secondary')}>
-              {t('Previous')}
-            </button>
-            <span className="text-sm text-muted">{t('{n} of {total}', { n: index + 1, total: questions.length })}</span>
-            <button type="button" disabled={last} onClick={() => go(index + 1)} className={buttonClass('secondary')}>
-              {t('Next')}
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
@@ -203,34 +179,26 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
         {closing && timeLeft != null && <p className="text-xs text-muted">{closingText()}</p>}
         <Card title={t('Questions')}>
           <ol className="grid grid-cols-5 gap-1.5">
-            {questions.map((q, i) => {
+            {questions.map((q) => {
               const n = numberOf.get(String(q.id));
               if (n == null) return null;
               const done = isAnswered(q, answers[String(q.id)] ?? null);
-              const reachable = !oneAtATime || (!noGoingBack ? true : i >= index);
-              const cls = `relative flex h-8 items-center justify-center rounded-md text-xs font-medium ${done ? 'bg-accent-600 text-white' : 'bg-fill'} ${oneAtATime && i === index ? 'ring-2 ring-accent-500' : ''}`;
+              const cls = `relative flex h-8 items-center justify-center rounded-md text-xs font-medium ${done ? 'bg-accent-600 text-white' : 'bg-fill'}`;
               const label = t('Question {n}', { n }) + (done ? ` · ${t('answered')}` : '') + (flags[String(q.id)] ? ` · ${t('flagged')}` : '');
               return (
                 <li key={q.id}>
-                  {oneAtATime ? (
-                    <button type="button" disabled={!reachable || i === index} onClick={() => go(i)} aria-label={label} className={`${cls} w-full disabled:cursor-default`}>
-                      {n}
-                      {flags[String(q.id)] && <FlagDot />}
-                    </button>
-                  ) : (
-                    <a
-                      href={`#question-${q.id}`}
-                      onClick={(e) => {
-                        e.preventDefault(); // no step in the history for Back to undo
-                        document.getElementById(`question-${q.id}`)?.scrollIntoView();
-                      }}
-                      aria-label={label}
-                      className={cls}
-                    >
-                      {n}
-                      {flags[String(q.id)] && <FlagDot />}
-                    </a>
-                  )}
+                  <a
+                    href={`#question-${q.id}`}
+                    onClick={(e) => {
+                      e.preventDefault(); // no step in the history for Back to undo
+                      document.getElementById(`question-${q.id}`)?.scrollIntoView();
+                    }}
+                    aria-label={label}
+                    className={cls}
+                  >
+                    {n}
+                    {flags[String(q.id)] && <FlagDot />}
+                  </a>
                 </li>
               );
             })}
