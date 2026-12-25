@@ -27,9 +27,11 @@ const GAP_MS = 10_000;
  * between the two clocks, or a pause, Canvas is asked anew; until it answers, the time that passed goes on counting.
  *
  * What Canvas says is counted from when it was asked: with a slow answer the end is then too early by that at most, never
- * too late, when a quiz that closes would refuse the hand-in.
+ * too late, when a quiz that closes would refuse the hand-in. Where the attempt ends by its time limit (not `closes`),
+ * Canvas takes the hand-in for some minutes more. So there an answer slower than the time it leaves for sure gives no
+ * end: nothing is counted until a better one comes, or its end counted from its arrival, which is not too early, has passed.
  */
-export function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): number | null {
+export function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission, closes: boolean): number | null {
   const api = useApi();
   const [end, setEnd] = useState<number | null>(null);
   const [now, setNow] = useState(passed);
@@ -39,6 +41,7 @@ export function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmissio
     let clocks = difference();
     let ticked = passed();
     let ends = Infinity;
+    let over = Infinity; // while there is no end: from here on the time is up for sure
     let asking = 0; // counts the times Canvas was asked anew: an answer from before a jump does not count
     let stopAsking = () => {};
     let stopTicking = () => {};
@@ -47,6 +50,14 @@ export function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmissio
       const now = passed();
       const earliest = sent + left;
       const latest = now + left;
+      if (!closes && left > 0 && now - sent > QUICK_MS && earliest - now < now - sent) {
+        over = first ? latest : Math.min(over, latest);
+        if (first || latest + ROUNDED_MS < ends) {
+          ends = Infinity;
+          setEnd(null);
+        }
+        return;
+      }
       // Of the ends that are sure not to be late, the last is the most exact. After a jump the end from before may be late.
       const earlier = first ? earliest < ends : latest + ROUNDED_MS < ends;
       const later = earliest > ends && ends - now > SOON_MS;
@@ -89,6 +100,7 @@ export function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmissio
     const tick = () => {
       stopTicking = steadyTimeout(tick, 1000);
       check();
+      if (ends === Infinity && passed() >= over) setEnd((ends = over));
       if (ends !== Infinity) setNow(passed());
     };
     stopTicking = steadyTimeout(tick, 1000);
@@ -98,6 +110,6 @@ export function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmissio
       stopAsking();
       stopTicking();
     };
-  }, [api, courseId, quizId, sub.id, sub.end_at]);
+  }, [api, courseId, quizId, sub.id, sub.end_at, closes]);
   return end == null ? null : end - now;
 }

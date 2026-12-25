@@ -1042,6 +1042,67 @@ describe('QuizTakePage', () => {
         expect(timer()).toMatch(/0:0[45]/);
       });
 
+      describe('slower than the time that is left', () => {
+        const open = async (seconds: number, wait: number, slow: number, closes = false) => {
+          vi.useFakeTimers();
+          const end = performance.now() + seconds * 1000;
+          const at = new Date(Date.now() + seconds * 1000).toISOString();
+          quiz = closes ? { ...quiz, time_limit: null, lock_at: at } : { ...quiz, time_limit: 30 };
+          api.completeQuizAttempt.mockReset().mockResolvedValue({ id: 900, attempt: 1, workflow_state: 'complete' });
+          slowly(end, wait, 'late', slow);
+          subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: at } as QuizSubmission];
+          await render();
+          await click(button('Resume attempt'));
+          return end;
+        };
+
+        it.each([45_000, 44_000, 60_000])('%i ms of 90 s: not handed in then; the end is shown until a better answer', async (wait) => {
+          const end = await open(90, wait, Math.ceil(wait / 15_000)); // those asked before the first answer are as slow
+          await later(wait + 50);
+          expect(host.textContent).toMatch(/Ends at .*\d:\d\d/);
+          await later(1500);
+          expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+          expect(host.querySelector('[role=timer]')).not.toBeNull();
+          await later(end - performance.now() - 1000);
+          expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+          await later(2500);
+          expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+          expect(host.textContent).toContain('Quiz submitted');
+        });
+
+        it.each([45_000, 44_000, 60_000, 89_000])('every answer after %i ms of 90 s: handed in once the time is up for sure', async (wait) => {
+          const end = await open(90, wait, Infinity);
+          await later(end - performance.now() - 500);
+          expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+          await later(3000);
+          expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+        });
+
+        it('after a sleep too: the old end does not count, nor is it handed in at once', async () => {
+          await begin(600);
+          const end = performance.now() + 60_000;
+          slowly(end, 40_000, 'late');
+          jump(535_000);
+          await later(42_000);
+          expect(host.textContent).toMatch(/Ends at .*\d:\d\d/);
+          expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+          await later(end - performance.now() + 2000);
+          expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+        });
+
+        it('a time that is over already is over, however slow the answer', async () => {
+          await open(20, 30_000, Infinity);
+          await later(31_000);
+          expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+        });
+
+        it('a quiz that closes is handed in at once: late would be refused', async () => {
+          await open(90, 45_000, Infinity, true);
+          await later(46_500);
+          expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+        });
+      });
+
       it('an end that is earlier by a further answer counts at once', async () => {
         await begin(600);
         jump(3_600_000);

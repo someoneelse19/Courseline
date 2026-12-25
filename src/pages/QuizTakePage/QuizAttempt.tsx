@@ -11,7 +11,7 @@ import { formatTimeLeft, inOrder, isAnswered, kindOf, savedAnswer, toCanvas, typ
 import { passed } from '../../lib/steadyTimer';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
-import { closingText, timeUpText, useHandIn } from './useHandIn';
+import { closesAtEnd, closingText, timeUpText, useHandIn } from './useHandIn';
 import { useTimeLeft } from './useTimeLeft';
 
 // The open attempt: its questions (all on one page), each answer saved as it is
@@ -54,7 +54,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     () => ({ submissionId: sub.id, attempt: sub.attempt ?? 1, validationToken: sub.validation_token ?? '', accessCode }),
     [sub.id, sub.attempt, sub.validation_token, accessCode],
   );
-  const timeInCanvas = useTimeLeft(courseId, quizId, sub);
+  const timeInCanvas = useTimeLeft(courseId, quizId, sub, closesAtEnd(quiz, sub.end_at));
   const saver = useAnswerSaver(attempt, readAt, timeInCanvas == null ? Infinity : passed() + timeInCanvas);
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
     Object.fromEntries(
