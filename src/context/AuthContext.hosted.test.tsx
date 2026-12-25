@@ -705,6 +705,88 @@ describe('two tabs', () => {
   });
 });
 
+describe('tabs that load together with a saved token, when the move does not come about', () => {
+  const plain = async () => ({ baseUrl: SCHOOL, token: SAM });
+  /** Under the IndexedDB key only, as it was saved for a while. */
+  const oneKey = async () => {
+    const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    setKeyStore({ get: async () => key, put: async () => {} });
+    const text = new TextEncoder();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: text.encode(SCHOOL) }, key, text.encode(SAM));
+    const b64 = (b: Uint8Array) => btoa(String.fromCharCode(...b));
+    return { v: 1, baseUrl: SCHOOL, iv: b64(iv), token: b64(new Uint8Array(data)) };
+  };
+  /** Each answer of the proxy's /session takes `ms`; limits of seconds are cut to a hundredth. */
+  function slowly(ms: number) {
+    const [ask, wait] = [globalThis.fetch, globalThis.setTimeout];
+    vi.stubGlobal('setTimeout', (f: () => void, t = 0, ...more: []) => wait(f, t >= 8000 && t <= 10_000 ? t / 100 : t, ...more));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const res = await ask(url, init);
+      if (new URL(url).pathname === '/session') await new Promise<void>((r) => wait(r, ms));
+      return res;
+    });
+  }
+  const noKey = () => {
+    h.env = {};
+    slowly(20);
+  };
+  const tooSlow = () => slowly(95);
+
+  /** `n` tabs opened one just after the other. */
+  async function together(n: number) {
+    const all: HTMLElement[] = [];
+    for (let i = 0; i < n; i++) {
+      const el = document.createElement('div');
+      document.body.append(el);
+      const root = createRoot(el);
+      mounted.push(() => act(() => root.unmount()));
+      await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>));
+      all.push(el);
+      await act(async () => void (await new Promise((r) => setTimeout(r, 15))));
+    }
+    await settle();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 400))));
+    return all.map((el) => el.querySelector('p')?.textContent);
+  }
+
+  it.each([
+    ['plain, no key', plain, noKey, 2],
+    ['plain, no key', plain, noKey, 3],
+    ['plain, too slow', plain, tooSlow, 2],
+    ['plain, too slow', plain, tooSlow, 3],
+    ['under one key, no key', oneKey, noKey, 2],
+    ['under one key, no key', oneKey, noKey, 3],
+    ['under one key, too slow', oneKey, tooSlow, 2],
+    ['under one key, too slow', oneKey, tooSlow, 3],
+  ])('all stay signed in, and after a reload: %s (%#)', async (_what, record, set, n) => {
+    localStorage.setItem(KEY, JSON.stringify(await record()));
+    set();
+    const signedIn = Array<string>(n).fill('authenticated|Sam|1234~SAMSE');
+    expect(await together(n)).toEqual(signedIn);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({ v: 2 });
+    for (const close of mounted.splice(0)) close();
+    document.body.replaceChildren();
+    expect(await together(n)).toEqual(signedIn);
+  });
+
+  it.each([
+    ['taken by Canvas', () => {}],
+    ['refused by Canvas', () => revoked.push(SAM)],
+  ])('go on with what another student signed in with meanwhile, the token of before %s', async (_what, set) => {
+    localStorage.setItem(KEY, JSON.stringify(await plain()));
+    set();
+    slowly(60);
+    const all = together(1);
+    await new Promise((r) => setTimeout(r, 30));
+    const ana = JSON.stringify(await seal({ baseUrl: SCHOOL, token: ANA }));
+    localStorage.setItem(KEY, ana);
+    expect(await all).toEqual(['authenticated|Ana|1234~ANASE']);
+    expect(localStorage.getItem(KEY)).toBe(ana);
+    expect(localStorage.getItem(ENDING)).toBeNull();
+  });
+});
+
 describe('the form after a sign-in that failed', () => {
   it.each([
     ['refused by Canvas', '1234~WRONG', () => {}, () => {}, ''],

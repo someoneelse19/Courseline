@@ -75,12 +75,13 @@ export class SignedOutMeanwhile extends Error {
 export const rawSaved = (): string | null => read(STORAGE_KEY);
 /**
  * To call when something is begun; what it returns throws when the student has logged out since. `from`: the saved token a move
- * began with, which must still be there: a tab on the app from before the cookie deletes only that when it logs out.
+ * began with: when nothing is saved any more, that is a log out too (a tab on the app from before the cookie deletes only that).
+ * Another value there is none: another tab has moved the token, or sealed it again.
  */
 export function signOutCheck(from?: string | null): () => void {
   const since = signOuts();
   return () => {
-    if (signOuts() !== since || (from !== undefined && rawSaved() !== from)) throw new SignedOutMeanwhile();
+    if (signOuts() !== since || (from && rawSaved() === null)) throw new SignedOutMeanwhile();
   };
 }
 
@@ -114,6 +115,12 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
   const mine = last.then(work, work); // an older browser: at least within this tab, where each request has its limit
   last = mine.catch(() => undefined);
   return mine;
+}
+
+/** Sealing takes turns too: two tabs that both make the key would leave a token sealed with the one that is lost. */
+export async function sealInTurn(work: () => Promise<void>): Promise<void> {
+  if (navigator.locks) await navigator.locks.request('courseline-seal', work);
+  else await work();
 }
 
 // --- Ending -------------------------------------------------------------------------------------------------------

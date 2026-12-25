@@ -129,8 +129,12 @@ which only deletes that record.
 
 **A log out wins** over a sign-in, or a saved token being moved, that another tab has under way. Each log out changes
 `courseline.sign-outs`; what was begun before notes the value first and looks again right before it saves anything
-(`signOutCheck`). A move also looks whether the saved token it began with is still there, unchanged: a tab on the app from
+(`signOutCheck`). A move also looks whether anything is still saved: a tab on the app from
 before the cookie writes no note, it only deletes that. It then saves nothing, its session stays on the list, and that tab shows the form and why.
+
+**Another record is no log out.** Tabs that load together all begin with the same saved token, and the first to be done moves
+it or seals it again. The others then save nothing and go on with what is saved. Sealing takes turns (`sealInTurn`), as two
+tabs could each make a key otherwise, and a tab that goes back to the form leaves the cookie secret while a sealed token is saved.
 
 **The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
 number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:

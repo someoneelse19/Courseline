@@ -13,7 +13,7 @@ import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, seal, vaultAvailable, type Credentials } from '../lib/tokenVault';
 import { forgetTrail } from '../lib/trail';
 import { forgetUnsent } from '../lib/unsent';
-import { beginSession, finishEndings, hostedProxy, markEnded, noteSignOut, savedSession, SignedOutMeanwhile, signOutCheck, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
+import { beginSession, finishEndings, hostedProxy, markEnded, noteSignOut, rawSaved, savedSession, sealInTurn, SignedOutMeanwhile, signOutCheck, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
 import type { AuthStatus, AuthValue, Tried } from './authValue';
 import { sameStudentSince, useSignInElsewhere, useSignOutElsewhere } from './otherTab';
 import { forgetSaved, nothingSaved, readSaved, sessionOf, type SignIn } from './savedSignIn';
@@ -108,23 +108,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // The sign-in there was before one that failed.
   const [kept, setKept] = useState<SignIn | null>(null);
 
-  /** Saves the token sealed, or not at all where there is nowhere to keep the key (then it lasts this visit). */
+  /**
+   * Saves the token sealed, or not at all where there is nowhere to keep the key (then it lasts this visit). Changes nothing
+   * when `check` throws: the student logged out, or what is saved now is another tab's.
+   */
   const save = useCallback(async (next: Credentials, check = signOutCheck()) => {
     const gen = generation.current;
     if (!vaultAvailable()) return forgetSaved();
-    await seal(next)
-      .then((sealed) => {
-        if (generation.current !== gen) return;
-        try {
-          check();
-        } catch {
-          return;
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sealed));
-      })
-      .catch(() => {
-        if (generation.current === gen) forgetSaved(); // never leave a plain token behind
-      });
+    const mayWrite = () => {
+      try {
+        check();
+        return generation.current === gen;
+      } catch {
+        return false;
+      }
+    };
+    await sealInTurn(async () => {
+      if (!mayWrite()) return;
+      try {
+        const sealed = await seal(next);
+        if (mayWrite()) localStorage.setItem(STORAGE_KEY, JSON.stringify(sealed));
+      } catch {
+        if (mayWrite()) forgetSaved(); // never leave a plain token behind
+      }
+    });
   }, []);
 
   /** Notes that the hosted session is over, and has its cookie deleted now or as soon as there is a connection. */
@@ -161,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endSessions(mine, mineOnly ? null : other);
     if (!mineOnly || other === mine) forgetSaved();
     saveTokenExpiry(null); // the reminder belongs to the token
-    forgetCookieKey();
+    if (!readSaved().sealed) forgetCookieKey(); // else another tab's token is sealed with it
     void deleteSavedData();
     forgetTrail();
     // Signing out of extension mode means "let me use a token": remember it so the form shows.
@@ -197,11 +204,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const gen = generation.current;
     const { sealed } = saved;
     const check = signOutCheck(saved.raw);
+    /** Another tab has saved something since: it sealed or moved the same token, or signed in. That stays, and counts. */
+    const changed = () => ![saved.raw, null].includes(rawSaved());
     const start = async () => {
       const opened = sealed ? await open(sealed) : (saved.creds as Credentials);
       if (cancelled) return;
       if (!opened) {
-        forgetSaved(); // the key is gone (site data partly cleared) or the value was changed: sign in again
+        if (!changed()) forgetSaved(); // the key is gone (site data partly cleared) or the value was changed: sign in again
         setStatus('unauthenticated');
         setUnsealing(false);
         return;
@@ -213,10 +222,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let waiting = true;
         const late = new Promise<null>((done) => setTimeout(done, MOVE_LIMIT, null));
         try {
-          session = await Promise.race([beginSession(proxy, opened, () => waiting && !cancelled && generation.current === gen, true, check), late]);
+          session = await Promise.race([beginSession(proxy, opened, () => waiting && !cancelled && generation.current === gen && !changed(), true, check), late]);
         } catch (err) {
           if (cancelled || generation.current !== gen) return;
-          if (err instanceof CanvasApiError && err.kind === 'unauthorized') {
+          if (err instanceof CanvasApiError && err.kind === 'unauthorized' && !changed()) {
             leave(false);
             setError(err.message);
             setEnded({ owner: null });
@@ -227,6 +236,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         if (cancelled || generation.current !== gen) return;
         if (!session) void finishEndings(proxy);
+        if (!session && changed()) {
+          const now = readSaved();
+          const theirs = now.sealed ? await open(now.sealed) : now.creds;
+          if (cancelled || generation.current !== gen) return;
+          if (theirs && !nothingSaved()) {
+            setCreds(theirs);
+            setUnsealing(false);
+            return;
+          }
+        }
         try {
           if (!session) check();
         } catch (err) {
@@ -237,7 +256,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       setCreds(session ?? opened);
-      if (!session && (!sealed || outdated(sealed))) save(opened, check);
+      if (!session && (!sealed || outdated(sealed))) {
+        void save(opened, () => {
+          check();
+          if (changed()) throw new Error('saved by another tab');
+        });
+      }
       setUnsealing(false);
     };
     void start();
