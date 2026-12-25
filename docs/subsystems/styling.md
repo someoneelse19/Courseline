@@ -42,7 +42,8 @@
   have the page's black (`dark:bg-page`) like every other page, down through the message bar, so on a phone they run into the
   black iOS shows around the bar above the keyboard. The headers, the list's title row and the fields are `bg-surface`;
   received bubbles are `bg-surface-2` (`ChatBubbles`' `onPage`), as `bg-fill` over black is the same shade as a file card
-  inside the bubble. In light mode all of it is white on a phone; on a computer the list is gray beside the white conversation.
+  inside the bubble. In light mode all of it is white on a phone; from `md` the list is gray and the conversation white.
+  Under 960 px (`panes:`, a breakpoint in `index.css`) the two are not side by side: see [Messages](messages.md).
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below), and the calendar on a phone: `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.

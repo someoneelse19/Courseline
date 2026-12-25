@@ -4,6 +4,11 @@ Canvas's Inbox (conversations), laid out like a texting app. It works the same i
 extension, reading and sending go through the extension (see [Messages in extension mode](extension-mode.md#messages)
 and [risk 17](../security.md#risk-register)).
 
+- **One pane or two.** From 960 px (`panes:`, `--breakpoint-panes` in `index.css`) the list is beside the conversation;
+  under it, on a phone or an upright tablet, only one of them shows, with an arrow back to the list, because with the
+  sidebar a third column left an open conversation no room for its name (Dec 25, 2026). Both stay in the page and CSS
+  hides one, so what is typed stays when a tablet is turned. There the conversation's actions are one button with a menu
+  (`useOnePane()` in `hooks/usePhone.ts`, the same width). Everything else a phone does its own way still starts at `md`.
 - **List.** `useConversations('inbox')` and `useConversations('sent')`, merged by `mergeFolders`: each conversation
   once, newest activity first, unread if either copy says so, and none that is archived (Canvas keeps those in the sent
   folder). If the sent folder fails, the inbox alone is shown. In the

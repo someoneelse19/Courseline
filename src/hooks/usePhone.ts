@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** Narrower than Tailwind's `md`: where the sidebar becomes a drawer. */
 const PHONE = '(max-width: 47.99rem)';
+const ONE_PANE = '(max-width: 59.99rem)';
 
 const media = (query: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
 
@@ -19,7 +19,14 @@ export function useMedia(query: string): boolean {
 }
 
 /**
- * True on a phone-size screen. For what a phone does differently (a link instead of a row that opens in place, another
- * order of cards); where only the look differs, use Tailwind's `md:` classes.
+ * True on a phone-size screen: narrower than Tailwind's `md`, where the sidebar becomes a drawer. For what a phone does
+ * differently (a link instead of a row that opens in place, another order of cards); where only the look differs, use
+ * Tailwind's `md:` classes.
  */
 export const usePhone = (): boolean => useMedia(PHONE);
+
+/**
+ * True where Messages shows the list or a conversation, not both: a phone, and an upright tablet. Narrower than `panes:`
+ * (index.css), which is for what only looks different.
+ */
+export const useOnePane = (): boolean => useMedia(ONE_PANE);

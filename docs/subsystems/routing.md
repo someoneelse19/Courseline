@@ -29,7 +29,7 @@ transition (React Router 7), so the current screen stays up while the next one l
 | `/calendar` | `CalendarPage` | `?view=day\|week\|year` (none: month), `?date=YYYY-MM-DD` (none: today). On a phone also `view=search&q=` and `open=e<id>` or `n<id>` (an event's or note's screen); `week` shows the month |
 | `/messages` | `MessagesPage` | Conversation list (and an empty pane on wide screens). Full-bleed: `Layout` adds no padding. See [Messages](messages.md). |
 | `/messages/new` | `MessagesPage` | New message. `?context_id=course_<id>&user_id=<id>&user_name=…` (or `course`, `to`, `name`) fills in the course and person (`composeTarget`). |
-| `/messages/:conversationId` | `MessagesPage` | One conversation; on a phone the list is hidden while it is open. |
+| `/messages/:conversationId` | `MessagesPage` | One conversation; under 960 px (a phone, an upright tablet) the list is hidden while it is open. |
 | `/conversations` | redirect → `/messages` (`/messages/new` when the query has `user_id`; the query is kept) | Canvas's own Inbox and "message the teacher" links (`ComposeRedirect`). |
 | `/settings` | `SettingsPage` | Opens on General; `?tab=appearance`, `courses`, `notifications` and `account` open those tabs (`?tab=connection`, an old name, opens Account). |
 | `/groups` | `GroupsPage` | The student's groups (token mode); groups of ended courses under "Past groups". Sidebar link only with a token, while the student is in a current group (unless switched off in Settings → General → Sidebar); a course's groups are always in its People tab. |
