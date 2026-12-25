@@ -26,7 +26,9 @@ describe('people', () => {
     const c = { participants: [{ id: 1, name: 'Me' }, { id: 2, name: 'Ana' }, { id: 3, name: 'Luis' }, { id: 4, name: 'Eva' }] };
     expect(otherPeople(c, 1).map((p) => p.name)).toEqual(['Ana', 'Luis', 'Eva']);
     expect(otherPeople({ participants: [{ id: -1, name: 'Me' }, { id: -2, name: 'Ana' }] }, 9, 'Me').map((p) => p.name)).toEqual(['Ana']);
-    expect(peopleLabel(otherPeople(c, 1))).toBe('Ana, Luis and 1 others');
+    expect(peopleLabel(otherPeople(c, 1))).toBe('Ana, Luis and Eva');
+    expect(peopleLabel([...c.participants.slice(1), { id: 5, name: 'Sara' }])).toBe('Ana, Luis and 2 others');
+    expect(peopleLabel(c.participants.slice(1, 3))).toBe('Ana and Luis');
     expect(peopleLabel([{ id: 2, name: 'Ana' }])).toBe('Ana');
   });
 });
