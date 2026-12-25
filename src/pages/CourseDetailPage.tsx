@@ -5,7 +5,7 @@ import { CoursePace } from '../components/CoursePace';
 import { Card, ErrorMessage, Spinner } from '../components/ui';
 import { useAssignments } from '../hooks/useCanvasData';
 import { markSeen } from '../lib/seen';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 import { Segmented } from '../components/Segmented';
 
 // The "Assignments" tab of a course: a list by date, or the schedule by unit (?view=units, components/CoursePace.tsx). Header + tabs come from CourseLayout.
@@ -24,7 +24,7 @@ export function CourseDetailPage() {
       title={t('Assignments')}
       action={
         <Segmented
-          label={t('View')}
+          label={tc('View', 'noun')}
           options={[
             { value: 'date', label: t('By date') },
             { value: 'units', label: t('By unit') },

@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
 import { useCoursePeople, useCoursePeopleSearch } from '../hooks/useCanvasData';
-import { t, tn } from '../i18n';
+import { t, tc, tn } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
 import { PersonAvatar } from '../components/PersonAvatar';
@@ -64,7 +64,7 @@ export function CoursePeoplePage() {
   return (
     <>
       <Segmented
-        label={t('View')}
+        label={tc('View', 'noun')}
         options={[
           { value: 'people', label: t('People') },
           { value: 'groups', label: t('Groups') },

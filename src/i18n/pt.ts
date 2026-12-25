@@ -124,6 +124,8 @@ export const pt: Record<string, string> = {
   'No courses to show. Pick some under “Choose courses”.': 'Não há cursos para mostrar. Escolha alguns em “Escolher cursos”.',
   'Pending': 'Pendentes',
   'Done': 'Concluídas',
+  'Done|button': 'Concluir',
+  'Done|requirement': 'Concluído',
   'Remove the files with the wrong type, then submit again.': 'Remova os arquivos de tipo incorreto e entregue novamente.',
   'Not an allowed file type (allowed: {allowed})': 'Tipo de arquivo não permitido (permitidos: {allowed})',
   'Upload failed': 'Falha no envio',
@@ -798,6 +800,7 @@ export const pt: Record<string, string> = {
   'This unit is locked.': 'Esta unidade está bloqueada.',
   'Unit navigation': 'Navegação da unidade',
   'View': 'Ver',
+  'View|noun': 'Visualização',
   '{done} of {total} done': '{done} de {total} feitos',
   'Requirement met': 'Requisito cumprido',
   // messages area: folders, filters, search and thread actions.

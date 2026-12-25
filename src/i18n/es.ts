@@ -123,9 +123,10 @@ export const es: Record<string, string> = {
   'Opening the document (compatibility mode)…': 'Abriendo el documento (modo de compatibilidad)…',
   'No courses to show. Pick some under “Choose courses”.': 'No hay cursos para mostrar. Elige algunos en “Elegir cursos”.',
   'Pending': 'Pendientes',
-  // One English word, two meanings (reported, not settled yet): 'Done' is a tab of finished work and also a button that
-  // closes the editor; 'View' is a verb and also the name of a menu.
+  // The tab of finished assignments; the button that closes the text editor; a requirement that is met (tc()).
   'Done': 'Hechas',
+  'Done|button': 'Listo',
+  'Done|requirement': 'Hecho',
   'Remove the files with the wrong type, then submit again.': 'Quita los archivos de tipo incorrecto y vuelve a entregar.',
   'Not an allowed file type (allowed: {allowed})': 'Tipo de archivo no permitido (permitidos: {allowed})',
   'Upload failed': 'Error al subir',
@@ -800,6 +801,7 @@ export const es: Record<string, string> = {
   'This unit is locked.': 'Esta unidad está bloqueada.',
   'Unit navigation': 'Navegación de la unidad',
   'View': 'Ver',
+  'View|noun': 'Vista',
   '{done} of {total} done': '{done} de {total} hechos',
   'Requirement met': 'Requisito cumplido',
   // messages area: folders, filters, search and thread actions.

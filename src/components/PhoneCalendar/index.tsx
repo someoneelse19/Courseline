@@ -4,7 +4,7 @@ import type { Course } from '../../api/types';
 import { useAuth } from '../../context/AuthContext';
 import { useCalendarRefresh, useCalendarSources } from '../../hooks/useCalendarRange';
 import { useHiddenCalendars } from '../../hooks/useHiddenCalendars';
-import { getLanguage, t } from '../../i18n';
+import { getLanguage, t, tc } from '../../i18n';
 import { dateKey } from '../../lib/calendar';
 import type { CalItem } from '../../lib/calendarLayout';
 import { weekStartDay } from '../../lib/systemClock';
@@ -215,7 +215,7 @@ function Views({
         }
       >
         {view !== 'year' && (
-          <button type="button" aria-haspopup="menu" aria-expanded={!!menu} aria-label={t('View')} title={t('View')} onClick={(e) => setMenu(e.currentTarget)} className={barButton}>
+          <button type="button" aria-haspopup="menu" aria-expanded={!!menu} aria-label={tc('View', 'noun')} title={tc('View', 'noun')} onClick={(e) => setMenu(e.currentTarget)} className={barButton}>
             <UiIcon name={viewIcon} className="h-5 w-5" />
           </button>
         )}
@@ -227,8 +227,8 @@ function Views({
             <UiIcon name="plus" className="h-5 w-5" />
           </button>
         )}
-        {menu && view === 'month' && <ViewMenu at={menu} label={t('View')} options={monthModes()} value={options.month} onPick={(m) => change({ month: m })} onClose={() => setMenu(null)} />}
-        {menu && view === 'day' && <ViewMenu at={menu} label={t('View')} options={dayModes()} value={options.day} onPick={(d) => change({ day: d })} onClose={() => setMenu(null)} />}
+        {menu && view === 'month' && <ViewMenu at={menu} label={tc('View', 'noun')} options={monthModes()} value={options.month} onPick={(m) => change({ month: m })} onClose={() => setMenu(null)} />}
+        {menu && view === 'day' && <ViewMenu at={menu} label={tc('View', 'noun')} options={dayModes()} value={options.day} onPick={(d) => change({ day: d })} onClose={() => setMenu(null)} />}
       </Bar>
       {failed && (
         <div className="px-4 pb-2">

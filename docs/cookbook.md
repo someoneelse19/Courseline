@@ -243,7 +243,8 @@ API-token edition does not show it.
 
 Wrap user-visible text in `t('English text')` (`import { t } from '../i18n'`; use `{name}` placeholders and pass values as the
 second argument, never string concatenation, so word order can differ). Then add the same English text as a key in
-`i18n/es.ts` and `i18n/pt.ts` (the tests fail if the two dictionaries differ). Separate strings for singular and plural. Error messages from `api/client.ts` and Canvas's own content are not
+`i18n/es.ts` and `i18n/pt.ts` (the tests fail if the two dictionaries differ). Separate strings for singular and plural. A word that
+needs two translations ("Done" as a tab and as a button) is `tc('Done', 'button')`, with the key `'Done|button'` in both. Error messages from `api/client.ts` and Canvas's own content are not
 translated. Dates follow the app language through `lib/format.ts`; the 12/24-hour clock and first weekday follow the computer or the choice in Settings (`lib/systemClock.ts`), so pass any format with `hour` through `withClock()`.
 
 To add a language: add it to `Language`, `LANGUAGES`, `dictionaries` and `LOCALES` in `i18n/index.ts` (and to the browser-language check in `detectLanguage`), and create its dictionary file.

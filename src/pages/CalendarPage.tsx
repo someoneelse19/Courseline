@@ -13,7 +13,7 @@ import { useHiddenCalendars } from '../hooks/useHiddenCalendars';
 import { usePhone } from '../hooks/usePhone';
 import { useNoBrowserSwipe } from '../hooks/useSwipe';
 import { useWeekSwipe } from '../hooks/useWeekSwipe';
-import { getLanguage, getLocale, t } from '../i18n';
+import { getLanguage, getLocale, t, tc } from '../i18n';
 import { addDays, CALENDAR_VIEWS, dateKey, gridRange, keyDate, monthGrid, weekOf, type CalendarView } from '../lib/calendar';
 import { calendarListShown, showCalendarList } from '../lib/calendarFilter';
 import { calItems } from '../lib/calendarLayout';
@@ -169,7 +169,7 @@ function Calendar({ courses }: { courses: Course[] }) {
               )}
             </div>
             <Segmented
-              label={t('View')}
+              label={tc('View', 'noun')}
               value={view}
               onChange={(v) => go(v, openingDay(view, v, place), clicked)}
               options={[

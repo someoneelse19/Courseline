@@ -8,7 +8,7 @@ import { TabBar } from './TabBar';
 import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass, RemoveButton, Spinner, tabClass, linkClass } from './ui';
 import { htmlText } from '../lib/html';
 import { formatNumber } from '../lib/format';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 import { UiIcon } from './icons';
 
 // The editor (and Tiptap with it) loads the first time it is opened.
@@ -260,7 +260,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     <p className="mr-auto text-xs text-muted">{t('Your draft is kept in this browser until you submit it.')}</p>
                     <button type="button" onClick={closeEditor} className={overlayButton}>
-                      {t('Done')}
+                      {tc('Done', 'button')}
                     </button>
                     <button
                       type="submit"

@@ -15,7 +15,7 @@ import { useMarkPostsRead } from '../hooks/useReadState';
 import type { QueryResult } from '../hooks/useQuery';
 import { checkpointProgress, type CheckpointProgress } from '../lib/discussions';
 import { formatDue, formatNumber } from '../lib/format';
-import { t, tn } from '../i18n';
+import { t, tc, tn } from '../i18n';
 import { useLeaveTo } from '../context/TrailContext';
 import { OpenInCanvas } from '../components/OpenInCanvas';
 
@@ -72,7 +72,7 @@ function CheckpointList({ items }: { items: CheckpointProgress[] }) {
               <span className="text-muted">
                 {[c.due_at ? formatDue(c.due_at) : t('No due date'), c.points_possible != null ? tn(c.points_possible, '{n} pt', '{n} pts', { n: formatNumber(c.points_possible) }) : null].filter(Boolean).join(' · ')}
               </span>
-              <span className="ml-auto text-xs text-muted">{met ? t('Done') : t('{done} of {required}', { done: c.done, required: c.required })}</span>
+              <span className="ml-auto text-xs text-muted">{met ? tc('Done', 'requirement') : t('{done} of {required}', { done: c.done, required: c.required })}</span>
             </li>
           );
         })}

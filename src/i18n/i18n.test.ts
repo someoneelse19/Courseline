@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { es } from './es';
-import { detectLanguage, getLocale, setLanguage, t, tn } from './index';
+import { detectLanguage, getLocale, setLanguage, t, tc, tn } from './index';
 import { pt } from './pt';
 
 afterEach(() => {
@@ -71,6 +71,23 @@ describe('Portuguese', () => {
     expect(t('Dashboard')).toBe('Painel');
     expect(t('{count} of {total} selected', { count: 2, total: 5 })).toBe('2 de 5 selecionados');
     expect(getLocale()).toBe('pt-BR');
+  });
+});
+
+describe('tc()', () => {
+  it('has its own translation for each meaning of a word, and is plain English in English', () => {
+    expect([t('Done'), tc('Done', 'button'), tc('View', 'noun')]).toEqual(['Done', 'Done', 'View']);
+    setLanguage('es');
+    expect([t('Done'), tc('Done', 'button'), tc('Done', 'requirement')]).toEqual(['Hechas', 'Listo', 'Hecho']);
+    expect([t('View'), tc('View', 'noun')]).toEqual(['Ver', 'Vista']);
+    setLanguage('pt');
+    expect([t('Done'), tc('Done', 'button'), tc('Done', 'requirement')]).toEqual(['Concluídas', 'Concluir', 'Concluído']);
+    expect([t('View'), tc('View', 'noun')]).toEqual(['Ver', 'Visualização']);
+  });
+
+  it('falls back to t() for a meaning with no entry', () => {
+    setLanguage('es');
+    expect(tc('Done', 'nowhere')).toBe('Hechas');
   });
 });
 
