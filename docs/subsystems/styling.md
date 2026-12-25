@@ -89,6 +89,11 @@
   columns on a phone: the grades and people tables move the status and the role under the name below `sm`. The grades
   table does so again from `md` to `lg`, where the sidebar leaves it little room, with the due date too.
   `npm run visual -- --phone` lists what is wider than a 320 or 390 px phone and any field under 16 px.
+- **A tablet is a computer with less width, not a big phone.** Its version is closer to the desktop one than to the
+  phone's: keep the desktop layout and adapt it only for touch (bigger controls, nothing that shows only on hover) and for
+  less width. With the sidebar open a page has about 480 px at 768 and 736 px at 1024, so look at both, in Spanish too.
+  - *Turned, or in split view*, what floats is placed again: the calendar's `Popover` does it on `resize` and stays inside
+    the window, with its text and focus.
 - What a phone does its own way (screens, files, the keyboard, the calendar) is in [Phones](phones.md).
 - **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of
