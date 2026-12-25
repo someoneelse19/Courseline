@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { QuizAnswerWrite, QuizAttempt } from '../../api/canvas';
 import { useApi } from '../../context/AuthContext';
 import { t } from '../../i18n';
+import { steadyTimeout } from '../../lib/steadyTimer';
 
 /** Where one question's answer is: waiting to be sent (typing), being sent, saved in Canvas, or refused. */
 export type SaveState = 'waiting' | 'saving' | 'saved' | { error: string };
@@ -10,6 +11,8 @@ export type SaveState = 'waiting' | 'saving' | 'saved' | { error: string };
 export const TYPING_PAUSE_MS = 800;
 /** How long Canvas gets to answer a save before the next one goes. */
 export const SAVE_LIMIT_MS = 10_000;
+/** A request with no answer after this long is not coming any more. */
+const GONE_MS = 60_000;
 /** How long the student's own hand-in goes on with the answers in all. */
 const FLUSH_LIMIT_MS = 30_000;
 
@@ -17,11 +20,11 @@ class Late extends Error {}
 
 /** The promise's result, or a rejection once `ms` have passed: a request that hangs must not hold up the hand-in. */
 export function within<T>(ms: number, promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
+  let cancel = () => {};
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Late(t('Canvas did not answer.'))), ms);
+    cancel = steadyTimeout(() => reject(new Late(t('Canvas did not answer.'))), ms);
   });
-  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+  return Promise.race([promise, late]).finally(() => cancel());
 }
 
 const idOf = (w: QuizAnswerWrite) => String(w.id);
@@ -30,13 +33,16 @@ const idOf = (w: QuizAnswerWrite) => String(w.id);
  * Saves answers in the open attempt as the student gives them, one request at a time for the whole attempt: Canvas
  * writes all the attempt's answers back on each save, so two at once can undo each other (docs/canvas-quirks.md, "The
  * end of a quiz"). What is given while a request is on its way goes together in the next one, each question's newest
- * answer only. A request that hangs holds the others up for SAVE_LIMIT_MS at most.
+ * answer only. A request that hangs holds the others up for SAVE_LIMIT_MS at most; then it is late, not gone, and may
+ * still undo what goes beside it. So an answer only counts as Canvas's once a request that nothing ran beside has taken it.
  *
  * - `flush`, for the student's hand-in: sends every answer given here once more, and resolves with the ids Canvas refused.
  * - `retry`: what waits for typing to pause goes now, and refused answers again.
  * - `lastChance`, for when the time is up: never waits longer than it is told to, and nothing is sent after it.
  * - `other`: a flag's write, in turn with the answers.
- * - `notTaken`: the questions whose newest answer Canvas lacks.
+ * - `notTaken`: the questions whose newest answer Canvas refused or was never sent. `unsure`: those where it may have an
+ *   earlier one, as a request was given up on.
+ * - `slowest`: how long a save took at most, in this attempt.
  *
  * What is still waiting when the page closes is sent then.
  */
@@ -51,9 +57,12 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   const failed = useRef(new Set<string>());
   const lane = useRef<Promise<unknown> | null>(null); // the work under way: saves, or a flush
   const drainWaits = useRef(false);
-  const request = useRef<Promise<unknown> | null>(null); // the one on its way
-  const overlapped = useRef(false); // a request was given up on, and may have run beside a later one
+  const open = useRef(new Map<Promise<unknown>, { alone: boolean }>()); // requests on their way, late ones too
+  const doubtful = useRef(new Set<string>()); // answers in a late request, or in one that another ran beside
+  const savedAt = useRef(new Map<string, number>());
+  const slow = useRef(0);
   const closed = useRef(false);
+  const over = useRef(false); // the last chance is over: what lands now may come after the hand-in, and not count
   const attemptRef = useRef(attempt);
   attemptRef.current = attempt;
 
@@ -64,34 +73,76 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   };
   const missing = (id: string) => taken.current.get(id) !== given.current.get(id);
 
-  /** One request. An error is only marked when it carried one answer: else each is tried alone. */
+  const lacks = (id: string) => missing(id) || doubtful.current.has(id);
+
+  /** Starts a request, and keeps track of what runs beside it. `landed` is told which answers this one
+   *  may have undone, writing back what it had read: those saved since it began. Null when nothing ran beside it. */
+  const start = useCallback((write: () => Promise<unknown>, landed: (undone: string[] | null) => void): Promise<void> => {
+    const own = { alone: open.current.size === 0 };
+    for (const other of open.current.values()) other.alone = false;
+    const began = Date.now();
+    const answer = write();
+    open.current.set(answer, own);
+    const gone = setTimeout(() => {
+      open.current.delete(answer);
+      own.alone = false;
+    }, GONE_MS);
+    const settled = () => {
+      clearTimeout(gone);
+      open.current.delete(answer);
+      slow.current = Math.max(slow.current, Date.now() - began);
+    };
+    return answer.then(
+      () => {
+        settled();
+        if (!over.current) landed(own.alone ? null : [...savedAt.current].filter(([, at]) => at >= began).map(([id]) => id));
+      },
+      (err: unknown) => {
+        settled();
+        throw err;
+      },
+    );
+  }, []);
+
+  /** Waits until nothing is on its way, for `ms` at most. */
+  const quiet = useCallback(async (ms: number) => {
+    if (open.current.size) await within(ms, Promise.allSettled([...open.current.keys()])).catch(() => {});
+  }, []);
+
+  /** One request. An error is only marked when it carried one answer, or is late: else each is tried alone. */
   const put = useCallback(
-    async (writes: QuizAnswerWrite[], ms: number): Promise<boolean> => {
+    async (writes: QuizAnswerWrite[], ms: number): Promise<'taken' | 'refused' | 'late'> => {
       const newest = (w: QuizAnswerWrite) => given.current.get(idOf(w)) === w;
       for (const w of writes) if (taken.current.get(idOf(w)) !== w && newest(w)) mark(idOf(w), 'saving');
-      const sent = api.answerQuizQuestions(attemptRef.current, writes).then(() => {
-        for (const w of writes) {
-          taken.current.set(idOf(w), w);
-          if (!newest(w)) continue;
-          failed.current.delete(idOf(w));
-          mark(idOf(w), 'saved');
-        }
-      });
-      const answer = within(ms, sent);
-      request.current = answer.catch(() => {});
+      const sent = start(
+        () => api.answerQuizQuestions(attemptRef.current, writes),
+        (undone) => {
+          for (const id of undone ?? []) doubtful.current.add(id);
+          for (const w of writes) {
+            taken.current.set(idOf(w), w);
+            savedAt.current.set(idOf(w), Date.now());
+            if (!newest(w)) continue;
+            if (!undone) doubtful.current.delete(idOf(w));
+            else doubtful.current.add(idOf(w));
+            failed.current.delete(idOf(w));
+            mark(idOf(w), 'saved');
+          }
+        },
+      );
       try {
-        await answer;
-        return true;
+        await within(ms, sent);
+        return 'taken';
       } catch (err) {
-        if (err instanceof Late) overlapped.current = true;
-        const [w] = writes;
-        if (writes.length === 1 && newest(w) && missing(idOf(w))) refuse(idOf(w), err); // else a newer answer replaces it
-        return false;
-      } finally {
-        request.current = null;
+        const late = err instanceof Late;
+        for (const w of late || writes.length === 1 ? writes : []) {
+          if (!newest(w) || !missing(idOf(w))) continue; // a newer answer replaces it, or Canvas has it
+          if (late) doubtful.current.add(idOf(w));
+          refuse(idOf(w), err);
+        }
+        return late ? 'late' : 'refused';
       }
     },
-    [api],
+    [api, start],
   );
 
   /** Runs `work` after the work before it, or at once: never two requests side by side. */
@@ -107,12 +158,15 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   /** Another write to the attempt (a flag), in its turn: Canvas writes the answers back with it as well. */
   const other = useCallback(
     (write: () => Promise<unknown>): Promise<unknown> =>
-      inTurn(() => {
-        const answer = within(SAVE_LIMIT_MS, write());
-        request.current = answer.catch(() => {});
-        return answer.finally(() => (request.current = null));
-      }),
-    [inTurn],
+      inTurn(() =>
+        within(
+          SAVE_LIMIT_MS,
+          start(write, (undone) => {
+            for (const id of undone ?? []) doubtful.current.add(id);
+          }),
+        ),
+      ),
+    [inTurn, start],
   );
 
   /** Sends what is ready, until nothing is. */
@@ -124,8 +178,8 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       while (ready.current.size && !closed.current) {
         const writes = [...ready.current].map((id) => given.current.get(id)!);
         ready.current.clear();
-        if ((await put(writes, SAVE_LIMIT_MS)) || writes.length === 1) continue;
-        // One of them may spoil the request: each alone, unless a newer answer came meanwhile (it goes by itself).
+        if ((await put(writes, SAVE_LIMIT_MS)) !== 'refused' || writes.length === 1) continue;
+        // One of them spoils the request: each alone, unless a newer answer came meanwhile (it goes by itself).
         for (const w of writes) if (!closed.current && given.current.get(idOf(w)) === w && !ready.current.has(idOf(w))) await put([w], SAVE_LIMIT_MS);
       }
     });
@@ -146,6 +200,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       given.current.set(id, write);
       if (closed.current) return; // too late (an upload that ended after the time): `notTaken` tells
       failed.current.delete(id);
+      doubtful.current.delete(id); // about the answer before
       clearTimeout(timers.current.get(id));
       timers.current.delete(id);
       ready.current.delete(id);
@@ -169,29 +224,25 @@ export function useAnswerSaver(attempt: QuizAttempt) {
 
   /**
    * Every answer given here in one request, those Canvas took too, which mends what was undone; those it refused before
-   * in another, so that they do not spoil it. If Canvas refuses a request, each of its answers alone, the missing ones
-   * first (`again`: the others as well). Resolves with the questions whose answer Canvas did not take this time.
+   * in another, so that they do not spoil it. If Canvas refuses a request, each answer it may lack alone. A late request
+   * ends it: anything sent beside it could be undone by it, or undo it.
    */
   const sendAll = useCallback(
-    async (ms: number, eachMs: number, again: boolean, stop: () => boolean): Promise<string[]> => {
+    async (ms: number, eachMs: number, stop: () => boolean): Promise<void> => {
       const until = Date.now() + ms;
       const next = async (writes: QuizAnswerWrite[]) => {
         const left = until - Date.now();
-        return left > 0 && !stop() && put(writes, Math.min(left, eachMs));
+        return left <= 0 || stop() ? 'late' : put(writes, eachMs || left);
       };
       const all = [...given.current];
-      const lost: string[] = [];
       const refused = all.filter(([id]) => failed.current.has(id));
       for (const group of [all.filter(([id]) => !failed.current.has(id)), refused]) {
-        if (!group.length || (await next(group.map(([, w]) => w)))) continue;
-        if (group.length === 1) {
-          lost.push(group[0][0]);
-          continue;
-        }
-        const alone = [...group.filter(([id]) => missing(id)), ...(again || overlapped.current ? group.filter(([id]) => !missing(id)) : [])];
-        for (const [id, w] of alone) if (!(await next([w]))) lost.push(id);
+        if (!group.length) continue;
+        const result = await next(group.map(([, w]) => w));
+        if (result === 'late') return;
+        if (result === 'taken' || group.length === 1) continue;
+        for (const [id, w] of group) if (lacks(id) && (await next([w])) === 'late') return;
       }
-      return lost;
     },
     [put],
   );
@@ -199,16 +250,17 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   const flush = useCallback(
     () =>
       inTurn(async (): Promise<string[]> => {
-        let lost: string[];
         do {
           stopWaiting();
           ready.current.clear(); // all of them go
-          lost = await sendAll(FLUSH_LIMIT_MS, SAVE_LIMIT_MS, true, () => closed.current);
+          await quiet(SAVE_LIMIT_MS);
+          await sendAll(FLUSH_LIMIT_MS, SAVE_LIMIT_MS, () => closed.current);
         } while (!closed.current && timers.current.size + ready.current.size > 0); // answers given meanwhile
+        const lost = [...given.current.keys()].filter(lacks);
         for (const id of lost) if (!failed.current.has(id)) refuse(id, t('Canvas did not save that.'));
         return lost;
       }),
-    [inTurn, sendAll, stopWaiting],
+    [inTurn, quiet, sendAll, stopWaiting],
   );
 
   const lastChance = useCallback(
@@ -217,14 +269,17 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       const until = Date.now() + ms;
       stopWaiting();
       ready.current.clear();
-      if (request.current) await within(ms / 3, request.current).catch(() => (overlapped.current = true));
-      await sendAll(until - Date.now(), ms / 3, false, () => false);
-      for (const id of given.current.keys()) if (missing(id)) mark(id, { error: t('Canvas did not save that.') });
+      await quiet(ms / 2); // half for what is on its way, half for the answers
+      await sendAll(until - Date.now(), 0, () => false);
+      over.current = true;
+      for (const id of given.current.keys()) if (lacks(id)) mark(id, { error: t('Canvas did not save that.') });
     },
-    [sendAll, stopWaiting],
+    [quiet, sendAll, stopWaiting],
   );
 
-  const notTaken = useCallback(() => [...given.current.keys()].filter(missing), []);
+  const notTaken = useCallback(() => [...given.current.keys()].filter((id) => missing(id) && !doubtful.current.has(id)), []);
+  const unsure = useCallback(() => [...given.current.keys()].filter((id) => doubtful.current.has(id)), []);
+  const slowest = useCallback(() => slow.current, []);
 
   // Leaving the page: what is still waiting for typing to pause goes now.
   useEffect(
@@ -235,5 +290,5 @@ export function useAnswerSaver(attempt: QuizAttempt) {
     [drain, stopWaiting],
   );
 
-  return useMemo(() => ({ states, save, flush, retry, other, lastChance, notTaken }), [states, save, flush, retry, other, lastChance, notTaken]);
+  return useMemo(() => ({ states, save, flush, retry, other, lastChance, notTaken, unsure, slowest }), [states, save, flush, retry, other, lastChance, notTaken, unsure, slowest]);
 }

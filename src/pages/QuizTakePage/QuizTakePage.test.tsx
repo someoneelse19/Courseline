@@ -362,7 +362,7 @@ describe('QuizTakePage', () => {
       expect(host.querySelector('#question-101')!.closest('[inert]')).not.toBeNull();
       await later(11_000);
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
-      expect(host.textContent).toContain('did not take your last answer to question 1.');
+      expect(host.textContent).toContain('Canvas was slow when the time was up. For questions 1, 2 it may have');
     });
 
     it('hands in again after two failures, still one attempt', async () => {
@@ -413,7 +413,7 @@ describe('QuizTakePage', () => {
       expect(api.completeQuizAttempt).not.toHaveBeenCalled();
       await later(13_000);
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
-      expect(host.textContent).toContain('did not take your last answer to question 1.');
+      expect(host.textContent).toContain('Canvas was slow when the time was up. For question 1 it may have');
     });
 
     it('a refused answer still stops a Submit before that', async () => {
@@ -439,6 +439,56 @@ describe('QuizTakePage', () => {
       await later(4000);
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
       expect(host.textContent).toContain('Quiz submitted');
+    });
+
+    // Canvas as its code works (docs/canvas-quirks.md, "The end of a quiz"): each save reads all the answers as it starts
+    // and writes them back when it ends, and once the quiz has closed everything is refused.
+    describe.each(['a quiz that closes', 'a time limit'])('with saves of any speed, %s', (kind) => {
+      it.each([700, 1000, 1300, 1600, 2000, 2500, 4000])('%i ms: no answer is lost without a word', async (speed) => {
+        const six = [1, 2, 3, 4, 5, 6];
+        questions = six.map((id): QuizQuestion => ({ id, position: id, question_type: 'multiple_choice_question', question_text: `<p>${id}?</p>`, points_possible: 1, answers: [{ id: 1, text: 'A' }, { id: 2, text: 'B' }] }));
+        for (let round = 0; round < 5; round++) {
+          const end = Date.now() + 40_000;
+          const closed = () => kind === 'a quiz that closes' && Date.now() >= end;
+          let stored: Record<number, unknown> = {};
+          let done: Record<number, unknown> | null = null;
+          // The first saves are quick or as slow as the last ones: a slowness that is known, or comes at the end.
+          const pace = () => (round % 2 && Date.now() < end - 20_000 ? 200 : speed);
+          canvas((writes) => {
+            const read = { ...stored };
+            return new Promise((resolve, reject) =>
+              setTimeout(() => {
+                if (closed()) return reject(new Error('quiz is locked'));
+                if (!done) stored = { ...read, ...Object.fromEntries(writes.map((w) => [w.id, w.answer])) };
+                resolve({});
+              }, pace()),
+            );
+          });
+          api.completeQuizAttempt.mockReset().mockImplementation(
+            () => new Promise((resolve, reject) => setTimeout(() => (closed() ? reject(new Error('quiz is locked')) : ((done ??= { ...stored }), resolve(complete))), pace())),
+          );
+          api.getMyQuizSubmissions.mockImplementation(async () => (closed() ? ((done ??= { ...stored }), [complete]) : []));
+          quiz = { ...quiz, ...(kind === 'a quiz that closes' ? { time_limit: null, lock_at: new Date(end).toISOString() } : { time_limit: 30, lock_at: null }) };
+          await begin(40);
+          for (const id of six) await choose(2 * (id - 1));
+          await later(18_000 + round * 370);
+          const early = Number(/closes (\d+) seconds after/.exec(host.textContent!)?.[1] ?? 0) * 1000;
+          // Four changed in the last second before the hand-in.
+          await later(end - Date.now() - early - 900 - ((round * 230) % 900));
+          for (const id of [1, 2, 3, 4]) {
+            if (host.querySelector(`#question-${id}`)?.closest('[inert]') === null) await choose(2 * (id - 1) + 1);
+            await later(200);
+          }
+          const shown = Object.fromEntries(six.map((id) => [id, host.querySelectorAll<HTMLInputElement>(`#question-${id} input`)[1]?.checked ? 2 : 1]));
+          await later(60_000);
+          expect(host.textContent).toContain('Quiz submitted');
+          const named = [...host.querySelectorAll('[role=alert]')].flatMap((e) => e.textContent!.match(/questions? ([\d, ]+)/)?.[1].split(', ').map(Number) ?? []);
+          const lost = six.filter((id) => done![id] !== shown[id]);
+          expect(named).toEqual(expect.arrayContaining(lost));
+          if (speed <= 1600) expect([lost, named]).toEqual([[], []]);
+          await click(button('Back to the quiz'));
+        }
+      });
     });
 
     it('names a question whose file is still uploading, and does not wait for it', async () => {

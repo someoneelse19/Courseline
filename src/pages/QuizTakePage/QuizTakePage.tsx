@@ -32,6 +32,7 @@ export function QuizTakePage() {
   const [taking, setTaking] = useState<{ sub: QuizSubmission; accessCode?: string } | null>(null);
   const [result, setResult] = useState<QuizSubmission | null>(null);
   const [notTaken, setNotTaken] = useState<number[]>([]);
+  const [unsure, setUnsure] = useState<number[]>([]);
 
   const canvasUrl = `${baseUrl ?? ''}/courses/${courseId}/quizzes/${quizId}`;
   const q = quiz.data;
@@ -55,10 +56,11 @@ export function QuizTakePage() {
   const attempts = attemptsOf(q, submissions.data);
   const reason = takenInCanvas(q);
 
-  const done = (sub: QuizSubmission, lost: number[]) => {
+  const done = (sub: QuizSubmission, lost: number[], doubtful: number[]) => {
     setTaking(null);
     setResult(sub);
     setNotTaken(lost);
+    setUnsure(doubtful);
     store.refreshStartingWith(`quizSubmissions:${courseId}:${quizId}`, `quizResult:${courseId}:${quizId}:`);
     if (q.assignment_id != null) refreshAfterSubmit(store, courseId, Number(q.assignment_id));
   };
@@ -75,6 +77,16 @@ export function QuizTakePage() {
               'The time was up, and Canvas did not take your last answer to question {list}. If it had saved an earlier answer to it, that one counts.',
               'The time was up, and Canvas did not take your last answers to questions {list}. Where it had saved an earlier answer, that one counts.',
               { list: notTaken.join(', ') },
+            )}
+          </p>
+        )}
+        {unsure.length > 0 && (
+          <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
+            {tn(
+              unsure.length,
+              'Canvas was slow when the time was up. For question {list} it may have an earlier answer than your last one.',
+              'Canvas was slow when the time was up. For questions {list} it may have earlier answers than your last ones.',
+              { list: unsure.join(', ') },
             )}
           </p>
         )}

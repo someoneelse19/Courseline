@@ -8,6 +8,7 @@ import { useAttemptQuestions } from '../../hooks/useCanvasData';
 import { t, tn } from '../../i18n';
 import { formatEnd, formatPoints } from '../../lib/format';
 import { formatTimeLeft, inOrder, isAnswered, kindOf, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
+import { steadyTimeout } from '../../lib/steadyTimer';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
 import { closingText, timeUpText, useHandIn } from './useHandIn';
@@ -21,8 +22,8 @@ type Props = {
   quiz: Quiz;
   sub: QuizSubmission;
   accessCode?: string;
-  /** `notTaken`: the numbers of the questions whose last answer Canvas did not take before the time was up. */
-  onDone: (result: QuizSubmission, notTaken: number[]) => void;
+  /** When the time was up: the numbers of the questions whose last answer Canvas did not take, or may not have. */
+  onDone: (result: QuizSubmission, notTaken: number[], unsure: number[]) => void;
 };
 
 export function QuizAttempt(props: Props) {
@@ -67,8 +68,14 @@ function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): num
   }, [api, courseId, quizId, sub.id, sub.end_at]);
   useEffect(() => {
     if (end == null) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    // On time in a tab in the background too, so the hand-in is.
+    let stop = () => {};
+    const tick = () => {
+      setNow(Date.now());
+      stop = steadyTimeout(tick, 1000);
+    };
+    stop = steadyTimeout(tick, 1000);
+    return () => stop();
   }, [end]);
   return end == null ? null : end - now;
 }
@@ -115,7 +122,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 
   const answersRef = useRef(answers);
   answersRef.current = answers;
-  const { handIn, handingIn, timeUp, closing, problem, hurry, timeLeft } = useHandIn({
+  const { handIn, handingIn, timeUp, closing, problem, hurry, early, timeLeft } = useHandIn({
     courseId,
     quizId,
     quiz,
@@ -129,7 +136,9 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
       const refused = new Set([...saver.notTaken(), ...uploading.current]);
       const unsent = (q: QuizQuestion, value: Answer) => typeof value === 'string' && value.trim() !== '' && toCanvas(q, value) === undefined;
       const lost = forTime ? numbered.filter((q) => refused.has(String(q.id)) || (kindOf(q) === 'number' && unsent(q, answersRef.current[String(q.id)] ?? null))) : [];
-      onDone(result, lost.map((q) => numberOf.get(String(q.id))!));
+      const unsure = new Set(forTime ? saver.unsure() : []);
+      const numbers = (qs: QuizQuestion[]) => qs.map((q) => numberOf.get(String(q.id))!);
+      onDone(result, numbers(lost), numbers(numbered.filter((q) => unsure.has(String(q.id)) && !lost.includes(q))));
     },
   });
   hurryRef.current = hurry;
@@ -178,7 +187,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
       {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]">
         <TimeLeft ms={timeLeft} endAt={sub.end_at} />
-        {closing && timeLeft != null && <p className="text-xs text-muted">{closingText()}</p>}
+        {closing && timeLeft != null && <p className="text-xs text-muted">{closingText(early)}</p>}
         <Card title={t('Questions')}>
           <ol className="grid grid-cols-5 gap-1.5">
             {questions.map((q) => {

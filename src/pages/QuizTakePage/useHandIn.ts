@@ -3,6 +3,7 @@ import type { QuizAttempt } from '../../api/canvas';
 import type { Quiz, QuizSubmission } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { t, tn } from '../../i18n';
+import { steadyTimeout } from '../../lib/steadyTimer';
 import { within, type useAnswerSaver } from './useAnswerSaver';
 
 // Handing an attempt in. By the student: a refused answer stops it, there is still time to correct it. When the time is
@@ -12,10 +13,14 @@ import { within, type useAnswerSaver } from './useAnswerSaver';
 const HURRY_MS = 10_000;
 /** The answers' last try once a time limit has run out: Canvas still takes answers and the hand-in for some minutes. */
 const LAST_CHANCE_MS = 10_000;
-/** When the quiz closes at that moment Canvas refuses everything after it: the hand-in starts this long before… */
-const BEFORE_CLOSING_MS = 6000;
-/** …and the answers' last try gets this much of it. */
-const LAST_CHANCE_CLOSING_MS = 4000;
+/**
+ * When the quiz closes at that moment Canvas refuses everything after it, so the hand-in starts this long before: 6
+ * seconds, or more where saves have been slow in this attempt. There must be time for a save on its way, the answers'
+ * last request and the hand-in itself.
+ */
+const beforeClosing = (slowestMs: number) => Math.min(15_000, Math.max(6000, Math.ceil((3 * slowestMs + 1500) / 1000) * 1000));
+/** The part of it that is left for the hand-in itself. */
+const forHandIn = (slowestMs: number, early: number) => Math.min(early / 3, Math.max(2000, slowestMs + 500));
 /** How long Canvas gets to answer a hand-in, or whether the attempt is handed in. */
 const ANSWER_MS = 10_000;
 /** The pauses between tries at handing in; after them the student is told, and it goes on at the last one's pace. */
@@ -124,27 +129,30 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
           if (!onPage.current) return;
           setProblem(asError(err));
         }
-        await new Promise((resolve) => setTimeout(resolve, PAUSES_MS[i] ?? SLOW_PAUSE_MS));
+        await new Promise<void>((resolve) => steadyTimeout(resolve, PAUSES_MS[i] ?? SLOW_PAUSE_MS));
       }
     }
   };
 
   const closing = closesAtEnd(quiz, endAt);
-  const left = timeLeft == null ? Infinity : timeLeft - (closing ? BEFORE_CLOSING_MS : 0);
+  const early = useRef(beforeClosing(0));
+  // Not in the last seconds: the clock must not jump then.
+  if (closing && (timeLeft ?? Infinity) - early.current > HURRY_MS) early.current = beforeClosing(saver.slowest());
+  const left = timeLeft == null ? Infinity : timeLeft - (closing ? early.current : 0);
   const hurry = left <= HURRY_MS;
   useEffect(() => {
-    if (left <= 0 && !forTime.current) void handInForTime(closing ? LAST_CHANCE_CLOSING_MS : LAST_CHANCE_MS);
+    if (left <= 0 && !forTime.current) void handInForTime(closing ? early.current - forHandIn(saver.slowest(), early.current) : LAST_CHANCE_MS);
   });
   const { retry } = saver;
   useEffect(() => {
     if (hurry && !forTime.current) retry();
   }, [hurry, retry]);
 
-  return { handIn, handingIn, timeUp, closing, problem, hurry, timeLeft: timeLeft == null ? null : left };
+  return { handIn, handingIn, timeUp, closing, problem, hurry, early: early.current, timeLeft: timeLeft == null ? null : left };
 }
 
 /** Under the clock when the attempt ends with the quiz: the time shown is the time there is to answer. */
-export const closingText = () => t('The quiz closes {n} seconds after that. Courseline submits it before, because Canvas takes nothing once it is closed.', { n: BEFORE_CLOSING_MS / 1000 });
+export const closingText = (early: number) => t('The quiz closes {n} seconds after that. Courseline submits it before, because Canvas takes nothing once it is closed.', { n: early / 1000 });
 
 /** What the student sees while the attempt is handed in because the time is up. */
 export const timeUpText = (closing: boolean) => (closing ? t('The quiz is closing. Submitting your answers…') : t('Time is up. Submitting your answers…'));
