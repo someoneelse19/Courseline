@@ -3,7 +3,6 @@ import type { QuizQuestion, QuizSubmission } from '../api/types';
 import {
   attemptsOf,
   blanksOf,
-  forgetReached,
   formatTimeLeft,
   inOrder,
   isAnswered,
@@ -11,8 +10,6 @@ import {
   numberBlanks,
   parseNumber,
   quizTakePath,
-  readReached,
-  saveReached,
   savedAnswer,
   takenInCanvas,
   toCanvas,
@@ -31,6 +28,8 @@ describe('which quizzes Courseline takes', () => {
   it('sends to Canvas a quiz that needs LockDown Browser or has a question kind it does not know', () => {
     expect(takenInCanvas({ question_types: ['multiple_choice_question', 'essay_question'] })).toBeNull();
     expect(takenInCanvas({ require_lockdown_browser: true })).toBe('lockdown');
+    expect(takenInCanvas({ one_question_at_a_time: true })).toBe('oneAtATime');
+    expect(takenInCanvas({ one_question_at_a_time: true, cant_go_back: true })).toBe('oneAtATime');
     expect(takenInCanvas({ question_types: ['hot_spot_question'] })).toBe('questions');
     expect(kindOf(q('hot_spot_question'))).toBeNull();
     expect(kindOf(q('text_only_question'))).toBe('none');
@@ -135,13 +134,7 @@ describe('small helpers', () => {
     expect(formatTimeLeft(-5)).toBe('0:00');
   });
 
-  it('keeps the questions in order and remembers how far a no-going-back attempt got', () => {
+  it('keeps the questions in order', () => {
     expect(inOrder([q('a', { id: 2, position: 2 }), q('b', { id: 1, position: 1 })]).map((x) => x.id)).toEqual([1, 2]);
-    expect(readReached(9, 1)).toBe(0);
-    saveReached(9, 1, 3);
-    expect(readReached(9, 1)).toBe(3);
-    expect(readReached(9, 2)).toBe(0);
-    forgetReached(9, 1);
-    expect(readReached(9, 1)).toBe(0);
   });
 });

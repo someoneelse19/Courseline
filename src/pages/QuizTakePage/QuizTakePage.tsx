@@ -9,7 +9,7 @@ import { useQueryStore } from '../../context/DataContext';
 import { useCourse, useMyQuizSubmissions, useQuiz } from '../../hooks/useCanvasData';
 import { refreshAfterSubmit } from '../../hooks/useAfterSubmit';
 import { useRecordVisit } from '../../hooks/useRecordVisit';
-import { t } from '../../i18n';
+import { t, tn } from '../../i18n';
 import { formatPoints } from '../../lib/format';
 import { attemptsOf, takenInCanvas } from '../../lib/quizTaking';
 import { QuizAttempt } from './QuizAttempt';
@@ -17,7 +17,7 @@ import { QuizIntro } from './QuizIntro';
 
 // /courses/:courseId/quizzes/:quizId/take: a classic quiz taken in Courseline (token mode). First what the quiz is and
 // Start or Resume (QuizIntro), then the attempt (QuizAttempt), then what came of it. A quiz Courseline cannot take (it
-// needs LockDown Browser, or has a kind of question Courseline does not know) opens in Canvas, as does a New Quiz,
+// needs LockDown Browser, shows one question at a time, or has a kind of question Courseline does not know) opens in Canvas, as does a New Quiz,
 // which never comes here (it is an external tool).
 
 export function QuizTakePage() {
@@ -31,6 +31,8 @@ export function QuizTakePage() {
   useRecordVisit(quiz.data?.title, useCourse(courseId).data?.name);
   const [taking, setTaking] = useState<{ sub: QuizSubmission; accessCode?: string } | null>(null);
   const [result, setResult] = useState<QuizSubmission | null>(null);
+  const [notTaken, setNotTaken] = useState<number[]>([]);
+  const [unsure, setUnsure] = useState<number[]>([]);
 
   const canvasUrl = `${baseUrl ?? ''}/courses/${courseId}/quizzes/${quizId}`;
   const q = quiz.data;
@@ -54,9 +56,11 @@ export function QuizTakePage() {
   const attempts = attemptsOf(q, submissions.data);
   const reason = takenInCanvas(q);
 
-  const done = (sub: QuizSubmission) => {
+  const done = (sub: QuizSubmission, lost: number[], doubtful: number[]) => {
     setTaking(null);
     setResult(sub);
+    setNotTaken(lost);
+    setUnsure(doubtful);
     store.refreshStartingWith(`quizSubmissions:${courseId}:${quizId}`, `quizResult:${courseId}:${quizId}:`);
     if (q.assignment_id != null) refreshAfterSubmit(store, courseId, Number(q.assignment_id));
   };
@@ -66,6 +70,26 @@ export function QuizTakePage() {
     const score = result.score ?? result.kept_score;
     body = (
       <Card title={t('Quiz submitted')}>
+        {notTaken.length > 0 && (
+          <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
+            {tn(
+              notTaken.length,
+              'The time was up, and Canvas did not take your last answer to question {list}. If it had saved an earlier answer to it, that one counts.',
+              'The time was up, and Canvas did not take your last answers to questions {list}. Where it had saved an earlier answer, that one counts.',
+              { list: notTaken.join(', ') },
+            )}
+          </p>
+        )}
+        {unsure.length > 0 && (
+          <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
+            {tn(
+              unsure.length,
+              'Canvas was slow when the time was up. For question {list} it may have an earlier answer than your last one.',
+              'Canvas was slow when the time was up. For questions {list} it may have earlier answers than your last ones.',
+              { list: unsure.join(', ') },
+            )}
+          </p>
+        )}
         {result.workflow_state === 'pending_review' && <p className="mb-2 text-sm">{t('Some answers wait for your teacher to grade them.')}</p>}
         {score != null && q.hide_results !== 'always' && (
           <p className="mb-3 text-sm">{t('Score: {score}', { score: `${formatPoints(score)}${result.quiz_points_possible != null ? ` / ${formatPoints(result.quiz_points_possible)}` : ''}` })}</p>
@@ -88,7 +112,9 @@ export function QuizTakePage() {
     body = inCanvas(
       reason === 'lockdown'
         ? t('This quiz needs LockDown Browser, so it is taken in Canvas.')
-        : t('This quiz has a kind of question Courseline cannot show, so it is taken in Canvas.'),
+        : reason === 'oneAtATime'
+          ? t('This quiz shows one question at a time. Canvas only allows that on its own page, so it is taken in Canvas.')
+          : t('This quiz has a kind of question Courseline cannot show, so it is taken in Canvas.'),
     );
   } else if (q.locked_for_user && !attempts.open) {
     body = (

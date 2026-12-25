@@ -85,3 +85,27 @@ Canvas's own documentation: <https://canvas.instructure.com/doc/api/>.
 | *(extension mode)* The class statistics under a grade (`#score_details_<id>`) have their labels in the student's language, and the page's language does not say how the numbers are written (a Spanish page still writes `6.88`). | `inject.js` reads them by position and each number by its own shape; `sensibleStatistics` keeps them only when they are in order and fit the points |
 | *(extension mode)* A course tab the school hides only redirects to the course home; which tabs show is only in the page's `#section-tabs`. The API ignores the course menu. Exceptions seen on one school (Oct 30, 2026): `/courses/<id>/discussion_topics` opened (200, no redirect) although Discussions was not in the menu, and each assignment's own page (`/courses/<id>/assignments/<aid>`) opens and is drawn on the server, with no API call for the assignment (its dates are localized text; the numbers are in `ENV`). | `hiddenSections`; `pullPlan.ts` skips those pages except `ALWAYS_TRIED`; `listPage` says whether a list page opened; `assignmentPage` |
 | *(extension mode)* The Modules page draws its modules into the HTML (no API call carries them), and its items late. | `readLatePage` in `inject.js` reads `#context_modules` when the page is parsed, on load, and once more just before the page reports it has gone quiet |
+
+## The end of a quiz
+
+Read in Canvas's published code on Dec 25, 2026 (`quiz_submission_service.rb`, `quiz_submission.rb`, `quiz_eligibility.rb`,
+`quiz_submissions_api_controller.rb`); not tried on the school's Canvas. `pages/QuizTakePage/useHandIn.ts` relies on it.
+
+- **A time limit that runs out** does not stop the API at once: answers are taken until 5 minutes after `end_at` ("quiz
+  submission is overdue" from then on), and the hand-in (`/complete`) has no such limit.
+- **A quiz that closes** (`lock_at`) stops it at that moment: answers and the hand-in are both refused with 400 "quiz is
+  locked". So an attempt that ends with the quiz is handed in 6 seconds before, up to 15 where saves have been slow. An attempt's `end_at` is the earlier of
+  its time limit and `lock_at`, or with neither the end of the student's enrolment.
+- **Canvas hands in by itself** an attempt whose end has passed, with the answers it has, but only once something asks
+  about it: `GET /courses/:id/quizzes/:qid/submissions` does (in the background, so the next request shows it).
+- A second hand-in is refused with 400 "quiz submission is already complete".
+- **Saves can undo each other**: a save reads all the attempt's answers, adds its own and writes them all back, with no
+  lock. Two at the same moment can lose one although both answer 200. One request with several answers is safe, but one
+  invalid answer in it refuses them all. A flag is such a save too. `useAnswerSaver.ts` sends one at a time.
+  A save that is given up on may still land later, and put back what it had read: what ran beside it is sent once more,
+  or named to the student as uncertain.
+- **One question at a time**: the API gives a student no questions of such a quiz (401 "Cannot receive one question at a
+  time questions in the API", which Courseline would take for a bad token), although it starts an attempt; with
+  `cant_go_back` it refuses to start, answer or hand in too (501). LockDown Browser is refused with 403. These, and a kind
+  of question Courseline does not know, are taken in Canvas (`takenInCanvas`). An address the quiz does not allow is
+  refused at the start (403), before an attempt is used.

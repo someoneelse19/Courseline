@@ -1,9 +1,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAnswerSaver } from './useAnswerSaver';
+import { SAVE_LIMIT_MS, useAnswerSaver } from './useAnswerSaver';
 
-// Answers saved as they are given: once typing pauses, one request per question at a time, the newest answer last.
+// Answers saved as they are given: once typing pauses, one request at a time, the newest answer last.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -69,26 +69,236 @@ describe('useAnswerSaver', () => {
     expect(saver.states['1']).toBe('saving');
   });
 
-  it('flushes what is waiting, says which Canvas refused, and tries those again next time', async () => {
-    act(() => saver.save('1', { id: 1, answer: 'x' }, 800));
+  const ids = () => api.answerQuizQuestions.mock.calls.map(([, writes]) => writes.map((w) => w.id));
+  const later0 = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+  const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  it('has one request on its way for the whole attempt, and sends what was given meanwhile together', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'a' }, 0));
+    act(() => saver.save('2', { id: 2, answer: 'b' }, 0));
+    act(() => saver.save('3', { id: 3, answer: 'c' }, 0));
+    expect(ids()).toEqual([[1]]);
+    calls[0].resolve();
+    await settle();
+    expect(ids()).toEqual([[1], [2, 3]]);
+    calls[1].reject(new Error('one of them')); // each alone then, one after the other
+    await settle();
+    expect(ids()).toEqual([[1], [2, 3], [2]]);
+    calls[2].reject(new Error('no'));
+    await settle();
+    calls[3].resolve();
+    await settle();
+    expect(ids()).toEqual([[1], [2, 3], [2], [3]]);
+    expect(saver.states).toEqual({ 1: 'saved', 2: { error: 'no' }, 3: 'saved' });
+  });
+
+  it('gives up waiting for a save that hangs, and goes on with the others', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'a' }, 0));
+    act(() => saver.save('2', { id: 2, answer: 'b' }, 0));
+    await later(SAVE_LIMIT_MS - 1);
+    expect(ids()).toEqual([[1]]);
+    await later(1);
+    expect(ids()).toEqual([[1], [2]]);
+    expect(saver.states['1']).toMatchObject({ error: expect.any(String) });
+    calls[0].resolve(); // it did arrive
+    calls[1].resolve();
+    await settle();
+    expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+  });
+
+  it('flush waits its turn, then sends every answer in one request, those already saved too', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    calls[0].resolve();
+    await settle();
     act(() => saver.save('2', { id: 2, answer: 'y' }, 0));
+    act(() => saver.save('3', { id: 3, answer: 'z' }, 800));
     let refused: string[] | undefined;
     const flushed = saver.flush().then((r) => (refused = r));
     await settle();
-    expect(calls.map((c) => c.answer)).toEqual(['y', 'x']); // the typed one did not wait for the pause
-    calls[0].resolve();
-    calls[1].reject(new Error('Invalid validation token'));
+    expect(ids()).toEqual([[1], [2]]);
+    calls[1].resolve();
+    await settle();
+    expect(ids()).toEqual([[1], [2], [1, 2, 3]]); // the typed one did not wait for the pause
+    calls[2].resolve();
     await act(() => flushed);
-    expect(refused).toEqual(['1']);
-    expect(saver.states['1']).toEqual({ error: 'Invalid validation token' });
+    expect(refused).toEqual([]);
+    expect(saver.states).toEqual({ 1: 'saved', 2: 'saved', 3: 'saved' });
+  });
+
+  it('flush says which answers Canvas refused, not those it has, and tries them again next time', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    calls[0].resolve();
+    await settle();
+    act(() => saver.save('2', { id: 2, answer: 'y' }, 800));
+    let refused: string[] | undefined;
+    const flushed = saver.flush().then((r) => (refused = r));
+    await settle();
+    for (const i of [1, 2]) {
+      calls[i].reject(new Error('Invalid validation token'));
+      await settle();
+    }
+    await act(() => flushed);
+    expect(ids()).toEqual([[1], [1, 2], [2]]);
+    expect(refused).toEqual(['2']);
+    expect(saver.states['1']).toBe('saved');
+    expect(saver.states['2']).toEqual({ error: 'Invalid validation token' });
 
     const again = saver.flush().then((r) => (refused = r));
     await settle();
-    expect(calls.map((c) => c.answer)).toEqual(['y', 'x', 'x']);
-    calls[2].resolve();
+    calls[3].resolve();
+    await settle();
+    calls[4].resolve();
     await act(() => again);
     expect(refused).toEqual([]);
-    expect(saver.states['1']).toBe('saved');
+    expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+  });
+
+  it('a flag waits for the save on its way, and the next save for the flag', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    let flagged!: () => void;
+    const flag = vi.fn(() => new Promise<void>((resolve) => (flagged = resolve)));
+    void saver.other(flag);
+    await settle();
+    expect(flag).not.toHaveBeenCalled();
+    calls[0].resolve();
+    await settle();
+    expect(flag).toHaveBeenCalledTimes(1);
+    act(() => saver.save('1', { id: 1, answer: 'y' }, 0));
+    await settle();
+    expect(calls).toHaveLength(1);
+    flagged();
+    await settle();
+    expect(calls).toHaveLength(2);
+  });
+
+  it('flush ends although nothing answers', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    let refused: string[] | undefined;
+    void saver.flush().then((r) => (refused = r));
+    await later(3 * SAVE_LIMIT_MS);
+    expect(refused).toEqual(['1']);
+  });
+
+  describe('the last chance', () => {
+    it('sends every answer in one request, then each missing one alone if Canvas refuses it, never two at once', async () => {
+      act(() => saver.save('1', { id: 1, answer: 'a' }, 0));
+      calls[0].resolve();
+      await settle();
+      act(() => saver.save('2', { id: 2, answer: 'b' }, 800));
+      act(() => saver.save('3', { id: 3, answer: 'c' }, 800));
+      const done = saver.lastChance(9000);
+      await settle();
+      const sent = () => api.answerQuizQuestions.mock.calls.slice(1).map(([, writes]) => writes.map((w) => w.id));
+      expect(sent()).toEqual([[1, 2, 3]]);
+      calls[1].reject(new Error('no'));
+      await settle();
+      expect(sent()).toEqual([[1, 2, 3], [2]]);
+      calls[2].reject(new Error('no'));
+      await settle();
+      expect(sent()).toEqual([[1, 2, 3], [2], [3]]);
+      calls[3].resolve();
+      await act(() => done);
+      expect(saver.notTaken()).toEqual(['2']);
+      expect(saver.states['3']).toBe('saved');
+      expect(saver.states['2']).toMatchObject({ error: expect.any(String) });
+    });
+
+    it('waits for the answer in flight, but never longer than it may, and sends nothing afterwards', async () => {
+      act(() => saver.save('1', { id: 1, answer: 'old' }, 0));
+      act(() => saver.save('1', { id: 1, answer: 'new' }, 800));
+      let done = false;
+      void saver.lastChance(9000).then(() => (done = true));
+      await settle();
+      expect(calls.map((c) => c.answer)).toEqual(['old']);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(4500)));
+      expect(calls.map((c) => c.answer)).toEqual(['old', 'new']);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(4500)));
+      expect(done).toBe(true);
+      expect(saver.unsure()).toEqual(['1']);
+      act(() => saver.save('2', { id: 2, answer: 'late' }, 0));
+      expect(calls).toHaveLength(2);
+      expect(saver.notTaken()).toEqual(['2']);
+    });
+  });
+
+  // Canvas as its code works: a save reads all the answers as it starts, and writes them all back when it ends.
+  describe('with a Canvas whose saves take their time', () => {
+    let stored: Record<string, unknown>;
+    let took: (writes: { id: number; answer: unknown }[]) => number;
+    const usual = api.answerQuizQuestions.getMockImplementation()!;
+    beforeEach(() => {
+      stored = {};
+      took = () => 1600;
+      api.answerQuizQuestions.mockImplementation((_attempt, writes) => {
+        const read = { ...stored };
+        return new Promise<void>((resolve) =>
+          setTimeout(() => {
+            stored = { ...read, ...Object.fromEntries(writes.map((w) => [w.id, w.answer])) };
+            resolve();
+          }, took(writes)),
+        );
+      });
+    });
+    afterEach(() => void api.answerQuizQuestions.mockImplementation(usual));
+    const answer = (id: number, value: string, delay = 0) => act(() => saver.save(String(id), { id, answer: value }, delay));
+    /** What Canvas lacks when the last chance is over (nothing counts after it), and what is said about it. */
+    const lacking = (last: Record<string, string>) => Object.keys(last).filter((id) => stored[id] !== last[id]);
+
+    it.each([4000, 10_000])('never loses an answer without naming it, with %i ms for the last chance', async (ms) => {
+      for (const each of [200, 900, 1600, 2500, 6000]) {
+        took = () => each;
+        for (const id of [1, 2, 3, 4, 5, 6]) answer(id, `old ${each}`);
+        await later(15_000);
+        for (const id of [1, 2, 3, 4]) {
+          answer(id, `new ${each}`);
+          await later(150);
+        }
+        let over = false;
+        void saver.lastChance(ms).then(() => (over = true));
+        for (let t = 0; !over && t <= ms; t += 50) await later(50);
+        expect(over).toBe(true);
+        const last = { 1: `new ${each}`, 2: `new ${each}`, 3: `new ${each}`, 4: `new ${each}`, 5: `old ${each}`, 6: `old ${each}` };
+        const named = [...saver.notTaken(), ...saver.unsure()];
+        expect(named).toEqual(expect.arrayContaining(lacking(last)));
+        if (each <= 1600) expect([lacking(last), named]).toEqual([[], []]);
+        await later(20_000);
+        await act(async () => root.unmount());
+        root = createRoot(host);
+        await act(async () => root.render(<Probe />));
+      }
+    });
+
+    it('flush of 45 answers with one Canvas refuses: only that one is in red, and it does not take long', async () => {
+      took = () => 900;
+      for (let id = 1; id <= 45; id++) answer(id, 'a');
+      await later(3000);
+      const slow = api.answerQuizQuestions.getMockImplementation()!;
+      api.answerQuizQuestions.mockImplementation((attempt, writes) => (writes.some((w) => w.answer === 'bad') ? later0(900).then(() => Promise.reject(new Error('no'))) : slow(attempt, writes)));
+      answer(7, 'bad', 800);
+      let refused: string[] | undefined;
+      void saver.flush().then((r) => (refused = r));
+      await later(3000);
+      expect(refused).toEqual(['7']);
+      expect(Object.values(saver.states).filter((state) => state === 'saved')).toHaveLength(44);
+    });
+
+    it('flush does not send beside a request that is late, and says what it is not sure of', async () => {
+      took = (writes) => (writes.length > 1 ? 14_000 : 100);
+      answer(1, 'a');
+      await later(200);
+      answer(1, 'b', 800);
+      answer(2, 'b', 800);
+      let refused: string[] | undefined;
+      void saver.flush().then((r) => (refused = r));
+      await later(SAVE_LIMIT_MS + 100);
+      expect(refused).toEqual(['1', '2']);
+      expect(ids()).toEqual([[1], [1, 2]]);
+      void saver.flush().then((r) => (refused = r)); // waits for the late one
+      took = () => 100;
+      await later(5000);
+      expect(refused).toEqual([]);
+      expect(stored).toEqual({ 1: 'b', 2: 'b' });
+    });
   });
 
   it('sends what is waiting when the page closes', () => {

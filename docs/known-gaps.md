@@ -39,9 +39,14 @@
    - *Posted dates:* an undated assignment with no planner item has no `created_at` in extension mode; announcement
      dates from GraphQL use `postedAt`, else `createdAt` (which one Canvas fills is not verified).
 
+- Taking a quiz: with the same attempt open in two tabs or devices, saves at the same moment can still undo each other
+  ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more.
+  A tab in the background keeps the time on a computer (`lib/steadyTimer.ts`), but a phone stops a page it does not show:
+  a quiz that closes while Courseline is in the background there is left to Canvas, with the answers saved so far.
+
 ## Limitations by design
 
-- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A classic quiz is the exception: with a token it is taken in Courseline itself (`pages/QuizTakePage/`), except one that needs LockDown Browser or has a kind of question Courseline does not know (hot spot, for one); a New Quiz has no student API and still opens in Canvas. Taking a quiz is unverified on the school's Canvas: starting an attempt there uses one of the student's real attempts. A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
+- Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A classic quiz is the exception: with a token it is taken in Courseline itself (`pages/QuizTakePage/`), except one that needs LockDown Browser, shows one question at a time (Canvas's API refuses those) or has a kind of question Courseline does not know (hot spot, for one); a New Quiz has no student API and still opens in Canvas. Taking a quiz is unverified on the school's Canvas: starting an attempt there uses one of the student's real attempts. A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
 - Announcements and discussions are shown per course and per group: replies are shown (with a token; in extension
   mode "Open in Canvas" goes to them) and can be written, edited and deleted (one's own), liked where the topic allows
   it; a course's group discussion links to the student's group's copy, answered there. With a token a discussion can
@@ -197,7 +202,7 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 
 | Item | What to check | Why it is still open |
 |---|---|---|
-| Taking a classic quiz (`pages/QuizTakePage/`) | One attempt, ideally on a practice quiz or ungraded survey: `validation_token` on the open attempt (resuming needs it), the time left and the hand-in when it runs out, a file-upload question, the results on the assignment page afterwards | Starting an attempt uses one of the student's real attempts. Clicked through only on the fake Canvas (`npm run visual -- --serve`, `/courses/1/quizzes/70/take`) |
+| Taking a classic quiz (`pages/QuizTakePage/`) | One attempt, ideally on a practice quiz or ungraded survey: `validation_token` on the open attempt (resuming needs it), the time left and the hand-in when it runs out, a file-upload question, the results on the assignment page afterwards | Starting an attempt uses one of the student's real attempts. Clicked through only on the fake Canvas (`npm run visual -- --serve`, `/courses/1/quizzes/70/take`). What happens when the time is up rests on Canvas's published code, not on a real quiz ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)) |
 | Recent history | Settings → Account → Recent history against Canvas's own Recent History page | Canvas's site is not signed in; Courseline read back to Nov 26 (54 entries, 26 rows) |
 | Changing a notification setting | One frequency, on email and on push, then seen in Canvas | Changes the real account |
 | Muting one course's notifications | Flip one course, then flip it back | Reading works (all five courses "On"); writing not tried |
