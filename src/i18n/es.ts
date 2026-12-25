@@ -1680,4 +1680,8 @@ export const es: Record<string, string> = {
   'The browser blocked the upload to Canvas’s file storage. Submit this file in Canvas instead.': 'El navegador bloqueó la subida al almacén de archivos de Canvas. Entrega este archivo en Canvas.',
   'Canvas did not confirm the upload of {name} ({status}).': 'Canvas no confirmó la subida de {name} ({status}).',
   'Canvas did not offer the uploaded picture as a profile picture.': 'Canvas no ofreció la imagen subida como foto de perfil.',
+  'You are still signed in. Only Canvas could not be reached.': 'Sigues con la sesión iniciada. Lo único que falla es la conexión con Canvas.',
+  'You are still signed in. Canvas just did not answer as it should.': 'Sigues con la sesión iniciada. Canvas no respondió como debía.',
+  'Check your connection. When it comes back, Courseline tries again by itself.': 'Comprueba tu conexión. Cuando vuelva, Courseline lo intentará de nuevo por sí solo.',
+  'Sign in with another token': 'Iniciar sesión con otro token',
 };

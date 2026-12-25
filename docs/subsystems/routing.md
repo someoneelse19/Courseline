@@ -1,6 +1,7 @@
 # Routing
 
-Defined in `App.tsx`. Unauthenticated users always get `LoginPage`. The dashboard, course list and course header are
+Defined in `App.tsx`. Unauthenticated users always get `LoginPage`, and `UnreachablePage` shows while Canvas cannot
+be asked about a saved token ([Authentication](auth.md)). The dashboard, course list and course header are
 bundled with the app; every other screen is `lazyPage(...)`, a chunk fetched on first visit. Navigation runs in a
 transition (React Router 7), so the current screen stays up while the next one loads; `Suspense` in `Layout` and
 `CourseLayout` shows a spinner on a direct load.

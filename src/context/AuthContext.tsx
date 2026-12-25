@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createCanvasApi, type CanvasApi } from '../api/canvas';
-import { hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
+import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
 import { deleteSavedData } from '../lib/savedData';
+import { saveUserId } from '../lib/savedUser';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, type Credentials, type SealedCredentials } from '../lib/tokenVault';
 import { forgetTrail } from '../lib/trail';
@@ -30,7 +31,11 @@ function skipExtension(): boolean {
   }
 }
 
-type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+/** 'unreachable': a token is saved, but Canvas could not be asked about it at the start (pages/UnreachablePage.tsx). */
+type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unreachable';
+
+/** A repeated check that fails takes at least this long (ms), so that the student sees it was made. */
+const MIN_RETRY = 600;
 
 interface AuthValue {
   status: AuthStatus;
@@ -41,6 +46,11 @@ interface AuthValue {
   /** Non-null only when `status` is 'authenticated'. For file uploads and direct API calls. */
   token: string | null;
   error: string | null;
+  /** While 'unreachable': why Canvas could not be asked, whether it is being asked again, and how to do or stop that. */
+  startError: Error | null;
+  checking: boolean;
+  retry: () => void;
+  stopRetry: () => void;
   /** 'token': data comes from Canvas's API. 'extension': from what the browser extension captured. */
   source: 'token' | 'extension';
   /** What the extension captured (extension mode only). */
@@ -74,6 +84,7 @@ function readSaved(): { creds: Credentials | null; sealed: SealedCredentials | n
 }
 
 function forgetSaved() {
+  saveUserId(null);
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -95,6 +106,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const wantsExtension = !creds && !unsealing && !skip && extensionInstalled();
   const [status, setStatus] = useState<AuthStatus>(creds || unsealing || wantsExtension ? 'loading' : 'unauthenticated');
   const [error, setError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<Error | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Bumped to check the same token again.
+  const [attempt, setAttempt] = useState(0);
+  const stopCheck = useRef(() => {});
+  // The token was typed in this visit: where its first check fails, the form stays, to correct the address.
+  const typed = useRef(false);
   // Bumped by every sign-in and sign-out, so a save that finishes after the student moved on is dropped.
   const generation = useRef(0);
 
@@ -251,37 +269,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!api) return;
     let cancelled = false;
-    // New captured data refreshes in place; only a first load or a new token shows the spinner.
-    setStatus((s) => (s === 'authenticated' ? s : 'loading'));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    stopCheck.current = stop;
+    const startedAt = Date.now();
+    setChecking(true);
+    // New captured data refreshes in place, and so does another try; only a first load or a new token shows the spinner.
+    setStatus((s) => (s === 'authenticated' || s === 'unreachable' ? s : 'loading'));
     api
       .getProfile()
       .then((profile) => {
         if (cancelled) return;
+        if (credsRef.current) saveUserId(profile.id);
         setUser(profile);
         setError(null);
+        setStartError(null);
+        setChecking(false);
         setStatus('authenticated');
       })
       .catch((err: Error) => {
         if (cancelled) return;
-        setError(err.message);
-        setStatus('unauthenticated');
+        const rejected = err instanceof CanvasApiError && err.kind === 'unauthorized';
+        if (rejected || typed.current || !credsRef.current) {
+          setError(err.message);
+          setChecking(false);
+          setStatus('unauthenticated');
+          return;
+        }
+        const show = () => {
+          setStartError(err);
+          setChecking(false);
+          setStatus('unreachable');
+        };
+        const left = attempt ? startedAt + MIN_RETRY - Date.now() : 0;
+        if (left > 0) timer = setTimeout(show, left);
+        else show();
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [api]);
+    return stop;
+  }, [api, attempt]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const stopRetry = useCallback(() => {
+    stopCheck.current();
+    setChecking(false);
+  }, []);
 
   const login = useCallback((baseUrl: string, token: string) => {
     const next = { baseUrl: normalizeBaseUrl(baseUrl), token: token.trim() };
     generation.current++;
     forgetSaved(); // whatever was saved before belongs to the old sign-in
     void deleteSavedData();
+    typed.current = true;
     save(next); // sealed, in the background; storage unavailable: session-only login still works
     setUnsealing(false);
     setError(null);
     // A new way of getting data: forget what the old one gave (the cache is rebuilt, see DataProvider's key in App).
     setUser(null);
     setSnapshot(null);
+    setStatus((s) => (s === 'unreachable' ? 'loading' : s));
     setCreds(next);
   }, [save]);
 
@@ -294,6 +342,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       baseUrl: creds?.baseUrl ?? (snapshot && source === 'extension' ? baseUrlOf(snapshot) : null),
       token: creds?.token ?? null,
       error,
+      startError,
+      checking,
+      retry,
+      stopRetry,
       source,
       snapshot: source === 'extension' ? snapshot : null,
       dataVersion: snapshot ? `${snapshot.records.length}:${lastUpdatedAt(snapshot) ?? 0}:${(snapshot.appPinned ?? []).join(',')}:${snapshot.canvasHost ?? ''}` : '',
@@ -302,7 +354,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
     }),
-    [status, user, api, creds, snapshot, source, skip, error, enableExtension, login, logout],
+    [status, user, api, creds, snapshot, source, skip, error, startError, checking, retry, stopRetry, enableExtension, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

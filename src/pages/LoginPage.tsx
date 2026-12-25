@@ -5,9 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import { API_ONLY } from '../edition';
 import { extensionInstalled } from '../extension/bridge';
 import { t } from '../i18n';
-import { cardClass, FoldTitle, linkClass } from '../components/ui';
+import { buttonClass, cardClass, FoldTitle, linkClass } from '../components/ui';
 
-export function LoginPage() {
+/** `onBack`: opened from UnreachablePage, where a token is still saved. */
+export function LoginPage({ onBack }: { onBack?: () => void }) {
   const { error } = useAuth();
   const installed = extensionInstalled();
 
@@ -44,6 +45,12 @@ export function LoginPage() {
               </div>
             </details>
           </>
+        )}
+
+        {onBack && (
+          <button type="button" onClick={onBack} className={`w-full ${buttonClass('secondary')}`}>
+            {t('Back')}
+          </button>
         )}
 
         <p className="text-center text-xs">

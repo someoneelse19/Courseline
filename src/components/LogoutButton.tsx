@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { t, tn } from '../i18n';
 import { clearDrafts, draftKeys, draftOwner } from '../lib/editorHtml';
 import { useWentBack } from '../lib/pageLeft';
+import { savedUserId } from '../lib/savedUser';
 import { Overlay, OverlayPanel } from './Overlay';
 import { buttonClass } from './ui';
 
@@ -12,7 +13,7 @@ import { buttonClass } from './ui';
  */
 export function LogoutButton({ className, children }: { className: string; children?: ReactNode }) {
   const { logout, baseUrl, user } = useAuth();
-  const owner = draftOwner(baseUrl, user?.id);
+  const owner = draftOwner(baseUrl, user?.id ?? savedUserId());
   const [drafts, setDrafts] = useState(0);
 
   const start = () => {
