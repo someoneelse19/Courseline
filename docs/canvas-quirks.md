@@ -101,6 +101,6 @@ Read in Canvas's published code on Dec 25, 2026 (`quiz_submission_service.rb`, `
 - A second hand-in is refused with 400 "quiz submission is already complete".
 - **Saves can undo each other**: a save reads all the attempt's answers, adds its own and writes them all back, with no
   lock. Two at the same moment can lose one although both answer 200. One request with several answers is safe, but one
-  invalid answer in it refuses them all.
+  invalid answer in it refuses them all. A flag is such a save too. `useAnswerSaver.ts` sends one at a time.
 - **No going back** (`cant_go_back`): the API refuses to start, answer or hand in such a quiz (501 "that type of quizzes
   is not supported yet").

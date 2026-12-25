@@ -135,10 +135,10 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
   useEffect(() => {
     if (left <= 0 && !forTime.current) void handInForTime(closing ? LAST_CHANCE_CLOSING_MS : LAST_CHANCE_MS);
   });
-  const { flush } = saver;
+  const { retry } = saver;
   useEffect(() => {
-    if (hurry && !forTime.current) void flush();
-  }, [hurry, flush]);
+    if (hurry && !forTime.current) retry();
+  }, [hurry, retry]);
 
   return { handIn, handingIn, timeUp, closing, problem, hurry };
 }

@@ -1,9 +1,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useAnswerSaver } from './useAnswerSaver';
+import { SAVE_LIMIT_MS, useAnswerSaver } from './useAnswerSaver';
 
-// Answers saved as they are given: once typing pauses, one request per question at a time, the newest answer last.
+// Answers saved as they are given: once typing pauses, one request at a time, the newest answer last.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -69,26 +69,111 @@ describe('useAnswerSaver', () => {
     expect(saver.states['1']).toBe('saving');
   });
 
-  it('flushes what is waiting, says which Canvas refused, and tries those again next time', async () => {
-    act(() => saver.save('1', { id: 1, answer: 'x' }, 800));
+  const ids = () => api.answerQuizQuestions.mock.calls.map(([, writes]) => writes.map((w) => w.id));
+  const later = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+
+  it('has one request on its way for the whole attempt, and sends what was given meanwhile together', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'a' }, 0));
+    act(() => saver.save('2', { id: 2, answer: 'b' }, 0));
+    act(() => saver.save('3', { id: 3, answer: 'c' }, 0));
+    expect(ids()).toEqual([[1]]);
+    calls[0].resolve();
+    await settle();
+    expect(ids()).toEqual([[1], [2, 3]]);
+    calls[1].reject(new Error('one of them')); // each alone then, one after the other
+    await settle();
+    expect(ids()).toEqual([[1], [2, 3], [2]]);
+    calls[2].reject(new Error('no'));
+    await settle();
+    calls[3].resolve();
+    await settle();
+    expect(ids()).toEqual([[1], [2, 3], [2], [3]]);
+    expect(saver.states).toEqual({ 1: 'saved', 2: { error: 'no' }, 3: 'saved' });
+  });
+
+  it('gives up waiting for a save that hangs, and goes on with the others', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'a' }, 0));
+    act(() => saver.save('2', { id: 2, answer: 'b' }, 0));
+    await later(SAVE_LIMIT_MS - 1);
+    expect(ids()).toEqual([[1]]);
+    await later(1);
+    expect(ids()).toEqual([[1], [2]]);
+    expect(saver.states['1']).toMatchObject({ error: expect.any(String) });
+    calls[0].resolve(); // it did arrive
+    calls[1].resolve();
+    await settle();
+    expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+  });
+
+  it('flush waits its turn, then sends every answer in one request, those already saved too', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    calls[0].resolve();
+    await settle();
     act(() => saver.save('2', { id: 2, answer: 'y' }, 0));
+    act(() => saver.save('3', { id: 3, answer: 'z' }, 800));
     let refused: string[] | undefined;
     const flushed = saver.flush().then((r) => (refused = r));
     await settle();
-    expect(calls.map((c) => c.answer)).toEqual(['y', 'x']); // the typed one did not wait for the pause
-    calls[0].resolve();
-    calls[1].reject(new Error('Invalid validation token'));
+    expect(ids()).toEqual([[1], [2]]);
+    calls[1].resolve();
+    await settle();
+    expect(ids()).toEqual([[1], [2], [1, 2, 3]]); // the typed one did not wait for the pause
+    calls[2].resolve();
     await act(() => flushed);
-    expect(refused).toEqual(['1']);
-    expect(saver.states['1']).toEqual({ error: 'Invalid validation token' });
+    expect(refused).toEqual([]);
+    expect(saver.states).toEqual({ 1: 'saved', 2: 'saved', 3: 'saved' });
+  });
+
+  it('flush says which answers Canvas refused, a saved one too, and tries them again next time', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    calls[0].resolve();
+    await settle();
+    act(() => saver.save('2', { id: 2, answer: 'y' }, 800));
+    let refused: string[] | undefined;
+    const flushed = saver.flush().then((r) => (refused = r));
+    await settle();
+    for (const i of [1, 2, 3]) {
+      calls[i].reject(new Error('Invalid validation token'));
+      await settle();
+    }
+    await act(() => flushed);
+    expect(ids()).toEqual([[1], [1, 2], [2], [1]]);
+    expect(refused).toEqual(['2', '1']);
+    expect(saver.states['1']).toMatchObject({ error: expect.any(String) });
+    expect(saver.states['2']).toEqual({ error: 'Invalid validation token' });
 
     const again = saver.flush().then((r) => (refused = r));
     await settle();
-    expect(calls.map((c) => c.answer)).toEqual(['y', 'x', 'x']);
-    calls[2].resolve();
+    calls[4].resolve();
     await act(() => again);
     expect(refused).toEqual([]);
-    expect(saver.states['1']).toBe('saved');
+    expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+  });
+
+  it('a flag waits for the save on its way, and the next save for the flag', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    let flagged!: () => void;
+    const flag = vi.fn(() => new Promise<void>((resolve) => (flagged = resolve)));
+    void saver.other(flag);
+    await settle();
+    expect(flag).not.toHaveBeenCalled();
+    calls[0].resolve();
+    await settle();
+    expect(flag).toHaveBeenCalledTimes(1);
+    act(() => saver.save('1', { id: 1, answer: 'y' }, 0));
+    await settle();
+    expect(calls).toHaveLength(1);
+    flagged();
+    await settle();
+    expect(calls).toHaveLength(2);
+  });
+
+  it('flush ends although nothing answers', async () => {
+    act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
+    let refused: string[] | undefined;
+    void saver.flush().then((r) => (refused = r));
+    await later(2 * SAVE_LIMIT_MS);
+    expect(refused).toEqual(['1']);
   });
 
   describe('the last chance', () => {

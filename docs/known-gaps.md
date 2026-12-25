@@ -39,9 +39,8 @@
    - *Posted dates:* an undated assignment with no planner item has no `created_at` in extension mode; announcement
      dates from GraphQL use `postedAt`, else `createdAt` (which one Canvas fills is not verified).
 
-- Taking a quiz: answers to two questions saved at the same moment can undo each other in Canvas
-  ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)). When the time is up all are sent once more in one request,
-  which mends it; an attempt the student hands in earlier has no such check. A file still uploading when the time is up
+- Taking a quiz: with the same attempt open in two tabs or devices, saves at the same moment can still undo each other
+  ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more. A file still uploading when the time is up
   is not in the attempt, and the student is not told. A quiz with no going back is offered here, but Canvas's code
   refuses it through the API (not tried).
 

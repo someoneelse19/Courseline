@@ -108,7 +108,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     setFlags((f) => ({ ...f, [id]: on }));
     setFlagError(null);
     try {
-      await api.flagQuizQuestion(attempt, Number(q.id), on);
+      await saver.other(() => api.flagQuizQuestion(attempt, Number(q.id), on));
     } catch (err) {
       setFlags((f) => ({ ...f, [id]: !on }));
       setFlagError(err instanceof Error ? err : new Error(String(err)));
