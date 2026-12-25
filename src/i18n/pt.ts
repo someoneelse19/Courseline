@@ -1709,7 +1709,7 @@ export const pt: Record<string, string> = {
   'Courseline knows no Canvas at this address. Check it: it looks like yourschool.instructure.com.': 'O Courseline não conhece nenhum Canvas neste endereço. Verifique: ele se parece com suaescola.instructure.com.',
   'That does not look like an access token. Copy it again from Canvas, without spaces.': 'Isso não parece um token de acesso. Copie-o novamente do Canvas, sem espaços.',
   'The student signed in here before typed something that was not sent. It comes back when they sign in again in this tab.': 'Quem estava conectado aqui antes digitou algo que não foi enviado. Volta a aparecer quando essa pessoa entrar de novo nesta aba.',
-  'What was typed here has not been sent. When the same student signs in again in this tab, it is back where it was typed.': 'O que foi digitado aqui não foi enviado. Quando o mesmo estudante entrar de novo nesta aba, volta para onde foi digitado.',
+  'What was typed here has not been sent. When the same student signs in again in this tab, it is back where it was typed. It is lost if this page is reloaded or closed.': 'O que foi digitado aqui não foi enviado. Quando o mesmo estudante entrar de novo nesta aba, volta para onde foi digitado. Ele se perde se esta página for recarregada ou fechada.',
   'You logged out in another tab. Sign in again to go on here.': 'Você saiu em outra aba. Entre de novo para continuar aqui.',
   'Another student signed in in another tab, so this tab is theirs now too.': 'Outra pessoa entrou em outra aba, então esta aba agora também é dela.',
   'Courseline is busy in another tab. Close its other tabs, then try again.': 'O Courseline está ocupado em outra aba. Feche as outras abas dele e tente de novo.',

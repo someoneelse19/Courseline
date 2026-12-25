@@ -63,7 +63,7 @@ export function savedSession(): SessionCredentials | null {
 const saveSession = (s: SessionCredentials) => write(STORAGE_KEY, JSON.stringify({ v: 3, ...s }));
 
 /** Another value after every log out in any tab: what was begun before one must not sign the student in after it. */
-export const signOuts = (): string => read(SIGN_OUTS_KEY) ?? '';
+const signOuts = (): string => read(SIGN_OUTS_KEY) ?? '';
 export const noteSignOut = (): void => write(SIGN_OUTS_KEY, newSession());
 /** The student logged out, in another tab, while this one was signing in or moving the saved token. */
 export class SignedOutMeanwhile extends Error {
@@ -71,9 +71,17 @@ export class SignedOutMeanwhile extends Error {
     super(t('You logged out in another tab. Sign in again to go on here.'));
   }
 }
-/** `since`: `signOuts()` when it was begun. */
-export function checkSignOuts(since: string): void {
-  if (signOuts() !== since) throw new SignedOutMeanwhile();
+/** The saved sign-in as it is written down, of any kind. */
+export const rawSaved = (): string | null => read(STORAGE_KEY);
+/**
+ * To call when something is begun; what it returns throws when the student has logged out since. `from`: the saved token a move
+ * began with, which must still be there: a tab on the app from before the cookie deletes only that when it logs out.
+ */
+export function signOutCheck(from?: string | null): () => void {
+  const since = signOuts();
+  return () => {
+    if (signOuts() !== since || (from !== undefined && rawSaved() !== from)) throw new SignedOutMeanwhile();
+  };
 }
 
 // --- One at a time ------------------------------------------------------------------------------------------------
@@ -161,16 +169,16 @@ export async function tendSession(proxy: string): Promise<void> {
  * not send the cookie back. The session before it is ended at that same moment, and not touched if this one does not come
  * about. Rejects when Canvas refuses the token or could not be asked. `still`: whether the student is still waiting for
  * this. `moving`: the token was saved before, so another tab may have moved it already.
- * `since`: a log out in any tab after that wins: it rejects with SignedOutMeanwhile, and the session stays to be ended.
+ * `check`: a log out in any tab after that was made wins: it rejects with SignedOutMeanwhile, and the session stays to be ended.
  */
-export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false, since = signOuts()): Promise<SessionCredentials | null> {
+export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false, check = signOutCheck()): Promise<SessionCredentials | null> {
   return inTurn(async () => {
     if (!still()) return null;
-    checkSignOuts(since);
+    const other = moving && savedSession();
+    if (other) return other;
+    check();
     checkToken(token);
     if (moving) {
-      const other = savedSession();
-      if (other) return other;
       if (Date.now() - Number(read(NO_COOKIE_KEY) ?? 0) < NO_COOKIE_FOR) return null;
     }
     if (!(await sessionsOffered(proxy)) || !still()) return null;
@@ -188,7 +196,7 @@ export function beginSession(proxy: string, { baseUrl, token }: Credentials, sti
     }
     if (!still()) return null;
     const next = { baseUrl, session, hint: tokenHint(token), at: Date.now() };
-    checkSignOuts(since); // nothing is waited for between this and saving
+    check(); // nothing is waited for between this and saving
     // All at once: whenever the page is closed, one of the two is saved and the other is to be ended.
     const before = savedSession()?.session;
     if (before) markEnded(before);

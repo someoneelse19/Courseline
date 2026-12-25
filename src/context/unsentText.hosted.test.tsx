@@ -288,6 +288,61 @@ describe.each(Object.entries(forms))('%s, when only looking at the tab again not
   });
 });
 
+describe('the form of a tab whose sign-in ended', () => {
+  const { message } = places;
+  const noticed = async () => {
+    await act(async () => void window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY })));
+    await settle();
+  };
+  const ended = async () => {
+    await open(message.path);
+    await message.write();
+    await otherTab.logsOut();
+    await noticed();
+    expect([atForm(), text().includes('It is lost if this page is reloaded or closed.')]).toEqual([true, true]);
+  };
+
+  it.each([['at once', noticed], ['when looked at', lookedAt]])('goes on by itself with the same student’s next sign-in elsewhere, %s', async (_when, notice) => {
+    await ended();
+    await otherTab.signsIn(SAM);
+    await notice();
+    expect([atForm(), message.there(), writes()]).toEqual([false, TEXT, []]);
+    expect(text()).not.toMatch(/Another student|logged out in another tab/);
+    await message.send();
+    expect(writes()).toEqual([['Sam', message.sent, true]]);
+  });
+
+  it('goes on as another student, and says so', async () => {
+    await ended();
+    await otherTab.signsIn(ANA);
+    await noticed();
+    expect(atForm()).toBe(false);
+    expect(text()).toContain('Another student signed in in another tab');
+    expect(text()).toContain('typed something that was not sent');
+    expect([message.there(), writes()]).toEqual(['', []]);
+  });
+
+  it('stays while something is typed in it', async () => {
+    await ended();
+    await type(el.querySelector<HTMLInputElement>('input[type=password]'), '1234~');
+    await otherTab.signsIn(SAM);
+    await noticed();
+    expect([atForm(), el.querySelector<HTMLInputElement>('input[type=password]')!.value]).toEqual([true, '1234~']);
+    await type(el.querySelector<HTMLInputElement>('input[type=password]'), '');
+    await lookedAt();
+    expect([atForm(), message.there()]).toEqual([false, TEXT]);
+  });
+
+  it('stays after a log out pressed in this tab', async () => {
+    await open(message.path);
+    await press('Log out');
+    await otherTab.signsIn(SAM);
+    await noticed();
+    await lookedAt();
+    expect(atForm()).toBe(true);
+  });
+});
+
 it('a file chosen for a submission stays, and is handed in once', async () => {
   essayTypes.splice(0, 9, 'online_upload');
   await open('/courses/1/assignments/6');

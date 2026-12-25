@@ -12,7 +12,7 @@ export const sessionOf = (creds: SignIn | null) => (creds && 'session' in creds 
  * What is saved, read synchronously: plain credentials (from .env, or saved before the token was encrypted), or sealed
  * ones that still have to be opened (async). A plain saved token is sealed again on the first load.
  */
-export function readSaved(): { creds: SignIn | null; sealed: SealedCredentials | null; resave: boolean } {
+export function readSaved(): { creds: SignIn | null; sealed: SealedCredentials | null; resave: boolean; raw?: string | null } {
   const session = hostedProxy() ? savedSession() : null;
   if (session) return { creds: session, sealed: null, resave: false };
   let raw: string | null = null;
@@ -22,8 +22,8 @@ export function readSaved(): { creds: SignIn | null; sealed: SealedCredentials |
     /* unavailable storage — fall through to env */
   }
   const saved = parseStored(raw);
-  if (saved && 'sealed' in saved) return { creds: null, sealed: saved.sealed, resave: false };
-  if (saved) return { creds: saved.plain, sealed: null, resave: true };
+  if (saved && 'sealed' in saved) return { creds: null, sealed: saved.sealed, resave: false, raw };
+  if (saved) return { creds: saved.plain, sealed: null, resave: true, raw };
   // Dev convenience: .env values skip the login screen (see .env.example warning).
   const { VITE_CANVAS_BASE_URL: baseUrl, VITE_CANVAS_API_TOKEN: token } = import.meta.env;
   return { creds: baseUrl && token ? { baseUrl, token } : null, sealed: null, resave: false };

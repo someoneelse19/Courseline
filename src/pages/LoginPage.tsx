@@ -25,7 +25,7 @@ export function LoginPage({ onBack }: { onBack?: () => void }) {
           </p>
         )}
 
-        {unsent && <p role="status" className="rounded-md bg-fill p-3 text-sm">{t('What was typed here has not been sent. When the same student signs in again in this tab, it is back where it was typed.')}</p>}
+        {unsent && <p role="status" className="rounded-md bg-fill p-3 text-sm">{t('What was typed here has not been sent. When the same student signs in again in this tab, it is back where it was typed. It is lost if this page is reloaded or closed.')}</p>}
 
         {API_ONLY ? (
           <TokenForm />

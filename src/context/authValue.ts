@@ -40,6 +40,8 @@ export interface AuthValue {
   login: (baseUrl: string, token: string, expires?: string | null) => void;
   /** After a sign-in that failed: what was typed, for the form. No token when Canvas refused it. In memory, gone once one has worked. */
   tried: Tried | null;
+  /** The sign-in form says whether something is typed in it: then it stays, even if another tab signs in. */
+  onForm: (inUse: boolean) => void;
   /** Another tab signed in as another student, and this one went on as them. */
   switched: boolean;
   /** After a sign-in that failed: back to the one before it. Null when there was none. */

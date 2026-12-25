@@ -9,7 +9,7 @@ import { LoginPage } from './LoginPage';
 
 // The API-token edition (the main branch): see src/edition.ts.
 vi.mock('../edition', () => ({ API_ONLY: true }));
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ error: null, status: 'unauthenticated', login: vi.fn(), enableExtension: vi.fn() }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ onForm: () => {}, error: null, status: 'unauthenticated', login: vi.fn(), enableExtension: vi.fn() }) }));
 vi.mock('../context/PullContext', () => ({ usePull: () => ({ requestSync: vi.fn() }) }));
 
 afterEach(() => {

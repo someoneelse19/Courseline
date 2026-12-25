@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import App from '../App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ status: 'unauthenticated', error: null, login: vi.fn() }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ onForm: () => {}, status: 'unauthenticated', error: null, login: vi.fn() }) }));
 vi.mock('../context/PullContext', () => ({ usePull: () => ({ requestSync: vi.fn() }) }));
 
 it('the privacy page can be read without signing in, and the sign-in page links to it', async () => {

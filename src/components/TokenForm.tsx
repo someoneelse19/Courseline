@@ -17,15 +17,21 @@ const README_STEPS = 'https://github.com/someoneelse19/Courseline#start-using-it
 
 /** Sign in with a Canvas access token. Used on the login page and in Settings → Account. */
 export function TokenForm() {
-  const { login, status, tried } = useAuth();
+  const { login, status, tried, onForm } = useAuth();
   const hintId = useId();
   const [baseUrl, setBaseUrl] = useState(tried?.baseUrl ?? import.meta.env.VITE_CANVAS_BASE_URL ?? '');
   const [token, setToken] = useState('');
   // Filled in after the field is there: React keeps a field's first value for as long as the field, and that is not to be a token.
   const [again] = useState(tried);
   useEffect(() => setToken((now) => now || (again?.token ?? '')), [again]);
+  const [asOpened] = useState(baseUrl);
   const tokenField = useRef<HTMLInputElement>(null);
   const [expires, setExpires] = useState(tried?.expires ?? '');
+  const inUse = !!token || !!expires || baseUrl !== asOpened || !!tried;
+  useEffect(() => {
+    onForm(inUse);
+    return () => onForm(false);
+  }, [inUse, onForm]);
   const proxyHost = proxyTargetMismatch(baseUrl, import.meta.env.VITE_CANVAS_BASE_URL, import.meta.env.VITE_USE_DEV_PROXY === 'true');
 
   const submit = (e: FormEvent) => {

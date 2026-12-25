@@ -6,7 +6,7 @@ import { LoginPage } from './LoginPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ error: null, status: 'unauthenticated', login: vi.fn(), enableExtension: vi.fn() }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ onForm: () => {}, error: null, status: 'unauthenticated', login: vi.fn(), enableExtension: vi.fn() }) }));
 vi.mock('../context/PullContext', () => ({ usePull: () => ({ requestSync: vi.fn() }) }));
 // No mock of the course filter: on the real login page there is no CourseFilterProvider, and nothing there may need one.
 

@@ -105,6 +105,9 @@ of Canvas's own is never repeated).
 | Nobody, or it ended without another tab | The sign-in form, saying that something was not sent. After the same student signs in, it is back where it was typed |
 | Another student | Their app, saying that another student signed in (`switched`), and that the one before typed something (`UnsentNote`; not who or what). It comes back when that student signs in again in this tab |
 
+A form that shows because the sign-in ended by itself goes on with one that another tab saves later (`useSignInElsewhere`), as a
+reload would, but with the text. Not while something is typed in the form, nor after logging out in this tab.
+
 What was typed is in this tab's memory, per student (`lib/unsent.ts`, `useUnsaved`), never in storage; logging out *in this
 tab* deletes it. A newer sign-in is never lent to a request that an earlier student's page left running. The text of
 the settings forms (bio, signature, automatic reply) is kept only in the first case.
@@ -126,7 +129,8 @@ which only deletes that record.
 
 **A log out wins** over a sign-in, or a saved token being moved, that another tab has under way. Each log out changes
 `courseline.sign-outs`; what was begun before notes the value first and looks again right before it saves anything
-(`checkSignOuts`). It then saves nothing, its session stays on the list, and that tab shows the form and why.
+(`signOutCheck`). A move also looks whether the saved token it began with is still there, unchanged: a tab on the app from
+before the cookie writes no note, it only deletes that. It then saves nothing, its session stays on the list, and that tab shows the form and why.
 
 **The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
 number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:

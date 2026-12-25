@@ -26,6 +26,25 @@ export async function sameStudentSince(gone: SignIn, userId: string | number, li
   }
 }
 
+/** Runs `look` now, when another tab changes the saved sign-in, and when this tab is looked at. Returns what stops it. */
+function onSavedChange(look: () => void): () => void {
+  const onStorage = (e: StorageEvent) => (e.key === STORAGE_KEY || e.key === null) && look();
+  look();
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('focus', look);
+  document.addEventListener('visibilitychange', look);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener('focus', look);
+    document.removeEventListener('visibilitychange', look);
+  };
+}
+
+/** While the form shows because the sign-in ended by itself (`waiting`): `look` at what another tab may have saved. */
+export function useSignInElsewhere(waiting: boolean, look: () => void): void {
+  useEffect(() => (waiting ? onSavedChange(look) : undefined), [waiting, look]);
+}
+
 /**
  * Notices that another tab deleted the saved sign-in: a log out there. A tab still on the app from before the cookie deletes
  * only that and knows nothing of the session, so this one ends it (`end`), without waiting for a request to be refused, and
@@ -45,15 +64,6 @@ export function useSignOutElsewhere(session: string | null, end: (session: strin
         end(session);
       }
     };
-    const onStorage = (e: StorageEvent) => (e.key === STORAGE_KEY || e.key === null) && look();
-    look();
-    window.addEventListener('storage', onStorage);
-    window.addEventListener('focus', look);
-    document.addEventListener('visibilitychange', look);
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      window.removeEventListener('focus', look);
-      document.removeEventListener('visibilitychange', look);
-    };
+    return onSavedChange(look);
   }, [session, end, out]);
 }

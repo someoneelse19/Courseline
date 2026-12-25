@@ -497,6 +497,26 @@ describe('a log out in another tab wins', () => {
   });
 
   it.each([
+    ['handing the token over', '/session', 'POST', true, false],
+    ['trying the cookie', '/users/self', 'GET', true, false],
+    ['a proxy that keeps no tokens', '/session', 'GET', false, false],
+    ['a proxy that keeps no tokens, the token saved as it was long ago', '/session', 'GET', false, true],
+  ])('over a move also from a tab on the older app, which only deletes the saved token: %s', async (_what, path, method, key, plain) => {
+    localStorage.setItem(KEY, JSON.stringify(plain ? { baseUrl: SCHOOL, token: SAM } : await seal({ baseUrl: SCHOOL, token: SAM })));
+    if (!key) h.env = {};
+    const go = slow(path, method);
+    const el = document.createElement('div');
+    document.body.append(el);
+    const root = createRoot(el);
+    mounted.push(() => act(() => root.unmount()));
+    await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>));
+    await begun();
+    localStorage.removeItem(KEY);
+    await go();
+    await nobody({ text: () => el.querySelector('p')?.textContent, error: () => el.querySelector('output')?.textContent } as never);
+  });
+
+  it.each([
     ['', '/session', 'POST', () => {}],
     ['the old way', '/users/self/profile', 'GET', () => (h.env = {})],
   ])('over a sign-in under way %s', async (_way, path, method, set) => {
