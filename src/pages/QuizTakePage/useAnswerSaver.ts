@@ -4,7 +4,7 @@ import type { QuizSubmission } from '../../api/types';
 import { CanvasApiError } from '../../api/client';
 import { useApi } from '../../context/AuthContext';
 import { t } from '../../i18n';
-import { steadyTimeout } from '../../lib/steadyTimer';
+import { passed, steadyTimeout } from '../../lib/steadyTimer';
 
 /** Where one question's answer is: waiting to be sent (typing), being sent, sent with no answer yet, saved in Canvas, or refused. */
 export type SaveState = 'waiting' | 'saving' | 'unanswered' | 'saved' | { error: string };
@@ -110,7 +110,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
   const endRef = useRef(endsAt);
   endRef.current = endsAt;
   /** Nothing more is sent: the attempt is handed in, or its time is over (which a page left is not told). */
-  const ended = () => closed.current || Date.now() >= endRef.current;
+  const ended = () => closed.current || passed() >= endRef.current;
   const attemptRef = useRef(attempt);
   attemptRef.current = attempt;
 
@@ -176,7 +176,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
     const { open } = shared.current;
     const own = { alone: open.size === 0 };
     for (const other of open.values()) other.alone = false;
-    const began = Date.now();
+    const began = passed();
     const answer = write();
     open.set(answer, own);
     const gone = setTimeout(() => {
@@ -187,7 +187,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
     const settled = () => {
       clearTimeout(gone);
       open.delete(answer);
-      slow.current = Math.max(slow.current, Date.now() - began);
+      slow.current = Math.max(slow.current, passed() - began);
     };
     return answer.then(
       () => {
@@ -222,7 +222,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
         (alone) => {
           for (const w of writes) {
             taken.current.set(idOf(w), w);
-            savedAt.current.set(idOf(w), Date.now());
+            savedAt.current.set(idOf(w), passed());
             if (!newest(w)) continue;
             failed.current.delete(idOf(w));
             if (!alone) {
@@ -360,9 +360,9 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
    */
   const sendAll = useCallback(
     async (ms: number, eachMs: number, stop: () => boolean): Promise<void> => {
-      const until = Date.now() + ms;
+      const until = passed() + ms;
       const next = async (writes: QuizAnswerWrite[]) => {
-        const left = until - Date.now();
+        const left = until - passed();
         return left <= 0 || stop() ? 'late' : slowly(SAVE_LIMIT_MS, put(writes, eachMs || left));
       };
       const all = [...given.current];
@@ -410,11 +410,11 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = In
   const lastChance = useCallback(
     async (ms: number): Promise<void> => {
       closed.current = true; // what is in turn stops after the request on its way
-      const until = Date.now() + ms;
+      const until = passed() + ms;
       stopWaiting();
       ready.current.clear();
       await quiet(ms / 2); // half for what is on its way, half for the answers
-      await sendAll(until - Date.now(), 0, replaced);
+      await sendAll(until - passed(), 0, replaced);
       over.current = true;
       for (const id of given.current.keys()) if (lacks(id)) mark(id, { error: t('Canvas did not save that.') });
     },

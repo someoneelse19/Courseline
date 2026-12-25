@@ -407,7 +407,7 @@ describe('useAnswerSaver', () => {
     describe('when the student leaves and comes back', () => {
       const leave = () => act(async () => root.unmount());
       const comeBack = async () => {
-        readAt = Date.now();
+        readAt = performance.now();
         root = createRoot(host);
         await act(async () => root.render(<Probe />));
       };
@@ -490,7 +490,7 @@ describe('useAnswerSaver', () => {
 
       it.each(['the time is over', 'it is handed in'])('the page left sends nothing once %s', async (why) => {
         if (why === 'the time is over') {
-          endsAt = Date.now() + 15_000;
+          endsAt = performance.now() + 15_000;
           await act(async () => root.render(<Probe />));
         }
         await slowOne();
@@ -564,7 +564,7 @@ describe('useAnswerSaver', () => {
         took = () => 1000;
         answer(1, 'last');
         await leave();
-        readAt = Date.now();
+        readAt = performance.now();
         await later(1500);
         root = createRoot(host);
         await act(async () => root.render(<Probe />));

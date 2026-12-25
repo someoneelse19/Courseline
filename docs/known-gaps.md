@@ -43,7 +43,8 @@
   ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more.
   A reload forgets what was still on its way: an answer Canvas had not taken by then is not sent again, and the page
   shows what Canvas has. Canvas's reason for refusing an answer is only in a tooltip,
-  so not on a phone.
+  so not on a phone. When Canvas took a hand-in without answering, and does not say so when asked twice, the answers
+  given since are marked as refused and the student is asked to correct them, until Canvas can be asked again (very rare).
   A tab in the background keeps the time on a computer (`lib/steadyTimer.ts`), but a phone stops a page it does not show:
   a quiz that closes while Courseline is in the background there is left to Canvas, with the answers saved so far.
 

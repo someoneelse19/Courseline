@@ -36,3 +36,9 @@ export function steadyTimeout(run: () => void, ms: number): () => void {
   clock()?.postMessage([id, ms]);
   return cancel;
 }
+
+/**
+ * Milliseconds since the page opened, by a clock that only runs on: the computer's own (`Date.now`) jumps when it is set.
+ * This one may stand still while the computer sleeps.
+ */
+export const passed = () => performance.now();

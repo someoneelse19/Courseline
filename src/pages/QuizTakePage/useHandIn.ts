@@ -4,7 +4,7 @@ import { CanvasApiError } from '../../api/client';
 import type { Quiz, QuizSubmission } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { t, tn } from '../../i18n';
-import { steadyTimeout } from '../../lib/steadyTimer';
+import { passed, steadyTimeout } from '../../lib/steadyTimer';
 import { isLate, isRefusal, within, type Attempted, type useAnswerSaver } from './useAnswerSaver';
 
 // Handing an attempt in. By the student: a refused answer stops it, there is still time to correct it. When the time is
@@ -108,7 +108,7 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
       setHandingIn(true);
       handIn.request.then(finish, () => {}); // also when its answer comes after the wait for it
       try {
-        await within(Math.min(OWN_LIMIT_MS, Math.max(0, handIn.sentAt + OWN_LIMIT_MS - Date.now())), handIn.request);
+        await within(Math.min(OWN_LIMIT_MS, Math.max(0, handIn.sentAt + OWN_LIMIT_MS - passed())), handIn.request);
       } catch (err) {
         if (shared.current.handIn === handIn) shared.current.handIn = null; // a page opened from now on need not wait for it
         // Only Canvas's own no is sure: it may have taken one whose answer was lost, or was not Canvas's.
@@ -157,7 +157,7 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
             'Canvas has not answered yet for {n} questions, so it may not have your last answers to them. Submit again in a moment.',
           ),
         );
-      const sent = { request: api.completeQuizAttempt(courseId, quizId, attempt), sentAt: Date.now() };
+      const sent = { request: api.completeQuizAttempt(courseId, quizId, attempt), sentAt: passed() };
       saver.shared.current.handIn = sent;
       await settle(sent);
     } catch (err) {
@@ -175,10 +175,10 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
     setHandingIn(true);
     setProblem(null);
     // The student's own hand-in gets what is left of its ten seconds; when the quiz closes, no more than half the time the answers have.
-    const asked = Date.now();
+    const asked = passed();
     if (own.current) await within(Math.max(0, Math.min(own.current.sentAt + ANSWER_MS - asked, closing ? lastChanceMs / 2 : ANSWER_MS)), own.current.request).catch(() => {});
     if (finished.current) return;
-    await saver.lastChance(closing ? lastChanceMs - (Date.now() - asked) : lastChanceMs);
+    await saver.lastChance(closing ? lastChanceMs - (passed() - asked) : lastChanceMs);
     if (finished.current) return;
     if (saver.replaced()) return; // its time is up as well
     for (let i = 0; !finished.current; i++) {

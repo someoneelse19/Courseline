@@ -8,10 +8,11 @@ import { useAttemptQuestions } from '../../hooks/useCanvasData';
 import { t, tn } from '../../i18n';
 import { formatEnd, formatPoints } from '../../lib/format';
 import { formatTimeLeft, inOrder, isAnswered, kindOf, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
-import { steadyTimeout } from '../../lib/steadyTimer';
+import { passed } from '../../lib/steadyTimer';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
 import { closingText, timeUpText, useHandIn } from './useHandIn';
+import { useTimeLeft } from './useTimeLeft';
 
 // The open attempt: its questions (all on one page), each answer saved as it is
 // given, flags, the time left, and handing it in (useHandIn.ts).
@@ -28,57 +29,11 @@ type Props = {
 
 export function QuizAttempt(props: Props) {
   const { sub } = props;
-  const [readAt] = useState(Date.now);
+  const [readAt] = useState(passed);
   const questions = useAttemptQuestions(sub.id, sub.attempt ?? null);
   if (questions.error) return <ErrorMessage error={questions.error} onRetry={questions.refetch} />;
   if (!questions.data) return <Spinner label={t('Opening the quiz…')} />;
   return <AttemptBody {...props} readAt={readAt} questions={inOrder(questions.data)} />;
-}
-
-/** How long to wait for Canvas to say how much time is left before asking again. */
-const ASK_AGAIN_MS = 15_000;
-
-/** Milliseconds left by Canvas's clock, then counted here; null for an attempt with no end, and until Canvas has said. */
-function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): number | null {
-  const api = useApi();
-  const [end, setEnd] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    if (!sub.end_at) return;
-    let answered = false;
-    // The computer's clock may be off: Canvas says how long is left, and the end is counted from that. Nothing is counted
-    // before (TimeLeft shows when it ends instead): with a clock that is ahead, the attempt would look over and be handed in
-    // as it opens. Canvas is asked again until it answers.
-    const ask = () =>
-      api.getQuizTimeLeft(courseId, quizId, sub.id).then(
-        (r) => {
-          if (answered || typeof r.time_left !== 'number') return;
-          answered = true;
-          clearInterval(again);
-          setNow(Date.now()); // still the time the page opened
-          setEnd(Date.now() + r.time_left * 1000);
-        },
-        () => {},
-      );
-    const again = setInterval(() => void ask(), ASK_AGAIN_MS);
-    void ask();
-    return () => {
-      answered = true;
-      clearInterval(again);
-    };
-  }, [api, courseId, quizId, sub.id, sub.end_at]);
-  useEffect(() => {
-    if (end == null) return;
-    // On time in a tab in the background too, so the hand-in is.
-    let stop = () => {};
-    const tick = () => {
-      setNow(Date.now());
-      stop = steadyTimeout(tick, 1000);
-    };
-    stop = steadyTimeout(tick, 1000);
-    return () => stop();
-  }, [end]);
-  return end == null ? null : end - now;
 }
 
 /** What is jumped to stops under what stays on top: the course header, and below `lg` the line with the time. */
@@ -93,7 +48,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     [sub.id, sub.attempt, sub.validation_token, accessCode],
   );
   const timeInCanvas = useTimeLeft(courseId, quizId, sub);
-  const saver = useAnswerSaver(attempt, readAt, timeInCanvas == null ? Infinity : Date.now() + timeInCanvas);
+  const saver = useAnswerSaver(attempt, readAt, timeInCanvas == null ? Infinity : passed() + timeInCanvas);
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
     Object.fromEntries(
       questions.map((q) => {

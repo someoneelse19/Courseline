@@ -862,6 +862,137 @@ describe('QuizTakePage', () => {
     }
   });
 
+  describe('when the computer\'s clock is set, or it slept', () => {
+    const later = async (ms: number) => {
+      for (; ms > 0; ms -= 500) await act(async () => void (await vi.advanceTimersByTimeAsync(Math.min(ms, 500))));
+    };
+    const timer = () => host.querySelector('[role=timer]')?.textContent ?? '';
+    /** What Canvas says from now on; null: it does not answer. */
+    const canvasSays = (left: (() => number) | null) =>
+      api.getQuizTimeLeft.mockImplementation(() => (left ? Promise.resolve({ time_left: left() }) : new Promise(() => {})));
+    const begin = async (seconds: number, closes = false) => {
+      vi.useFakeTimers();
+      const end = Date.now() + seconds * 1000;
+      const start = performance.now();
+      quiz = closes ? { ...quiz, time_limit: null, lock_at: new Date(end).toISOString() } : { ...quiz, time_limit: 30 };
+      api.completeQuizAttempt.mockReset().mockResolvedValue({ id: 900, attempt: 1, workflow_state: 'complete' });
+      canvasSays(() => seconds - (performance.now() - start) / 1000);
+      subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(end).toISOString() } as QuizSubmission];
+      await render();
+      await click(button('Resume attempt'));
+      await later(5000);
+      api.getQuizTimeLeft.mockClear();
+    };
+    /** The computer's clock moves, the time that passed does not: set by hand, or a sleep the page's own clock missed. */
+    const jump = (ms: number) => void vi.setSystemTime(Date.now() + ms);
+    afterEach(() => {
+      vi.useRealTimers();
+      api.getQuizTimeLeft.mockReset().mockImplementation(async () => ({ time_left: 600 }));
+    });
+
+    it.each([
+      ['ahead', 3_600_000, 'answers'],
+      ['ahead', 3_600_000, 'does not answer'],
+      ['back', -3_600_000, 'answers'],
+      ['back', -3_600_000, 'does not answer'],
+    ])('set %s (%i ms), Canvas %s: the time shown stays right, and it is handed in on time, not before', async (_, ms, how) => {
+      await begin(120);
+      expect(timer()).toContain('1:55');
+      if (how !== 'answers') canvasSays(null);
+      jump(ms);
+      await later(2000);
+      expect(api.getQuizTimeLeft).toHaveBeenCalledTimes(1);
+      expect(timer()).toMatch(/1:5[23]/);
+      await later(110_000);
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      await later(4500);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('Quiz submitted');
+    });
+
+    it('a quiz that closes is handed in before that, also after a jump', async () => {
+      await begin(60, true);
+      jump(600_000);
+      await later(48_000);
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      await later(3000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+    });
+
+    it('after a sleep goes by what Canvas says, asked every few seconds until it answers', async () => {
+      await begin(600);
+      api.getQuizTimeLeft.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+      canvasSays(() => 200);
+      jump(395_000);
+      await later(2000);
+      expect(timer()).toMatch(/9:5\d/); // the time that passed for the page
+      await later(10_000);
+      expect(timer()).toMatch(/3:(20|1\d)/);
+      expect(api.getQuizTimeLeft).toHaveBeenCalledTimes(3);
+      await later(60_000);
+      expect(api.getQuizTimeLeft).toHaveBeenCalledTimes(3);
+    });
+
+    it('a sleep past the end: handed in once Canvas says so', async () => {
+      await begin(600);
+      canvasSays(() => -30);
+      jump(700_000);
+      await later(2000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks after a pause that both clocks saw', async () => {
+      await begin(600);
+      const now = performance.now.bind(performance);
+      const spy = vi.spyOn(performance, 'now').mockImplementation(() => now() + 120_000);
+      jump(120_000);
+      canvasSays(() => 300); // the teacher gave less, or more, meanwhile
+      await later(2000);
+      expect(api.getQuizTimeLeft).toHaveBeenCalledTimes(1);
+      expect(timer()).toMatch(/(5:00|4:5\d)/);
+      spy.mockRestore();
+    });
+
+    it('an answer Canvas gave before the jump does not count', async () => {
+      await begin(600);
+      let first!: (r: { time_left: number }) => void;
+      api.getQuizTimeLeft.mockReturnValueOnce(new Promise((resolve) => (first = resolve)));
+      canvasSays(() => 100);
+      jump(60_000);
+      await later(1000); // asked
+      jump(400_000); // asleep before it answered
+      await later(1000);
+      expect(timer()).toMatch(/1:(40|3\d)/);
+      await act(async () => first({ time_left: 500 }));
+      expect(timer()).toMatch(/1:(40|3\d)/);
+    });
+
+    it('small differences between the clocks are not a jump', async () => {
+      await begin(600);
+      for (let i = 0; i < 5; i++) {
+        jump(i % 2 ? -900 : 900);
+        await later(1000);
+      }
+      expect(api.getQuizTimeLeft).not.toHaveBeenCalled();
+    });
+
+    it('a jump during the last chance does not cut it short', async () => {
+      const slow = () => new Promise((resolve) => setTimeout(() => resolve({}), 3000));
+      await begin(20);
+      api.answerQuizQuestions.mockImplementation(slow as never);
+      await later(14_000);
+      await click(host.querySelectorAll<HTMLInputElement>('input[type=radio]')[1]);
+      await later(1500); // the time is up, the answer is on its way
+      expect(host.textContent).toContain('Time is up');
+      jump(3_600_000);
+      await later(12_000);
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent).not.toContain('Canvas was slow');
+      expect(host.textContent).not.toContain('did not take');
+      api.answerQuizQuestions.mockReset().mockImplementation(async () => ({}));
+    });
+  });
+
   it('says when every attempt is used', async () => {
     subs = [{ id: 900, attempt: 2, workflow_state: 'complete', kept_score: 1, quiz_points_possible: 2 } as QuizSubmission];
     await render();
