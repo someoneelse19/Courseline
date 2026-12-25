@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, PeerReviewTask, RubricAssessmentRecord, Submission } from '../api/types';
 import { PeerReviewPage } from './PeerReviewPage';
+import { pressShiftEnter } from '../test/keys';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -132,8 +133,8 @@ describe('PeerReviewPage', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, '  Good structure ');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    // Enter sends, as in every other message box (components/Composer.tsx).
-    await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+    // Shift+Enter sends, as in every other message box (components/Composer.tsx).
+    await act(async () => void pressShiftEnter(box));
     expect(api.postPeerReviewComment).toHaveBeenCalledWith(1, 2, { anonymousId: 'xY' }, 'Good structure');
     expect(refreshMatching).toHaveBeenCalled();
   });

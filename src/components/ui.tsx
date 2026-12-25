@@ -170,7 +170,7 @@ export function Spinner({ label = t('Loading…') }: { label?: string }) {
 }
 
 /** What went wrong. `action`: something the student did failed, so a screen reader says it at once; not for what fails while a page loads. */
-export function ErrorMessage({ error, onRetry, action }: { error: Error; onRetry?: () => void; action?: boolean }) {
+export function ErrorMessage({ error, onRetry, busy, action }: { error: Error; onRetry?: () => void; busy?: boolean; action?: boolean }) {
   // Not an error: the extension cannot see this part of the course (it is not in the course's Canvas menu).
   if (error instanceof CanvasApiError && error.kind === 'hidden') {
     return <p className="rounded-xl bg-surface p-4 text-sm text-muted">{error.message}</p>;
@@ -185,8 +185,8 @@ export function ErrorMessage({ error, onRetry, action }: { error: Error; onRetry
       <p className="mt-1">{error.message}</p>
       {hint && <p className="mt-1 opacity-80">{hint}</p>}
       {onRetry && (
-        <button onClick={onRetry} className={`mt-3 ${buttonClass('secondary')}`}>
-          {t('Try again')}
+        <button onClick={onRetry} disabled={busy} className={`mt-3 ${buttonClass('secondary')}`}>
+          {busy ? t('Checking…') : t('Try again')}
         </button>
       )}
     </div>

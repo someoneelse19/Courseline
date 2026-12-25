@@ -123,6 +123,21 @@ describe('ItemActions', () => {
     }
   });
 
+  it('Cancel takes the error with it: a new name, a move, a new folder', async () => {
+    for (const fn of [api.updateFile, api.createFolder]) fn.mockRejectedValue(new Error('Canvas said no'));
+    await show(<li><FolderTools folderId={7} /><ItemActions kind="file" id={9} name="draft.docx" parentId={2} /></li>);
+    for (const [open, name, send] of [['New folder', 'Folder name', 'Create'], ['Rename draft.docx', 'New name', 'Rename'], ['Move draft.docx', '', 'Move']]) {
+      await click(open);
+      if (name) await type(host.querySelector<HTMLInputElement>(`input[aria-label="${name}"]`)!, 'Labs');
+      else await choose(dropdown('Move to')!, 'My files / Photos');
+      await click(send);
+      expect(host.textContent).toContain('Canvas said no');
+      await click('Cancel');
+      if (name) await answer('Discard');
+      expect(host.textContent).not.toContain('Canvas said no');
+    }
+  });
+
   it('renames a file', async () => {
     await show(<li><ItemActions kind="file" id={9} name="draft.docx" parentId={2} /></li>);
     await click('Rename draft.docx');

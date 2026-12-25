@@ -64,7 +64,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
         }}
         className="space-y-2"
       >
-        <TypedBack back={draft.back} failed={draft.failed} restart={draft.restart} />
+        <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} />
         <input
           value={title}
           autoFocus
@@ -81,6 +81,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
             initial={text.trim() ? textToHtml(text) : ''}
             ariaLabel={t('What do you want to discuss? (the class sees it)')}
             saveLabel={t('Start the discussion')}
+            sends
             canSave={!!title.trim()}
             keepAs={`new topic ${contextKey(context)} formatted`}
             changedNote={t('What you typed before is back, in place of what is in the box now.')}

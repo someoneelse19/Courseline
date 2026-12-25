@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createCanvasApi, type CanvasApi } from '../api/canvas';
-import { hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
+import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
+import { t } from '../i18n';
 import { deleteSavedData } from '../lib/savedData';
+import { saveUserId } from '../lib/savedUser';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, type Credentials, type SealedCredentials } from '../lib/tokenVault';
 import { forgetTrail } from '../lib/trail';
@@ -13,8 +15,8 @@ import { forgetTrail } from '../lib/trail';
 // secret in a cookie, which Chrome encrypts with the OS key store), so a copy of the storage does not reveal it. A script running on this origin (an
 // XSS bug or a malicious npm dependency) can still use it: it can ask the browser to decrypt, or read it in memory.
 // A Canvas personal token acts as YOU, with full access, until it expires/is revoked.
-// Fine for a local MVP. Before sharing/deploying: move to a backend that holds the
-// token (or use Canvas OAuth2 with a server-side secret), and keep tokens short-lived.
+// Still open (risk 1 in docs/security.md), with courseline.app open to every student. The fix is a backend that holds
+// the token (or Canvas OAuth2 with a server-side secret). Until then, keep tokens short-lived.
 const STORAGE_KEY = 'courseline.credentials';
 const USE_PROXY = import.meta.env.VITE_USE_DEV_PROXY === 'true';
 // The hosted proxy (proxy/worker.js) for builds served from a site Canvas sends no CORS headers to (courseline.app).
@@ -30,7 +32,13 @@ function skipExtension(): boolean {
   }
 }
 
-type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
+/** 'unreachable': a token is saved, but Canvas could not be asked about it at the start (pages/UnreachablePage.tsx). */
+type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unreachable';
+
+/** A repeated check that fails takes at least this long (ms), so that the student sees it was made. */
+const MIN_RETRY = 600;
+/** How long the check may go without an answer (ms) before the student is told. Its answer still counts after that. */
+const CHECK_LIMIT = 15_000;
 
 interface AuthValue {
   status: AuthStatus;
@@ -41,6 +49,11 @@ interface AuthValue {
   /** Non-null only when `status` is 'authenticated'. For file uploads and direct API calls. */
   token: string | null;
   error: string | null;
+  /** While 'unreachable': why Canvas could not be asked, whether it is being asked again, and how to do or stop that. */
+  startError: Error | null;
+  checking: boolean;
+  retry: () => void;
+  stopRetry: () => void;
   /** 'token': data comes from Canvas's API. 'extension': from what the browser extension captured. */
   source: 'token' | 'extension';
   /** What the extension captured (extension mode only). */
@@ -74,6 +87,7 @@ function readSaved(): { creds: Credentials | null; sealed: SealedCredentials | n
 }
 
 function forgetSaved() {
+  saveUserId(null);
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -95,6 +109,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const wantsExtension = !creds && !unsealing && !skip && extensionInstalled();
   const [status, setStatus] = useState<AuthStatus>(creds || unsealing || wantsExtension ? 'loading' : 'unauthenticated');
   const [error, setError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<Error | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Bumped to check the same token again.
+  const [attempt, setAttempt] = useState(0);
+  // Changed when a check has let the student in or was called off: the answers still on their way no longer count.
+  const round = useRef(0);
+  // The token was typed in this visit: where its first check fails, the form stays, to correct the address.
+  const typed = useRef(false);
   // Bumped by every sign-in and sign-out, so a save that finishes after the student moved on is dropped.
   const generation = useRef(0);
 
@@ -155,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCreds(null);
     setSnapshot(null);
     setUser(null);
+    setError(null);
     setStatus('unauthenticated');
   }, []);
 
@@ -232,7 +255,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? createCanvasApi({
             ...creds,
             proxyPrefix: USE_PROXY ? '/canvas-proxy' : HOSTED_PROXY ? hostedProxyPrefix(creds.baseUrl, HOSTED_PROXY) : undefined,
-            onUnauthorized: logout, // any 401 anywhere → back to login
+            // Canvas rejected this token → back to login, saying why, unless the student logged out or signed in with
+            // another one meanwhile.
+            onUnauthorized: (reason) => {
+              if (credsRef.current !== creds) return;
+              logout();
+              setError(reason);
+            },
           })
         : snapshot && extensionActive
           ? createExtensionApi(snapshot)
@@ -240,41 +269,81 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [creds, logout, snapshot, extensionActive],
   );
 
-  // Validate credentials by fetching the profile whenever they change.
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  // Validate credentials by fetching the profile whenever they change, or when asked to try again. A good answer lets the
+  // student in even when it comes after the limit, or after another try began; only the newest try says what is wrong.
   useEffect(() => {
     if (!api) return;
-    let cancelled = false;
-    // New captured data refreshes in place; only a first load or a new token shows the spinner.
-    setStatus((s) => (s === 'authenticated' ? s : 'loading'));
+    let newest = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const mine = round.current;
+    const counts = () => apiRef.current === api && round.current === mine;
+    const startedAt = Date.now();
+    setChecking(true);
+    // New captured data refreshes in place, and so does another try; only a first load or a new token shows the spinner.
+    setStatus((s) => (s === 'authenticated' || s === 'unreachable' ? s : 'loading'));
+    const fail = (err: Error) => {
+      if (!newest || !counts()) return;
+      const rejected = err instanceof CanvasApiError && err.kind === 'unauthorized';
+      if (rejected || typed.current || !credsRef.current) {
+        setError(err.message);
+        setChecking(false);
+        setStatus('unauthenticated');
+      } else {
+        setStartError(err);
+        setChecking(false);
+        setStatus('unreachable');
+      }
+    };
+    if (credsRef.current) {
+      const silent = new CanvasApiError(t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'), 0, 'network');
+      timer = setTimeout(() => fail(silent), CHECK_LIMIT);
+    }
     api
       .getProfile()
       .then((profile) => {
-        if (cancelled) return;
+        if (!counts()) return;
+        round.current++;
+        clearTimeout(timer);
+        if (credsRef.current) saveUserId(profile.id);
         setUser(profile);
         setError(null);
+        setStartError(null);
+        setChecking(false);
         setStatus('authenticated');
       })
       .catch((err: Error) => {
-        if (cancelled) return;
-        setError(err.message);
-        setStatus('unauthenticated');
+        clearTimeout(timer);
+        const left = attempt && !typed.current ? startedAt + MIN_RETRY - Date.now() : 0;
+        if (left > 0 && newest) timer = setTimeout(() => fail(err), left);
+        else fail(err);
       });
     return () => {
-      cancelled = true;
+      newest = false;
+      clearTimeout(timer);
     };
-  }, [api]);
+  }, [api, attempt]);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const stopRetry = useCallback(() => {
+    round.current++;
+    setChecking(false);
+  }, []);
 
   const login = useCallback((baseUrl: string, token: string) => {
     const next = { baseUrl: normalizeBaseUrl(baseUrl), token: token.trim() };
     generation.current++;
     forgetSaved(); // whatever was saved before belongs to the old sign-in
     void deleteSavedData();
+    typed.current = true;
     save(next); // sealed, in the background; storage unavailable: session-only login still works
     setUnsealing(false);
     setError(null);
     // A new way of getting data: forget what the old one gave (the cache is rebuilt, see DataProvider's key in App).
     setUser(null);
     setSnapshot(null);
+    setStatus((s) => (s === 'unreachable' ? 'loading' : s));
     setCreds(next);
   }, [save]);
 
@@ -287,6 +356,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       baseUrl: creds?.baseUrl ?? (snapshot && source === 'extension' ? baseUrlOf(snapshot) : null),
       token: creds?.token ?? null,
       error,
+      startError,
+      checking,
+      retry,
+      stopRetry,
       source,
       snapshot: source === 'extension' ? snapshot : null,
       dataVersion: snapshot ? `${snapshot.records.length}:${lastUpdatedAt(snapshot) ?? 0}:${(snapshot.appPinned ?? []).join(',')}:${snapshot.canvasHost ?? ''}` : '',
@@ -295,7 +368,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       logout,
     }),
-    [status, user, api, creds, snapshot, source, skip, error, enableExtension, login, logout],
+    [status, user, api, creds, snapshot, source, skip, error, startError, checking, retry, stopRetry, enableExtension, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

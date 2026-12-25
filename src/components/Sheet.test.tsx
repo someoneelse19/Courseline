@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FilePageContext } from '../context/FilePageContext';
+import { answer, question } from '../test/question';
 import { Sheet } from './Sheet';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,4 +37,18 @@ it('is there again when Back closes a file opened from it', async () => {
   await render(null);
   await back();
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('does not ask, nor close, while the form in it is being saved', async () => {
+  const escape = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  await act(async () => void document.querySelector('input')!.dispatchEvent(new InputEvent('input', { bubbles: true })));
+  const form = document.querySelector('form')!;
+  form.setAttribute('inert', ''); // as the forms do while they save
+  await escape();
+  expect(question()).toBeNull();
+  expect(onClose).not.toHaveBeenCalled();
+  form.removeAttribute('inert');
+  await escape();
+  expect(question()).toBe('Discard what you typed?');
+  await answer('Keep working');
 });

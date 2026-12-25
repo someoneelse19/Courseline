@@ -22,12 +22,12 @@ const courseOf = (code: string | undefined): number | null => {
 
 const toggled = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-function Pane({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer: ReactNode }) {
+function Pane({ title, onClose, busy, children, footer }: { title: string; onClose: () => void; busy?: boolean; children: ReactNode; footer: ReactNode }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2 border-b border-separator bg-surface px-4 py-2">
         <h3 className="truncate text-sm font-semibold">{title}</h3>
-        <button type="button" onClick={onClose} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={onClose} disabled={busy} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
       </div>
@@ -84,6 +84,7 @@ export function ForwardForm({ conversation, onClose }: { conversation: Conversat
     >
       <Pane
         title={t('Forward “{subject}”', { subject: conversation.subject?.trim() || t('No subject') })}
+        busy={sending}
         onClose={() => discardFirst(!!text.trim() || attach.files.length > 0, onClose)}
         footer={<Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={to.length > 0} onSend={() => void send()} label={t('Add a message')} />}
       >

@@ -1,6 +1,7 @@
 // The student's Canvas account (account-search): profile, picture, notification preferences, ePortfolios and
 // Smart Search.
 
+import { t } from '../../i18n';
 import { CanvasApiError, type CanvasClient } from '../client';
 import type { UserProfile, AvatarOption, CanvasAccount, CanvasProfileChange, CommunicationChannel, EPortfolio, HelpLink, HistoryEntry, SmartSearchResult, NotificationFrequency, NotificationPreference, CanvasCourseStyles } from '../types';
 import { orHidden } from './shared';
@@ -51,7 +52,7 @@ export function accountApi(client: CanvasClient) {
     uploadAvatar: async (file: File) => {
       const uploaded = await client.uploadFile('/users/self/files', file, { parent_folder_path: 'profile pictures' });
       const option = (await client.get<AvatarOption[]>('/users/self/avatars')).find((o) => o.type === 'attachment' && o.id === uploaded.id);
-      if (!option) throw new CanvasApiError('Canvas did not offer the uploaded picture as a profile picture.', 0, 'unknown');
+      if (!option) throw new CanvasApiError(t('Canvas did not offer the uploaded picture as a profile picture.'), 0, 'unknown');
       await client.send<unknown>('PUT', '/users/self', { user: { avatar: { token: option.token } } });
     },
 

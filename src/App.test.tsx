@@ -16,6 +16,7 @@ import { resetReadHere } from './lib/canvasRead';
 import { resetFeedbackSeen } from './lib/feedback';
 import { resetWelcome } from './lib/welcome';
 import { choose, dropdown } from './test/select';
+import { pressShiftEnter } from './test/keys';
 
 // Smoke test for the screens: every route renders against a small fake Canvas, through the real providers,
 // cache and lazy-loaded pages. It checks the screens come up with their data, not how they look.
@@ -196,7 +197,7 @@ describe('replies to an announcement', () => {
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, text);
         box.dispatchEvent(new Event('input', { bubbles: true }));
       });
-      await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+      await act(async () => void pressShiftEnter(box));
     };
     const bubbles = () => [...host.querySelectorAll('.rounded-2xl:not(textarea)')].map((b) => [b.textContent, b.classList.contains('bubble-mine')]);
 
@@ -266,6 +267,67 @@ describe('replies to an announcement', () => {
   }, 15_000);
 });
 
+describe('a 401 from Canvas', () => {
+  const refused = (body: unknown) => json(body, { status: 401 });
+  const signedOut = () => !!host.querySelector('input[type=password]') && !host.querySelector('nav');
+
+  it("leaves a finished quiz's page as it is when its results are hidden: signed in, without the questions", async () => {
+    const taken = { ...(routes['/api/v1/courses/1/assignments/5'] as object), name: 'Cells quiz', quiz_id: 70, submission_types: ['online_quiz'] };
+    const attempt = { attempt: 1, workflow_state: 'graded', score: 8, submitted_at: '2026-09-22T10:00:00Z' };
+    ({ calls } = installFetch((c) => {
+      const p = path(c);
+      if (p === '/api/v1/courses/1/assignments/5') return json(taken);
+      if (p === '/api/v1/courses/1/assignments/5/submissions/self') return json({ ...(routes[p] as object), ...attempt, submission_history: [attempt] });
+      if (p === '/api/v1/courses/1/quizzes/70/submissions') return json({ quiz_submissions: [{ id: 900, attempt: 1, workflow_state: 'complete', score: 8 }] });
+      if (p === '/api/v1/courses/1/quizzes/70/questions' || p === '/api/v1/quiz_submissions/900/questions') return refused({ status: 'unauthorized', message: 'Cannot view questions due to quiz settings' });
+      return p in routes ? json(routes[p]) : undefined;
+    }));
+    await show('/courses/1/assignments/5');
+    await until('Cells quiz', 'Nice work');
+    for (let i = 0; i < 100 && !calls.some((c) => path(c) === '/api/v1/quiz_submissions/900/questions'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(calls.some((c) => path(c) === '/api/v1/quiz_submissions/900/questions')).toBe(true);
+    expect(host.textContent).toContain('Cells quiz');
+    expect(host.textContent).not.toContain('Question results');
+    expect(signedOut()).toBe(false);
+  }, 15_000);
+
+  it('signs out when the token was revoked meanwhile, saying why', async () => {
+    let revoked = false;
+    installFetch((c) => (revoked ? refused({ errors: [{ message: 'Revoked access token.' }] }) : path(c) in routes ? json(routes[path(c)]) : undefined));
+    await show('/courses');
+    await until('BIO101 · Fall');
+    expect(signedOut()).toBe(false);
+    revoked = true;
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/calendar"]')!.click());
+    await until('Canvas rejected the token');
+    expect(signedOut()).toBe(true);
+  }, 15_000);
+
+  it('gives no reason after the student logs out, not even when Canvas rejects the token after that', async () => {
+    let late = () => {};
+    let hold = false;
+    installFetch((c) => (hold ? new Promise<Response>((done) => (late = () => done(refused({ errors: [{ message: 'Invalid access token.' }] })))) : path(c) in routes ? json(routes[path(c)]) : undefined));
+    await show('/courses');
+    await until('BIO101 · Fall');
+    hold = true;
+    await act(async () => host.querySelector<HTMLAnchorElement>('a[href="/calendar"]')!.click());
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    await act(async () => host.querySelector<HTMLButtonElement>('button[title="Log out"]')!.click());
+    expect(signedOut()).toBe(true);
+    await act(async () => late());
+    await act(() => new Promise((r) => setTimeout(r, 30)));
+    expect(host.querySelector('[role=alert]')).toBeNull();
+  }, 15_000);
+
+  it('signs out at the start when the token expired, saying why', async () => {
+    installFetch(() => refused({ errors: [{ message: 'Expired access token.' }] }));
+    await show('/');
+    await until('Canvas rejected the token');
+    expect(signedOut()).toBe(true);
+  }, 15_000);
+});
+
 describe('answering one message in Messages', () => {
   it('quotes it in the text sent, and shows the quote in the thread', async () => {
     Element.prototype.scrollIntoView ??= () => {}; // jsdom has none
@@ -290,7 +352,7 @@ describe('answering one message in Messages', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Friday');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await act(async () => void box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    await act(async () => void pressShiftEnter(box));
     await until('Prof RiveraWhen can you meet?Friday');
     const post = calls.find((c) => path(c).endsWith('/add_message'))!;
     expect(JSON.parse(String(post.init!.body)).body).toBe('Friday\n\n> Prof Rivera: When can you meet?');

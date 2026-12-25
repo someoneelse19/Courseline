@@ -1,8 +1,10 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useUnsaved } from '../context/TrailContext';
+import { useFocusBack } from '../hooks/useFocusBack';
 import { t } from '../i18n';
 import { cleanEditorHtml, isEditorEmpty } from '../lib/editorHtml';
+import { withSendKey } from '../lib/sendKey';
 import { discardFirst } from './Question';
 import { Overlay, OverlayPanel, overlayButton } from './Overlay';
 import { TypedBack } from './TypedBack';
@@ -26,6 +28,8 @@ export function RichTextOverlay({
   ariaLabel,
   placeholder,
   saveLabel,
+  sends = false,
+  boxAfter,
   canSave = true,
   heading,
   keepAs,
@@ -40,6 +44,10 @@ export function RichTextOverlay({
   ariaLabel: string;
   placeholder?: string;
   saveLabel: string;
+  /** The button sends the text to people, so Shift+Enter does too. Not where it saves, or is part of handing in work. */
+  sends?: boolean;
+  /** The box that stays on the page once this one has sent: the next text is written there. */
+  boxAfter?: () => HTMLElement | null | undefined;
   /** Something else must be filled in too (a title). */
   canSave?: boolean;
   /** The title it has, or '': shows a field for it above the text, which must be filled in to save. */
@@ -61,18 +69,24 @@ export function RichTextOverlay({
   const asOpened = useRef(initial);
   const changed = !onTyped && text.typed;
   const ready = canSave && !isEditorEmpty(html) && (heading === undefined || !!text.value.heading.trim());
-  const leave = () =>
+  const editor = useRef<HTMLDivElement>(null);
+  const byKey = useFocusBack(sends && saving, () => editor.current?.querySelector<HTMLElement>('[contenteditable=true], textarea'), boxAfter);
+  // Not while it is being sent, as Cancel cannot be pressed then either: it may be gone before the question is answered.
+  const leave = () => {
+    if (saving) return;
     discardFirst(changed, () => {
       text.forget();
       onClose();
     });
+  };
   const type = (next: string) => {
     text.change({ html: next === asOpened.current ? initial : next });
     onTyped?.(isEditorEmpty(next) ? '' : cleanEditorHtml(next));
   };
-  const save = async () => {
+  const save = async (key = false) => {
     if (!onSave) return onClose();
     if (saving || !ready) return;
+    byKey.current = key;
     setSaving(true);
     setError(null);
     try {
@@ -83,7 +97,7 @@ export function RichTextOverlay({
     }
   };
   return (
-    <Overlay onClose={leave} onPressOutside={() => !changed && onClose()} label={title}>
+    <Overlay onClose={leave} onPressOutside={() => !changed && !saving && onClose()} label={title}>
       <OverlayPanel
         tall
         title={title}
@@ -99,7 +113,7 @@ export function RichTextOverlay({
                   {t('Cancel')}
                 </button>
               )}
-              <button type="button" onClick={() => void save()} disabled={!!onSave && (saving || !ready)} className={buttonClass('primary')}>
+              <button type="button" onClick={() => void save()} disabled={!!onSave && (saving || !ready)} title={sends ? withSendKey(saveLabel) : undefined} className={buttonClass('primary')}>
                 {saving ? t('Saving…') : saveLabel}
               </button>
             </div>
@@ -113,6 +127,7 @@ export function RichTextOverlay({
             failed={text.failed}
             restart={() => {
               text.restart();
+              setError(null);
               setRound(round + 1);
             }}
             changed={changedNote}
@@ -131,9 +146,9 @@ export function RichTextOverlay({
               />
             </div>
           )}
-          <div className="min-h-0 flex-1">
+          <div ref={editor} className="min-h-0 flex-1">
             <Suspense fallback={<Spinner label={t('Opening the editor…')} />}>
-              <RichTextEditor key={round} value={html} onChange={type} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
+              <RichTextEditor key={round} value={html} onChange={type} onSend={sends ? () => void save(true) : undefined} onReady={(own) => !text.back && (asOpened.current = own)} ariaLabel={ariaLabel} placeholder={placeholder} baseUrl={baseUrl} userId={user?.id ?? null} upload={(file) => api.uploadEditorFile(file)} />
             </Suspense>
           </div>
         </div>

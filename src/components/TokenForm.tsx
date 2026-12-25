@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { proxyTargetMismatch } from '../lib/devProxy';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { TokenExpiryInput } from './TokenExpiry';
 import { UiIcon } from './icons';
-import { buttonClass, fieldClass } from './ui';
+import { buttonClass, ExternalLabel, fieldClass, linkClass } from './ui';
 
 const input =
   `mt-1 w-full px-3 py-2 ${fieldClass}`;
@@ -13,9 +13,13 @@ const input =
 // The hosted proxy every request goes through on courseline.app (proxy/worker.js): whoever signs in should know.
 const relay = import.meta.env.VITE_CANVAS_PROXY_URL?.replace(/^https?:\/\/|\/+$/g, '');
 
+// The README's steps for making a token, on GitHub.
+const README_STEPS = 'https://github.com/someoneelse19/Courseline#start-using-it';
+
 /** Sign in with a Canvas access token. Used on the login page and in Settings → Account. */
 export function TokenForm() {
   const { login, status } = useAuth();
+  const hintId = useId();
   const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_CANVAS_BASE_URL ?? '');
   const [token, setToken] = useState('');
   const [expires, setExpires] = useState('');
@@ -40,13 +44,18 @@ export function TokenForm() {
         </p>
       )}
 
-      <label className="block text-sm font-medium">
-        {t('Access token')}
-        <input className={input} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required />
-        <span className="mt-1 block text-xs font-normal text-muted">
-          {t('Canvas → Account → Settings → “+ New Access Token”. See the README.')}
-        </span>
-      </label>
+      <div>
+        <label className="block text-sm font-medium">
+          {t('Access token')}
+          <input className={input} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" aria-describedby={hintId} required />
+        </label>
+        <p id={hintId} className="mt-1 text-xs text-muted">
+          {t('Canvas → Account → Settings → “+ New Access Token”.')}{' '}
+          <a href={README_STEPS} target="_blank" rel="noreferrer" className={linkClass}>
+            <ExternalLabel>{t('How to get a token')}</ExternalLabel>
+          </a>
+        </p>
+      </div>
 
       <TokenExpiryInput value={expires} onChange={setExpires} />
 
@@ -63,7 +72,7 @@ export function TokenForm() {
       </p>
       {relay && (
         <p className="text-xs text-muted">
-          {t('Canvas does not accept requests straight from this site, so your token and your Canvas data pass through Courseline’s own server ({host}), which keeps no copy.', { host: relay })}
+          {t('Canvas does not accept requests straight from this site, so your token and your Canvas data pass through Courseline’s own server ({host}), which is set up to keep no copy and no log.', { host: relay })}
         </p>
       )}
     </form>

@@ -26,7 +26,8 @@
 | Windows: `'npm' is not recognized` / `npm : The term 'npm' is not recognized` | Node is not installed, or the terminal was open before it was installed | Install Node 22 LTS, then close and reopen the terminal ([On Windows](getting-started.md#on-windows)) |
 | Windows PowerShell: `npm.ps1 cannot be loaded because running scripts is disabled on this system` | PowerShell's execution policy blocks npm's PowerShell wrapper | Use Command Prompt, or type `npm.cmd` instead of `npm` (`npm.cmd run dev`). To allow it for your user from then on: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Windows: `npm install` fails with `EPERM`, `EBUSY` or `operation not permitted`, or everything is slow | OneDrive (or antivirus) is holding files in `node_modules` | Stop the dev server and close editors that have the folder open, then retry; best, move the project to a folder OneDrive does not sync (e.g. `C:\dev\`) |
-| Login keeps returning to the login screen | Token invalid/expired, or school returns 401 | Generate a new token; check the base URL has no trailing path |
+| Login keeps returning to the login screen | Canvas rejects the token (invalid, expired or revoked) | Generate a new token; check the base URL has no trailing path |
+| "You are still signed in. Only Canvas could not be reached." when opening the app | No connection, Canvas is down, or the saved address is wrong (it is shown on the screen) | Check the connection; it tries again by itself. For a wrong address: **Sign in with another token** |
 | A course is missing | Not selected in Settings, or restricted by date | Settings → Choose your courses |
 | Grades tile shows "—" | Instructor hides totals or nothing graded | Expected |
 | "Rebuilt here from your scores" note on Grades | Our maths differs from Canvas's (rules we do not model) | Trust Canvas's headline; investigate `lib/grades.ts` |

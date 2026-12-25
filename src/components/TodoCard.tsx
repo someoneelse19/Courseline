@@ -292,7 +292,7 @@ function NoteForm({
 
   return (
     <form {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3">
-      <TypedBack back={typed.back} failed={typed.failed} restart={typed.restart} changed={changedNote} day={!changedNote && date !== initial.date ? date : undefined} />
+      <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setFailed(null))} changed={changedNote} day={!changedNote && date !== initial.date ? date : undefined} />
       <div className="flex flex-wrap gap-2">
         <input value={title} onChange={(e) => typed.change({ title: e.target.value })} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
         <input type="date" value={date} onChange={(e) => typed.change({ date: e.target.value })} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />

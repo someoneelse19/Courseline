@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installFetch, json, redirected } from '../test/fakeFetch';
 import { CanvasApiError, createClient, downloadTarget, hostedProxyPrefix, normalizeBaseUrl } from './client';
+import { setLanguage } from '../i18n';
 import { isCut } from './cutList';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -105,10 +106,105 @@ describe('error mapping', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce();
   });
 
-  it('"not authorized" (e.g. a hidden Files tab) is only "forbidden" and keeps you logged in', async () => {
-    const { err, onUnauthorized } = await failing(401, JSON.stringify({ errors: [{ message: 'user not authorized to perform that action' }] }));
-    expect(err.kind).toBe('forbidden');
+  it.each([
+    ['Expired access token.', { errors: [{ message: 'Expired access token.', expired_at: '2026-12-01T00:00:00Z' }] }],
+    ['Revoked access token.', { errors: [{ message: 'Revoked access token.' }] }],
+  ])('so is "%s", without asking Canvas again', async (_, body) => {
+    const { calls } = installFetch(() => json(body, { status: 401 }));
+    const onUnauthorized = vi.fn();
+    await expect(make({ onUnauthorized }).get('/x')).rejects.toMatchObject({ kind: 'unauthorized' });
+    expect(onUnauthorized).toHaveBeenCalledOnce();
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each([
+    ['a hidden Files tab', { status: 'unauthorized', errors: [{ message: 'user not authorized to perform that action' }] }],
+    ['the same with Canvas in Spanish', { status: 'unauthorized', errors: [{ message: 'usuario no autorizado para realizar esta acción' }] }],
+    ["a quiz's hidden results", { status: 'unauthorized', message: 'Cannot view questions due to quiz settings' }],
+    ['an email address still to confirm', { status: 'unverified', errors: [{ message: 'no hasta verificar el correo' }] }],
+    ['a token without the scope', { errors: [{ message: 'Insufficient scopes on access token.' }] }],
+  ])('%s is only "forbidden", with what Canvas said, and keeps you logged in without a question', async (_, body) => {
+    const { calls } = installFetch(() => json(body, { status: 401 }));
+    const onUnauthorized = vi.fn();
+    const err = await make({ onUnauthorized }).get('/x').catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 401, kind: 'forbidden', message: 'errors' in body ? body.errors[0].message : body.message });
     expect(onUnauthorized).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+  });
+
+  describe('a 401 that does not say whether it is the token', () => {
+    const unclear = () => json({ message: 'This endpoint only works against the current user' }, { status: 401 });
+    /** Everything answers 401 but the question whether the token is good, answered by `self`. */
+    const asked = async (self: () => Response | Promise<Response>, answer = unclear) => {
+      const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/users/self' ? self() : answer()));
+      const onUnauthorized = vi.fn();
+      const client = make({ onUnauthorized });
+      const errors = await Promise.all(['/a', '/b', '/c'].map((p) => client.get(p).catch((e: unknown) => e as CanvasApiError)));
+      return { client, kinds: errors.map((e) => (e as CanvasApiError).kind), message: (errors[0] as CanvasApiError).message, onUnauthorized, questions: () => calls.filter((c) => c.url.pathname === '/api/v1/users/self') };
+    };
+
+    it('is asked about once for several together, with the token, and signs nobody out when it is good', async () => {
+      const { client, kinds, message, onUnauthorized, questions } = await asked(() => json({ id: 42 }));
+      expect(kinds).toEqual(['forbidden', 'forbidden', 'forbidden']);
+      expect(message).toBe('This endpoint only works against the current user');
+      expect(onUnauthorized).not.toHaveBeenCalled();
+      expect(questions()).toHaveLength(1);
+      expect(questions()[0].headers.Authorization).toBe('Bearer TOKEN');
+      await new Promise((r) => setTimeout(r, 5));
+      await client.get('/later').catch(() => {});
+      expect(questions()).toHaveLength(2); // a later one is a new question
+    });
+
+    it('is not asked about again for an answer that was already on its way', async () => {
+      let late = () => {};
+      const slow = new Promise<Response>((done) => (late = () => done(unclear())));
+      const { calls } = installFetch(({ url }) => (url.pathname === '/api/v1/slow' ? slow : url.pathname === '/api/v1/users/self' ? json({ id: 42 }) : unclear()));
+      const client = make();
+      const waiting = client.get('/slow').catch((e: unknown) => e);
+      await new Promise((r) => setTimeout(r, 5));
+      await client.get('/a').catch(() => {});
+      late();
+      expect(await waiting).toMatchObject({ kind: 'forbidden' });
+      expect(calls.filter((c) => c.url.pathname === '/api/v1/users/self')).toHaveLength(1);
+    });
+
+    it.each([
+      ['Canvas rejects the token', { errors: [{ message: 'Revoked access token.' }] }],
+      ['Canvas does not know who asks', { status: 'unauthenticated', errors: [{ message: 'Autorización del usuario requerida' }] }],
+    ])('signs out when %s', async (_, body) => {
+      const { kinds, onUnauthorized, questions } = await asked(() => json(body, { status: 401 }));
+      expect(kinds).toEqual(['unauthorized', 'unauthorized', 'unauthorized']);
+      expect(onUnauthorized).toHaveBeenCalled();
+      expect(questions()).toHaveLength(1); // the question's own 401 asks nothing
+    });
+
+    it.each<[string, () => Response | Promise<Response>]>([
+      ['no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+      ['a server error', () => new Response('', { status: 503 })],
+      ['the rate limit', () => new Response('403 Forbidden (Rate Limit Exceeded)', { status: 403 })],
+      ['a 401 that is not from Canvas', () => new Response('<html>Sign in to the Wi-Fi</html>', { status: 401 })],
+    ])('signs nobody out when the question meets %s', async (_, self) => {
+      const { kinds, onUnauthorized } = await asked(self);
+      expect(kinds).toEqual(['forbidden', 'forbidden', 'forbidden']);
+      expect(onUnauthorized).not.toHaveBeenCalled();
+    });
+
+    it('does not show a web page as the message', async () => {
+      const { message } = await asked(() => json({ id: 42 }), () => new Response('<!DOCTYPE html><p>Unauthorized</p>', { status: 401 }));
+      expect(message).toBe('You do not have permission to view this.');
+    });
+
+    it('holds for what a file upload confirms with the token too', async () => {
+      const confirm = 'https://school.test/api/v1/files/44/create_success?uuid=u';
+      installFetch(({ url }) => {
+        if (url.pathname === '/api/v1/slot') return json({ upload_url: 'https://storage.test/up' });
+        if (url.host === 'storage.test') return new Response('', { status: 201, headers: { Location: confirm } });
+        return url.pathname === '/api/v1/users/self' ? json({ id: 42 }) : unclear();
+      });
+      const onUnauthorized = vi.fn();
+      await expect(make({ onUnauthorized }).uploadFile('/slot', new File(['x'], 'a.txt'))).rejects.toMatchObject({ kind: 'forbidden' });
+      expect(onUnauthorized).not.toHaveBeenCalled();
+    });
   });
 
   it('a 403 saying "Rate Limit Exceeded" is a rate limit, a plain 403 is forbidden', async () => {
@@ -121,6 +217,19 @@ describe('error mapping', () => {
     expect((await failing(404, '')).err.kind).toBe('not_found');
     expect((await failing(503, '')).err.kind).toBe('server');
     expect((await failing(400, JSON.stringify({ errors: [{ message: 'bad include' }] }))).err.message).toBe('bad include');
+  });
+
+  it("is told in the student's language; what Canvas says stays as it came", async () => {
+    try {
+      setLanguage('es');
+      expect((await failing(503, '')).err.message).toBe('Canvas tuvo un error en su servidor. Inténtalo de nuevo en un momento.');
+      expect((await failing(418, '')).err.message).toBe('La petición falló (418).');
+      expect((await failing(404, JSON.stringify({ errors: [{ message: 'El recurso no existe.' }] }))).err.message).toBe('El recurso no existe.');
+      setLanguage('pt');
+      expect((await failing(403, '')).err.message).toBe('Você não tem permissão para ver isto.');
+    } finally {
+      setLanguage('en');
+    }
   });
 
   it('a failed fetch (offline, DNS, CORS) is a "network" error', async () => {

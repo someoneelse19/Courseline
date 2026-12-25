@@ -1,6 +1,7 @@
 # Routing
 
-Defined in `App.tsx`. Unauthenticated users always get `LoginPage`. The dashboard, course list and course header are
+Defined in `App.tsx`. Unauthenticated users always get `LoginPage`, and `UnreachablePage` shows while Canvas cannot
+be asked about a saved token ([Authentication](auth.md)). The dashboard, course list and course header are
 bundled with the app; every other screen is `lazyPage(...)`, a chunk fetched on first visit. Navigation runs in a
 transition (React Router 7), so the current screen stays up while the next one loads; `Suspense` in `Layout` and
 `CourseLayout` shows a spinner on a direct load.
@@ -74,7 +75,7 @@ note forms is kept instead: `useUnsaved(id, now)`
 
 - `id` says what is written, with the numbers of its course and of itself (`page courses/1 cells`, `reply 1 92 all`), so it
   can never come back in another one. Opening the same again starts with the text, and `<TypedBack>` says so, with
-  **Discard** to start over.
+  **Discard** to start over. The form's `restart` clears its error as well: it was about the discarded text.
 - A new event or note is kept for the day its form was opened on. When its own day is another by then, the note says which.
 - When what the form starts from (`now`) is no longer what it was, the note says that too: the text was changed in Canvas
   since, and saving replaces that change.
