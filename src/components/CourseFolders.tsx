@@ -37,9 +37,10 @@ export function CourseFolders({ courseId, folderId, query }: { courseId: number;
 
   return (
     <div className={`${cardClass} p-4`}>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+      {/* The list under it starts 10 px higher than it looks (rowsClass), so the gap is wide and the link's taps reach mostly up. */}
+      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         {upTo !== null && (
-          <Link to={upTo} onClick={goUp} className={`inline-flex items-center gap-0.5 ${linkClass}`}>
+          <Link to={upTo} onClick={goUp} className={`relative inline-flex items-center gap-0.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-bottom-1.5 pointer-coarse:after:-top-2.5 pointer-coarse:after:content-[''] ${linkClass}`}>
             <UiIcon name="chevronLeft" />
             {names[names.length - 2]}
           </Link>
