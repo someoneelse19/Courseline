@@ -6,7 +6,7 @@ import { formatBytes, formatDay } from '../lib/format';
 import { t } from '../i18n';
 import { fileIcon } from './Attachments';
 import { UiIcon } from './icons';
-import { cardClass, FoldTitle, Count } from './ui';
+import { cardClass, FoldTitle, Count, rowLinkClass } from './ui';
 
 /**
  * A course's Files tab: "Your submitted files", what the student handed in to its assignments (every attempt, newest
@@ -41,16 +41,16 @@ function SubmittedRow({ courseId, item, assignment }: { courseId: number; item: 
   const kind = fileIcon(file);
   const meta = [item.attempt ? t('Attempt {n}', { n: item.attempt }) : null, formatDay(item.submittedAt), formatBytes(file.size)].filter(Boolean).join(' · ');
   return (
-    <li className="flex items-center gap-3 py-2.5 text-sm">
+    <li className="relative flex items-center gap-3 py-2.5 text-sm">
       <span className={kind.className}>
         <UiIcon name={kind.name} />
       </span>
       <span className="min-w-0 flex-1">
-        <button type="button" onClick={() => openFile(file.url, file.display_name, file['content-type'])} className="text-left font-medium hover:underline">
+        <button type="button" onClick={() => openFile(file.url, file.display_name, file['content-type'])} className={`text-left font-medium hover:underline ${rowLinkClass}`}>
           {file.display_name}
         </button>
         <span className="block text-xs text-muted">
-          <Link to={`/courses/${courseId}/assignments/${item.assignmentId}`} className="hover:underline">
+          <Link to={`/courses/${courseId}/assignments/${item.assignmentId}`} className="relative hover:underline">
             {assignment ?? t('Assignment')}
           </Link>
           {meta && ` · ${meta}`}

@@ -158,7 +158,7 @@ function MarkDone({ item, courseId }: { item: ModuleItem; courseId: number }) {
     }
   };
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5">
+    <span className="relative inline-flex shrink-0 items-center gap-1.5">
       {failed && <span className="text-[11px] text-red-600 dark:text-red-400">{t('Canvas did not save that.')}</span>}
       <button
         type="button"

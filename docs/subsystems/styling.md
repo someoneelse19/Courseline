@@ -73,7 +73,9 @@
 - **Tap sizes:** at least 36 px on a touch screen. An icon button (`iconButtonClass`) is that size whatever its `size`; buttons and
   pills (`buttonClass`, `pillClass`) keep their look and take taps a little above and below; a `Segmented` choice grows to 36 px, as its track would cut
   that off. A small control that cannot grow
-  takes `tapAreaClass`.
+  takes `tapAreaClass`. The name that opens a list's row (a file, a unit item, a person) takes `rowLinkClass`, so a tap
+  anywhere on the row opens it: the row is `relative`, and any other link or button in it comes after the name and is
+  `relative` too, to keep its own taps. In a table the first cell is the `relative` one (Safari ignores it on a `tr`).
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
   its results in a panel under it, `SearchBox`.
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on

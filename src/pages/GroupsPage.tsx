@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -131,11 +131,11 @@ function PeopleRows({ courseId, people }: { courseId: number | null; people: Gro
     <>
       <ul className={rowsClass(2)}>
         {people.map((m) => (
-          <li key={m.id} className="flex items-center gap-2.5 py-2 text-sm">
+          <li key={m.id} className="relative flex items-center gap-2.5 py-2 text-sm">
             <PersonAvatar person={m} />
             <span className="min-w-0 flex-1">
               {courseId != null ? (
-                <button type="button" onClick={() => setCard(m)} aria-label={t('Open the profile of {name}', { name: m.name })} className="block max-w-full truncate text-left font-medium hover:underline">
+                <button type="button" onClick={() => setCard(m)} aria-label={t('Open the profile of {name}', { name: m.name })} className={`block max-w-full truncate text-left font-medium hover:underline ${rowLinkClass}`}>
                   {nameOf(m)}
                 </button>
               ) : (
