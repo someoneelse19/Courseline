@@ -262,6 +262,26 @@ describe('calendar group sign-ups', () => {
   }, 15_000);
 });
 
+describe('the list of calendars in a narrow window', () => {
+  it('starts closed whatever was chosen in a wide one, lies over the calendar, and changes no choice', async () => {
+    localStorage.setItem('courseline.calendar.list', 'on');
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-width: 59.99rem)', addEventListener: () => {}, removeEventListener: () => {} }));
+    const list = () => host.querySelector('aside[aria-label="Calendars"]');
+    const toggle = () => act(async () => host.querySelector<HTMLElement>('button[aria-label="Calendars"]')!.click());
+    await show();
+    await until('Day');
+    expect(list()).toBeNull();
+    await toggle();
+    expect(list()!.parentElement!.className).toContain('absolute');
+    await act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(list()).toBeNull();
+    await toggle();
+    await toggle();
+    expect(list()).toBeNull();
+    expect(localStorage.getItem('courseline.calendar.list')).toBe('on');
+  }, 15_000);
+});
+
 describe('calendar views', () => {
   const view = () => host.querySelector('[aria-label="View"] [aria-pressed="true"]')!.textContent;
   const key = (d: Date) => d.toLocaleDateString('sv');

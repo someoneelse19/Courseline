@@ -10,7 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hooks/useCalendarRange';
 import { useVisibleCourses } from '../hooks/useCanvasData';
 import { useHiddenCalendars } from '../hooks/useHiddenCalendars';
-import { usePhone } from '../hooks/usePhone';
+import { useEscape } from '../hooks/useEscape';
+import { useMedia, usePhone } from '../hooks/usePhone';
 import { useNoBrowserSwipe } from '../hooks/useSwipe';
 import { useWeekSwipe } from '../hooks/useWeekSwipe';
 import { getLanguage, getLocale, t, tc } from '../i18n';
@@ -63,6 +64,9 @@ function useCalendarLayout() {
 /** Room for the day's side panel (Tailwind's `lg`), where details open instead of in a popover. */
 const wide = () => typeof matchMedia !== 'function' || matchMedia('(min-width: 64rem)').matches;
 
+/** No room for the list of calendars beside a week: its days would be too narrow to read. */
+const CRAMPED = '(max-width: 59.99rem)';
+
 function Calendar({ courses }: { courses: Course[] }) {
   const { source } = useAuth();
   const token = source === 'token';
@@ -79,7 +83,11 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   const [open, setOpen] = useState<{ key: string; at: DOMRect } | null>(null);
   const [adding, setAdding] = useState<{ day: string; time?: string; at: DOMRect } | null>(null);
-  const [list, setList] = useState(calendarListShown);
+  const cramped = useMedia(CRAMPED);
+  const [docked, setDocked] = useState(calendarListShown);
+  const [over, setOver] = useState(false); // cramped: it lies over the calendar, and starts closed on every visit
+  const list = cramped ? over : docked;
+  useEscape(() => setOver(false), cramped && over);
 
   // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
   const panel = useTyped();
@@ -138,9 +146,10 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   return (
     <div className="space-y-6">
-      <section ref={weekBox} aria-label={t('Calendar')} className={`${cardClass} flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
+      <section ref={weekBox} aria-label={t('Calendar')} className={`${cardClass} relative isolate flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
         {list && (
-          <div className="hidden md:flex">
+          // Over the calendar, it starts under the row with its button.
+          <div className={cramped ? 'absolute bottom-0 left-0 top-16 z-30 hidden rounded-tr-lg border-t border-separator bg-surface shadow-xl md:flex' : 'hidden md:flex'}>
             <CalendarList courses={courses} sources={sources} token={token} shown={dateKey(at)} clicked={view === 'day' ? date : clicked} week={view === 'week' ? dateKey(weekOf(date, weekStart)[0]) : null} move={move} weekStart={weekStart} onDay={(day) => go(view, day, day)} />
           </div>
         )}
@@ -154,8 +163,9 @@ function Calendar({ courses }: { courses: Course[] }) {
                   aria-label={t('Calendars')}
                   title={t('Calendars')}
                   onClick={() => {
+                    if (cramped) return setOver(!over);
                     showCalendarList(!list);
-                    setList(!list);
+                    setDocked(!list);
                   }}
                   className={iconButtonClass()}
                 >
