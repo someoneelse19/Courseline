@@ -109,6 +109,7 @@ A row ending in `/` is a folder: a large component or module split by topic, imp
 | `MasteryPath.tsx` | `MasteryPathRow`: under a unit item with mastery paths, what the score unlocks and the choice between sets (Pages tab). |
 | `RubricCard.tsx` | The assignment page's **Rubric** card: the teacher's, your own or a classmate's filled-in rubric (a picker when several), and **Assess yourself** while Canvas takes a self-assessment. |
 | `Rubric.tsx` | `RubricView` (a filled-in rubric, chosen ratings marked) and `RubricForm` (filling one in: ratings, points for free-form rubrics and ranges, a comment per criterion), for peer reviews and self-assessments. |
+| `ScoreInput.tsx` | A field for a score, with a decimal point or a decimal comma in any language: What-if scores and a rubric's points. |
 | `SubmissionMarks.tsx` | What a teacher can put on a submission besides the grade: a redo request, the school's own status (`useCustomGradeStatuses`), a sticker (`stickerEmoji`). |
 | `Teammates.tsx` | A group assignment's **Your group** card: the others in the student's group (`useAssignmentTeammates`), each with a Message link, and whether the grade is for the group. |
 | `MediaComment.tsx` | A recorded audio or video comment: **Play the video** / **Play the recording** loads Canvas's media address in a player here (without the token; unverified on the school's Canvas), saying so when it cannot play, beside **Open the recording in Canvas**. |

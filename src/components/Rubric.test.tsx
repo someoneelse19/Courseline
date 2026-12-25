@@ -2,7 +2,10 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createCanvasApi } from '../api/canvas/createCanvasApi';
 import type { RubricCriterion } from '../api/types';
+import { setLanguage } from '../i18n';
+import { installFetch, json } from '../test/fakeFetch';
 import { RubricForm, RubricView } from './Rubric';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -17,6 +20,8 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  setLanguage('en');
+  vi.unstubAllGlobals();
 });
 
 const criteria: RubricCriterion[] = [
@@ -53,11 +58,34 @@ describe('RubricForm', () => {
     expect(button('Strong · 4')).toBeUndefined();
     await act(async () => void button('Send')!.click());
     expect(host.textContent).toContain('Give this criterion points.');
-    await type(host.querySelector<HTMLInputElement>('input[type=number]')!, '3.5');
+    await type(host.querySelector<HTMLInputElement>('input[inputmode=decimal]')!, '3.5');
     await act(async () => void button('Add a comment')!.click());
     await type(host.querySelector('textarea')!, 'Good start');
     await act(async () => void button('Send')!.click());
     expect(onSubmit).toHaveBeenCalledWith({ _a: { points: 3.5, comments: 'Good start' } });
+  });
+
+  it.each(['8,5', '8.5'])('sends the points typed as %s to Canvas as the number 8.5', async (typed) => {
+    setLanguage('es');
+    const { calls } = installFetch(({ url }) => (url.pathname.includes('/rubric_assessments') ? json({ id: 5 }) : undefined));
+    const api = createCanvasApi({ baseUrl: 'https://school.test', token: 'T' });
+    const outOfTen = [{ ...criteria[0], points: 10 }];
+    await act(async () => root.render(<RubricForm criteria={outOfTen} freeForm submitLabel="Send" onSubmit={async (scores) => void (await api.assessWithRubric(1, 31, { userId: 7 }, 'peer_review', scores))} />));
+    const field = host.querySelector<HTMLInputElement>('input[inputmode=decimal]')!;
+    await type(field, typed);
+    expect(field.value).toBe(typed);
+    expect(host.textContent).toContain('8,5 / 10');
+    await act(async () => void button('Send')!.click());
+    expect(JSON.parse(String(calls[0].init?.body)).rubric_assessment.criterion__a).toEqual({ points: 8.5 });
+  });
+
+  it('writes the points of ratings and of a range with the decimal mark of the language', async () => {
+    setLanguage('es');
+    const range = [{ ...criteria[0], points: 4.5, criterion_use_range: true, ratings: [{ id: 'a4', description: 'Strong', points: 4.5 }] }];
+    await act(async () => root.render(<RubricForm criteria={range} submitLabel="Send" onSubmit={vi.fn()} />));
+    await act(async () => void button('Strong · 4,5')!.click());
+    expect(host.querySelector<HTMLInputElement>('input[inputmode=decimal]')!.value).toBe('4,5');
+    expect(host.querySelector('legend')!.textContent).toContain('4,5 pts');
   });
 
   it("shows Canvas's refusal and keeps what was filled in", async () => {

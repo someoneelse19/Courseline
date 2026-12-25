@@ -17,7 +17,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/MasteryPath.test.tsx` | Choosing a set (after a confirmation) and the refresh; the chosen or given set; waiting for the grade; a refusal; nothing to show. |
 | `lib/masteryPaths.test.ts` | Sets in order in both of Canvas's shapes; the path's state; which units are asked; what a choice refreshes. |
 | `components/RubricCard.test.tsx` | The teacher's rubric and a self-assessment sent (then refreshed); the picker between teacher, self and classmates; a lone self-assessment captioned; extension mode asks nothing; no form when off. |
-| `components/Rubric.test.tsx` | A filled-in rubric's chosen rating (by name when no id), hidden points; a free-form rubric asks points, a refusal keeps the form. |
+| `components/Rubric.test.tsx` | A filled-in rubric's chosen rating (by name when no id), hidden points; a free-form rubric asks points ("8,5" and "8.5" reach Canvas as 8.5), decimal commas, a refusal keeps the form. |
 | `pages/PeerReviewPage.test.tsx` | A classmate's work, rubric and comments; every criterion asked before sending; an earlier review changed in place; anonymous comments; nothing handed in, a link that is not theirs, no token. |
 | `lib/rubric.test.ts` | Ratings found by id, name or points; totals without criteria that do not count; what is still to fill in; picking and clearing a rating; the rubrics of a submission in order. |
 | `api/canvas/discussions.test.ts` | A topic's title and text changed with a PUT, a group's topic deleted. |

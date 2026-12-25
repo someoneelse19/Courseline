@@ -59,8 +59,8 @@
   shows it. Extension mode shows the teacher's alone and asks nothing more. Unverified on the school's Canvas.
 - **Rubrics** (`components/Rubric.tsx`): `RubricView` marks each criterion's chosen rating (by id, else by name and
   points, `ratingFor` in `lib/rubric.ts`) and hides points when the teacher does (`rubric_settings.hide_points`);
-  `RubricForm` picks ratings (again to clear), takes points for free-form rubrics and range criteria, and a comment per
-  criterion.
+  `RubricForm` picks ratings (again to clear), takes points for free-form rubrics and range criteria (`components/ScoreInput.tsx`:
+  "8,5" or "8.5", sent as the number 8.5), and a comment per criterion.
 - **`SubmissionForm`** shows a File-upload tab and/or a Text-entry tab depending on the assignment's
   `submission_types`. Text entry is written in an overlay (`RichTextEditor` in an `OverlayPanel`, with **Done** and
   **Submit** in its footer); the card shows the draft cut short with its word count and **Continue editing**, and its own

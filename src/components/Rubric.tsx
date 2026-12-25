@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import type { RubricCriterion, RubricScores } from '../api/types';
 import { formScores, pickRating, ratingFor, rubricMax, rubricTotal, unscoredCriteria } from '../lib/rubric';
-import { formatPoints } from '../lib/format';
+import { formatNumber, formatPoints } from '../lib/format';
+import { ScoreInput } from './ScoreInput';
 import { buttonClass, ErrorMessage, fieldClass, linkClass } from './ui';
 import { t } from '../i18n';
 
@@ -25,7 +26,7 @@ export function RubricView({ criteria, scores, hidePoints = false }: { criteria:
               {!hidePoints && (
                 <p className="shrink-0 font-medium">
                   {result?.points != null ? `${formatPoints(result.points)} / ` : ''}
-                  {t('{n} pts', { n: c.points })}
+                  {t('{n} pts', { n: formatNumber(c.points) })}
                 </p>
               )}
             </div>
@@ -33,7 +34,7 @@ export function RubricView({ criteria, scores, hidePoints = false }: { criteria:
               {c.ratings.map((r) => (
                 <span key={r.id} className={`rounded-md px-2 py-1 text-xs ${chosen?.id === r.id ? chosenClass : 'bg-fill text-muted'}`}>
                   {r.description}
-                  {!hidePoints && ` · ${r.points}`}
+                  {!hidePoints && ` · ${formatNumber(r.points)}`}
                 </span>
               ))}
             </div>
@@ -102,7 +103,7 @@ export function RubricForm({
           <fieldset key={c.id} className="text-sm" aria-invalid={flagged || undefined}>
             <legend className="flex w-full justify-between gap-3">
               <span className="font-medium">{c.description}</span>
-              {!hidePoints && <span className="shrink-0 text-muted">{t('{n} pts', { n: c.points })}</span>}
+              {!hidePoints && <span className="shrink-0 text-muted">{t('{n} pts', { n: formatNumber(c.points) })}</span>}
             </legend>
             {c.long_description && <p className="mt-0.5 text-xs text-muted">{c.long_description}</p>}
             {!freeForm && (
@@ -119,7 +120,7 @@ export function RubricForm({
                       className={`rounded-md px-2 py-1 text-left text-xs transition-colors ${on ? chosenClass : 'bg-fill text-label hover:bg-surface-2'}`}
                     >
                       {r.description}
-                      {!hidePoints && ` · ${r.points}`}
+                      {!hidePoints && ` · ${formatNumber(r.points)}`}
                     </button>
                   );
                 })}
@@ -129,16 +130,7 @@ export function RubricForm({
               {askPoints && (
                 <label className="flex items-center gap-1.5 text-xs text-muted">
                   {t('Points')}
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    max={c.points}
-                    step="any"
-                    value={s.points ?? ''}
-                    onChange={(e) => set(c.id, { points: e.target.value === '' ? null : Number(e.target.value) })}
-                    className={`w-20 px-2 py-1 ${fieldClass}`}
-                  />
+                  <ScoreInput value={s.points ?? null} onChange={(points) => set(c.id, { points })} className={`w-20 px-2 py-1 ${fieldClass}`} />
                 </label>
               )}
               {!commenting.has(c.id) && (

@@ -20,7 +20,7 @@ import { GradeFilter, type Filter, type FilterOption } from './GradeFilter';
 import { GradeLinks, gradesView } from './GradeLinks';
 import { GradeRowDetails, NewLabels } from './GradeRowDetails';
 import { PeriodPicker } from './PeriodPicker';
-import { ScoreInput } from './ScoreInput';
+import { ScoreInput } from '../../components/ScoreInput';
 import { TrendCard, WorkStatusCard } from './SummaryCards';
 
 // Per-course grades: how the grade has moved, with the grade card (current grade, estimated class percentile and the
