@@ -96,7 +96,8 @@ and [risk 17](../security.md#risk-register)).
   down counts, as an iPhone reports Shift by itself before a capital; ignored while an input method is composing). The box grows to
   160 px. `replyToConversation(id, body, files)` uploads each attachment first (three-step upload into the student's
   "conversation attachments" folder), then posts `add_message` with their ids. The message shows at once (Canvas's
-  answer, or a local copy) and the lists and thread reload.
+  answer, or a local copy) and the lists and thread reload. Sent or failed, the box then has the focus again, unless the
+  person went on to something else; on a touch screen only after Shift+Enter (`hooks/useFocusBack.ts`, every `Composer`).
 - **Signature.** The one kept in Canvas (Settings → Account → Signature and automatic reply, `useSignature`) goes at the end
   of a reply or a new message, as Canvas's own inbox does (`withSignature`); a tick under the box leaves it out
   (`SignatureNote.tsx`). Not added when forwarding. Canvas sends the automatic reply itself.
