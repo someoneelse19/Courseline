@@ -30,7 +30,7 @@
   are sent, `removeHeader` throws `ERR_HTTP_HEADERS_SENT`, and the dev server dies on every file download (the viewer
   then reports a CORS block; seen Nov 19, 2026). **The proxy exists only while
   `npm run dev` runs.** It does nothing in a built app.
-- **The hosted proxy (courseline.app).** Canvas sends no CORS headers to courseline.app, so the build deployed there
+- **The hosted proxy (courseline.app).** (How it keeps the token: [Authentication](auth.md#the-session-on-the-hosted-proxy).) Canvas sends no CORS headers to courseline.app, so the build deployed there
   (`.github/workflows/deploy.yml`) sets `VITE_CANVAS_PROXY_URL=https://api.courseline.app`. `AuthContext` then sets
   `proxyPrefix` to `hostedProxyPrefix(baseUrl, …)`, e.g. `https://api.courseline.app/school.instructure.com`, and every
   request, `next` page and Canvas-hosted download is re-rooted there, exactly as with the dev proxy. `proxy/worker.js`
@@ -44,6 +44,10 @@
   Canvas host only, drops cookies both ways, and logs nothing (Workers Logs are off). It passes the browser's
   `User-Agent` on, to the file storage after a redirect too: both refuse requests without one (Canvas's CDN with an error
   page, the storage with a 403, so no file opened; seen Dec 19, 2026). `proxy/worker.test.js` tests it.
+  **With the session cookie it passes on only what `ROUTES` lists.** A new call in `src/api/` needs its line there, and
+  the Worker deployed *before* the app, or the call gets a 403 on courseline.app while it works on a local run.
+  `src/api/canvas/workerRoutes.test.ts` sends every function of the API through the real Worker, so it fails until the
+  line is there. The Worker is one file without imports: it can be pasted into Cloudflare's editor.
   **Rate limit:** a Cloudflare rule (dashboard → courseline.app → Security rules; not in this repo) blocks an IP address
   for 10 s after 150 requests in 10 s. Going quickly through every course peaks at about 55, twice that with preflights
   (measured Dec 19, 2026). The block (429) has no CORS headers, so the app shows "Could not reach Canvas". Everyone on one

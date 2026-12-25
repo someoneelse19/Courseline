@@ -5,7 +5,9 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 
 | Key | Holds | Written by |
 |---|---|---|
-| `courseline.credentials` | `{v: 2, baseUrl, iv, iv2, token}`: the token AES-GCM encrypted twice (cookie `courseline_vault` and a non-extractable key in IndexedDB `courseline-vault`) | `AuthContext`, `lib/tokenVault.ts` |
+| `courseline.credentials` | `{v: 2, baseUrl, iv, iv2, token}`: the token AES-GCM encrypted twice (cookie `courseline_vault` and a non-extractable key in IndexedDB `courseline-vault`). On courseline.app `{v: 3, baseUrl, session, hint, at}`: no token, only the session's number, the token's first characters and when the cookie was last set | `AuthContext`, `lib/tokenVault.ts`, `context/hostedSignIn.ts` |
+| `courseline.session-end` | the numbers of hosted sessions whose cookie is still to be deleted (absent = none) | `context/hostedSignIn.ts` |
+| `courseline.no-cookie` | when the browser last refused the hosted proxy's cookie: a saved token is not moved again for a week | `context/hostedSignIn.ts` |
 | `courseline.selected-courses` | JSON array of course ids (absent = show all) | `CourseFilterContext` |
 | `theme` | `"light"` or `"dark"` (absent = follow the system) | `ThemeContext` |
 | `courseline.accent` | custom accent `#rrggbb` (absent = default) | `ThemeContext` |

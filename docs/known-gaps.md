@@ -151,6 +151,9 @@ Work that is decided but not done.
    captured` to see what each page really returned.
 2. **The three Cloudflare Workers are deployed by hand.** A change to `proxy/`, `reports/` or `site/` `worker.js` is live
    only once it is deployed (the Cloudflare dashboard, or `npx wrangler deploy` in that folder).
+   The proxy has a secret besides, `TOKEN_KEY` (32 random bytes in base64: `openssl rand -base64 32`), set in the dashboard
+   as an encrypted variable; without it courseline.app keeps the token in the browser. A new Canvas call has to be on the
+   proxy's list, and the proxy deployed, before the app that makes it ([The API client](subsystems/api-client.md)).
    courseline.app goes through Cloudflare since Dec 20, 2026 (its A records are proxied). GitHub Pages renews its own
    certificate for the domain (the current one ends Mar 18, 2027) and may fail to behind a proxy. The zone's encryption
    mode is automatic: if it has moved to "Full (strict)" by then, an expired certificate shows a 526 error. The way out is
@@ -251,6 +254,8 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 - Annotating a document, and recording audio or video, for a submission: both still link to Canvas. Try what the
   school's Canvas offers for them first.
 - Canvas's server-side `bucket` filter for assignments (the TODO in `api/canvas/assignments.ts`).
-- **Recommended next:** move the token behind a tiny backend (or OAuth2). courseline.app is open to every student with
-  the token still in the browser (see the [open decisions](security.md#open-decisions-the-owners)).
+- The token on courseline.app is out of the scripts' reach, but still typed by hand and still usable from the page while it
+  is open. Canvas OAuth2 would end the first (see the [open decisions](security.md#open-decisions-the-owners)).
+- Try the hosted sign-in on a real iPhone and in Safari: whether the cookie lasts longer than 7 days, and that it is
+  accepted at all ([Authentication](subsystems/auth.md#the-session-on-the-hosted-proxy)).
 - Adopt TanStack Query in place of `DataContext`.

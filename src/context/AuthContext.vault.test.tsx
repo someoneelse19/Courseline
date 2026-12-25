@@ -17,7 +17,7 @@ function Probe() {
   const a = useAuth();
   return (
     <div>
-      <p>{[a.status, a.token ?? '-'].join('|')}</p>
+      <p>{[a.status, a.tokenHint ?? '-'].join('|')}</p>
       <button onClick={() => a.login('https://school.test', 'typed-token')}>login</button>
       <button onClick={a.logout}>logout</button>
     </div>
@@ -62,14 +62,14 @@ describe('AuthContext: the saved token is encrypted', () => {
     setKeyStore(memoryStore());
     const first = await mount();
     await first.press('login');
-    expect(first.text()).toBe('authenticated|typed-token');
+    expect(first.text()).toBe('authenticated|typed');
     const saved = localStorage.getItem(KEY)!;
     expect(saved).not.toContain('typed-token');
     expect(JSON.parse(saved)).toMatchObject({ v: 2, baseUrl: 'https://school.test' });
     await first.unmount();
 
     const second = await mount();
-    expect(second.text()).toBe('authenticated|typed-token');
+    expect(second.text()).toBe('authenticated|typed');
     expect(auths.at(-1)).toBe('Bearer typed-token');
     await second.unmount();
   });
@@ -78,7 +78,7 @@ describe('AuthContext: the saved token is encrypted', () => {
     setKeyStore(memoryStore());
     localStorage.setItem(KEY, JSON.stringify({ baseUrl: 'https://school.test', token: 'old-plain' }));
     const m = await mount();
-    expect(m.text()).toBe('authenticated|old-plain');
+    expect(m.text()).toBe('authenticated|old-p');
     expect(localStorage.getItem(KEY)).not.toContain('old-plain');
     expect(JSON.parse(localStorage.getItem(KEY)!).v).toBe(2);
     await m.unmount();
@@ -120,7 +120,7 @@ describe('AuthContext: the saved token is encrypted', () => {
     setKeyStore(null);
     const m = await mount();
     await m.press('login');
-    expect(m.text()).toBe('authenticated|typed-token');
+    expect(m.text()).toBe('authenticated|typed');
     expect(localStorage.getItem(KEY)).toBeNull();
     await m.unmount();
   });
@@ -147,10 +147,10 @@ describe('AuthContext: the saved token is encrypted', () => {
     const page = await mount();
     await page.press('login');
     await page.press('login');
-    expect(page.text()).toBe('authenticated|typed-token');
+    expect(page.text()).toBe('authenticated|typed');
     await act(async () => reject());
     await settle();
-    expect(page.text()).toBe('authenticated|typed-token');
+    expect(page.text()).toBe('authenticated|typed');
     await page.unmount();
   });
 });

@@ -13,7 +13,7 @@ import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
 export function TokensCard() {
   const { data, error, refetch } = useTokens();
-  const { token: inUse, logout } = useAuth();
+  const { tokenHint: inUse, logout } = useAuth();
   const matches = (data ?? []).filter((k) => isTokenInUse(k, inUse)).length;
   return (
     <Card title={t('Access tokens')} action={<OpenCanvasSettings />}>

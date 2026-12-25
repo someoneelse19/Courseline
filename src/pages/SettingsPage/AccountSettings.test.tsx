@@ -17,7 +17,7 @@ import { answer, question } from '../../test/question';
 
 const api = createCanvasApi({ baseUrl: 'https://school.test', token: '1234~abcdefgh' } as Parameters<typeof createCanvasApi>[0]);
 const logout = vi.fn();
-vi.mock('../../context/AuthContext', () => ({ useApi: () => api, useAuth: () => ({ baseUrl: 'https://school.test', source: 'token', token: '1234~abcdefgh', logout }) }));
+vi.mock('../../context/AuthContext', () => ({ useApi: () => api, useAuth: () => ({ baseUrl: 'https://school.test', source: 'token', tokenHint: '1234~abcde', logout }) }));
 
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;

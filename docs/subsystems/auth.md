@@ -1,5 +1,9 @@
 # Authentication and credentials
 
+Where the token is depends on the build. On courseline.app it is in the hosted proxy's cookie
+([below](#the-session-on-the-hosted-proxy)). On a local run, and where the proxy or the browser cannot do that, it is
+in the vault:
+
 - Credentials are stored in `localStorage` under **`courseline.credentials`** as `{ v: 2, baseUrl, iv, iv2, token }`:
   the address in the clear, the token AES-GCM ciphertext under two keys (`lib/tokenVault.ts`): a secret in the cookie
   `courseline_vault` (encrypted on disk by Chrome with the OS key store) and a non-extractable `CryptoKey` in IndexedDB
@@ -36,13 +40,63 @@
   screen**, which says why (at the start and in the middle of a visit; not after logging out). Most 401s are not that but a permission problem (`forbidden`): `api/tokenVerdict.ts` reads which, and where
   the answer does not say, the client asks Canvas for `/users/self` once. No answer to that question signs nobody out.
   See [Canvas quirks](../canvas-quirks.md).
+- A session that is gone is told apart from a rejected token: `onUnauthorized` gets why the proxy could not use its cookie
+  (`SessionEnd` in `api/session.ts`), and the form then says that this browser no longer has the sign-in.
 - `useApi()` returns the API object (either kind; both have the `CanvasApi` type) and throws if called while logged out.
-  `useAuth()` exposes `status`, `user`, `api`, `baseUrl`, `token`, `login`, `logout`, `error`, `startError`, `checking`, `retry` and `stopRetry` (while `unreachable`), and for extension mode
+  `useAuth()` exposes `status`, `user`, `api`, `baseUrl`, `tokenHint` (the token's first characters, for Settings → Access tokens; the token itself is given to no component), `login`, `logout`, `error`, `startError`, `checking`, `retry` and `stopRetry` (while `unreachable`), and for extension mode
   `source` (`'token'` or `'extension'`), `snapshot`, `dataVersion` (changes when new captured data arrives, see
   [Cache and hooks](cache-and-hooks.md)), `extensionAvailable` (installed, but the student chose a token) and `enableExtension`.
-  In extension mode `token` is null and `baseUrl` comes from the snapshot (`baseUrlOf`).
+  In extension mode `tokenHint` is null and `baseUrl` comes from the snapshot (`baseUrlOf`).
 - **`login(baseUrl, token)`** normalizes the address (`normalizeBaseUrl`), trims the token, saves both and drops any
   snapshot. **`logout()`** deletes the saved credentials; when the extension is installed it also sets
   `courseline.skip-extension`, so the token form shows instead of signing straight back in with the extension.
   **`enableExtension()`** (Connect, and Settings → Use the extension instead) clears that flag **and the saved token**,
   then loads the snapshot.
+
+## The session on the hosted proxy
+
+`context/hostedSignIn.ts` (what the app does), `api/session.ts` (the questions), `proxy/worker.js` (the other end). Only
+where `VITE_CANVAS_PROXY_URL` is set and the dev proxy is off (`hostedProxy()`).
+
+**Signing in.** `beginSession`: ask whether the proxy keeps tokens (`GET /session`: 204, or 501 without its key, or 404
+from an older one); hand the token over (`POST /session`: the proxy tries it on Canvas and answers with the cookie);
+make one request with the cookie; and only when that worked, save `{ v: 3, baseUrl, session, hint, at }` under
+`courseline.credentials`. From then on requests carry `X-Courseline-Session` and the cookie, and no `Authorization`.
+The status is `loading` meanwhile, which takes the form off the screen and the typed token with it.
+
+| What goes wrong | At a sign-in | For a token saved before |
+|---|---|---|
+| The proxy keeps no tokens (501, 404) | The old way: the vault | Stays in the vault |
+| The proxy says the cookie did not come back | The old way | Stays in the vault; tried again after a week (`courseline.no-cookie`) |
+| No connection, a server error | The form, with the error. Never the old way | Used as before; tried again at the next start |
+| Canvas refuses the token | The form, with Canvas's reason | The same |
+
+**Students signed in before.** At the start the saved token is opened and moved in the same steps. The sealed token is
+replaced only by the last one, so nobody is signed out by it, and it may hold up the start for 8 s at most
+(`MOVE_LIMIT`). The vault's two keys stay: what Canvas sent is kept under them too (`lib/savedData.ts`).
+
+**The session's number** is made by the app and is not a secret. It keeps apart what one cookie for all tabs would mix
+up: a tab signed in as one student never reads as another, and a late sign-out does not end the sign-in after it.
+
+**When the proxy cannot use its cookie** it says so in its own header (`X-Courseline-Session`, which it never passes on
+from Canvas): `missing`, `changed` (another sign-in's, or for another Canvas) and `unreadable` (made with another key)
+mean signing in again, unless another tab has saved a newer session, which this one then goes on with. `off` (no
+`TOKEN_KEY`) is the server's fault: a 503, and the student stays signed in.
+
+**Logging out** writes the session's number to `courseline.session-end` and has the cookie deleted (`DELETE /session`). Without a connection the app is logged
+out at once and the rest happens at the next start, when the connection returns or when the page is looked at, first of
+all. A session is on that list from before it is made until all of it has worked, so a sign-in cut off halfway leaves
+no cookie either.
+
+**The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
+number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:
+if any answer could, one that comes late would bring the cookie back after signing out. Safari may keep it for only
+7 days after it was last set: WebKit does that to cookies from a server it takes for a third party's
+([its rule for CNAMEs](https://webkit.org/blog/11338/cname-cloaking-and-web-privacy/)), and, by reports from others,
+since Safari 16.4 also where the two servers' addresses differ. Not tried on a real Safari. If so, a student away for a
+week signs in again; the vault's cookie, set by a script, has had that limit all along.
+
+**Changing the key:** put the old one in `TOKEN_KEY_OLD` and the new one in `TOKEN_KEY`. Each cookie moves when it is
+set anew, so keep `TOKEN_KEY_OLD` for as long as a student may stay away.
+Without `TOKEN_KEY_OLD` everybody signs in again. **Going back:** with an older Worker, or without the key, students
+who had moved see "You are still signed in", and **Sign in with another token** works there, the old way.

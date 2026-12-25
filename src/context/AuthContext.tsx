@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createCanvasApi, type CanvasApi } from '../api/canvas';
 import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
+import type { SessionEnd } from '../api/session';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
@@ -10,17 +11,17 @@ import { saveUserId } from '../lib/savedUser';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, parseStored, seal, vaultAvailable, type Credentials, type SealedCredentials } from '../lib/tokenVault';
 import { forgetTrail } from '../lib/trail';
+import { beginSession, finishEndings, hostedProxy, markEnded, savedSession, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
 
-// ⚠️ SECURITY: the token is saved in localStorage encrypted (lib/tokenVault.ts: AES-GCM under a key in IndexedDB and a
+// ⚠️ SECURITY. On courseline.app the token goes to the hosted proxy as soon as Canvas has taken it, and is from then on
+// only in a cookie no script can read (hostedSignIn.ts); a script can still act as the student while the page is open.
+// Everywhere else (a local run, a proxy without its key, a browser that refuses the cookie) this holds:
+// The token is saved in localStorage encrypted (lib/tokenVault.ts: AES-GCM under a key in IndexedDB and a
 // secret in a cookie, which Chrome encrypts with the OS key store), so a copy of the storage does not reveal it. A script running on this origin (an
 // XSS bug or a malicious npm dependency) can still use it: it can ask the browser to decrypt, or read it in memory.
 // A Canvas personal token acts as YOU, with full access, until it expires/is revoked.
-// Still open (risk 1 in docs/security.md), with courseline.app open to every student. The fix is a backend that holds
-// the token (or Canvas OAuth2 with a server-side secret). Until then, keep tokens short-lived.
-const STORAGE_KEY = 'courseline.credentials';
+// What is still open: risk 1 in docs/security.md.
 const USE_PROXY = import.meta.env.VITE_USE_DEV_PROXY === 'true';
-// The hosted proxy (proxy/worker.js) for builds served from a site Canvas sends no CORS headers to (courseline.app).
-const HOSTED_PROXY = import.meta.env.VITE_CANVAS_PROXY_URL;
 // Set when someone logs out of extension mode, so they get the token form instead of being signed straight back in.
 const SKIP_EXTENSION_KEY = 'courseline.skip-extension';
 
@@ -35,6 +36,12 @@ function skipExtension(): boolean {
 /** 'unreachable': a token is saved, but Canvas could not be asked about it at the start (pages/UnreachablePage.tsx). */
 type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unreachable';
 
+/** What signs the requests: the token itself, or a session whose token the hosted proxy keeps. */
+type SignIn = Credentials | SessionCredentials;
+const sessionOf = (creds: SignIn | null) => (creds && 'session' in creds ? creds.session : null);
+
+/** How long moving a saved token to the hosted proxy may hold up the start (ms). After that it waits for the next one. */
+const MOVE_LIMIT = 8_000;
 /** A repeated check that fails takes at least this long (ms), so that the student sees it was made. */
 const MIN_RETRY = 600;
 /** How long the check may go without an answer (ms) before the student is told. Its answer still counts after that. */
@@ -46,8 +53,8 @@ interface AuthValue {
   /** Non-null only when `status` is 'authenticated'. Prefer the useApi() hook. */
   api: CanvasApi | null;
   baseUrl: string | null;
-  /** Non-null only when `status` is 'authenticated'. For file uploads and direct API calls. */
-  token: string | null;
+  /** The first characters of the token in use, to tell it from others in Canvas's list. The token itself is not given out. */
+  tokenHint: string | null;
   error: string | null;
   /** While 'unreachable': why Canvas could not be asked, whether it is being asked again, and how to do or stop that. */
   startError: Error | null;
@@ -71,7 +78,9 @@ interface AuthValue {
  * What is saved, read synchronously: plain credentials (from .env, or saved before the token was encrypted), or sealed
  * ones that still have to be opened (async). A plain saved token is sealed again on the first load.
  */
-function readSaved(): { creds: Credentials | null; sealed: SealedCredentials | null; resave: boolean } {
+function readSaved(): { creds: SignIn | null; sealed: SealedCredentials | null; resave: boolean } {
+  const session = hostedProxy() ? savedSession() : null;
+  if (session) return { creds: session, sealed: null, resave: false };
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
@@ -99,9 +108,11 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [saved] = useState(readSaved);
-  const [creds, setCreds] = useState<Credentials | null>(saved.creds);
-  // A sealed token is being opened: neither signed in nor out yet (and not extension mode either).
-  const [unsealing, setUnsealing] = useState(saved.sealed !== null);
+  // Saved plain or sealed: opened first, and moved to the hosted proxy where there is one.
+  const toOpen = saved.sealed !== null || (saved.resave && !!hostedProxy());
+  const [creds, setCreds] = useState<SignIn | null>(toOpen ? null : saved.creds);
+  // A token is being opened, or handed to the hosted proxy: neither signed in nor out yet (and not extension mode either).
+  const [unsealing, setUnsealing] = useState(toOpen);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [skip, setSkip] = useState(skipExtension);
@@ -117,6 +128,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const round = useRef(0);
   // The token was typed in this visit: where its first check fails, the form stays, to correct the address.
   const typed = useRef(false);
+  // Latest value for callbacks that must not re-create on every change.
+  const credsRef = useRef(creds);
+  credsRef.current = creds;
   // Bumped by every sign-in and sign-out, so a save that finishes after the student moved on is dropped.
   const generation = useRef(0);
 
@@ -134,33 +148,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
   }, []);
 
-  // Open the sealed token once, on start; a token saved before encryption is sealed now.
+  /** Notes that the hosted session is over, and has its cookie deleted now or as soon as there is a connection. */
+  const endSessions = useCallback((...sessions: (string | null | undefined)[]) => {
+    const proxy = hostedProxy();
+    if (!proxy) return;
+    for (const s of sessions) if (s) markEnded(s);
+    void finishEndings(proxy);
+  }, []);
   useEffect(() => {
-    if (saved.sealed) {
-      let cancelled = false;
-      const sealed = saved.sealed;
-      void open(sealed).then((opened) => {
-        if (cancelled) return;
-        if (opened) {
-          setCreds(opened);
-          if (outdated(sealed)) save(opened);
-        }
-        else {
-          forgetSaved(); // the key is gone (site data partly cleared) or the value was changed: sign in again
-          setStatus('unauthenticated');
-        }
-        setUnsealing(false);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-    if (saved.resave && saved.creds) save(saved.creds);
-  }, [saved, save]);
+    const proxy = hostedProxy();
+    if (!proxy) return;
+    const tend = () => void tendSession(proxy);
+    tend();
+    window.addEventListener('online', tend);
+    document.addEventListener('visibilitychange', tend);
+    return () => {
+      window.removeEventListener('online', tend);
+      document.removeEventListener('visibilitychange', tend);
+    };
+  }, []);
 
-  const logout = useCallback(() => {
+  /** Signs out. `mineOnly`: this tab's session was gone already, and what another tab has saved since is not touched. */
+  const leave = useCallback((mineOnly: boolean) => {
+    const mine = sessionOf(credsRef.current);
+    const other = savedSession()?.session;
     generation.current++;
-    forgetSaved();
+    round.current++; // a check still on its way ends with this, and has nothing more to say
+    setChecking(false);
+    endSessions(mine, mineOnly ? null : other);
+    if (!mineOnly || !other || other === mine) forgetSaved();
     saveTokenExpiry(null); // the reminder belongs to the token
     forgetCookieKey();
     void deleteSavedData();
@@ -174,16 +190,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       setSkip(true);
     }
+    setUnsealing(false);
     setCreds(null);
     setSnapshot(null);
     setUser(null);
     setError(null);
     setStatus('unauthenticated');
-  }, []);
+  }, [endSessions]);
+  const logout = useCallback(() => leave(false), [leave]);
 
-  // Latest values for callbacks that must not re-create on every change.
-  const credsRef = useRef(creds);
-  credsRef.current = creds;
+  // Open the saved token once, on start: move it to the hosted proxy, or go on with it here (sealed again where it was
+  // saved before encryption, or under one key).
+  useEffect(() => {
+    if (!saved.sealed && !(saved.resave && saved.creds)) return;
+    let cancelled = false;
+    const gen = generation.current;
+    const { sealed } = saved;
+    const start = async () => {
+      const opened = sealed ? await open(sealed) : (saved.creds as Credentials);
+      if (cancelled) return;
+      if (!opened) {
+        forgetSaved(); // the key is gone (site data partly cleared) or the value was changed: sign in again
+        setStatus('unauthenticated');
+        setUnsealing(false);
+        return;
+      }
+      const proxy = hostedProxy();
+      let session: SessionCredentials | null = null;
+      if (proxy) {
+        // Whatever goes wrong here but a token Canvas refuses, the student goes on with it as before.
+        let waiting = true;
+        const late = new Promise<null>((done) => setTimeout(done, MOVE_LIMIT, null));
+        try {
+          session = await Promise.race([beginSession(proxy, opened, () => waiting && !cancelled && generation.current === gen, true), late]);
+        } catch (err) {
+          if (cancelled || generation.current !== gen) return;
+          if (err instanceof CanvasApiError && err.kind === 'unauthorized') {
+            logout();
+            setError(err.message);
+            return;
+          }
+        } finally {
+          waiting = false;
+        }
+        if (cancelled || generation.current !== gen) return;
+        if (!session) void finishEndings(proxy);
+      }
+      setCreds(session ?? opened);
+      if (!session && (!sealed || outdated(sealed))) save(opened);
+      setUnsealing(false);
+    };
+    void start();
+    return () => {
+      cancelled = true;
+    };
+  }, [saved, save, logout]);
+
   const skipRef = useRef(skip);
   skipRef.current = skip;
   // Bumped to make the extension load run again even though nothing else about extension mode changed.
@@ -193,6 +255,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const enableExtension = useCallback(() => {
     const wasAlreadyExtension = !credsRef.current && !skipRef.current;
     generation.current++;
+    endSessions(sessionOf(credsRef.current), savedSession()?.session);
     try {
       localStorage.removeItem(SKIP_EXTENSION_KEY);
     } catch {
@@ -211,7 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // having skipped the extension, there is nothing to show yet, so wait on the spinner for the load.
     if (!wasAlreadyExtension) setStatus('loading');
     setReloadNonce((n) => n + 1);
-  }, []);
+  }, [endSessions]);
 
   // Extension mode: load what the extension captured, and again whenever it saves something new.
   const extensionActive = !creds && !unsealing && !skip && extensionInstalled();
@@ -249,25 +312,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [extensionActive, reloadNonce]);
 
-  const api = useMemo(
-    () =>
-      creds
-        ? createCanvasApi({
-            ...creds,
-            proxyPrefix: USE_PROXY ? '/canvas-proxy' : HOSTED_PROXY ? hostedProxyPrefix(creds.baseUrl, HOSTED_PROXY) : undefined,
-            // Canvas rejected this token → back to login, saying why, unless the student logged out or signed in with
-            // another one meanwhile.
-            onUnauthorized: (reason) => {
-              if (credsRef.current !== creds) return;
-              logout();
-              setError(reason);
-            },
-          })
-        : snapshot && extensionActive
-          ? createExtensionApi(snapshot)
-          : null,
-    [creds, logout, snapshot, extensionActive],
+  /** This tab's session is gone: go on with the one another tab has begun since, or back to login, saying why. */
+  const sessionGone = useCallback(
+    (reason: string) => {
+      const other = savedSession();
+      if (!other || other.session === sessionOf(credsRef.current)) {
+        leave(true);
+        setError(reason);
+        return;
+      }
+      generation.current++;
+      round.current++;
+      typed.current = false;
+      setUser(null);
+      setStatus('loading');
+      setCreds(other);
+    },
+    [leave],
   );
+
+  const api = useMemo(() => {
+    const proxy = hostedProxy();
+    return creds
+      ? createCanvasApi({
+          ...creds,
+          proxyPrefix: USE_PROXY ? '/canvas-proxy' : proxy ? hostedProxyPrefix(creds.baseUrl, proxy) : undefined,
+          // Canvas rejected this token → back to login, saying why, unless the student logged out or signed in with
+          // another one meanwhile.
+          onUnauthorized: (reason: string, ended?: SessionEnd) => {
+            if (credsRef.current !== creds) return;
+            if (ended) return sessionGone(reason);
+            logout();
+            setError(reason);
+          },
+        })
+      : snapshot && extensionActive
+        ? createExtensionApi(snapshot)
+        : null;
+  }, [creds, logout, sessionGone, snapshot, extensionActive]);
 
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -333,19 +415,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback((baseUrl: string, token: string) => {
     const next = { baseUrl: normalizeBaseUrl(baseUrl), token: token.trim() };
-    generation.current++;
+    const gen = ++generation.current;
+    endSessions(sessionOf(credsRef.current), savedSession()?.session);
     forgetSaved(); // whatever was saved before belongs to the old sign-in
     void deleteSavedData();
     typed.current = true;
-    save(next); // sealed, in the background; storage unavailable: session-only login still works
-    setUnsealing(false);
     setError(null);
     // A new way of getting data: forget what the old one gave (the cache is rebuilt, see DataProvider's key in App).
     setUser(null);
     setSnapshot(null);
-    setStatus((s) => (s === 'unreachable' ? 'loading' : s));
-    setCreds(next);
-  }, [save]);
+    /** With the token itself, sealed in the background; storage unavailable: session-only login still works. */
+    const withToken = () => {
+      save(next);
+      setUnsealing(false);
+      setCreds(next);
+    };
+    const proxy = hostedProxy();
+    if (!proxy) {
+      setStatus((s) => (s === 'unreachable' ? 'loading' : s));
+      withToken();
+      return;
+    }
+    // 'loading' takes the form away, and with it the token typed in it.
+    setStatus('loading');
+    setUnsealing(true);
+    setCreds(null);
+    beginSession(proxy, next, () => generation.current === gen)
+      .then((session) => {
+        if (generation.current !== gen) return;
+        if (!session) return withToken();
+        setUnsealing(false);
+        setCreds(session);
+      })
+      .catch((err: Error) => {
+        if (generation.current !== gen) return;
+        logout();
+        setError(err.message);
+      })
+      .finally(() => void finishEndings(proxy)); // a session that did not come to be used
+  }, [save, logout, endSessions]);
 
   const source = creds || !snapshot ? 'token' : 'extension';
   const value = useMemo<AuthValue>(
@@ -354,7 +462,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       api,
       baseUrl: creds?.baseUrl ?? (snapshot && source === 'extension' ? baseUrlOf(snapshot) : null),
-      token: creds?.token ?? null,
+      tokenHint: creds ? ('session' in creds ? creds.hint : tokenHint(creds.token)) : null,
       error,
       startError,
       checking,

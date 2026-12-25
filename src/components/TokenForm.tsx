@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { t } from '../i18n';
 import { proxyTargetMismatch } from '../lib/devProxy';
@@ -22,6 +22,7 @@ export function TokenForm() {
   const hintId = useId();
   const [baseUrl, setBaseUrl] = useState(import.meta.env.VITE_CANVAS_BASE_URL ?? '');
   const [token, setToken] = useState('');
+  const tokenField = useRef<HTMLInputElement>(null);
   const [expires, setExpires] = useState('');
   const proxyHost = proxyTargetMismatch(baseUrl, import.meta.env.VITE_CANVAS_BASE_URL, import.meta.env.VITE_USE_DEV_PROXY === 'true');
 
@@ -29,6 +30,9 @@ export function TokenForm() {
     e.preventDefault();
     saveTokenExpiry(expires || null); // belongs to this token: the old one's day goes with it
     login(baseUrl, token);
+    // Signing in takes the form away, but the page keeps hold of the last field that was typed in, with its text.
+    setToken('');
+    if (tokenField.current) tokenField.current.value = tokenField.current.defaultValue = ''; // React writes both
   };
 
   return (
@@ -47,7 +51,7 @@ export function TokenForm() {
       <div>
         <label className="block text-sm font-medium">
           {t('Access token')}
-          <input className={input} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" aria-describedby={hintId} required />
+          <input ref={tokenField} className={input} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" aria-describedby={hintId} required />
         </label>
         <p id={hintId} className="mt-1 text-xs text-muted">
           {t('Canvas → Account → Settings → “+ New Access Token”.')}{' '}

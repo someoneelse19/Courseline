@@ -17,6 +17,7 @@ Recipes: [Add a new top-level screen](#add-a-new-top-level-screen) ·
 [Add or change a translatable string](#add-or-change-a-translatable-string) ·
 [Show a date or time](#show-a-date-or-time) ·
 [Change the sidebar or header](#change-the-sidebar-or-header) ·
+[Try the sign-in of courseline.app](#try-the-sign-in-of-courselineapp) ·
 [Point the app at a different Canvas / change the proxy](#point-the-app-at-a-different-canvas--change-the-proxy) ·
 [Change how Canvas HTML is cleaned](#change-how-canvas-html-is-cleaned) ·
 [Change course colors](#change-course-colors) ·
@@ -269,6 +270,14 @@ Settings → General → Date and time applies at once. Where each comes from:
 `components/Sidebar.tsx` (links, the Messages unread badge, which reloads every 60 s while the tab is visible, the course list, and the
 extension's sync status `ExtensionStatus`, full edition only), `components/Header.tsx` (user, log out; the theme toggle
 is on the Settings page).
+
+## Try the sign-in of courseline.app
+
+`npm run hosted` starts the app (http://localhost:5197), the real `proxy/worker.js` (http://localhost:8799) and a fake
+Canvas behind it. Sign in to `school.instructure.com` with the token `sam-token` or `ana-token`. The switches in the head
+of `visual/hosted.mjs` take the Worker's key away, put the old Worker back, refuse the cookie, revoke the tokens or cut
+the connection: `http://localhost:8799/__test?key=off`. Use Chrome or Firefox: they take a `Secure` cookie from
+`http://localhost`, and Safari does not.
 
 ## Point the app at a different Canvas / change the proxy
 

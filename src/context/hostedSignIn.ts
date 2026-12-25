@@ -1,0 +1,155 @@
+// Signing in where the hosted proxy keeps the token (courseline.app; api/session.ts, proxy/worker.js). After it, the
+// token is only in a cookie no script can read. Saved here, in the place of the sealed token: the Canvas address, the
+// session's number, and the token's first characters (Canvas shows the same ones in its list).
+//
+// Which session is still to be ended is written down before anything is asked, so that a cookie never outlives a
+// sign-out: not without a connection, and not when the page is closed halfway.
+
+import { CanvasApiError } from '../api/client';
+import { endSession, newSession, renewSession, sessionsOffered, sessionWorks, startSession } from '../api/session';
+import type { Credentials } from '../lib/tokenVault';
+
+export const STORAGE_KEY = 'courseline.credentials';
+const ENDING_KEY = 'courseline.session-end';
+const NO_COOKIE_KEY = 'courseline.no-cookie';
+/** After the browser refused the cookie, a start with a saved token does not ask again for this long (ms). */
+const NO_COOKIE_FOR = 7 * 24 * 3600_000;
+/** The cookie is set anew this often (ms): Safari may keep it for a week only, counted from the last time it was set. */
+const RENEW_AFTER = 24 * 3600_000;
+
+export interface SessionCredentials {
+  baseUrl: string;
+  session: string;
+  hint: string;
+  /** When the cookie was last set. */
+  at: number;
+}
+
+/** The proxy that may keep tokens, where this build talks to Canvas through it. */
+export const hostedProxy = (): string | undefined =>
+  import.meta.env.VITE_USE_DEV_PROXY === 'true' ? undefined : import.meta.env.VITE_CANVAS_PROXY_URL || undefined;
+
+/** Enough of a token to find it in Canvas's list (lib/accountSettings.ts, isTokenInUse), and no more. */
+export const tokenHint = (token: string): string => token.slice(0, (/^\d+~/.exec(token)?.[0].length ?? 0) + 5);
+
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (key: string, value: string | null) => {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* no storage: the session lasts this visit */
+  }
+};
+
+export function savedSession(): SessionCredentials | null {
+  try {
+    const v = JSON.parse(read(STORAGE_KEY) ?? 'null') as ({ v?: number } & Partial<SessionCredentials>) | null;
+    if (v?.v === 3 && typeof v.baseUrl === 'string' && typeof v.session === 'string') return { baseUrl: v.baseUrl, session: v.session, hint: String(v.hint ?? ''), at: Number(v.at) || 0 };
+  } catch {
+    /* corrupt */
+  }
+  return null;
+}
+
+const saveSession = (s: SessionCredentials) => write(STORAGE_KEY, JSON.stringify({ v: 3, ...s }));
+
+// --- One at a time ------------------------------------------------------------------------------------------------
+
+let last: Promise<unknown> = Promise.resolve();
+/** Signing in and out change the one cookie, so they wait for each other, in the other tabs too. */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const run = async (): Promise<T> => (navigator.locks ? ((await navigator.locks.request('courseline-session', work)) as T) : work());
+  const mine = last.then(run, run);
+  last = mine.catch(() => undefined);
+  return mine;
+}
+
+// --- Ending -------------------------------------------------------------------------------------------------------
+
+function endings(): string[] {
+  try {
+    const list = JSON.parse(read(ENDING_KEY) ?? '[]') as unknown;
+    return Array.isArray(list) ? list.filter((s): s is string => typeof s === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+const setEndings = (list: string[]) => write(ENDING_KEY, list.length ? JSON.stringify(list) : null);
+
+/** Writes down that this session is over. `finishEndings` then has its cookie deleted. */
+export const markEnded = (session: string): void => setEndings([...endings().filter((s) => s !== session), session].slice(-5));
+
+/** Has the cookies of ended sessions deleted; what cannot be done now stays written down. */
+export async function finishEndings(proxy: string): Promise<void> {
+  if (!endings().length) return;
+  await inTurn(async () => {
+    for (const session of endings()) {
+      await endSession(proxy, session);
+      setEndings(endings().filter((s) => s !== session));
+    }
+  }).catch(() => undefined);
+}
+
+/**
+ * What there is to do about the cookie now and then: ended sessions first, then the one in use set anew once a day. In
+ * turn with signing in and out, so a cookie is never set anew after it was to go.
+ */
+export async function tendSession(proxy: string): Promise<void> {
+  await finishEndings(proxy);
+  const due = () => {
+    const now = savedSession();
+    return now && !endings().includes(now.session) && Math.abs(Date.now() - now.at) >= RENEW_AFTER ? now : null;
+  };
+  if (!due()) return;
+  await inTurn(async () => {
+    const now = due(); // another tab may have done it, or signed out, while this one waited
+    if (!now) return;
+    await renewSession(proxy, now.session);
+    if (savedSession()?.session === now.session) saveSession({ ...now, at: Date.now() });
+  }).catch(() => undefined); // the next request says it when the session is gone
+}
+
+// --- Beginning ----------------------------------------------------------------------------------------------------
+
+/**
+ * Hands the token to the proxy and saves the session, which also deletes the sealed token, but only once a request with
+ * the cookie has worked. Null: the token stays with the app as before, because the proxy keeps none or the browser did
+ * not send the cookie back. Rejects when Canvas refuses the token or could not be asked. `still`: whether the student is
+ * still waiting for this. `moving`: the token was saved before, so another tab may have moved it already.
+ */
+export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false): Promise<SessionCredentials | null> {
+  return inTurn(async () => {
+    if (!still()) return null;
+    if (moving) {
+      const other = savedSession();
+      if (other) return other;
+      if (Date.now() - Number(read(NO_COOKIE_KEY) ?? 0) < NO_COOKIE_FOR) return null;
+    }
+    if (!(await sessionsOffered(proxy)) || !still()) return null;
+    const session = newSession();
+    markEnded(session); // until all of it has worked
+    try {
+      await startSession(proxy, baseUrl, token, session);
+    } catch (err) {
+      if (err instanceof CanvasApiError && err.status === 501) return null;
+      throw err;
+    }
+    if (!(await sessionWorks(proxy, baseUrl, session))) {
+      write(NO_COOKIE_KEY, String(Date.now()));
+      return null;
+    }
+    if (!still()) return null;
+    const next = { baseUrl, session, hint: tokenHint(token), at: Date.now() };
+    saveSession(next);
+    write(NO_COOKIE_KEY, null);
+    setEndings([]); // its cookie took the place of any other
+    return next;
+  });
+}

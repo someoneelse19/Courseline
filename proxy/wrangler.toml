@@ -6,6 +6,9 @@ compatibility_date = "2026-12-01"
 workers_dev = false
 routes = [{ pattern = "api.courseline.app", custom_domain = true }]
 
+# The secret TOKEN_KEY (and TOKEN_KEY_OLD while changing it) is set in the dashboard or with `npx wrangler secret put
+# TOKEN_KEY`, never here. See worker.js.
+
 # No request logs: tokens and file addresses pass through here.
 [observability]
 enabled = false

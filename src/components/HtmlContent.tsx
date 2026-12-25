@@ -10,8 +10,8 @@ import { t } from '../i18n';
 
 // Canvas gives us HTML written by instructors (assignment descriptions, submission
 // bodies). We render it, but ONLY after DOMPurify strips scripts, event handlers,
-// iframes, javascript: URLs, etc. This matters: our Canvas token sits in localStorage,
-// so an XSS here would leak it. Don't bypass this component with dangerouslySetInnerHTML.
+// iframes, javascript: URLs, etc. This matters: a script on this page can act in Canvas as
+// the student (and, on a local run, read the token). Don't bypass this component with dangerouslySetInnerHTML.
 // The iframes kept are embeds from known hosts (EMBEDS in lib/csp.ts, which also limits frame-src to them): a
 // cross-origin frame cannot read this page or its storage, and it is sandboxed besides. Any other embed becomes a link
 // to it, so the student still sees that something is there and can open it.

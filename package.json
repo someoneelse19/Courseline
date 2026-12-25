@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "connector": "node connector/build.mjs",
-    "visual": "node visual/check.mjs"
+    "visual": "node visual/check.mjs",
+    "hosted": "node visual/hosted.mjs"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.26.0",

@@ -3,6 +3,7 @@
 
 import { t } from '../i18n';
 import { withMore, type CutList } from './cutList';
+import { endOf, SESSION_HEADER, type SessionEnd } from './session';
 import { tokenVerdict } from './tokenVerdict';
 
 export type ErrorKind =
@@ -31,11 +32,17 @@ export type Params = Record<string, ParamValue>;
 
 export interface ClientConfig {
   baseUrl: string; // e.g. https://myschool.instructure.com
-  token: string;
+  /** The token, where the app itself holds it. */
+  token?: string;
+  /** Or the number of the session whose token the hosted proxy keeps in its cookie (api/session.ts). */
+  session?: string;
   /** If set, requests go to this same-origin prefix (Vite dev proxy) instead of baseUrl. */
   proxyPrefix?: string;
-  /** Called when Canvas rejects the token (not on every 401) so the app can drop it and show login, with the reason. */
-  onUnauthorized?: (reason: string) => void;
+  /**
+   * Called when Canvas rejects the token (not on every 401) so the app can drop it and show login, with the reason.
+   * `ended`: it is the session that is gone, not the token that was rejected.
+   */
+  onUnauthorized?: (reason: string, ended?: SessionEnd) => void;
 }
 
 /**
@@ -97,7 +104,11 @@ function parseNextLink(header: string | null): string | null {
 }
 
 /** `tokenRejected`: asks Canvas whether the token is still good, for a 401 that does not say. */
-async function toApiError(res: Response, tokenRejected: () => Promise<boolean>): Promise<CanvasApiError> {
+export async function toApiError(res: Response, tokenRejected: () => Promise<boolean>): Promise<CanvasApiError> {
+  // The hosted proxy speaking for itself: the cookie with the token is gone, or the proxy cannot open any at the moment.
+  const end = endOf(res);
+  if (end === 'off') return new CanvasApiError(t('Courseline’s server cannot be used right now. Try again shortly.'), res.status, 'server');
+  if (end) return new CanvasApiError(t('This browser no longer has your sign-in. Sign in again with your token.'), 401, 'unauthorized');
   // Canvas error bodies look like {"errors":[{"message":"..."}]} or {"message":"..."}, but rate-limit
   // responses are plain text, so be defensive.
   const text = await res.text().catch(() => '');
@@ -156,10 +167,14 @@ export interface UploadedFile {
   'content-type'?: string;
 }
 
-export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: ClientConfig) {
+export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthorized }: ClientConfig) {
   const canvasBase = normalizeBaseUrl(baseUrl);
   const origin = proxyPrefix ?? canvasBase;
   const apiRoot = `${origin}/api/v1`;
+  // Never Canvas's own cookies: the token signs each request. With a session it is in the hosted proxy's cookie, which
+  // goes only there.
+  const auth: Record<string, string> = session ? { [SESSION_HEADER]: session } : { Authorization: `Bearer ${token}` };
+  const credentials: RequestCredentials = session ? 'include' : 'omit';
 
   /**
    * Asks Canvas for the student themself, which takes no more than a good token. True only if Canvas says no to that: with
@@ -170,7 +185,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
   let goodAt = -Infinity;
   const ask = async () => {
     try {
-      const res = await fetch(`${apiRoot}/users/self`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, credentials: 'omit' });
+      const res = await fetch(`${apiRoot}/users/self`, { headers: { ...auth, Accept: 'application/json' }, credentials });
       if (res.status === 401 && ['rejected', 'unclear'].includes(tokenVerdict(await res.text()))) return true;
     } catch {
       /* no answer */
@@ -186,9 +201,8 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
     try {
       res = await fetch(url, {
         ...init,
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', ...init?.headers },
-        // Never send Canvas session cookies; we authenticate with the token only.
-        credentials: 'omit',
+        headers: { ...auth, Accept: 'application/json', ...init?.headers },
+        credentials,
       });
     } catch {
       // fetch() rejects (with no useful message) on offline, DNS failure AND CORS blocks.
@@ -210,7 +224,7 @@ export function createClient({ baseUrl, token, proxyPrefix, onUnauthorized }: Cl
 
     if (!res.ok) {
       const err = await toApiError(res, () => tokenRejected(sent));
-      if (err.kind === 'unauthorized') onUnauthorized?.(err.message);
+      if (err.kind === 'unauthorized') onUnauthorized?.(err.message, endOf(res) ?? undefined);
       throw err;
     }
     return res;
