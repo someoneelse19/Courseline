@@ -3,7 +3,7 @@
 Courseline is a web app for students that shows your Canvas courses, assignments, grades, messages and calendar in a
 simpler layout, on a computer and on a phone.
 
-**Live at [courseline.app](https://courseline.app)** · [Start using it](#start-using-it) ·
+**Open it at [courseline.app](https://courseline.app)** · [Start using it](#start-using-it) ·
 [What it can't do yet](#what-it-cant-do-yet) · [Privacy and security](#privacy-and-security) ·
 [Run it yourself](#run-it-yourself)
 
@@ -74,9 +74,9 @@ On a phone: messages with one swiped open, a conversation, the calendar's month,
 
 ## Start using it
 
-> **Before you sign in:** this is a personal project. A token can do almost everything you can do in Canvas, and on
-> courseline.app it passes through the author's server, so using the site means trusting the author with it. Read
-> [Privacy and security](#privacy-and-security) first.
+> **Before you sign in,** know what you are agreeing to. Courseline is one student's personal project. A token can do
+> almost everything you can do in Canvas, and on courseline.app it passes through the author's server, so using the site
+> means trusting the author with it. [Privacy and security](#privacy-and-security) explains this; please read it first.
 
 **1. Get a token from Canvas**
 
@@ -90,12 +90,11 @@ way in.
 
 **2. Sign in**
 
-Do it in one of two places:
+Open [courseline.app](https://courseline.app), type your school's Canvas address (what the address bar shows when you
+are in Canvas), and paste the token.
 
-- on [courseline.app](https://courseline.app), or
-- on your own computer ([Run it yourself](#run-it-yourself)), where the token does not pass through the author's server.
-
-Type your school's Canvas address (what the address bar shows when you are in Canvas), and paste the token.
+If you don't want your token to pass through the author's server, [run Courseline yourself](#run-it-yourself) on your
+own computer and sign in there instead.
 
 **3. Put it on your phone** (iPhone)
 
@@ -134,8 +133,8 @@ in [Known gaps](docs/known-gaps.md).
 - **No ads, analytics or tracking.** A crash report is sent only if you press the button, and you can read it first.
 
 The app's own [privacy page](https://courseline.app/privacy) says more. The known risks, including the ones still
-open, are in the [security model](docs/security.md). Until the token is moved out of the browser, treat Courseline as a
-personal tool.
+open, are in the [security model](docs/security.md). The biggest one is that the token is kept in the browser. Moving it
+out is the recommended next step, and it is not done yet.
 
 ## Run it yourself
 

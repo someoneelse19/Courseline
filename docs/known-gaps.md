@@ -147,7 +147,7 @@ Work that is decided but not done.
    The proxy's host check (`isCanvasHost`) went live on Dec 20, 2026. A Canvas that a school runs on its own servers does
    not work through it.
 3. **Decide the sanctioned-access question** below, in parallel, with a person at the school.
-4. **Before sharing with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
+4. **Before sharing the extension with anyone:** risks 1 and 2 in the [risk register](security.md#risk-register) (token in the browser, and any
    script on the app's page can use the bridge), and the unencrypted store (4).
 5. **Send a message, with an attachment, and open Messages through the extension on a real Canvas.** Both have unit
    tests only (`extension/background.test.js`, `inject.test.js`, `lib/message.test.js`). `e2e/mock-canvas.mjs` has
@@ -240,6 +240,6 @@ before relying on it; this list is from general knowledge of Canvas, not from a 
 - Annotating a document, and recording audio or video, for a submission: both still link to Canvas. Try what the
   school's Canvas offers for them first.
 - Canvas's server-side `bucket` filter for assignments (the TODO in `api/canvas/assignments.ts`).
-- Move the token behind a tiny backend (or OAuth2) so the app can be shared (see the
-  [open decisions](security.md#open-decisions-the-owners)).
+- **Recommended next:** move the token behind a tiny backend (or OAuth2). courseline.app is open to every student with
+  the token still in the browser (see the [open decisions](security.md#open-decisions-the-owners)).
 - Adopt TanStack Query in place of `DataContext`.

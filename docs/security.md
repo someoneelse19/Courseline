@@ -4,8 +4,10 @@
 a key in IndexedDB and a secret in a cookie), so localStorage alone does not give it away, nor does a copy of the
 browser profile's files without the OS key store that Chrome encrypts cookies with (IndexedDB's files on disk do
 hold the first key; Linux without a keyring encrypts cookies only nominally). But any JavaScript running on this page can still use it (ask the browser to decrypt, or read it in
-memory once signed in), and it acts as *you*, with your full Canvas access, until it expires or is revoked. That is acceptable for a personal tool on
-your own computer. It is **not** acceptable for a shared or public deployment.
+memory once signed in), and it acts as *you*, with your full Canvas access, until it expires or is revoked. On your own
+computer, that is a risk you take for yourself. It is **not** good enough for a shared or public deployment, and
+courseline.app is one: the owner opened the site with this risk unresolved
+([who the site is for](#who-courselineapp-is-for)).
 
 The token risk applies to both editions whenever someone signs in with a token. The browser extension parts below (the bridge, captured data, Sync now, messages through the extension) concern the `extension-edition` edition, which is the one that uses the extension. The API-token edition on `main` has no `<meta name="courseline-app">` (`vite.config.ts` removes it), so `extension/bridge.js` never answers its page, and `API_ONLY` turns off every place the app looks for the extension (`extensionInstalled()` is always false).
 
@@ -49,32 +51,47 @@ What the code does to reduce the risk:
 - **GitHub Actions are pinned to commits**, not tags, in `.github/workflows/`. To update one, change the commit and the
   version in the comment beside it.
 
-What it does *not* do (do these before anyone else uses this):
+What it does *not* do (both were meant to be done before anyone else used the app; the site is open without them):
 
 - Move the token out of the browser (a small backend that holds it, or Canvas OAuth2 with a developer key).
 - Limit where the page can send data (the Content-Security-Policy allows any https host; see risk 13).
 
-**courseline.app is public (since Dec 18, 2026) with risk 1 still open**: each visitor's token is kept in their browser and
-passes through the owner's Worker. The sign-in form says so, and links to `/privacy` (`pages/PrivacyPage.tsx`). Until [decision 1](#open-decisions-the-owners) is made, treat the site as
-the owner's own, not as something to hand out.
+## Who courseline.app is for
+
+The site has been public since Dec 18, 2026. On Dec 25, 2026 the owner decided that it is for everybody: any student may
+use it, as an individual, for their own courses. Organizations, schools included, still may not (`LICENSE.md`).
+
+**Risk 1 is open; the owner opened the site with it unresolved.** Each student's token is kept in their browser and passes through the
+owner's Worker, so a harmful script on the page, or whoever controls that Worker, could act in Canvas as that student.
+With more students, more tokens are exposed to the same fault. The sign-in form says where the token goes and links to
+`/privacy` (`pages/PrivacyPage.tsx`). Opening the site changed none of this. The recommended next step is still to move
+the token out of the browser ([decision 1](#open-decisions-the-owners)).
 
 ## Open decisions (the owner's)
 
 Two questions only the owner can settle; nothing in the code decides them yet. Each lists the choices, what each
-needs, and a suggested default (written Dec 16, 2026, not yet agreed).
+needs, and a suggested default (written Dec 16, 2026, not yet agreed). Who may use the site is decided
+([above](#who-courselineapp-is-for)); how the token leaves the browser is not.
 
-**1. Moving the token out of the browser, before anyone else uses the app.**
+**1. Moving the token out of the browser.** The recommended next step, now that other students use the site.
 
 | Choice | What it needs | What changes |
 |---|---|---|
-| Keep it in the browser (today) | Nothing | Fine for the owner on their own computer (risk 1, accepted). Not for anyone else. |
+| Keep it in the browser (today) | Nothing | The situation on courseline.app for now (risk 1, open). Every student who signs in carries the risk, so it is not recommended as the lasting answer. |
 | A small backend that holds each student's token | Hosting (a serverless function or a small server), an httpOnly session cookie between the app and it, and every Canvas request going through it | Scripts on the page can no longer read the token; the backend now holds everyone's tokens, which is a new thing to protect (and a reason a school could object). `api/client.ts` already re-roots every Canvas address on one origin (the dev proxy does the same), so the app side is mostly a different `origin`. |
-| Canvas OAuth2 with a developer key | The school's Canvas administrator creates a developer key for Courseline; a backend for the key's secret and the token exchange | Students sign in with Canvas's own page, no personal tokens; access is per student, revocable, and known to the school. The tokens still live on the backend. |
+| Canvas OAuth2 with a developer key | One developer key per school, created by that school's Canvas administrator; a backend for the key's secret and the token exchange | Students sign in with Canvas's own page, no personal tokens; access is per student, revocable, and known to the school. The tokens still live on the backend. |
 
-*Suggested default:* do not share the app until there is a developer key. Ask the school's Canvas administrator for one
-(the [sanctioned access options](known-gaps.md#sanctioned-access-options-to-research-not-decided) list the routes), and build OAuth2 on a minimal backend that keeps the
-tokens and gives the app only a session cookie. A backend holding personal tokens is the fallback if the school says
-no to a developer key but agrees to the app.
+*Suggested default:* one of the two backends; which comes first is the owner's choice, not made yet.
+
+- **A backend that holds the tokens** is the option that covers every student, whatever their school. It then holds
+  personal tokens from many schools, so it has to be protected accordingly.
+- **Canvas OAuth2** needs no personal tokens, but covers only the schools that give Courseline a key. Each other school
+  would need its own key, or there would have to be an agreement with Instructure. It also needs a backend, which keeps
+  the tokens and gives the app only a session cookie.
+
+What is said here about developer keys is general knowledge of Canvas: confirm it with Instructure or a school's Canvas
+administrator before relying on it (the [sanctioned access options](known-gaps.md#sanctioned-access-options-to-research-not-decided) list the routes). The first version of this
+advice was not to share the app until there was a developer key; the owner opened the site without one.
 
 **2. What happens if tokens go away** (the school turns off personal access tokens, or shortens their life).
 
@@ -85,7 +102,7 @@ reaches the school's Microsoft services, not Canvas). The choices:
 |---|---|---|
 | The browser extension (`extension-edition`) | Resuming extension work, which is paused (new features have been token-only since Nov 19, 2026) | Works from the student's own Canvas session, without anyone's approval; follows `main` by merge, so it is behind only by the token-only features. Its risks are 2–12 and 15–17 above. |
 | Canvas OAuth2 | The developer key of decision 1 | The same work as decision 1; it then also answers this one. |
-| Nothing (Courseline stops working) | Nothing | Acceptable only if the app stays a personal tool. |
+| Nothing (Courseline stops working) | Nothing | Everyone who uses Courseline loses it, not only the owner. |
 
 *Suggested default:* keep `extension-edition` following `main` (as now) so it stays ready, and resume it only if the
 school turns tokens off before a developer key exists. The token expiry reminder (Settings → Account) already warns a
@@ -124,15 +141,16 @@ revisit. The doc records these departures, the build's status and the two editio
 ## Risk register
 
 Everything known to be risky, in one place. **Status:** *Open* = not addressed; *Mitigated* = reduced, with what is left
-stated; *Accepted* = deliberately left, fine for a personal tool. "Before sharing" means it must be resolved before
-anyone other than the author uses the app or the extension. **Editions:** 1, 13 and 14 apply to both; every other
+stated; *Accepted* = deliberately left as it is, which does not make it safe. "Before sharing" means it should be resolved before
+anyone other than the author uses the app or the extension; for risk 1 the owner opened courseline.app without that
+([who the site is for](#who-courselineapp-is-for)). **Editions:** 1, 13 and 14 apply to both; every other
 risk comes from the browser extension and so applies to `extension-edition`. The API-token edition on `main` never talks to the
 extension. If someone installs the extension anyway, it still captures from Canvas pages once an address is saved in
 its popup (4–7, 11, 12, 15), but the app never reads what it holds.
 
 | # | Risk | Where | Status | Notes / what would fix it |
 |---|---|---|---|---|
-| 1 | **The Canvas token is usable by any script on the app's page** (saved encrypted since Nov 19, 2026, but the page can decrypt it, and it acts as the user until revoked). | `AuthContext.tsx`, `lib/tokenVault.ts` | Accepted, **before sharing** | Backend that holds the token, or Canvas OAuth2. See the top of this section. |
+| 1 | **The Canvas token is usable by any script on the app's page** (saved encrypted since Nov 19, 2026, but the page can decrypt it, and it acts as the user until revoked). | `AuthContext.tsx`, `lib/tokenVault.ts` | **Open**; the owner opened the site with it unresolved (Dec 25, 2026) | Backend that holds the token, or Canvas OAuth2: the recommended next step ([decision 1](#open-decisions-the-owners)). |
 | 2 | **Any script running on the app's page can ask the extension bridge for the captured data** (grades, course names, submissions) and can ask it to open Canvas pages in background tabs (see risk 8) and to send or read messages as the student (see risk 17). Same exposure as the token in `localStorage`: fine for a personal tool; it needs a proper boundary before the app is deployed for anyone else. | `extension/bridge.js`, `src/extension/bridge.ts` | Accepted, **before sharing** | The bridge now answers only the Courseline app (risk 3), but a script *inside* that page is still trusted. Fix: an exact-origin grant per site, or `externally_connectable` with a fixed origin. A script cannot start a run by itself: `bridge.js` refuses unless the page has a live user click (`navigator.userActivation.isActive`), or the run continues the run that has just ended (a chain a click started; within 2 minutes, never after Stop), and the extension no longer caps how many pages a run or an hour opens (owner's decision, Oct 27, 2026). A script *can* start one while the student is clicking something. |
 | 3 | **The bridge could answer any `localhost` page**, so another project running on the machine could read the captured data. | `extension/bridge.js` | Mitigated | It now answers only on a short list of ports (5173–5180, 4173) **and** only if the page declares `<meta name="courseline-app">`. Match patterns cannot restrict ports, so this is checked at runtime. Another local page could still add that tag and use one of those ports. `background.js` also refuses the app's commands (`setCanvasHost`, `openPage`, `cancelPull`, `setPinned`, `sendMessage`, `refreshMail`) from any tab that is not on `localhost`/`127.0.0.1`, so a Canvas page or any other site cannot give them even if a future script forwarded them. |
 | 4 | **Captured responses are stored unencrypted** in `chrome.storage.local`: grades, names, assignment and page text. Anyone with access to the browser profile, or malware running as the user, can read it. | `extension/background.js` | Mitigated | Email, login id and avatar fields, credential fields and **capability URLs** (calendar feed links, file links carrying a `verifier`, which work for anyone who holds them) are removed before saving (`stripSensitive`): a plain URL field is dropped; HTML (instructions, page bodies) keeps its links with only the `verifier` / `access_token` parameter taken out (`scrubCapabilityParams`, `&amp;` separators too), and HTML that still carries a calendar feed or `sessionless_launch` link is dropped whole, leaving `<key>_removed: true` (an assignment's `description_removed` makes its screen say the instructions were not kept, instead of "not synced yet", which no sync would change); anything older than 90 days is deleted (checked hourly). Still unencrypted at rest. **Clear captured data** removes the captures and what is derived from them (`keysToClear`) but deliberately keeps the student's own settings (the saved Canvas address, the courses chosen in the app, where the app lives). |
@@ -150,4 +168,4 @@ its popup (4–7, 11, 12, 15), but the app never reads what it holds.
 | 16 | **Opening a page in Canvas is a visit.** The pages a pull opens load exactly as if the student had opened them, so Canvas may record the view: marking module items "viewed" (which can satisfy a "must view" requirement), clearing unread flags on discussions and announcements, and logging page views that an instructor can see. Apart from a message the student sends, with its attachments (risk 17), the extension writes nothing itself (it sends no other POST, PUT or mutation, and none that a page makes is captured), but Canvas does these things on its own when a page loads. Sending a message or opening Messages loads the student's Canvas Settings page in a background tab, which Canvas may log as a page view; threads are read with `auto_mark_as_read=false`, so they stay unread. | `src/context/PullContext.tsx`, `src/components/PullPanel.tsx` | Accepted | The confirmation says so ("Canvas may record the visit"). Module-item and discussion pages are among the links followed by **Pull linked pages**, and by **Sync now** unless **Essentials only** is ticked. For a course where a recorded view would matter, tick Essentials only and leave Pull linked pages alone. |
 | 17 | **The extension can send messages as the student, and reads messages and, on request, class lists itself** (owner's decisions, Oct 29, 2026: sending, and reading threads when Messages is opened, since Canvas loads a thread only when it is clicked). Anything that can talk to the bridge (risk 2) could try to send a message to a teacher in the student's name. | `extension/bridge.js`, `background.js`, `inject.js`, `lib/message.js` | Mitigated | Only after a real click or key press on the app page (`navigator.userActivation`), only from the localhost app (`APP_ONLY`), only a reply in a conversation or a new message to Canvas user ids with a plain-text body (`cleanSendRequest`; anything else is refused), only to the saved Canvas address, from a background Canvas tab whose page script posts to the two message endpoints only (plus, for attachments, Canvas's own file-upload slot in the student's "conversation attachments" folder; at most 10 files, 25 MB in all). The form token comes from the page (`input[name=authenticity_token]` on the Settings page, else the `csrf-token` meta tag); no cookie is read. Reading: GET requests to the messages API only (the 50 newest conversations of the inbox and of the sent folder, then up to 100 threads, each read with `auto_mark_as_read=false`), at most every two minutes and only after a click. A script running while the student clicks something could still send one message, or start one read. **Class lists (extension mode, Nov 13, 2026):** a click on **Load everyone** on a course's People tab has the extension read that course's whole class list (GETs of its `/users` pages only; names and enrollment types kept, nothing else). For a university-wide course that is tens of thousands of names kept on this computer, until **Clear captured data** or 90 days. |
 
-**Before the app or extension is shared with anyone:** resolve 1 and 2 at a minimum, and decide on 4, 13, 15, 16 and 17. For the API-token edition alone (`main`, no extension), that is 1 and 13. (3, 6 and 7 were reduced; re-check them against whatever the app is deployed on.)
+**Before the extension is shared with anyone:** resolve 1 and 2 at a minimum, and decide on 4, 13, 15, 16 and 17. For the API-token edition alone (`main`, no extension), that is 1 and 13. That edition is open to everybody on courseline.app with neither resolved: 1 is open, and 13 is only partly mitigated. Both still need doing. (3, 6 and 7 were reduced; re-check them against whatever the app is deployed on.)
