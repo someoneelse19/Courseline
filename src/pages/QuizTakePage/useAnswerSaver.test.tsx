@@ -99,7 +99,7 @@ describe('useAnswerSaver', () => {
     expect(ids()).toEqual([[1]]);
     await later(1);
     expect(ids()).toEqual([[1], [2]]);
-    expect(saver.states['1']).toMatchObject({ error: expect.any(String) });
+    expect(saver.states['1']).toBe('unanswered');
     calls[0].resolve(); // it did arrive
     calls[1].resolve();
     await settle();
@@ -179,8 +179,12 @@ describe('useAnswerSaver', () => {
     act(() => saver.save('1', { id: 1, answer: 'x' }, 0));
     let refused: string[] | undefined;
     void saver.flush().then((r) => (refused = r));
-    await later(3 * SAVE_LIMIT_MS);
+    await later(SAVE_LIMIT_MS + 100);
+    expect(saver.waiting).toBe(true);
+    await later(120_000);
     expect(refused).toEqual(['1']);
+    expect(saver.waiting).toBe(false);
+    expect(saver.states['1']).toBe('unanswered');
   });
 
   describe('the last chance', () => {
@@ -329,22 +333,23 @@ describe('useAnswerSaver', () => {
       expect(Object.values(saver.states).filter((state) => state === 'saved')).toHaveLength(44);
     });
 
-    it('flush does not send beside a request that is late, and says what it is not sure of', async () => {
-      took = (writes) => (writes.length > 1 ? 14_000 : 100);
-      answer(1, 'a');
-      await later(200);
-      answer(1, 'b', 800);
-      answer(2, 'b', 800);
+    it('flush waits for a late save, sends nothing beside it, and goes on by itself', async () => {
+      took = (writes) => (writes[0].answer === 'slow' ? 25_000 : 100);
+      answer(1, 'slow');
+      await later(11_000);
+      expect(saver.states['1']).toBe('unanswered');
       let refused: string[] | undefined;
       void saver.flush().then((r) => (refused = r));
-      await later(SAVE_LIMIT_MS + 100);
-      expect(refused).toEqual(['1', '2']);
-      expect(ids()).toEqual([[1], [1, 2]]);
-      void saver.flush().then((r) => (refused = r)); // waits for the late one
-      took = () => 100;
-      await later(5000);
+      await later(1000);
+      expect(saver.waiting).toBe(true);
+      answer(2, 'given meanwhile');
+      await later(12_000);
+      expect(ids()).toEqual([[1]]);
+      await later(27_000); // the last request has the slow answer in it too
       expect(refused).toEqual([]);
-      expect(stored).toEqual({ 1: 'b', 2: 'b' });
+      expect(saver.waiting).toBe(false);
+      expect(ids()).toEqual([[1], [1, 2]]);
+      expect(stored).toEqual({ 1: 'slow', 2: 'given meanwhile' });
     });
   });
 

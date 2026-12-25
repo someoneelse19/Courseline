@@ -4,14 +4,14 @@ import { useApi } from '../../context/AuthContext';
 import { t } from '../../i18n';
 import { steadyTimeout } from '../../lib/steadyTimer';
 
-/** Where one question's answer is: waiting to be sent (typing), being sent, saved in Canvas, or refused. */
-export type SaveState = 'waiting' | 'saving' | 'saved' | { error: string };
+/** Where one question's answer is: waiting to be sent (typing), being sent, sent with no answer yet, saved in Canvas, or refused. */
+export type SaveState = 'waiting' | 'saving' | 'unanswered' | 'saved' | { error: string };
 
 /** How long typing has to pause before the answer is sent. */
 export const TYPING_PAUSE_MS = 800;
 /** How long Canvas gets to answer a save before the next one goes. */
 export const SAVE_LIMIT_MS = 10_000;
-/** A request with no answer after this long is not coming any more. */
+/** A request with no answer after this long is not coming any more: so a Submit waits for one this long at most. */
 const GONE_MS = 60_000;
 /** How long the student's own hand-in goes on with the answers in all. */
 const FLUSH_LIMIT_MS = 30_000;
@@ -36,7 +36,8 @@ const idOf = (w: QuizAnswerWrite) => String(w.id);
  * answer only. A request that hangs holds the others up for SAVE_LIMIT_MS at most; then it is late, not gone, and may
  * still undo what goes beside it. So an answer only counts as Canvas's once a request that nothing ran beside has taken it.
  *
- * - `flush`, for the student's hand-in: sends every answer given here once more, and resolves with the ids Canvas refused.
+ * - `flush`, for the student's hand-in: waits for late requests, sends every answer given here once more, and resolves
+ *   with the ids Canvas lacks or may lack. `waiting` meanwhile: Canvas has not answered for a while.
  * - `retry`: what waits for typing to pause goes now, and refused answers again.
  * - `lastChance`, for when the time is up: never waits longer than it is told to, and nothing is sent after it.
  * - `other`: a flag's write, in turn with the answers.
@@ -49,6 +50,7 @@ const idOf = (w: QuizAnswerWrite) => String(w.id);
 export function useAnswerSaver(attempt: QuizAttempt) {
   const api = useApi();
   const [states, setStates] = useState<Record<string, SaveState>>({});
+  const [waiting, setWaiting] = useState(false);
   // Each question's newest answer given on this page, and the newest one Canvas took.
   const given = useRef(new Map<string, QuizAnswerWrite>());
   const taken = useRef(new Map<string, QuizAnswerWrite>());
@@ -72,6 +74,11 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   const refuse = (id: string, err: unknown) => {
     failed.current.add(id);
     mark(id, { error: err instanceof Error ? err.message : String(err) });
+  };
+  const unanswered = (id: string) => {
+    doubtful.current.add(id);
+    failed.current.add(id);
+    mark(id, 'unanswered');
   };
   /** Canvas may have an earlier answer: not "Saved" until it has gone once more. */
   const doubt = (id: string) => {
@@ -167,8 +174,8 @@ export function useAnswerSaver(attempt: QuizAttempt) {
         const late = err instanceof Late;
         for (const w of late || writes.length === 1 ? writes : []) {
           if (!newest(w) || !lacks(idOf(w))) continue; // a newer answer replaces it, or Canvas has it
-          if (late) doubtful.current.add(idOf(w));
-          refuse(idOf(w), err);
+          if (late) unanswered(idOf(w));
+          else refuse(idOf(w), err);
         }
         return late ? 'late' : 'refused';
       }
@@ -254,6 +261,17 @@ export function useAnswerSaver(attempt: QuizAttempt) {
     drain();
   }, [drain, stopWaiting]);
 
+  /** The same promise; `waiting` shows once it has taken `ms`. */
+  const slowly = useCallback(async <T,>(ms: number, promise: Promise<T>): Promise<T> => {
+    const handle = setTimeout(() => setWaiting(true), ms);
+    try {
+      return await promise;
+    } finally {
+      clearTimeout(handle);
+      setWaiting(false);
+    }
+  }, []);
+
   /**
    * Every answer given here in one request, those Canvas took too, which mends what was undone; those it refused before
    * in another, so that they do not spoil it. If Canvas refuses a request, each answer it may lack alone. A late request
@@ -264,7 +282,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       const until = Date.now() + ms;
       const next = async (writes: QuizAnswerWrite[]) => {
         const left = until - Date.now();
-        return left <= 0 || stop() ? 'late' : put(writes, eachMs || left);
+        return left <= 0 || stop() ? 'late' : slowly(SAVE_LIMIT_MS, put(writes, eachMs || left));
       };
       const all = [...given.current];
       const refused = all.filter(([id]) => failed.current.has(id));
@@ -276,7 +294,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
         for (const [id, w] of group) if (lacks(id) && (await next([w])) === 'late') return;
       }
     },
-    [put],
+    [put, slowly],
   );
 
   const flush = useCallback(
@@ -284,17 +302,21 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       inTurn(async (): Promise<string[]> => {
         flushing.current = true;
         do {
+          // Nothing goes beside a late request here: the attempt is only handed in with answers it cannot undo.
+          if (open.current.size) await slowly(0, quiet(GONE_MS));
           stopWaiting();
           ready.current.clear(); // all of them go
-          await quiet(SAVE_LIMIT_MS);
-          await sendAll(FLUSH_LIMIT_MS, SAVE_LIMIT_MS, () => closed.current);
+          await sendAll(FLUSH_LIMIT_MS, GONE_MS, () => closed.current);
         } while (!closed.current && timers.current.size + ready.current.size > 0); // answers given meanwhile
         flushing.current = false;
         const lost = [...given.current.keys()].filter(lacks);
-        for (const id of lost) if (!failed.current.has(id)) refuse(id, t('Canvas did not save that.'));
+        for (const id of lost) {
+          if (doubtful.current.has(id)) unanswered(id);
+          else if (!failed.current.has(id)) refuse(id, t('Canvas did not save that.'));
+        }
         return lost;
       }),
-    [inTurn, quiet, sendAll, stopWaiting],
+    [inTurn, quiet, sendAll, slowly, stopWaiting],
   );
 
   const lastChance = useCallback(
@@ -324,5 +346,5 @@ export function useAnswerSaver(attempt: QuizAttempt) {
     [drain, stopWaiting],
   );
 
-  return useMemo(() => ({ states, save, flush, retry, other, lastChance, notTaken, unsure, slowest }), [states, save, flush, retry, other, lastChance, notTaken, unsure, slowest]);
+  return useMemo(() => ({ states, waiting, save, flush, retry, other, lastChance, notTaken, unsure, slowest }), [states, waiting, save, flush, retry, other, lastChance, notTaken, unsure, slowest]);
 }

@@ -447,6 +447,37 @@ describe('QuizTakePage', () => {
       expect(host.textContent).toContain('Canvas was slow when the time was up. For question 1 it may have');
     });
 
+    it('a Submit waits for a save Canvas has not answered, says so, and goes on by itself', async () => {
+      let slow = true;
+      canvas(() => new Promise((resolve) => setTimeout(() => resolve({}), slow ? 30_000 : 100)));
+      await begin(600);
+      await choose(1);
+      await later(12_000);
+      expect(host.textContent).toContain('No answer from Canvas yet');
+      expect(host.textContent).not.toContain('Not saved');
+      slow = false;
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
+      await later(1000);
+      expect(host.textContent).toContain('This can take about a minute.');
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      await later(20_000);
+      expect(host.textContent).toContain('Quiz submitted');
+    });
+
+    it('a Submit that Canvas never answers says that, not that an answer was not saved', async () => {
+      canvas(never);
+      await begin(600);
+      await choose(1);
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
+      await later(130_000);
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      expect(host.textContent).toContain('Canvas has not answered yet for 1 question');
+      expect(host.textContent).not.toContain('did not save');
+      expect(button('Submit quiz') ?? button('Submit')).toBeDefined();
+    });
+
     it('a refused answer still stops a Submit before that', async () => {
       canvas(() => refuse());
       await begin(600);

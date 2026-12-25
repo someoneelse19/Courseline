@@ -81,9 +81,19 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
     setHandingIn(true);
     setProblem(null);
     try {
-      const refused = await saver.flush();
+      const lost = await saver.flush();
       if (forTime.current) return;
-      if (refused.length) throw new Error(tn(refused.length, 'Canvas did not save 1 answer. Look at the question marked in red, then submit again.', 'Canvas did not save {n} answers. Look at the questions marked in red, then submit again.'));
+      // Those Canvas refused come first; else those it has not answered for, which it may have.
+      const missing = saver.notTaken().length;
+      if (missing) throw new Error(tn(missing, 'Canvas did not save 1 answer. Look at the question marked in red, then submit again.', 'Canvas did not save {n} answers. Look at the questions marked in red, then submit again.'));
+      if (lost.length)
+        throw new Error(
+          tn(
+            lost.length,
+            'Canvas has not answered yet for 1 question, so it may not have your last answer to it. Submit again in a moment.',
+            'Canvas has not answered yet for {n} questions, so it may not have your last answers to them. Submit again in a moment.',
+          ),
+        );
       const request = api.completeQuizAttempt(courseId, quizId, attempt);
       own.current = request;
       finish(await request);

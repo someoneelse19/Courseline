@@ -252,7 +252,12 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
               </div>
             )}
             {handingIn ? (
+              <div role="status">
               <Spinner label={t('Submitting…')} />
+              {saver.waiting && !timeUp && (
+                <p className="text-sm">{t('Canvas has not answered your last save yet. Courseline waits for it, so that no answer is lost. This can take about a minute.')}</p>
+              )}
+            </div>
             ) : confirming ? (
               <div className="space-y-2">
                 <p className="text-sm">
@@ -345,5 +350,6 @@ function SaveNote({ state }: { state: SaveState | undefined }) {
         {t('Not saved')}
       </span>
     );
+  if (state === 'unanswered') return <span className="text-xs text-amber-700 dark:text-amber-400">{t('No answer from Canvas yet')}</span>;
   return <span className="text-xs text-muted">{state === 'saved' ? t('Saved') : t('Saving…')}</span>;
 }
