@@ -1,23 +1,29 @@
 import { CanvasConnection } from '../components/CanvasConnection';
 import { TokenForm } from '../components/TokenForm';
 import { Link } from 'react-router-dom';
+import { Select } from '../components/Select';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { API_ONLY } from '../edition';
 import { extensionInstalled } from '../extension/bridge';
-import { t } from '../i18n';
+import { LANGUAGES, t } from '../i18n';
 import { useUnsentOfOthers } from '../lib/unsent';
 import { buttonClass, cardClass, FoldTitle, linkClass } from '../components/ui';
 
 /** `onBack`: there is a sign-in to go back to, still saved: opened from UnreachablePage, or a new sign-in failed (StartPage). */
 export function LoginPage({ onBack }: { onBack?: () => void }) {
   const { error } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const installed = extensionInstalled();
   const unsent = useUnsentOfOthers(null);
 
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
       <div className={`w-full max-w-md space-y-4 p-6 ${cardClass}`}>
-        <h1 className="text-2xl font-bold">Courseline</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">Courseline</h1>
+          <Select label={t('Language')} value={language} onChange={(l) => setLanguage(l, true)} options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} />
+        </div>
 
         {error && (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">

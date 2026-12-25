@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { extensionInstalled } from '../extension/bridge';
+import { LanguageProvider } from '../context/LanguageContext';
 import { LoginPage } from './LoginPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,7 +25,7 @@ describe('API-token edition', () => {
     const el = document.createElement('div');
     document.body.append(el);
     const root = createRoot(el);
-    await act(async () => root.render(<MemoryRouter><LoginPage /></MemoryRouter>));
+    await act(async () => root.render(<MemoryRouter><LanguageProvider><LoginPage /></LanguageProvider></MemoryRouter>));
     const text = el.textContent ?? '';
     expect(text).toContain('Access token');
     expect(text).not.toMatch(/extension/i);

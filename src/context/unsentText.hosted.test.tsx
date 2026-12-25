@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { fakeCanvasAnswer, lab, routes, syllabus } from '../test/fakeCanvas';
 import { json } from '../test/fakeFetch';
+import { choose, dropdown } from '../test/select';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
 import { forgetCookieKey, setKeyStore } from '../lib/tokenVault';
 import { forgetUnsent } from '../lib/unsent';
@@ -502,6 +503,30 @@ describe('a request', () => {
     expect(writes()).toEqual([]);
     expect(text()).not.toContain(TEXT);
   });
+});
+
+it('the language chosen at the sign-in form: what is typed stays, nothing of it is written anywhere, and the app keeps it', async () => {
+  localStorage.clear();
+  localStorage.setItem('courseline.welcome', 'done');
+  await open('/courses');
+  const fields = () => [...el.querySelectorAll('input')].map((i) => i.value);
+  await type(el.querySelector('input[placeholder^="https"]'), 'school.instructure.com');
+  await type(el.querySelector<HTMLInputElement>('input[type=password]'), SAM);
+  const before = fields();
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })); // the dropdown asks
+  const field = el.querySelector('input[type=password]');
+  await choose(dropdown('Language')!, 'Español');
+  expect(text()).toContain('Iniciar sesión');
+  expect(fields()).toEqual(before);
+  expect(el.querySelector('input[type=password]')).toBe(field); // the same field, not a new one filled in
+  expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie])).not.toContain('SAMSECRET');
+  await act(async () => el.querySelector('form')!.requestSubmit());
+  await settle();
+  expect([atForm(), localStorage.getItem('courseline.language')]).toEqual([false, 'es']);
+  expect(el.querySelector('[title="Cerrar sesión"]')).not.toBeNull();
+  await press('Cerrar sesión');
+  expect(text()).toContain('Iniciar sesión');
+  await choose(dropdown('Idioma')!, 'English');
 });
 
 it('Courseline’s server down at the start: still signed in, and no word of the student’s connection', async () => {
