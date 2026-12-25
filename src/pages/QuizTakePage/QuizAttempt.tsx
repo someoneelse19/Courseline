@@ -80,6 +80,11 @@ function useTimeLeft(courseId: number, quizId: number, sub: QuizSubmission): num
   return end == null ? null : end - now;
 }
 
+/** What is jumped to stops under what stays on top: the course header, and below `lg` the line with the time. */
+const JUMP_ROOM = 'scroll-mt-[calc(var(--course-header,0px)+4rem)] lg:scroll-mt-[calc(var(--course-header,0px)+1.75rem)]';
+/** The same for a field or button reached with the Tab key. */
+const FIELD_ROOM = '[&_:is(input,textarea,button)]:scroll-mt-[calc(var(--course-header,0px)+4.5rem)]';
+
 function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, questions }: Props & { questions: QuizQuestion[] }) {
   const api = useApi();
   const attempt: Attempt = useMemo(
@@ -147,107 +152,132 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     if (timeUp) document.querySelector('main')?.scrollTo?.({ top: 0 });
   }, [timeUp]);
 
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
-      {timeUp && (
-        <Card className="lg:col-span-2">
-          <div role="status">
-            <Spinner label={timeUpText(closing)} />
-          </div>
-          {problem && (
-            <div className="mt-3 space-y-2">
-              <ErrorMessage action error={problem} />
-              <p className="text-sm">{t('Canvas has not confirmed it yet. Keep this page open: Courseline tries again every half minute. The answers marked as saved are in Canvas.')}</p>
-            </div>
-          )}
-        </Card>
-      )}
-      {/* Nothing can be changed any more once the time is up. */}
-      <div className="min-w-0 space-y-4" {...(timeUp && { inert: '' })}>
-        {flagError && <ErrorMessage action error={flagError} />}
-        {questions.map((q) => (
-          <QuestionCard
-            key={q.id}
-            q={q}
-            number={numberOf.get(String(q.id)) ?? null}
-            flagged={!!flags[String(q.id)]}
-            onFlag={() => void flag(q)}
-            state={saver.states[String(q.id)]}
-          >
-            <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} note={
-                <>
-                  <TimeLeft ms={timeLeft} endAt={sub.end_at} tight className="mr-auto" />
-                  <SaveNote state={saver.states[String(q.id)]} />
-                </>
-              } handingIn={handingIn} onUploading={(on) => void (on ? uploading.current.add(String(q.id)) : uploading.current.delete(String(q.id)))} />
-          </QuestionCard>
-        ))}
-      </div>
+  const timed = timeLeft != null || !!sub.end_at;
+  const side = useRef<HTMLElement>(null);
+  const toEnd = () => {
+    side.current?.scrollIntoView();
+    side.current?.focus({ preventScroll: true }); // the keyboard and a screen reader go on from there
+  };
 
-      {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
-      <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]">
-        <TimeLeft ms={timeLeft} endAt={sub.end_at} />
-        {closing && timeLeft != null && <p className="text-xs text-muted">{closingText(early)}</p>}
-        <Card title={t('Questions')}>
-          <ol className="grid grid-cols-5 gap-1.5">
-            {questions.map((q) => {
-              const n = numberOf.get(String(q.id));
-              if (n == null) return null;
-              const done = isAnswered(q, answers[String(q.id)] ?? null);
-              const cls = `relative flex h-8 items-center justify-center rounded-md text-xs font-medium ${done ? 'bg-accent-600 text-white' : 'bg-fill'}`;
-              const label = t('Question {n}', { n }) + (done ? ` · ${t('answered')}` : '') + (flags[String(q.id)] ? ` · ${t('flagged')}` : '');
-              return (
-                <li key={q.id}>
-                  <a
-                    href={`#question-${q.id}`}
-                    onClick={(e) => {
-                      e.preventDefault(); // no step in the history for Back to undo
-                      document.getElementById(`question-${q.id}`)?.scrollIntoView();
-                    }}
-                    aria-label={label}
-                    className={cls}
-                  >
-                    {n}
-                    {flags[String(q.id)] && <FlagDot />}
-                  </a>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="mt-3 text-xs text-muted">{t('{n} of {total} answered', { n: answered, total: numbered.length })}</p>
-        </Card>
-        <Card>
-          {problem && !timeUp && (
-            <div className="mb-3">
-              <ErrorMessage action error={problem} />
-            </div>
-          )}
-          {handingIn ? (
-            <Spinner label={t('Submitting…')} />
-          ) : confirming ? (
-            <div className="space-y-2">
-              <p className="text-sm">
-                {answered < numbered.length
-                  ? tn(numbered.length - answered, '{n} of {total} questions is not answered. Submit anyway?', '{n} of {total} questions are not answered. Submit anyway?', { total: numbered.length })
-                  : t('Submit this attempt? You cannot change it afterwards.')}
-              </p>
-              <div className={actionsClass}>
-                <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
-                  {t('Keep working')}
-                </button>
-                <button type="button" onClick={() => void handIn()} className={buttonClass('primary', 'sm')}>
-                  {t('Submit')}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass('primary')} w-full justify-center`}>
-              {t('Submit quiz')}
+  return (
+    <div>
+      {timed && !timeUp && (
+        <>
+          {/* Above `lg` the side column has the time and stays; under it that column is after the questions, so the time
+              stays here: on top, under the course header where that one stays (CourseLayout.tsx), 1px behind it. */}
+          <div className="sticky top-[calc(var(--course-header,0px)-1rem-1px)] z-10 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-separator bg-page px-4 py-1.5 md:-top-6 md:-mx-6 md:px-6 lg:hidden [@media(min-height:640px)_and_(min-width:48rem)]:top-[calc(var(--course-header,0px)-0.75rem-1px)]">
+            <TimeLeft ms={timeLeft} endAt={sub.end_at} line tight />
+            <button type="button" onClick={toEnd} className={buttonClass('ghost', 'sm')}>
+              {t('Questions and Submit')}
+              <UiIcon name="chevronDown" className="ml-1 h-4 w-4" />
             </button>
-          )}
-          <p className="mt-3 text-xs text-muted">{t('Each answer is saved in Canvas as you give it.')}</p>
-        </Card>
-      </aside>
+          </div>
+          {closing && timeLeft != null && <p className="mb-4 text-xs text-muted lg:hidden">{closingText(early)}</p>}
+        </>
+      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
+        {timeUp && (
+          <Card className="lg:col-span-2">
+            <div role="status">
+              <Spinner label={timeUpText(closing)} />
+            </div>
+            {problem && (
+              <div className="mt-3 space-y-2">
+                <ErrorMessage action error={problem} />
+                <p className="text-sm">{t('Canvas has not confirmed it yet. Keep this page open: Courseline tries again every half minute. The answers marked as saved are in Canvas.')}</p>
+              </div>
+            )}
+          </Card>
+        )}
+        {/* Nothing can be changed any more once the time is up. */}
+        <div className="min-w-0 space-y-4" {...(timeUp && { inert: '' })}>
+          {flagError && <ErrorMessage action error={flagError} />}
+          {questions.map((q) => (
+            <QuestionCard
+              key={q.id}
+              q={q}
+              number={numberOf.get(String(q.id)) ?? null}
+              flagged={!!flags[String(q.id)]}
+              onFlag={() => void flag(q)}
+              state={saver.states[String(q.id)]}
+            >
+              <QuestionInput q={q} value={answers[String(q.id)] ?? null} onChange={(v, typing) => change(q, v, typing)} courseId={courseId} quizId={quizId} note={
+                  <>
+                    <TimeLeft ms={timeLeft} endAt={sub.end_at} tight className="mr-auto" />
+                    <SaveNote state={saver.states[String(q.id)]} />
+                  </>
+                } handingIn={handingIn} onUploading={(on) => void (on ? uploading.current.add(String(q.id)) : uploading.current.delete(String(q.id)))} />
+            </QuestionCard>
+          ))}
+        </div>
+
+        {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
+        <aside ref={side} tabIndex={-1} className={`space-y-4 outline-none ${JUMP_ROOM} lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]`}>
+          <div className="max-lg:hidden">
+            <TimeLeft ms={timeLeft} endAt={sub.end_at} />
+          </div>
+          {closing && timeLeft != null && <p className="max-lg:hidden text-xs text-muted">{closingText(early)}</p>}
+          <Card title={t('Questions')}>
+            <ol className="grid grid-cols-5 gap-1.5">
+              {questions.map((q) => {
+                const n = numberOf.get(String(q.id));
+                if (n == null) return null;
+                const done = isAnswered(q, answers[String(q.id)] ?? null);
+                const cls = `relative flex h-8 items-center justify-center rounded-md text-xs font-medium ${done ? 'bg-accent-600 text-white' : 'bg-fill'}`;
+                const label = t('Question {n}', { n }) + (done ? ` · ${t('answered')}` : '') + (flags[String(q.id)] ? ` · ${t('flagged')}` : '');
+                return (
+                  <li key={q.id}>
+                    <a
+                      href={`#question-${q.id}`}
+                      onClick={(e) => {
+                        e.preventDefault(); // no step in the history for Back to undo
+                        document.getElementById(`question-${q.id}`)?.scrollIntoView();
+                      }}
+                      aria-label={label}
+                      className={cls}
+                    >
+                      {n}
+                      {flags[String(q.id)] && <FlagDot />}
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+            <p className="mt-3 text-xs text-muted">{t('{n} of {total} answered', { n: answered, total: numbered.length })}</p>
+          </Card>
+          <Card>
+            {problem && !timeUp && (
+              <div className="mb-3">
+                <ErrorMessage action error={problem} />
+              </div>
+            )}
+            {handingIn ? (
+              <Spinner label={t('Submitting…')} />
+            ) : confirming ? (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  {answered < numbered.length
+                    ? tn(numbered.length - answered, '{n} of {total} questions is not answered. Submit anyway?', '{n} of {total} questions are not answered. Submit anyway?', { total: numbered.length })
+                    : t('Submit this attempt? You cannot change it afterwards.')}
+                </p>
+                <div className={actionsClass}>
+                  <button type="button" onClick={() => setConfirming(false)} className={buttonClass('secondary', 'sm')}>
+                    {t('Keep working')}
+                  </button>
+                  <button type="button" onClick={() => void handIn()} className={buttonClass('primary', 'sm')}>
+                    {t('Submit')}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass('primary')} w-full justify-center`}>
+                {t('Submit quiz')}
+              </button>
+            )}
+            <p className="mt-3 text-xs text-muted">{t('Each answer is saved in Canvas as you give it.')}</p>
+          </Card>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -255,13 +285,14 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 /**
  * The time left, red in the last minute; until Canvas has said it, when the attempt ends, as plain text; nothing for an
  * attempt with no end. A `timer` is not read out as it changes.
- * `tight`: only the clock and the time on a phone, where the words do not fit beside the editor's button.
+ * `line`: in the line that stays on top, without a box of its own.
+ * `tight`: only the clock and the time on a phone, where the words do not fit beside a button.
  */
-function TimeLeft({ ms, endAt, tight = false, className = '' }: { ms: number | null; endAt?: string | null; tight?: boolean; className?: string }) {
+function TimeLeft({ ms, endAt, tight = false, line = false, className = '' }: { ms: number | null; endAt?: string | null; tight?: boolean; line?: boolean; className?: string }) {
   if (ms == null) return endAt ? <p className={`text-sm text-muted ${className}`}>{t('Ends at {time}', { time: formatEnd(endAt) })}</p> : null;
   const time = formatTimeLeft(ms);
   return (
-    <div role="timer" className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium tabular-nums ${ms < 60_000 ? 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-300' : 'border-edge'} ${className}`}>
+    <div role="timer" className={`flex items-center gap-2 text-sm font-medium tabular-nums ${line ? '' : 'rounded-xl border px-3 py-2'} ${ms < 60_000 ? 'border-red-300 text-red-700 dark:border-red-800 dark:text-red-300' : 'border-edge'} ${className}`}>
       <UiIcon name="clock" className="h-4 w-4" />
       <span className={tight ? 'max-sm:sr-only' : ''}>{ms <= 0 ? t('Time is up') : t('Time left: {time}', { time })}</span>
       {tight && (
@@ -278,7 +309,7 @@ const FlagDot = () => <span className="absolute -right-0.5 -top-0.5 h-2 w-2 roun
 function QuestionCard({ q, number, flagged, onFlag, state, children }: { q: QuizQuestion; number: number | null; flagged: boolean; onFlag: () => void; state: SaveState | undefined; children: React.ReactNode }) {
   const kind = kindOf(q);
   return (
-    <section id={`question-${q.id}`} className="scroll-mt-24 rounded-xl border border-edge bg-surface p-4">
+    <section id={`question-${q.id}`} className={`${JUMP_ROOM} rounded-xl border border-edge bg-surface p-4 ${FIELD_ROOM}`}>
       {kind !== 'none' && (
         <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="text-sm font-semibold">{t('Question {n}', { n: number ?? '' })}</h3>

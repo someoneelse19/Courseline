@@ -223,7 +223,7 @@ describe('QuizTakePage', () => {
       await later(10_000);
       expect(clock().textContent).toMatch(/Time left: 0:5\d/);
       expect(clock().className).toContain('text-red');
-      expect(clock().className.replace(/ mr-auto/, '')).toBe(host.querySelector('[role=timer]')!.className.trimEnd());
+      expect(clock().className.replace(/ mr-auto/, '')).toBe(host.querySelector('aside [role=timer]')!.className.trimEnd());
     });
 
     it('is saved once typing pauses, and closing the editor never asks or loses it', async () => {
@@ -260,6 +260,37 @@ describe('QuizTakePage', () => {
       expect(document.querySelector('[role=dialog]')!.textContent).not.toContain('Not saved');
       await click(inDialog('Back to the quiz')!);
       expect(editor()).toBeNull();
+    });
+  });
+
+  describe('the line that stays on top, where the side column is below the questions', () => {
+    const line = () => button('Questions and Submit')?.parentElement;
+    beforeEach(() => {
+      subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken' } as QuizSubmission];
+    });
+
+    it('has the time left, not read out, and goes to the question list and Submit', async () => {
+      const jumps: Element[] = [];
+      Element.prototype.scrollIntoView = function () {
+        jumps.push(this);
+      };
+      subs = [{ ...subs[0], end_at: new Date(Date.now() + 600_000).toISOString() }];
+      await render();
+      await click(button('Resume attempt'));
+      expect(line()!.querySelector('[role=timer]')!.textContent).toContain('Time left: ');
+      expect(line()!.closest('[aria-live], [role=status], [role=alert]')).toBeNull();
+      await click(button('Questions and Submit'));
+      const side = button('Submit quiz').closest('aside')!;
+      expect(jumps).toEqual([side]);
+      expect(document.activeElement).toBe(side);
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+
+    it('is not there for an attempt with no end', async () => {
+      await render();
+      await click(button('Resume attempt'));
+      expect(button('Submit quiz')).toBeDefined();
+      expect(line()).toBeUndefined();
     });
   });
 
