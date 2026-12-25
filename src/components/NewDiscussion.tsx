@@ -89,7 +89,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
           />
         )}
         <div className="flex justify-end">
-          <button type="button" onClick={() => discardFirst(draft.typed, () => (draft.forget(), onClose()))} disabled={sending} className={buttonClass('secondary', 'sm')}>
+          <button type="button" onClick={() => discardFirst(draft.typed || attach.files.length > 0, () => (draft.forget(), onClose()))} disabled={sending} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
         </div>

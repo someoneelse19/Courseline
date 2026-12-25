@@ -247,6 +247,24 @@ it('Cancel forgets a new discussion once that is answered, and closes at once wh
   expect(title()).toBeNull();
 });
 
+const attachFile = () =>
+  act(async () => {
+    const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'notes.pdf')] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+it('Cancel asks when a new discussion has only a file attached', async () => {
+  await go('/topics/1');
+  await press('New discussion');
+  await attachFile();
+  await press('Cancel');
+  expect(await answer('Keep working')).toBe('Discard what you typed?');
+  expect(host.textContent).toContain('notes.pdf');
+  await press('Cancel');
+  await answer('Discard');
+  expect(title()).toBeNull();
+});
+
 it('a reply comes back with the one it answers, never in another discussion, and is gone once sent', async () => {
   await go('/topic/5');
   await press('Reply to Ana');

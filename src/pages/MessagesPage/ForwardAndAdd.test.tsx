@@ -65,6 +65,12 @@ const type = (label: string, value: string) =>
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, value);
     box.dispatchEvent(new Event('input', { bubbles: true }));
   });
+const attachFile = () =>
+  act(async () => {
+    const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'notes.pdf')] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 const submit = () => act(async () => host.querySelector('form')!.requestSubmit());
 
 const thread: Conversation = {
@@ -107,6 +113,19 @@ describe('Cancel', () => {
     expect(onClose).not.toHaveBeenCalled();
     await click('Cancel');
     await answer('Discard');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks when only a file is attached', async () => {
+    const onClose = vi.fn();
+    await render('/messages/1', <ForwardForm conversation={thread} onClose={onClose} />);
+    await attachFile();
+    await click('Cancel');
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
+    expect(host.textContent).toContain('notes.pdf');
+    await click('Remove notes.pdf');
+    await click('Cancel');
+    expect(question()).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

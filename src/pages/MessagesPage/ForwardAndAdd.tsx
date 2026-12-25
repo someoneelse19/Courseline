@@ -84,7 +84,7 @@ export function ForwardForm({ conversation, onClose }: { conversation: Conversat
     >
       <Pane
         title={t('Forward “{subject}”', { subject: conversation.subject?.trim() || t('No subject') })}
-        onClose={() => discardFirst(!!text.trim(), onClose)}
+        onClose={() => discardFirst(!!text.trim() || attach.files.length > 0, onClose)}
         footer={<Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={to.length > 0} onSend={() => void send()} label={t('Add a message')} />}
       >
         <CourseSelect value={courseId} onChange={setCourseId} />
