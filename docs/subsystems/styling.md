@@ -141,7 +141,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 ## The same thing on every page
 
 - **One word for one thing**, in each language. Handing work in is "Submit" ("Entregar" in Spanish and Portuguese, and what
-  was handed in is "entrega"; "Enviar" is for messages, reviews and files). A grade is "Nota" or "Calificación", so a calendar note is
+  was handed in is "entrega"; "Enviar" is for messages, reviews and files). A grade is "Calificación" in Spanish, never "Nota", and
+  "Nota" in Portuguese; the score of one assignment is "Puntuación" in Spanish. "Nota" is read as a grade in both, so a calendar note is
   "Recordatorio" / "Lembrete"; a discussion is "Foro" in Spanish. "All assignments" is only the list of every course.
 - **Titles:** a page, course, group or community has `pageTitleClass` (`PageTitle`); one thing inside it (an assignment, a
   discussion, a quiz, a page) has `itemTitleClass`. Messages' title is smaller on a phone, where it shares a row with buttons.
