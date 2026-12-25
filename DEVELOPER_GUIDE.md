@@ -6,7 +6,8 @@ only the pages your task needs.** Each topic has one page in [`docs/`](docs/).
 **Audience:** any developer (or AI assistant) opening this codebase for the first time. No prior knowledge of Canvas
 or of this project is assumed. Basic React + TypeScript is.
 
-> `README.md` is the short public version (setup, token, Canvas API notes); where the two disagree, this guide is newer.
+> `README.md` is the public page, written for students first (what the app does, how to start, privacy, license); where the
+> two disagree, this guide is newer.
 > The browser extension (`extension-edition` branch only) has its own `extension/README.md`, with manual checks in
 > `extension/TESTING.md`. The guide, `docs/` and `README.md` are the same files on `main` and `extension-edition`.
 
@@ -63,8 +64,8 @@ What it gives you over Canvas itself:
   the teacher built the course from Pages or from Modules.
 - An **in-app file viewer** for PDF, Word, Excel, PowerPoint, images and code, with page numbers, typed zoom and an
   explicit Download button. Nothing downloads unless you press that button.
-- An **in-depth grades page** per course: grade over time, assignment groups, what-if scores, goal calculator, and an
-  estimate of the class median grade.
+- An **in-depth grades page** per course: grade over time, assignment groups, what-if scores, and an estimate of the
+  class median grade.
 - **Messages**: Canvas's Inbox as texting-style threads named by their subject, with replies, new messages to teachers
   and classmates, and attachments with previews.
 - **Announcements and discussions** with their replies as the same kind of conversation: read them, see which are new,

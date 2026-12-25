@@ -8,6 +8,8 @@
   loaded unpacked (see `extension/README.md`).
 - For `npm run e2e` (`extension-edition` only) and `npm run visual`: Google Chrome (set `CHROME_PATH` if it is not in the
   usual place).
+- A current browser: Chrome or Edge 111, Safari 16.4 or Firefox 128, or newer, because Tailwind 4 uses modern CSS (zoom in
+  Word and PowerPoint previews needs Firefox 126).
 - Internet during `npm install` (the spreadsheet library downloads from `cdn.sheetjs.com`, not from npm).
 
 ## Commands
@@ -100,7 +102,7 @@ with a real token in `.env`.
 ## Getting a token
 
 Canvas → Account → Settings → Approved Integrations → **+ New Access Token**. Set an expiry. Copy it immediately.
-Some schools disable personal tokens; then use the browser extension on `extension-edition` (README, "Use it without a token"), or
+Some schools disable personal tokens; then use the browser extension on `extension-edition` ([Setting it up](subsystems/extension-mode.md#setting-it-up-and-what-it-shows)), or
 OAuth2, which is not implemented. The API-token edition on `main` has no way in without a token (the choices are in
 [Security, open decisions](security.md#open-decisions-the-owners)).
 
