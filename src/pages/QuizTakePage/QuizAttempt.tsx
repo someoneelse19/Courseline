@@ -10,7 +10,7 @@ import { formatEnd, formatPoints } from '../../lib/format';
 import { forgetReached, formatTimeLeft, inOrder, isAnswered, kindOf, readReached, saveReached, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
-import { timeUpText, useHandIn } from './useHandIn';
+import { closingText, timeUpText, useHandIn } from './useHandIn';
 
 // The open attempt: its questions (all on one page, or one at a time as the quiz says), each answer saved as it is
 // given, flags, the time left, and handing it in (useHandIn.ts).
@@ -87,7 +87,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const noGoingBack = oneAtATime && !!quiz.cant_go_back;
   const [index, setIndex] = useState(() => (noGoingBack ? Math.min(readReached(sub.id, attempt.attempt), questions.length - 1) : 0));
   const [confirming, setConfirming] = useState(false);
-  const timeLeft = useTimeLeft(courseId, quizId, sub);
+  const timeInCanvas = useTimeLeft(courseId, quizId, sub);
 
   // The questions to answer, numbered; text between them has no number.
   const numbered = questions.filter((q) => kindOf(q) !== 'none');
@@ -117,14 +117,14 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 
   const answersRef = useRef(answers);
   answersRef.current = answers;
-  const { handIn, handingIn, timeUp, closing, problem, hurry } = useHandIn({
+  const { handIn, handingIn, timeUp, closing, problem, hurry, timeLeft } = useHandIn({
     courseId,
     quizId,
     quiz,
     endAt: sub.end_at,
     attempt,
     saver,
-    timeLeft,
+    timeLeft: timeInCanvas,
     onHandedIn: (result, forTime) => {
       forgetReached(sub.id, attempt.attempt);
       // The questions whose answer on the page is not the one Canvas has: refused, or not a number yet and never sent.
@@ -200,6 +200,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
       {/* Sticks under the course header while it is sticky (CourseLayout.tsx: a window at least 640px tall). */}
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start [@media(min-height:640px)_and_(min-width:64rem)]:top-[calc(var(--course-header,0px)+0.25rem)]">
         <TimeLeft ms={timeLeft} endAt={sub.end_at} />
+        {closing && timeLeft != null && <p className="text-xs text-muted">{closingText()}</p>}
         <Card title={t('Questions')}>
           <ol className="grid grid-cols-5 gap-1.5">
             {questions.map((q, i) => {

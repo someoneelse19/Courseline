@@ -218,6 +218,7 @@ describe('QuizTakePage', () => {
     });
 
     it('has the time left in its editor, not read out as it changes, and red in the last minute', async () => {
+      quiz = { ...quiz, time_limit: 30 };
       api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 63 });
       await openEditor({ end_at: new Date(Date.now() + 63_000).toISOString() });
       const clock = () => document.querySelector('[role=dialog] [role=timer]')!;
@@ -436,6 +437,8 @@ describe('QuizTakePage', () => {
       canvas(never);
       await begin(20);
       await choose(1);
+      expect(host.querySelector('[role=timer]')!.textContent).toContain('0:14'); // the time there is, not Canvas's
+      expect(host.textContent).toContain('The quiz closes 6 seconds after that.');
       await later(14_500);
       expect(host.textContent).toContain('The quiz is closing. Submitting your answers…');
       await later(4000);

@@ -140,8 +140,11 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
     if (hurry && !forTime.current) retry();
   }, [hurry, retry]);
 
-  return { handIn, handingIn, timeUp, closing, problem, hurry };
+  return { handIn, handingIn, timeUp, closing, problem, hurry, timeLeft: timeLeft == null ? null : left };
 }
+
+/** Under the clock when the attempt ends with the quiz: the time shown is the time there is to answer. */
+export const closingText = () => t('The quiz closes {n} seconds after that. Courseline submits it before, because Canvas takes nothing once it is closed.', { n: BEFORE_CLOSING_MS / 1000 });
 
 /** What the student sees while the attempt is handed in because the time is up. */
 export const timeUpText = (closing: boolean) => (closing ? t('The quiz is closing. Submitting your answers…') : t('Time is up. Submitting your answers…'));

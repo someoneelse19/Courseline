@@ -1396,6 +1396,7 @@ export const es: Record<string, string> = {
   'Canvas did not save {n} answers. Look at the questions marked in red, then submit again.': 'Canvas no guardó {n} respuestas. Revisa las preguntas marcadas en rojo y vuelve a entregar.',
   'Canvas did not answer.': 'Canvas no respondió.',
   'Time is up. Submitting your answers…': 'Se acabó el tiempo. Entregando tus respuestas…',
+  'The quiz closes {n} seconds after that. Courseline submits it before, because Canvas takes nothing once it is closed.': 'El cuestionario se cierra {n} segundos después. Courseline lo entrega antes, porque Canvas no acepta nada una vez cerrado.',
   'The quiz is closing. Submitting your answers…': 'El cuestionario se cierra. Entregando tus respuestas…',
   'Canvas has not confirmed it yet. Keep this page open: Courseline tries again every half minute. The answers marked as saved are in Canvas.': 'Canvas todavía no lo ha confirmado. Deja esta página abierta: Courseline lo intenta de nuevo cada medio minuto. Las respuestas marcadas como guardadas están en Canvas.',
   'The time was up, and Canvas did not take your last answer to question {list}. If it had saved an earlier answer to it, that one counts.': 'Se acabó el tiempo y Canvas no aceptó tu última respuesta a la pregunta {list}. Si había guardado una respuesta anterior, cuenta esa.',
