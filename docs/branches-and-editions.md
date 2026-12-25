@@ -66,4 +66,5 @@ Checklist before making it public:
   without a separate written license). Check the `Required Notice:` line at the top has the name you want shown publicly.
 - Check the CI run for `main` goes green on GitHub (it runs on pushes to `main` and on pull requests, and installs with
   `npm ci`, which needs internet access to `cdn.sheetjs.com`).
-- Remember the README's security note: this app is for personal use until the token is moved behind a backend.
+- Remember that courseline.app is open to every student while the token is still kept in the browser (risk 1, open):
+  see [who the site is for](security.md#who-courselineapp-is-for).

@@ -28,7 +28,7 @@ export function PrivacyPage() {
         </Section>
         <Section title={t('Your token')}>
           <p>{t('A Canvas access token can do almost everything you can do in Canvas: read your grades and messages, submit work and write in your name.')}</p>
-          <p>{t('It is saved encrypted in this browser, and deleted from it when you log out. A harmful browser extension, or someone using your unlocked computer, could still use it.')}</p>
+          <p>{t('It is saved encrypted in this browser, and deleted from it when you log out. A harmful script on this page, a harmful browser extension, or someone using your unlocked computer, could still use it.')}</p>
         </Section>
         <Section title={t('What passes through Courseline’s server')}>
           <p>{t('On courseline.app, everything between you and Canvas goes through a small server at api.courseline.app, run on Cloudflare: your token, and what you read, write, upload and download. It passes each request on to Canvas, and is set up to keep no copy and no log.')}</p>

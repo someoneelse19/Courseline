@@ -29,6 +29,7 @@ describe('API-token edition', () => {
     expect(text).toContain('Access token');
     expect(text).not.toMatch(/extension/i);
     expect(el.querySelector('input[type="password"]')).not.toBeNull();
+    expect(el.querySelector('a[target="_blank"][href$="#start-using-it"] [data-leave-label]')).not.toBeNull(); // the README's steps, in a new tab
     act(() => root.unmount());
   });
 });
