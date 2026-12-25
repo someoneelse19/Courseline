@@ -6,7 +6,7 @@ import { question } from '../../test/question';
 import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
 import { watchQuietFocus } from '../../lib/quietFocus';
 import { QuizTakePage } from './QuizTakePage';
-import { TYPING_PAUSE_MS } from './useAnswerSaver';
+import { forgetAttempts, TYPING_PAUSE_MS } from './useAnswerSaver';
 
 // Taking a classic quiz: the start screen, an attempt answered and handed in, and the quizzes sent to Canvas.
 
@@ -52,6 +52,7 @@ vi.mock('../../hooks/useCanvasData', () => ({
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
+  forgetAttempts();
   source = 'token';
   questions = twoQuestions;
   quiz = { id: 40, title: 'Gases', assignment_id: 7, allowed_attempts: 2, question_count: 2, points_possible: 2, question_types: ['multiple_choice_question', 'short_answer_question'] };
@@ -478,6 +479,57 @@ describe('QuizTakePage', () => {
       expect(button('Submit quiz') ?? button('Submit')).toBeDefined();
     });
 
+    it('a refusal after twelve seconds is one too: for Submit, and when the time is up', async () => {
+      canvas((writes) => new Promise((resolve, reject) => setTimeout(() => (writes.some((w) => w.id === 102) ? reject(new Error('not a number')) : resolve({})), 12_000)));
+      await begin(120);
+      await type('neon');
+      await later(14_000);
+      expect(host.querySelector('[role=alert][title="not a number"]')!.textContent).toBe('Not saved');
+      expect(host.textContent).not.toContain('No answer from Canvas yet');
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
+      await later(14_000);
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      expect(host.textContent).toContain('Canvas did not save 1 answer. Look at the question marked in red');
+      await later(120_000);
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent).toContain('did not take your last answer to question 2.');
+      expect(host.textContent).not.toContain('Canvas was slow');
+    });
+
+    it('left and opened again with a save still on its way: shows the last answers, and "Saved" only once Canvas has them', async () => {
+      let stored: Record<number, unknown> = {};
+      canvas((writes) => {
+        const read = { ...stored };
+        return new Promise((resolve) =>
+          setTimeout(() => {
+            stored = { ...read, ...Object.fromEntries(writes.map((w) => [w.id, w.answer])) };
+            resolve({});
+          }, writes[0].answer === 'neon' && !read[102] ? 18_000 : 100),
+        );
+      });
+      await begin(600);
+      await choose(0);
+      await later(500);
+      await type('neon');
+      await later(1000);
+      await choose(1);
+      await later(10_500);
+      expect(stored).toEqual({ 101: 2 });
+      act(() => root.unmount());
+      root = createRoot(host);
+      await render(); // Canvas's own answers are the old ones: none
+      await click(button('Resume attempt'));
+      expect(host.querySelectorAll<HTMLInputElement>('input[type=radio]')[1].checked).toBe(true);
+      expect(host.querySelector<HTMLInputElement>('input[type=text]')!.value).toBe('neon');
+      await choose(0);
+      await later(1000);
+      expect(host.textContent).not.toMatch(/Saved/);
+      await later(30_000);
+      expect(stored).toEqual({ 101: 1, 102: 'neon' });
+      expect(host.textContent).toMatch(/Saved/);
+    });
+
     it('a refused answer still stops a Submit before that', async () => {
       canvas(() => refuse());
       await begin(600);
@@ -549,6 +601,7 @@ describe('QuizTakePage', () => {
           expect(named).toEqual(expect.arrayContaining(lost));
           if (speed <= 1600) expect([lost, named]).toEqual([[], []]);
           await click(button('Back to the quiz'));
+          forgetAttempts();
         }
       });
     });

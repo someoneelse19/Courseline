@@ -41,6 +41,8 @@
 
 - Taking a quiz: with the same attempt open in two tabs or devices, saves at the same moment can still undo each other
   ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more.
+  A reload forgets what was still on its way: an answer Canvas had not taken by then is not sent again, and the page
+  shows what Canvas has.
   A tab in the background keeps the time on a computer (`lib/steadyTimer.ts`), but a phone stops a page it does not show:
   a quiz that closes while Courseline is in the background there is left to Canvas, with the answers saved so far.
 

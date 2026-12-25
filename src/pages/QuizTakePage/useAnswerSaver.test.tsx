@@ -1,7 +1,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAVE_LIMIT_MS, useAnswerSaver } from './useAnswerSaver';
+import { CanvasApiError } from '../../api/client';
+import { forgetAttempts, SAVE_LIMIT_MS, useAnswerSaver } from './useAnswerSaver';
 
 // Answers saved as they are given: once typing pauses, one request at a time, the newest answer last.
 
@@ -20,9 +21,10 @@ const api = {
 vi.mock('../../context/AuthContext', () => ({ useApi: () => api }));
 
 const attempt = { submissionId: 9, attempt: 1, validationToken: 'tok' };
+let readAt = 0;
 let saver: ReturnType<typeof useAnswerSaver>;
 function Probe() {
-  saver = useAnswerSaver(attempt);
+  saver = useAnswerSaver(attempt, readAt);
   return null;
 }
 
@@ -30,6 +32,7 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(async () => {
   vi.useFakeTimers();
+  forgetAttempts();
   calls = [];
   host = document.createElement('div');
   root = createRoot(host);
@@ -271,6 +274,7 @@ describe('useAnswerSaver', () => {
         if (each <= 1600) expect([lacking(last), named]).toEqual([[], []]);
         await later(20_000);
         await act(async () => root.unmount());
+        forgetAttempts();
         root = createRoot(host);
         await act(async () => root.render(<Probe />));
       }
@@ -331,6 +335,235 @@ describe('useAnswerSaver', () => {
       await later(3000);
       expect(refused).toEqual(['7']);
       expect(Object.values(saver.states).filter((state) => state === 'saved')).toHaveLength(44);
+    });
+
+    /** Canvas refuses 'bad', after as long as a save takes. */
+    const refusingBad = () => {
+      const saves = api.answerQuizQuestions.getMockImplementation()!;
+      api.answerQuizQuestions.mockImplementation((attempt, writes) =>
+        writes.some((w) => w.answer === 'bad') ? later0(took(writes)).then(() => Promise.reject(new Error('not a number'))) : saves(attempt, writes),
+      );
+    };
+
+    it('a refusal that comes late is a refusal: in red with its reason, and named as not taken', async () => {
+      refusingBad();
+      took = () => 12_000;
+      answer(1, 'bad');
+      await later(11_000);
+      expect(saver.states['1']).toBe('unanswered');
+      await later(1500);
+      expect(saver.states['1']).toEqual({ error: 'not a number' });
+      expect(saver.notTaken()).toEqual(['1']);
+      await later(60_000);
+      expect(ids()).toEqual([[1]]); // not asked again
+      let refused: string[] | undefined;
+      void saver.flush().then((r) => (refused = r));
+      await later(13_000);
+      expect(refused).toEqual(['1']);
+      expect([saver.notTaken(), saver.unsure()]).toEqual([['1'], []]);
+      void saver.lastChance(10_000);
+      await later(10_500);
+      expect([saver.notTaken(), saver.unsure()]).toEqual([['1'], []]);
+      expect(saver.states['1']).toMatchObject({ error: expect.any(String) });
+    });
+
+    it('of several answers refused late, finds the one at fault: each alone, nothing beside it', async () => {
+      refusingBad();
+      let most = 0;
+      let open = 0;
+      const saves = api.answerQuizQuestions.getMockImplementation()!;
+      api.answerQuizQuestions.mockImplementation((attempt, writes) => {
+        most = Math.max(most, ++open);
+        return saves(attempt, writes).finally(() => open--);
+      });
+      took = () => 200;
+      answer(9, 'first');
+      answer(1, 'a');
+      answer(2, 'bad');
+      answer(3, 'c');
+      took = () => 12_000;
+      await later(120_000);
+      expect(ids()).toEqual([[9], [1, 2, 3], [1], [2], [3]]);
+      expect(most).toBe(1);
+      expect(saver.states).toEqual({ 9: 'saved', 1: 'saved', 2: { error: 'not a number' }, 3: 'saved' });
+      expect(stored).toEqual({ 9: 'first', 1: 'a', 3: 'c' });
+    });
+
+    it('a Submit with no time to try them all does not call the others refused, and finds out by itself', async () => {
+      refusingBad();
+      took = () => 12_000;
+      for (const id of [1, 2, 3, 4, 5]) answer(id, id === 4 ? 'bad' : 'a', 800);
+      let refused: string[] | undefined;
+      void saver.flush().then((r) => (refused = r));
+      for (let s = 0; !refused && s < 100; s++) await later(1000);
+      expect(refused).toContain('4');
+      expect(Object.values(saver.states).filter((s) => typeof s === 'object')).toEqual([]);
+      await later(120_000);
+      expect(saver.states).toEqual({ 1: 'saved', 2: 'saved', 3: 'saved', 4: { error: 'not a number' }, 5: 'saved' });
+    });
+
+    describe('when the student leaves and comes back', () => {
+      const leave = () => act(async () => root.unmount());
+      const comeBack = async () => {
+        readAt = Date.now();
+        root = createRoot(host);
+        await act(async () => root.render(<Probe />));
+      };
+      /** Question 2's save takes 18 seconds; question 1 is changed, and goes beside it. */
+      const slowOne = async () => {
+        took = () => 100;
+        answer(1, 'first');
+        await later(500);
+        took = (writes) => (writes[0].answer === 'slow' ? 18_000 : 100);
+        answer(2, 'slow');
+        answer(1, 'second');
+        await later(10_500);
+        expect(stored).toEqual({ 1: 'second' });
+      };
+
+      it.each(['lands', 'is refused', 'fails', 'never ends'])('the page left sends nothing more, and the newest answers stay: a late save that %s', async (how) => {
+        const saves = api.answerQuizQuestions.getMockImplementation()!;
+        let first = true;
+        api.answerQuizQuestions.mockImplementation((attempt, writes) => {
+          if (how === 'lands' || writes[0].answer !== 'slow' || !first) return saves(attempt, writes);
+          first = false;
+          if (how === 'never ends') return new Promise(() => {});
+          return later0(18_000).then(() => Promise.reject(how === 'fails' ? new CanvasApiError('down', 500, 'server') : new Error('no')));
+        });
+        await slowOne();
+        const before = ids().length;
+        await leave();
+        await later(1000);
+        expect(ids()).toHaveLength(before);
+        await comeBack();
+        expect([...saver.kept.values()].map((w) => w.answer).sort()).toEqual(['second', 'slow']);
+        expect(saver.states).toEqual({ 1: 'saving', 2: 'saving' }); // Canvas may lack them
+        answer(1, 'third');
+        await later(1000);
+        expect(saver.states['1']).toBe('saving'); // the late save may still undo it
+        took = () => 100;
+        await later(80_000);
+        expect(stored).toEqual({ 1: 'third', 2: 'slow' });
+        expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+        const sent = api.answerQuizQuestions.mock.calls.slice(before).flatMap(([, writes]) => writes.map((w) => w.answer));
+        expect(sent).not.toContain('second');
+      });
+
+      it('nothing follows the last send while the student is away, and the next page mends', async () => {
+        await slowOne();
+        answer(3, 'typed', 800);
+        await leave(); // goes now
+        const before = ids().length;
+        expect(ids().at(-1)).toEqual([3]);
+        await later(120_000);
+        expect(ids()).toHaveLength(before);
+        took = () => 100;
+        await comeBack();
+        await later(2000);
+        expect(stored).toEqual({ 1: 'second', 2: 'slow', 3: 'typed' });
+        expect(saver.states).toEqual({ 1: 'saved', 2: 'saved', 3: 'saved' });
+      });
+
+      const sentAfter = (n: number) => api.answerQuizQuestions.mock.calls.slice(n).flatMap(([, writes]) => writes.map((w) => w.answer));
+
+      it('does not mend from the page left, although its last save ends after the late one', async () => {
+        took = (writes) => (writes[0].answer === 'slow' ? 12_000 : 8000);
+        answer(2, 'slow');
+        answer(1, 'beside');
+        await later(11_000);
+        const before = ids().length;
+        await leave();
+        await later(60_000);
+        expect(sentAfter(before)).toEqual([]);
+      });
+
+      it('what waited for its turn on the page left is not sent over a newer answer from the new one', async () => {
+        took = (writes) => (writes[0].answer === 'slow' ? 9000 : 100);
+        answer(2, 'slow');
+        await later(1000);
+        answer(1, 'older');
+        await leave();
+        await comeBack();
+        answer(1, 'newer');
+        await later(60_000);
+        expect(sentAfter(0)).not.toContain('older');
+        expect(stored).toEqual({ 1: 'newer', 2: 'slow' });
+      });
+
+      it('mends what a save given up on after a minute undoes when it does land', async () => {
+        took = (writes) => (writes[0].answer === 'slow' ? 80_000 : 100);
+        answer(2, 'slow');
+        await later(30_000);
+        await leave();
+        await later(35_000);
+        took = () => 100;
+        await comeBack();
+        answer(1, 'new');
+        await later(5000);
+        expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+        await later(20_000);
+        expect(stored).toEqual({ 1: 'new', 2: 'slow' });
+      });
+
+      it('keeps an answer Canvas took while the new page was reading the questions, not one from before', async () => {
+        took = () => 1000;
+        answer(1, 'last');
+        await leave();
+        readAt = Date.now();
+        await later(1500);
+        root = createRoot(host);
+        await act(async () => root.render(<Probe />));
+        expect(saver.kept.get('1')?.answer).toBe('last');
+        await later(3000);
+        await leave();
+        await comeBack();
+        expect(saver.kept.size).toBe(0);
+      });
+
+      it('a hand-in begun on the page left stops once the attempt is open again', async () => {
+        await slowOne();
+        const old = saver;
+        void old.flush();
+        await leave();
+        await comeBack();
+        expect(old.replaced()).toBe(true);
+        expect(saver.replaced()).toBe(false);
+        answer(1, 'third');
+        await later(60_000);
+        expect(stored).toEqual({ 1: 'third', 2: 'slow' });
+      });
+
+      it('never says "Saved" for an answer Canvas lacks, nor "Not saved" for another than the refused ones, whenever the student leaves and comes back', async () => {
+        refusingBad();
+        for (let round = 0; round < 60; round++) {
+          await leave();
+          forgetAttempts();
+          await comeBack();
+          stored = {};
+          const last: Record<string, string> = {};
+          for (let step = 0; step < 14; step++) {
+            const pace = [100, 900, 4000, 12_000, 18_000, 25_000][(round * 7 + step * 5) % 6];
+            took = () => pace;
+            const id = 1 + ((round + step * step) % 4);
+            last[id] = round % 2 && (round + step) % 5 === 0 ? 'bad' : `${round}.${step}`;
+            answer(id, last[id], step % 3 ? 0 : 800);
+            await later([0, 300, 1500, 6000, 11_000][(round * 3 + step * 2) % 5]);
+            if ((round + step) % 4 === 0) {
+              await leave();
+              await later([0, 700, 9000][(round + step) % 3]);
+              await comeBack();
+            }
+          }
+          took = () => 100;
+          await later(200_000);
+          for (const [id, value] of Object.entries(last)) {
+            if (value !== 'bad') expect([round, id, stored[id]]).toEqual([round, id, value]);
+            const state = saver.states[id];
+            // No mark at all: saved before the page was opened again.
+            expect([round, id, state]).toEqual([round, id, value === 'bad' ? { error: 'not a number' } : state && 'saved']);
+          }
+        }
+      });
     });
 
     it('flush waits for a late save, sends nothing beside it, and goes on by itself', async () => {

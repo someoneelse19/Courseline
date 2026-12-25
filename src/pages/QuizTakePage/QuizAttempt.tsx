@@ -28,10 +28,11 @@ type Props = {
 
 export function QuizAttempt(props: Props) {
   const { sub } = props;
+  const [readAt] = useState(Date.now);
   const questions = useAttemptQuestions(sub.id, sub.attempt ?? null);
   if (questions.error) return <ErrorMessage error={questions.error} onRetry={questions.refetch} />;
   if (!questions.data) return <Spinner label={t('Opening the quiz…')} />;
-  return <AttemptBody {...props} questions={inOrder(questions.data)} />;
+  return <AttemptBody {...props} readAt={readAt} questions={inOrder(questions.data)} />;
 }
 
 /** How long to wait for Canvas to say how much time is left before asking again. */
@@ -85,14 +86,21 @@ const JUMP_ROOM = 'scroll-mt-[calc(var(--course-header,0px)+4rem)] lg:scroll-mt-
 /** The same for a field or button reached with the Tab key. */
 const FIELD_ROOM = '[&_:is(input,textarea,button)]:scroll-mt-[calc(var(--course-header,0px)+4.5rem)]';
 
-function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, questions }: Props & { questions: QuizQuestion[] }) {
+function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, questions, readAt }: Props & { questions: QuizQuestion[]; readAt: number }) {
   const api = useApi();
   const attempt: Attempt = useMemo(
     () => ({ submissionId: sub.id, attempt: sub.attempt ?? 1, validationToken: sub.validation_token ?? '', accessCode }),
     [sub.id, sub.attempt, sub.validation_token, accessCode],
   );
-  const saver = useAnswerSaver(attempt);
-  const [answers, setAnswers] = useState<Record<string, Answer>>(() => Object.fromEntries(questions.map((q) => [String(q.id), savedAnswer(q)])));
+  const saver = useAnswerSaver(attempt, readAt);
+  const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
+    Object.fromEntries(
+      questions.map((q) => {
+        const kept = saver.kept.get(String(q.id)); // given before the page was left, and Canvas may not have it
+        return [String(q.id), savedAnswer(kept ? { ...q, answer: kept.answer } : q)];
+      }),
+    ),
+  );
   const [flags, setFlags] = useState<Record<string, boolean>>(() => Object.fromEntries(questions.map((q) => [String(q.id), !!q.flagged])));
   const [flagError, setFlagError] = useState<Error | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -253,11 +261,11 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
             )}
             {handingIn ? (
               <div role="status">
-              <Spinner label={t('Submitting…')} />
-              {saver.waiting && !timeUp && (
-                <p className="text-sm">{t('Canvas has not answered your last save yet. Courseline waits for it, so that no answer is lost. This can take about a minute.')}</p>
-              )}
-            </div>
+                <Spinner label={t('Submitting…')} />
+                {saver.waiting && !timeUp && (
+                  <p className="text-sm">{t('Canvas has not answered your last save yet. Courseline waits for it, so that no answer is lost. This can take about a minute.')}</p>
+                )}
+              </div>
             ) : confirming ? (
               <div className="space-y-2">
                 <p className="text-sm">
