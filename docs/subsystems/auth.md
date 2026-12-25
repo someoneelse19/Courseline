@@ -136,6 +136,9 @@ before the cookie writes no note, it only deletes that. It then saves nothing, i
 it or seals it again. The others then save nothing and go on with what is saved. Sealing takes turns (`sealInTurn`), as two
 tabs could each make a key otherwise, and a tab that goes back to the form leaves the cookie secret while a sealed token is saved.
 
+**A refused token** ends only the sign-in it belongs to (`refusedHere`, `isSaved`): when another tab has saved another one since,
+that stays, with its cookie, and the tab whose token was refused goes on with it.
+
 **The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
 number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:
 if any answer could, one that comes late would bring the cookie back after signing out. It also deletes the cookies of all

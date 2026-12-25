@@ -142,9 +142,10 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     await open('server');
     answer = 'expired';
     await press('Try again');
+    await wait(700);
     expect(form()).toBe(true);
     expect(host.querySelector('[role=alert]')!.textContent).toContain('Canvas rejected the token');
-    expect(localStorage.getItem(KEY)).toBeNull();
+    await vi.waitFor(() => expect(localStorage.getItem(KEY)).toBeNull());
   });
 
   it('tries by itself when the connection is back, or the app is looked at again', async () => {

@@ -16,7 +16,7 @@ import { forgetUnsent } from '../lib/unsent';
 import { beginSession, finishEndings, hostedProxy, markEnded, noteSignOut, rawSaved, savedSession, sealInTurn, SignedOutMeanwhile, signOutCheck, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
 import type { AuthStatus, AuthValue, Tried } from './authValue';
 import { sameStudentSince, useSignInElsewhere, useSignOutElsewhere } from './otherTab';
-import { forgetSaved, nothingSaved, readSaved, sessionOf, type SignIn } from './savedSignIn';
+import { forgetSaved, isSaved, nothingSaved, readSaved, sessionOf, type SignIn } from './savedSignIn';
 
 // ⚠️ SECURITY. On courseline.app the token goes to the hosted proxy as soon as Canvas has taken it, and is from then on
 // only in a cookie no script can read (hostedSignIn.ts); a script can still act as the student while the page is open.
@@ -167,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (tried.current) tried.current.token = ''; // refused
     endSessions(mine, mineOnly ? null : other);
     if (!mineOnly || other === mine) forgetSaved();
-    saveTokenExpiry(null); // the reminder belongs to the token
+    if (!mineOnly || nothingSaved()) saveTokenExpiry(null); // the reminder belongs to the token
     if (!readSaved().sealed) forgetCookieKey(); // else another tab's token is sealed with it
     void deleteSavedData();
     forgetTrail();
@@ -381,8 +381,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signedOutThere = useCallback(() => sessionGone(new SignedOutMeanwhile().message), [sessionGone]);
   useSignOutElsewhere(sessionOf(creds), endSessions, signedOutThere);
   const signedInThere = useCallback(() => {
-    if (!formInUse.current && !nothingSaved()) goOnWith(readSaved(), ended?.owner ?? null, () => leave(true));
-  }, [ended, goOnWith, leave]);
+    if (formInUse.current || nothingSaved()) return;
+    goOnWith(readSaved(), ended?.owner ?? null, () => {
+      leave(true);
+      setError(error); // still why the form shows
+    });
+  }, [ended, error, goOnWith, leave]);
   useSignInElsewhere(!!ended && status === 'unauthenticated' && !!hostedProxy(), signedInThere);
 
   /** For requests of the page signed with `mine`: the same student's newer sign-in. One question for all that ask at once. */
@@ -400,6 +404,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next;
   }, []);
 
+  /** Canvas refused the token `page` was signed in with: that sign-in ends, not a newer one another tab has saved. */
+  const refusedHere = useCallback(
+    async (page: SignIn, reason: string) => {
+      const saved = await isSaved(credsRef.current ?? page);
+      if (firstRef.current !== page) return;
+      const { current: who } = userRef;
+      leave(!saved);
+      setError(reason);
+      setEnded({ owner: who && draftOwner(page.baseUrl, who.id) });
+    },
+    [leave],
+  );
+
   const api = useMemo(() => {
     const proxy = hostedProxy();
     const creds = first;
@@ -412,17 +429,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           onUnauthorized: (reason: string, ended?: SessionEnd) => {
             if (firstRef.current !== creds) return;
             if (ended) return sessionGone(reason);
-            const { current: who } = userRef;
-            leave(false);
-            setError(reason);
-            setEnded({ owner: who && draftOwner(creds.baseUrl, who.id) });
+            void refusedHere(creds, reason);
           },
           sessionSince: (gone) => sessionSince(creds, gone),
         })
       : snapshot && extensionActive
         ? createExtensionApi(snapshot)
         : null;
-  }, [first, leave, sessionGone, sessionSince, snapshot, extensionActive]);
+  }, [first, refusedHere, sessionGone, sessionSince, snapshot, extensionActive]);
 
   const apiRef = useRef(api);
   apiRef.current = api;

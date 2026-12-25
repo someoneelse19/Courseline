@@ -1,8 +1,8 @@
 // The sign-in saved on this computer: a session on the hosted proxy, a sealed token, or one from .env.
 
 import { saveUserId } from '../lib/savedUser';
-import { parseStored, type Credentials, type SealedCredentials } from '../lib/tokenVault';
-import { hostedProxy, savedSession, STORAGE_KEY, type SessionCredentials } from './hostedSignIn';
+import { open, parseStored, type Credentials, type SealedCredentials } from '../lib/tokenVault';
+import { hostedProxy, rawSaved, savedSession, STORAGE_KEY, type SessionCredentials } from './hostedSignIn';
 
 /** What signs the requests: the token itself, or a session whose token the hosted proxy keeps. */
 export type SignIn = Credentials | SessionCredentials;
@@ -36,6 +36,17 @@ export function nothingSaved(): boolean {
   } catch {
     return false;
   }
+}
+
+/** Whether what is saved is this sign-in, or nothing at all: not one that another tab has saved since. */
+export async function isSaved(mine: SignIn): Promise<boolean> {
+  const raw = rawSaved();
+  if (raw === null) return true;
+  const { creds, sealed } = readSaved();
+  const now = sealed ? await open(sealed) : creds;
+  if (rawSaved() !== raw) return rawSaved() === null;
+  if (!now) return false;
+  return 'token' in mine && 'token' in now ? now.token === mine.token : sessionOf(now) === sessionOf(mine);
 }
 
 /** Deletes the saved sign-in. */
