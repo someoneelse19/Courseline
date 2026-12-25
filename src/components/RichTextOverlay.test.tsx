@@ -9,9 +9,9 @@ import { answer, question } from '../test/question';
 vi.mock('../context/AuthContext', () => ({ useApi: () => ({ uploadEditorFile: vi.fn() }), useAuth: () => ({ baseUrl: 'https://school.test', user: { id: 5 } }) }));
 // The real editor (Tiptap) has its own tests; a plain box that holds HTML stands in for it.
 vi.mock('./RichTextEditor', () => ({
-  RichTextEditor: ({ value, onChange, onReady }: { value: string; onChange: (html: string) => void; onReady?: (html: string) => void }) => {
+  RichTextEditor: ({ value, onChange, onReady, onSend }: { value: string; onSend?: () => void; onChange: (html: string) => void; onReady?: (html: string) => void }) => {
     useEffect(() => void onReady?.(`${value}<!-- own -->`), []);
-    return <textarea data-testid="editor" defaultValue={value} onChange={(e) => onChange(e.target.value)} />;
+    return <textarea data-testid="editor" defaultValue={value} onChange={(e) => onChange(e.target.value)} onDoubleClick={onSend} />;
   },
 }));
 
@@ -129,6 +129,42 @@ describe('RichTextOverlay', () => {
       expect(document.querySelector('[role=dialog]')).toBeNull();
       expect(question()).toBeNull();
     });
+  });
+
+  it('lets the editor send only where its button sends to people, and only when the button could be pressed', async () => {
+    const onSave = vi.fn(async () => {});
+    const show = async (props: { sends?: boolean; canSave?: boolean }) => {
+      await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" onSave={onSave} onClose={() => {}} {...props} />));
+      await settle();
+    };
+    const send = () => act(async () => void document.querySelector('[data-testid=editor]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    await show({});
+    await send();
+    expect(button('Send').title).toBe('');
+    await show({ sends: true, canSave: false });
+    await send();
+    expect(onSave).not.toHaveBeenCalled();
+    await show({ sends: true });
+    expect(button('Send').title).toBe('Send (Shift+Enter)');
+    await send();
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it('after sending, has the focus back when it failed, and gives it to the box that stays when it went', async () => {
+    const stays = host.parentElement!.appendChild(document.createElement('textarea'));
+    let end: { sent: () => void; failed: (e: Error) => void } | undefined;
+    const onSave = () => new Promise<void>((sent, failed) => (end = { sent: () => (act(() => root.render(null)), sent()), failed }));
+    await act(async () => root.render(<RichTextOverlay keepAs="reply 1" title="Reply" initial="<p>Hi</p>" ariaLabel="Reply" saveLabel="Send" sends boxAfter={() => stays} onSave={onSave} onClose={() => {}} />));
+    await settle();
+    const editor = document.querySelector<HTMLTextAreaElement>('[data-testid=editor]')!;
+    const send = () => act(async () => (editor.focus(), void editor.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), editor.blur())); // as `inert` does in a browser
+    await send();
+    await act(async () => end!.failed(new Error('no')));
+    expect(document.activeElement).toBe(editor);
+    await send();
+    await act(async () => end!.sent());
+    expect(document.activeElement).toBe(stays);
+    stays.remove();
   });
 
   it('cannot save while something else is missing (a title)', async () => {

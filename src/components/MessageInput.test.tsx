@@ -2,6 +2,7 @@ import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mentionable } from '../lib/mentions';
+import { pressShiftEnter } from '../test/keys';
 import { MessageInput } from './MessageInput';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,8 +41,31 @@ const type = (value: string) =>
     box().setSelectionRange(value.length, value.length);
     box().dispatchEvent(new Event('input', { bubbles: true }));
   });
-const key = (k: string) => act(async () => void box().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })));
+/** Whether the box is left to do with the key what a text box does (Enter: a new line). */
+const key = async (k: string, init: KeyboardEventInit = {}) => {
+  let free = true;
+  await act(async () => void (free = box().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }))));
+  return free;
+};
+const shiftEnter = () => act(async () => void pressShiftEnter(box()));
 const options = () => [...host.querySelectorAll('[role=option]')].map((o) => o.textContent);
+
+describe('MessageInput', () => {
+  it('sends on Shift+Enter; Enter is a new line', async () => {
+    await type('Hi');
+    expect(await key('Enter')).toBe(true);
+    expect(onSend).not.toHaveBeenCalled();
+    await shiftEnter();
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a new line when an iPhone says Shift by itself, before a capital', async () => {
+    await type('Hi.');
+    expect(await key('Enter', { shiftKey: true })).toBe(true);
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box().getAttribute('enterkeyhint')).toBe('enter');
+  });
+});
 
 describe('MessageInput with mentions', () => {
   it('lists people after an @; arrows and Enter pick one instead of sending', async () => {
@@ -55,15 +79,19 @@ describe('MessageInput with mentions', () => {
     expect(box().value).toBe('Thanks @Andrés Gil ');
     expect(host.querySelector('output')!.textContent).toBe('6');
     expect(options()).toEqual([]);
-    await key('Enter');
+    expect(await key('Enter')).toBe(true);
+    expect(onSend).not.toHaveBeenCalled();
+    await shiftEnter();
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 
-  it('closes on Escape, and Enter then sends', async () => {
+  it('closes on Escape, and Shift+Enter then sends', async () => {
     await type('@an');
     await key('Escape');
     expect(options()).toEqual([]);
-    await key('Enter');
+    expect(await key('Enter')).toBe(true);
+    expect(onSend).not.toHaveBeenCalled();
+    await shiftEnter();
     expect(onSend).toHaveBeenCalledTimes(1);
   });
 });

@@ -83,6 +83,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
   const [error, setError] = useState<string | null>(null);
   const [formatting, setFormatting] = useState(false);
   const attach = useAttachments(1); // Canvas takes one file per reply
+  const form = useRef<HTMLFormElement>(null);
   // @Name tells that person in Canvas. Not where names are hidden.
   const [term, setTerm] = useState<string | null>(null);
   const people = useMentionable(topic.id, term);
@@ -110,6 +111,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
 
   return (
     <form
+      ref={form}
       onSubmit={(e) => {
         e.preventDefault();
         void send();
@@ -135,6 +137,8 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
           initial={text.trim() ? html() : ''}
           ariaLabel={t('Your reply')}
           saveLabel={t('Send')}
+          sends
+          boxAfter={() => form.current?.querySelector('textarea')}
           keepAs={`reply ${contextKey(context)} ${topic.id} ${to?.id ?? 'all'}`}
           changedNote={t('What you typed before is back, in place of what is in the box now.')}
           onSave={post}

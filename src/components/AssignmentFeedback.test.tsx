@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, PeerReviewTask, Submission, SubmissionComment } from '../api/types';
 import { FeedbackCard, PeerReviewsCard, SubmissionCard, SubmissionView } from './AssignmentFeedback';
 import { choose, dropdown, optionsOf } from '../test/select';
+import { pressShiftEnter } from '../test/keys';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -176,7 +177,7 @@ describe('FeedbackCard', () => {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
     expect(host.textContent).toContain('draft.pdf');
-    const reply = [...host.querySelectorAll('button')].find((b) => b.title === 'Send')!;
+    const reply = [...host.querySelectorAll('button')].find((b) => b.title === 'Send (Shift+Enter)')!;
     expect(reply.disabled).toBe(false); // a file alone can be sent
     await act(async () => void host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
     expect(api.uploadSubmissionCommentFile).toHaveBeenCalledWith(1, 5, 9, file);
@@ -185,13 +186,13 @@ describe('FeedbackCard', () => {
     expect(host.textContent).not.toContain('draft.pdf');
   });
 
-  it('sends on Enter, once, and not without a word or a file', async () => {
+  it('sends on Shift+Enter, once, and not without a word or a file', async () => {
     let answer = (_: unknown) => {};
     api.postSubmissionComment.mockReset().mockReturnValue(new Promise((done) => (answer = done)));
     await renderFeedback([]);
     const area = host.querySelector('textarea')!;
-    const enter = () => act(async () => void area.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
-    const sendButton = [...host.querySelectorAll('button')].find((b) => b.title === 'Send')!;
+    const enter = () => act(async () => void pressShiftEnter(area));
+    const sendButton = [...host.querySelectorAll('button')].find((b) => b.title === 'Send (Shift+Enter)')!;
     expect(sendButton.disabled).toBe(true);
     await enter();
     expect(api.postSubmissionComment).not.toHaveBeenCalled();
