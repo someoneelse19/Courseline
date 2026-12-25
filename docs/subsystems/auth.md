@@ -109,8 +109,7 @@ A form that shows because the sign-in ended by itself goes on with one that anot
 reload would, but with the text. Not while something is typed in the form, nor after logging out in this tab.
 
 What was typed is in this tab's memory, per student (`lib/unsent.ts`, `useUnsaved`), never in storage; logging out *in this
-tab* deletes it. A newer sign-in is never lent to a request that an earlier student's page left running. The text of
-the settings forms (bio, signature, automatic reply) is kept only in the first case.
+tab* deletes it. A newer sign-in is never lent to a request that an earlier student's page left running.
 
 **Logging out** writes the session's number to `courseline.session-end` and has the cookie deleted (`DELETE /session`). Without a connection the app is logged
 out at once and the rest happens at the next start, when the connection returns or when the page is looked at, first of

@@ -4,9 +4,11 @@ import { useState } from 'react';
 import type { CommunicationChannel } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
+import { useHasUnsaved, useUnsaved } from '../../context/TrailContext';
 import { useContacts } from '../../hooks/useCanvasData';
 import { ask, discardFirst } from '../../components/Question';
 import { actionsClass, buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, rowsClass, Spinner } from '../../components/ui';
+import { TypedBack } from '../../components/TypedBack';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
@@ -73,28 +75,31 @@ function ContactRow({ contact: c, onRemoved }: { contact: CommunicationChannel; 
   );
 }
 
+type ContactType = 'email' | 'sms';
+const keepAs = (type: ContactType) => `new ${type} address`;
+
 function AddContact({ onAdded }: { onAdded: () => void }) {
+  const has = useHasUnsaved();
+  const [type, setType] = useState<ContactType | null>(() => (['email', 'sms'] as const).find((kind) => has(keepAs(kind))) ?? null);
+  if (type) return <ContactForm key={type} type={type} onAdded={onAdded} onClose={() => setType(null)} />;
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button type="button" onClick={() => setType('email')} className={buttonClass('secondary', 'sm')}>
+        {t('Add an email')}
+      </button>
+      <button type="button" onClick={() => setType('sms')} className={buttonClass('secondary', 'sm')}>
+        {t('Add a phone')}
+      </button>
+    </div>
+  );
+}
+
+function ContactForm({ type, onAdded, onClose }: { type: ContactType; onAdded: () => void; onClose: () => void }) {
   const api = useApi();
-  const [type, setType] = useState<'email' | 'sms' | null>(null);
-  const [address, setAddress] = useState('');
+  const typed = useUnsaved(keepAs(type), { address: '' });
+  const { address } = typed.value;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const close = () => {
-    setType(null);
-    setAddress('');
-    setProblem(null);
-  };
-  if (!type)
-    return (
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setType('email')} className={buttonClass('secondary', 'sm')}>
-          {t('Add an email')}
-        </button>
-        <button type="button" onClick={() => setType('sms')} className={buttonClass('secondary', 'sm')}>
-          {t('Add a phone')}
-        </button>
-      </div>
-    );
   // Canvas wants a phone as + and digits.
   const value = type === 'sms' ? address.replace(/[\s().-]/g, '') : address.trim();
   const valid = type === 'sms' ? /^\+\d{7,15}$/.test(value) : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value);
@@ -103,25 +108,26 @@ function AddContact({ onAdded }: { onAdded: () => void }) {
     setBusy(true);
     setProblem(null);
     try {
-      await api.addContact(type, value);
-      close();
+      await typed.send(() => api.addContact(type, value));
+      onClose();
       onAdded();
     } catch (err) {
       setProblem(changeProblem(err));
-    } finally {
       setBusy(false);
     }
   };
   const label = type === 'sms' ? t('Phone, with the country code') : t('Email address');
   return (
     <form
+      {...(busy && { inert: '' })}
       onSubmit={(e) => {
         e.preventDefault();
         void add();
       }}
       className="mt-3 max-w-md space-y-2 text-sm"
     >
-      <input type={type === 'sms' ? 'tel' : 'email'} autoFocus value={address} aria-label={label} placeholder={type === 'sms' ? '+34 600 000 000' : label} onChange={(e) => setAddress(e.target.value)} className={`w-full px-2.5 py-1.5 ${fieldClass}`} />
+      <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setProblem(null))} busy={busy} />
+      <input type={type === 'sms' ? 'tel' : 'email'} autoFocus={!typed.back} value={address} aria-label={label} placeholder={type === 'sms' ? '+34 600 000 000' : label} onChange={(e) => typed.change({ address: e.target.value })} className={`w-full px-2.5 py-1.5 ${fieldClass}`} />
       <p className="text-xs text-muted">{type === 'sms' ? t('Canvas texts it a code to confirm it.') : t('Canvas sends it an email to confirm it.')}</p>
       {problem && (
         <p role="alert" className="text-xs text-red-700 dark:text-red-300">
@@ -129,7 +135,7 @@ function AddContact({ onAdded }: { onAdded: () => void }) {
         </p>
       )}
       <div className={actionsClass}>
-        <button type="button" disabled={busy} onClick={() => discardFirst(!!address, close)} className={buttonClass('secondary', 'sm')}>
+        <button type="button" disabled={busy} onClick={() => discardFirst(typed.typed, () => (typed.forget(), onClose()))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button disabled={busy || !valid} className={buttonClass('primary', 'sm')}>

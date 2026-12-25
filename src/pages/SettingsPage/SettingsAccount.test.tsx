@@ -34,7 +34,7 @@ afterEach(() => {
 describe('ProfileField', () => {
   it('saves the new value', async () => {
     const onSave = vi.fn(async () => {});
-    await act(async () => root.render(<ProfileField label="Display name" value="Elena" editable onSave={onSave} />));
+    await act(async () => root.render(<ProfileField name="x" label="Display name" value="Elena" editable onSave={onSave} />));
     await act(async () => button('Edit')!.click());
     await type('Ele ');
     await act(async () => button('Save')!.click());
@@ -43,7 +43,7 @@ describe('ProfileField', () => {
   });
 
   it('asks before a changed value is thrown away', async () => {
-    await act(async () => root.render(<ProfileField label="Display name" value="Elena" editable onSave={vi.fn()} />));
+    await act(async () => root.render(<ProfileField name="x" label="Display name" value="Elena" editable onSave={vi.fn()} />));
     await act(async () => button('Edit')!.click());
     await act(async () => button('Cancel')!.click());
     expect([question(), host.querySelector('input')]).toEqual([null, null]);
@@ -57,7 +57,7 @@ describe('ProfileField', () => {
 
   it('becomes read-only when Canvas refuses the change', async () => {
     const onSave = vi.fn(async () => Promise.reject(new CanvasApiError('not authorized', 403, 'forbidden')));
-    await act(async () => root.render(<ProfileField label="Bio" value="" editable onSave={onSave} />));
+    await act(async () => root.render(<ProfileField name="x" label="Bio" value="" editable onSave={onSave} />));
     await act(async () => button('Edit')!.click());
     await type('Hello');
     await act(async () => button('Save')!.click());
@@ -67,7 +67,7 @@ describe('ProfileField', () => {
 
   it('shows other failures and keeps the draft', async () => {
     const onSave = vi.fn(async () => Promise.reject(new CanvasApiError('Pronouns are not allowed', 400, 'unknown')));
-    await act(async () => root.render(<ProfileField label="Pronouns" value="" editable onSave={onSave} />));
+    await act(async () => root.render(<ProfileField name="x" label="Pronouns" value="" editable onSave={onSave} />));
     await act(async () => button('Edit')!.click());
     await type('xe/xem');
     await act(async () => button('Save')!.click());
@@ -76,7 +76,7 @@ describe('ProfileField', () => {
   });
 
   it('has no Edit button where the school does not allow changes', async () => {
-    await act(async () => root.render(<ProfileField label="Full name" value="Elena Ruiz" editable={false} onSave={vi.fn()} />));
+    await act(async () => root.render(<ProfileField name="x" label="Full name" value="Elena Ruiz" editable={false} onSave={vi.fn()} />));
     expect(button('Edit')).toBeUndefined();
     expect(host.textContent).toContain('Elena Ruiz');
   });

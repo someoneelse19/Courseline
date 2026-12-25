@@ -4,14 +4,17 @@ import { useState } from 'react';
 import type { InboxSettings } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
+import { useUnsaved } from '../../context/TrailContext';
 import { useInboxSettings } from '../../hooks/useCanvasData';
 import { fromInboxForm, INBOX_TEXT_MAX, inboxFormProblem, toInboxForm, type InboxForm } from '../../lib/accountSettings';
 import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, Spinner } from '../../components/ui';
+import { changedInCanvas, TypedBack } from '../../components/TypedBack';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
 
 export function InboxCard() {
   const { data, error, refetch } = useInboxSettings();
+  const [done, setDone] = useState(false);
   return (
     <Card title={t('Signature and automatic reply')} action={<OpenCanvasSettings path="/conversations" />}>
       {error ? (
@@ -21,21 +24,22 @@ export function InboxCard() {
       ) : data === null ? (
         <EmptyState>{t('Your school has not turned these on in Canvas.')}</EmptyState>
       ) : (
-        <InboxFormFields saved={data} />
+        // Anew when what is saved is another: the form starts from that.
+        <InboxFormFields key={JSON.stringify(toInboxForm(data))} saved={data} done={done} setDone={setDone} />
       )}
     </Card>
   );
 }
 
-function InboxFormFields({ saved }: { saved: InboxSettings }) {
+function InboxFormFields({ saved, done, setDone }: { saved: InboxSettings; done: boolean; setDone: (done: boolean) => void }) {
   const api = useApi();
   const store = useQueryStore();
-  const [form, setForm] = useState<InboxForm>(() => toInboxForm(saved));
+  const typed = useUnsaved<InboxForm>('inbox settings', toInboxForm(saved));
+  const form = typed.value;
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const set = (change: Partial<InboxForm>) => {
-    setForm((f) => ({ ...f, ...change }));
+    typed.change(change);
     setDone(false);
   };
   const missing = inboxFormProblem(form);
@@ -45,9 +49,9 @@ function InboxFormFields({ saved }: { saved: InboxSettings }) {
     setBusy(true);
     setProblem(null);
     try {
-      const now = await api.saveInboxSettings(fromInboxForm(form));
+      const now = await typed.send(() => api.saveInboxSettings(fromInboxForm(form)));
+      typed.restart(); // without the note; the form starts anew from what Canvas saved
       store.update('inboxSettings', () => now);
-      setForm(toInboxForm(now));
       setDone(true);
     } catch (err) {
       setProblem(changeProblem(err));
@@ -64,12 +68,14 @@ function InboxFormFields({ saved }: { saved: InboxSettings }) {
   };
   return (
     <form
+      {...(busy && { inert: '' })}
       onSubmit={(e) => {
         e.preventDefault();
         void save();
       }}
       className="max-w-xl space-y-5 text-sm"
     >
+      <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setProblem(null))} changed={changedInCanvas()} busy={busy} />
       <fieldset className="space-y-2">
         <label className="flex items-center gap-2 font-medium">
           <input type="checkbox" checked={form.useSignature} onChange={(e) => set({ useSignature: e.target.checked })} />
