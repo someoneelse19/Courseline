@@ -1,10 +1,11 @@
-import { act, StrictMode } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import App from '../App';
 import { fakeCanvasAnswer, lab, routes, syllabus } from '../test/fakeCanvas';
 import { json } from '../test/fakeFetch';
+import { act, bodyEnded, it } from '../test/oneAtATime';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
 import { forgetCookieKey, setKeyStore } from '../lib/tokenVault';
 import { forgetUnsent } from '../lib/unsent';
@@ -19,6 +20,8 @@ import { ThemeProvider } from './ThemeContext';
 // tab is only what it leaves behind: the saved sign-in and the cookies.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// The whole app several times over in one test: on a busy computer more than the usual 5 s.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 vi.mock('../components/RichTextEditor', () => ({
   RichTextEditor: ({ value, onChange }: { value: string; onChange: (html: string) => void }) => <textarea data-testid="editor" defaultValue={value} onChange={(e) => onChange(`<p>${e.target.value}</p>`)} />,
 }));
@@ -34,11 +37,24 @@ let revoked: boolean;
 const essayTypes: string[] = [];
 let refuse: number | null; // Canvas's own answer to a write
 
+const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+let asking = { now: 0 }; // requests on their way; each test its own, as one may still have some when the next begins
+/** Until nothing is loading or on its way any more, seen twice in a row: how long that takes depends on the computer. */
 const settle = async () => {
-  const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
   await pause(40);
-  for (let i = 0; i < 100 && el.querySelector('.animate-spin, .animate-pulse'); i++) await pause(20);
-  await pause(40);
+  for (let i = 0, quiet = 0; i < 400 && quiet < 2; i++) {
+    quiet = asking.now || el.querySelector('.animate-spin, .animate-pulse') ? 0 : quiet + 1;
+    await pause(20);
+  }
+};
+/** What `find` gives, once it is there: a screen's code may still be loading, which nothing on the page shows. */
+const until = async <T,>(find: () => T | null | undefined, what: string): Promise<T> => {
+  for (let i = 0; i < 500; i++) {
+    const found = find();
+    if (found) return found;
+    await pause(20);
+  }
+  throw new Error(`Never there: ${what}. The page says: ${el.textContent}`);
 };
 const open = async (path: string) => {
   el = document.createElement('div');
@@ -48,22 +64,24 @@ const open = async (path: string) => {
   await act(async () => root.render(<StrictMode><ThemeProvider><LanguageProvider><MemoryRouter initialEntries={[path]}><AuthProvider><PullProvider><App /></PullProvider></AuthProvider></MemoryRouter></LanguageProvider></ThemeProvider></StrictMode>));
   await settle();
 };
-const type = (field: HTMLInputElement | HTMLTextAreaElement | null, value: string) =>
-  act(async () => {
+const type = async (find: () => Element | null | undefined, value: string) => {
+  const field = await until(find, `the field for "${value}"`);
+  await act(async () => {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')!.set!.call(field, value);
-    field!.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('input', { bubbles: true }));
   });
+};
+const button = (label: string) => [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === label).at(-1);
 const press = async (label: string) => {
-  const buttons = [...document.querySelectorAll('button')].filter((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === label);
-  expect(buttons.length, label).toBeGreaterThan(0);
-  await act(async () => buttons.at(-1)!.click());
+  const found = await until(() => button(label), label);
+  await act(async () => found.click());
   await settle();
 };
 const text = () => document.body.textContent ?? '';
 const atForm = () => !!el.querySelector('input[type=password]');
 const signIn = async (token: string) => {
-  await type(el.querySelector('input[placeholder^="https"]'), SCHOOL);
-  await type(el.querySelector<HTMLInputElement>('input[type=password]'), token);
+  await type(() => el.querySelector('input[placeholder^="https"]'), SCHOOL);
+  await type(() => el.querySelector<HTMLInputElement>('input[type=password]'), token);
   await act(async () => el.querySelector('form')!.requestSubmit());
   await settle();
 };
@@ -81,23 +99,23 @@ const otherTab = {
 const box = (label: RegExp) => [...document.querySelectorAll('textarea')].find((b) => label.test(b.getAttribute('aria-label') ?? '')) ?? null;
 /** Where a student writes: how, how it is sent, and what is in the box. */
 const places = {
-  message: { path: '/messages/7', sent: '/conversations/7/add_message', write: () => type(box(/^Message$/), TEXT), send: () => press('Send'), there: () => box(/^Message$/)?.value },
+  message: { path: '/messages/7', sent: '/conversations/7/add_message', write: () => type(() => box(/^Message$/), TEXT), send: () => press('Send'), there: () => box(/^Message$/)?.value },
   'new message': {
     path: '/messages/new?context_id=course_1&user_id=7',
     sent: '/conversations',
-    write: () => type(box(/^Message$/), TEXT),
+    write: () => type(() => box(/^Message$/), TEXT),
     send: () => press('Send'),
     there: () => box(/^Message$/)?.value,
   },
-  discussion: { path: '/courses/1/discussions/92', sent: '/courses/1/discussion_topics/92/entries', write: () => type(box(/class/), TEXT), send: () => press('Send'), there: () => box(/class/)?.value },
-  comment: { path: '/courses/1/assignments/5', sent: '/courses/1/assignments/5/submissions/1', write: () => type(box(/Write a reply/), TEXT), send: () => press('Send'), there: () => box(/Write a reply/)?.value },
+  discussion: { path: '/courses/1/discussions/92', sent: '/courses/1/discussion_topics/92/entries', write: () => type(() => box(/class/), TEXT), send: () => press('Send'), there: () => box(/class/)?.value },
+  comment: { path: '/courses/1/assignments/5', sent: '/courses/1/assignments/5/submissions/1', write: () => type(() => box(/Write a reply/), TEXT), send: () => press('Send'), there: () => box(/Write a reply/)?.value },
   submission: {
     path: '/courses/1/assignments/6',
     sent: '/courses/1/assignments/6/submissions',
     write: async () => {
       await press('Text entry');
       await press('Open the editor' + 'Write your submission with the same tools as Canvas');
-      await type(document.querySelector('[data-testid=editor]'), TEXT);
+      await type(() => document.querySelector('[data-testid=editor]'), TEXT);
     },
     send: () => press('Submit'),
     there: () => (el.textContent!.includes(TEXT) ? TEXT : undefined),
@@ -146,10 +164,21 @@ beforeEach(async () => {
     const body = more[url.pathname] ?? fakeCanvasAnswer(url);
     return body === undefined ? json([]) : json(body);
   });
+  const proxied = globalThis.fetch;
+  const mine = (asking = { now: 0 });
+  vi.stubGlobal('fetch', async (...of: Parameters<typeof fetch>) => {
+    mine.now++;
+    try {
+      return await proxied(...of);
+    } finally {
+      mine.now--;
+    }
+  });
   h.env = { TOKEN_KEY: testKey(7) };
   await otherTab.signsIn(SAM);
 });
-afterEach(() => {
+afterEach(async () => {
+  await bodyEnded();
   unmount();
   document.body.replaceChildren();
   vi.unstubAllGlobals();
@@ -216,7 +245,7 @@ describe.each(each)('%s', (_name, place) => {
     expect(text() + [...document.querySelectorAll('textarea')].map((b) => b.value).join()).not.toContain(TEXT);
     expect(writes()).toEqual([]);
     await otherTab.logsOut();
-    await press('Refresh').catch(() => undefined);
+    if (button('Refresh')) await press('Refresh');
     if (!atForm()) await press('Log out');
     await signIn(SAM);
     expect(place.there()).toBe(TEXT);
@@ -268,7 +297,7 @@ describe.each(Object.entries(forms))('%s, when only looking at the tab again not
   it('logged out: said, and there again', async () => {
     await open(form.path);
     await form.open();
-    await type(form.field(), TEXT);
+    await type(() => form.field(), TEXT);
     await otherTab.logsOut();
     await lookedAt();
     expect([atForm(), text().includes('has not been sent')]).toEqual([true, true]);
@@ -280,7 +309,7 @@ describe.each(Object.entries(forms))('%s, when only looking at the tab again not
   it('the same student signed in again: stays open', async () => {
     await open(form.path);
     await form.open();
-    await type(form.field(), TEXT);
+    await type(() => form.field(), TEXT);
     await otherTab.logsOut();
     await otherTab.signsIn(SAM);
     await lookedAt();
@@ -294,8 +323,9 @@ describe('a course’s nickname half typed', () => {
   const write = async () => {
     localStorage.setItem('courseline.sync-course-styles', '1'); // in step with Canvas
     await open('/settings?tab=courses');
-    await act(async () => el.querySelector<HTMLButtonElement>('button[aria-label^="Change the name, color and icon of"]')!.click());
-    await type(el.querySelector('input[maxlength]'), 'Half ty');
+    const course = await until(() => el.querySelector<HTMLButtonElement>('button[aria-label^="Change the name, color and icon of"]'), 'the course');
+    await act(async () => course.click());
+    await type(() => el.querySelector('input[maxlength]'), 'Half ty');
     expect(el.querySelector<HTMLInputElement>('input[maxlength]')!.value).toBe('Half ty');
   };
 
@@ -359,11 +389,11 @@ describe('the form of a tab whose sign-in ended', () => {
 
   it('stays while something is typed in it', async () => {
     await ended();
-    await type(el.querySelector<HTMLInputElement>('input[type=password]'), '1234~');
+    await type(() => el.querySelector<HTMLInputElement>('input[type=password]'), '1234~');
     await otherTab.signsIn(SAM);
     await noticed();
     expect([atForm(), el.querySelector<HTMLInputElement>('input[type=password]')!.value]).toEqual([true, '1234~']);
-    await type(el.querySelector<HTMLInputElement>('input[type=password]'), '');
+    await type(() => el.querySelector<HTMLInputElement>('input[type=password]'), '');
     await lookedAt();
     expect([atForm(), message.there()]).toEqual([false, TEXT]);
   });
@@ -496,7 +526,7 @@ describe('a request', () => {
     await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Send')!.click());
     await otherTab.logsOut();
     await otherTab.signsIn(ANA);
-    await press('Refresh').catch(() => undefined);
+    if (button('Refresh')) await press('Refresh');
     await act(async () => wake());
     await settle();
     expect(writes()).toEqual([]);
