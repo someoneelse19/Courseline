@@ -19,6 +19,7 @@ const api = {
   completeQuizAttempt: vi.fn(),
   getQuizTimeLeft: vi.fn(async () => ({ time_left: 600 })),
   uploadQuizFile: vi.fn(),
+  getMyQuizSubmissions: vi.fn(async (): Promise<unknown[]> => []),
 };
 const store = { refreshStartingWith: vi.fn(), refreshMatching: vi.fn() };
 let source = 'token';
@@ -202,15 +203,16 @@ describe('QuizTakePage', () => {
     afterEach(() => vi.useRealTimers());
 
     it('is handed in as it stands in the open editor when time runs out, once', async () => {
+      quiz = { ...quiz, time_limit: 30 };
       api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 5 });
       await openEditor({ end_at: new Date(Date.now() + 5000).toISOString() });
       await later(3800);
       await write('<p>half a <b>thought</b><script>x()</script></p>');
       await later(1300); // the end comes before the pause that would have sent it
       await later(5000);
-      expect(sent()).toEqual(['<p>half a <b>thought</b></p>']);
+      expect(new Set(sent())).toEqual(new Set(['<p>half a <b>thought</b></p>']));
       expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
-      expect(api.answerQuizQuestions.mock.invocationCallOrder[0]).toBeLessThan(api.completeQuizAttempt.mock.invocationCallOrder[0]);
+      expect(api.answerQuizQuestions.mock.invocationCallOrder.at(-1)).toBeLessThan(api.completeQuizAttempt.mock.invocationCallOrder[0]);
       expect(editor()).toBeNull();
       expect(host.textContent).toContain('Quiz submitted');
     });
@@ -265,9 +267,198 @@ describe('QuizTakePage', () => {
     });
   });
 
+  describe('when the time is up', () => {
+    type Write = { id: number; answer: unknown };
+    // In steps, so the page shows each second as it would.
+    const later = async (ms: number) => {
+      for (; ms > 0; ms -= 500) await act(async () => void (await vi.advanceTimersByTimeAsync(Math.min(ms, 500))));
+    };
+    const complete = { id: 900, attempt: 1, workflow_state: 'complete' };
+    const refuse = (message = 'refused') => Promise.reject(new Error(message));
+    const never = () => new Promise<never>(() => {});
+    /** Every save in order, as [question id, answer] pairs. */
+    const saves = () => (api.answerQuizQuestions.mock.calls as unknown as [unknown, Write[]][]).map(([, writes]) => writes.map((w) => [w.id, w.answer]));
+    /** How Canvas answers a save. */
+    const canvas = (answer: (writes: Write[]) => Promise<unknown>) => api.answerQuizQuestions.mockImplementation(((_: unknown, writes: Write[]) => answer(writes)) as never);
+    const begin = async (seconds: number) => {
+      api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: seconds });
+      subs = [{ id: 900, attempt: 1, validation_token: 'tok', workflow_state: 'untaken', end_at: new Date(Date.now() + seconds * 1000).toISOString() } as QuizSubmission];
+      await render();
+      await click(button('Resume attempt'));
+    };
+    const choose = (n: number) => click(host.querySelectorAll<HTMLInputElement>('input[type=radio]')[n]);
+    const type = (text: string) =>
+      act(async () => {
+        const field = host.querySelector<HTMLInputElement>('input[type=text]')!;
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, text);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    beforeEach(() => {
+      vi.useFakeTimers();
+      quiz = { ...quiz, time_limit: 30 };
+      api.completeQuizAttempt.mockReset().mockResolvedValue(complete);
+      api.getMyQuizSubmissions.mockReset().mockResolvedValue([]);
+      canvas(async () => ({}));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('is handed in although Canvas refuses an answer, and says which question', async () => {
+      canvas((writes) => (writes.some((w) => w.id === 102) ? refuse() : Promise.resolve({})));
+      await begin(30);
+      await choose(1);
+      await type('neon');
+      await later(TYPING_PAUSE_MS);
+      expect(host.textContent).toContain('Not saved');
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      await later(31_000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(saves().at(-1)).toEqual([[102, 'neon']]); // its last try, on its own
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent).toContain('did not take your last answer to question 2.');
+      expect(api.startQuizAttempt).not.toHaveBeenCalled();
+    });
+
+    it('says nothing when Canvas takes a refused answer on its last try', async () => {
+      let refusing = true;
+      canvas(() => (refusing ? refuse() : Promise.resolve({})));
+      await begin(20);
+      await choose(1);
+      await type('neon');
+      await later(18_000);
+      refusing = false;
+      await later(3000);
+      expect(saves().at(-1)).toEqual([[101, 2], [102, 'neon']]); // together
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent).not.toContain('did not take');
+    });
+
+    it('sends what is typed at once in the last seconds, and refused answers again', async () => {
+      canvas(() => refuse());
+      await begin(30);
+      await choose(1);
+      await later(15_000);
+      expect(saves()).toEqual([[[101, 2]]]);
+      canvas(async () => ({}));
+      await later(6000); // under ten seconds left
+      expect(saves()).toEqual([[[101, 2]], [[101, 2]]]);
+      await type('neon');
+      expect(saves().at(-1)).toEqual([[102, 'neon']]);
+    });
+
+    it('never clears an answer Canvas took before: only the newest version is tried again', async () => {
+      canvas((writes) => (writes.some((w) => w.answer === 'neon!') ? refuse() : Promise.resolve({})));
+      await begin(30);
+      await type('neon');
+      await later(TYPING_PAUSE_MS);
+      await type('neon!');
+      await later(31_000);
+      expect(new Set(saves().flat().map(([, answer]) => answer))).toEqual(new Set(['neon', 'neon!']));
+      expect(host.textContent).toContain('did not take your last answer to question 2.');
+    });
+
+    it('is handed in within seconds although a save never answers', async () => {
+      canvas((writes) => (writes.some((w) => w.id === 101) ? never() : Promise.resolve({})));
+      await begin(20);
+      await choose(1);
+      await type('neon');
+      await later(20_000);
+      expect(host.querySelector('[role=status]')!.textContent).toContain('Time is up. Submitting your answers…');
+      expect(host.querySelector('#question-101')!.closest('[inert]')).not.toBeNull();
+      await later(11_000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('did not take your last answer to question 1.');
+    });
+
+    it('hands in again after two failures, still one attempt', async () => {
+      api.completeQuizAttempt.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'));
+      await begin(5);
+      await later(5500);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('Submitting your answers…');
+      expect(host.textContent).not.toContain('offline');
+      await later(3500);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(3);
+      expect(host.textContent).toContain('Quiz submitted');
+      await later(60_000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(3);
+      expect(api.startQuizAttempt).not.toHaveBeenCalled();
+    });
+
+    it('takes an attempt Canvas has handed in already as handed in, not an earlier one', async () => {
+      api.completeQuizAttempt.mockRejectedValue(new Error('quiz submission is already complete'));
+      api.getMyQuizSubmissions.mockResolvedValueOnce([{ ...complete, attempt: 0 }]).mockResolvedValue([{ ...complete, attempt: 0 }, { ...complete, score: 2 }]);
+      await begin(5);
+      await later(5500);
+      expect(host.textContent).not.toContain('Quiz submitted');
+      await later(1000);
+      expect(host.textContent).toContain('Quiz submitted');
+      expect(host.textContent).toContain('Score: 2');
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(2);
+    });
+
+    it('says so when Canvas keeps failing, and goes on until it is handed in', async () => {
+      api.completeQuizAttempt.mockRejectedValue(new Error('offline'));
+      await begin(5);
+      await later(25_000);
+      expect(host.querySelector('[role=alert]')!.textContent).toContain('offline');
+      expect(host.textContent).toContain('Canvas has not confirmed it yet.');
+      api.completeQuizAttempt.mockResolvedValue(complete);
+      await later(31_000);
+      expect(host.textContent).toContain('Quiz submitted');
+    });
+
+    it('takes over from a Submit whose save never answers', async () => {
+      canvas(never);
+      await begin(20);
+      await choose(1);
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
+      await later(19_000);
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      await later(13_000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('did not take your last answer to question 1.');
+    });
+
+    it('a refused answer still stops a Submit before that', async () => {
+      canvas(() => refuse());
+      await begin(600);
+      await choose(1);
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
+      expect(api.completeQuizAttempt).not.toHaveBeenCalled();
+      expect(host.textContent).toContain('Look at the question marked in red');
+      expect(host.textContent).toContain('Not saved');
+    });
+
+    it('is handed in some seconds early when the quiz closes at the end, as Canvas takes nothing after that', async () => {
+      quiz = { ...quiz, time_limit: null, lock_at: new Date(Date.now() + 20_000).toISOString() };
+      canvas(never);
+      await begin(20);
+      await choose(1);
+      await later(14_500);
+      expect(host.textContent).toContain('The quiz is closing. Submitting your answers…');
+      await later(4000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('Quiz submitted');
+    });
+
+    it('names a number that was never one, and so never sent', async () => {
+      questions = [{ id: 104, position: 1, question_type: 'numerical_question', question_text: '<p>How many?</p>', points_possible: 1 }];
+      await begin(20);
+      await type('12');
+      await later(TYPING_PAUSE_MS);
+      await type('12x');
+      await later(21_000);
+      expect(new Set(saves().flat().map(([, answer]) => answer))).toEqual(new Set([12]));
+      expect(host.textContent).toContain('did not take your last answer to question 1.');
+    });
+  });
+
   it('is handed in once when time runs out while the hand-in is on its way', async () => {
     vi.useFakeTimers();
     try {
+      quiz = { ...quiz, time_limit: 30 };
       let answer!: (sub: unknown) => void;
       api.completeQuizAttempt.mockReturnValue(new Promise((resolve) => (answer = resolve)));
       api.getQuizTimeLeft.mockResolvedValueOnce({ time_left: 3 });

@@ -39,6 +39,12 @@
    - *Posted dates:* an undated assignment with no planner item has no `created_at` in extension mode; announcement
      dates from GraphQL use `postedAt`, else `createdAt` (which one Canvas fills is not verified).
 
+- Taking a quiz: answers to two questions saved at the same moment can undo each other in Canvas
+  ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)). When the time is up all are sent once more in one request,
+  which mends it; an attempt the student hands in earlier has no such check. A file still uploading when the time is up
+  is not in the attempt, and the student is not told. A quiz with no going back is offered here, but Canvas's code
+  refuses it through the API (not tried).
+
 ## Limitations by design
 
 - Quizzes and external tools are not shown inside Courseline (Canvas forbids framing them, see [Canvas quirks](canvas-quirks.md)): the Tools tab, the assignment page and module rows open them in a new tab (borderless). A classic quiz is the exception: with a token it is taken in Courseline itself (`pages/QuizTakePage/`), except one that needs LockDown Browser or has a kind of question Courseline does not know (hot spot, for one); a New Quiz has no student API and still opens in Canvas. Taking a quiz is unverified on the school's Canvas: starting an attempt there uses one of the student's real attempts. A real in-page frame would need the extension to remove `frame-ancestors` for Courseline, which waits on resuming extension work.
@@ -197,7 +203,7 @@ changes the account, a message or a quiz attempt needs the owner's yes first.
 
 | Item | What to check | Why it is still open |
 |---|---|---|
-| Taking a classic quiz (`pages/QuizTakePage/`) | One attempt, ideally on a practice quiz or ungraded survey: `validation_token` on the open attempt (resuming needs it), the time left and the hand-in when it runs out, a file-upload question, the results on the assignment page afterwards | Starting an attempt uses one of the student's real attempts. Clicked through only on the fake Canvas (`npm run visual -- --serve`, `/courses/1/quizzes/70/take`) |
+| Taking a classic quiz (`pages/QuizTakePage/`) | One attempt, ideally on a practice quiz or ungraded survey: `validation_token` on the open attempt (resuming needs it), the time left and the hand-in when it runs out, a file-upload question, the results on the assignment page afterwards | Starting an attempt uses one of the student's real attempts. Clicked through only on the fake Canvas (`npm run visual -- --serve`, `/courses/1/quizzes/70/take`). What happens when the time is up rests on Canvas's published code, not on a real quiz ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)) |
 | Recent history | Settings → Account → Recent history against Canvas's own Recent History page | Canvas's site is not signed in; Courseline read back to Nov 26 (54 entries, 26 rows) |
 | Changing a notification setting | One frequency, on email and on push, then seen in Canvas | Changes the real account |
 | Muting one course's notifications | Flip one course, then flip it back | Reading works (all five courses "On"); writing not tried |

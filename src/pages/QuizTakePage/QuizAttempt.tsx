@@ -10,11 +10,20 @@ import { formatEnd, formatPoints } from '../../lib/format';
 import { forgetReached, formatTimeLeft, inOrder, isAnswered, kindOf, readReached, saveReached, savedAnswer, toCanvas, type Answer } from '../../lib/quizTaking';
 import { QuestionInput, QuestionText } from './QuestionInput';
 import { TYPING_PAUSE_MS, useAnswerSaver, type SaveState } from './useAnswerSaver';
+import { timeUpText, useHandIn } from './useHandIn';
 
 // The open attempt: its questions (all on one page, or one at a time as the quiz says), each answer saved as it is
-// given, flags, the time left, and handing it in. Handing in first waits for every answer to be saved.
+// given, flags, the time left, and handing it in (useHandIn.ts).
 
-type Props = { courseId: number; quizId: number; quiz: Quiz; sub: QuizSubmission; accessCode?: string; onDone: (result: QuizSubmission) => void };
+type Props = {
+  courseId: number;
+  quizId: number;
+  quiz: Quiz;
+  sub: QuizSubmission;
+  accessCode?: string;
+  /** `notTaken`: the numbers of the questions whose last answer Canvas did not take before the time was up. */
+  onDone: (result: QuizSubmission, notTaken: number[]) => void;
+};
 
 export function QuizAttempt(props: Props) {
   const { sub } = props;
@@ -78,8 +87,6 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const noGoingBack = oneAtATime && !!quiz.cant_go_back;
   const [index, setIndex] = useState(() => (noGoingBack ? Math.min(readReached(sub.id, attempt.attempt), questions.length - 1) : 0));
   const [confirming, setConfirming] = useState(false);
-  const [handingIn, setHandingIn] = useState(false);
-  const [problem, setProblem] = useState<Error | null>(null);
   const timeLeft = useTimeLeft(courseId, quizId, sub);
 
   // The questions to answer, numbered; text between them has no number.
@@ -87,11 +94,12 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const numberOf = new Map(numbered.map((q, i) => [String(q.id), i + 1]));
   const answered = numbered.filter((q) => isAnswered(q, answers[String(q.id)] ?? null)).length;
 
+  const hurryRef = useRef(false);
   const change = (q: QuizQuestion, value: Answer, typing: boolean) => {
     const id = String(q.id);
     setAnswers((a) => ({ ...a, [id]: value }));
     const write = toCanvas(q, value);
-    if (write !== undefined) saver.save(id, { id: Number(q.id), answer: write }, typing ? TYPING_PAUSE_MS : 0);
+    if (write !== undefined) saver.save(id, { id: Number(q.id), answer: write }, typing && !hurryRef.current ? TYPING_PAUSE_MS : 0);
   };
 
   const flag = async (q: QuizQuestion) => {
@@ -107,35 +115,30 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     }
   };
 
-  // Never two at once: time can run out while the student's own hand-in is on its way.
-  const onItsWay = useRef(false);
-  const handIn = async () => {
-    if (onItsWay.current) return;
-    onItsWay.current = true;
-    setHandingIn(true);
-    setProblem(null);
-    try {
-      const refused = await saver.flush();
-      if (refused.length) throw new Error(tn(refused.length, 'Canvas did not save 1 answer. Look at the question marked in red, then submit again.', 'Canvas did not save {n} answers. Look at the questions marked in red, then submit again.'));
-      const result = await api.completeQuizAttempt(courseId, quizId, attempt);
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const { handIn, handingIn, timeUp, closing, problem, hurry } = useHandIn({
+    courseId,
+    quizId,
+    quiz,
+    endAt: sub.end_at,
+    attempt,
+    saver,
+    timeLeft,
+    onHandedIn: (result, forTime) => {
       forgetReached(sub.id, attempt.attempt);
-      onDone(result);
-    } catch (err) {
-      setProblem(err instanceof Error ? err : new Error(String(err)));
-      onItsWay.current = false;
-      setHandingIn(false);
-    }
-  };
-
-  // Time up: Canvas hands the attempt in once asked, with the answers saved so far.
-  const expired = timeLeft != null && timeLeft <= 0;
-  const handedInForTime = useRef(false);
-  useEffect(() => {
-    if (expired && !handingIn && !handedInForTime.current) {
-      handedInForTime.current = true;
-      void handIn();
-    }
+      // The questions whose answer on the page is not the one Canvas has: refused, or not a number yet and never sent.
+      const refused = new Set(forTime ? saver.notTaken() : []);
+      const unsent = (q: QuizQuestion, value: Answer) => typeof value === 'string' && value.trim() !== '' && toCanvas(q, value) === undefined;
+      const lost = forTime ? numbered.filter((q) => refused.has(String(q.id)) || (kindOf(q) === 'number' && unsent(q, answersRef.current[String(q.id)] ?? null))) : [];
+      onDone(result, lost.map((q) => numberOf.get(String(q.id))!));
+    },
   });
+  hurryRef.current = hurry;
+  // The message that it is being handed in is at the top.
+  useEffect(() => {
+    if (timeUp) document.querySelector('main')?.scrollTo?.({ top: 0 });
+  }, [timeUp]);
 
   const go = (to: number) => {
     if (noGoingBack) saveReached(sub.id, attempt.attempt, to);
@@ -147,7 +150,21 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_14rem]">
-      <div className="min-w-0 space-y-4">
+      {timeUp && (
+        <Card className="lg:col-span-2">
+          <div role="status">
+            <Spinner label={timeUpText(closing)} />
+          </div>
+          {problem && (
+            <div className="mt-3 space-y-2">
+              <ErrorMessage action error={problem} />
+              <p className="text-sm">{t('Canvas has not confirmed it yet. Keep this page open: Courseline tries again every half minute. The answers marked as saved are in Canvas.')}</p>
+            </div>
+          )}
+        </Card>
+      )}
+      {/* Nothing can be changed any more once the time is up. */}
+      <div className="min-w-0 space-y-4" {...(timeUp && { inert: '' })}>
         {noGoingBack && <p className="text-sm text-muted">{t('One question at a time: once you go on, you cannot come back to a question.')}</p>}
         {flagError && <ErrorMessage action error={flagError} />}
         {shown.map((q) => (
@@ -220,7 +237,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
           <p className="mt-3 text-xs text-muted">{t('{n} of {total} answered', { n: answered, total: numbered.length })}</p>
         </Card>
         <Card>
-          {problem && (
+          {problem && !timeUp && (
             <div className="mb-3">
               <ErrorMessage action error={problem} />
             </div>

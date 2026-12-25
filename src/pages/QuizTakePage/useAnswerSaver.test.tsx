@@ -91,6 +91,48 @@ describe('useAnswerSaver', () => {
     expect(saver.states['1']).toBe('saved');
   });
 
+  describe('the last chance', () => {
+    it('sends every answer in one request, then each missing one alone if Canvas refuses it, never two at once', async () => {
+      act(() => saver.save('1', { id: 1, answer: 'a' }, 0));
+      calls[0].resolve();
+      await settle();
+      act(() => saver.save('2', { id: 2, answer: 'b' }, 800));
+      act(() => saver.save('3', { id: 3, answer: 'c' }, 800));
+      const done = saver.lastChance(9000);
+      await settle();
+      const sent = () => api.answerQuizQuestions.mock.calls.slice(1).map(([, writes]) => writes.map((w) => w.id));
+      expect(sent()).toEqual([[1, 2, 3]]);
+      calls[1].reject(new Error('no'));
+      await settle();
+      expect(sent()).toEqual([[1, 2, 3], [2]]);
+      calls[2].reject(new Error('no'));
+      await settle();
+      expect(sent()).toEqual([[1, 2, 3], [2], [3]]);
+      calls[3].resolve();
+      await act(() => done);
+      expect(saver.notTaken()).toEqual(['2']);
+      expect(saver.states['3']).toBe('saved');
+      expect(saver.states['2']).toMatchObject({ error: expect.any(String) });
+    });
+
+    it('waits for the answer in flight, but never longer than it may, and sends nothing afterwards', async () => {
+      act(() => saver.save('1', { id: 1, answer: 'old' }, 0));
+      act(() => saver.save('1', { id: 1, answer: 'new' }, 800));
+      let done = false;
+      void saver.lastChance(9000).then(() => (done = true));
+      await settle();
+      expect(calls.map((c) => c.answer)).toEqual(['old']);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(3000)));
+      expect(calls.map((c) => c.answer)).toEqual(['old', 'new']);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(6000)));
+      expect(done).toBe(true);
+      expect(saver.notTaken()).toEqual(['1']);
+      act(() => saver.save('2', { id: 2, answer: 'late' }, 0));
+      expect(calls).toHaveLength(2);
+      expect(saver.notTaken()).toEqual(['1', '2']);
+    });
+  });
+
   it('sends what is waiting when the page closes', () => {
     act(() => saver.save('1', { id: 1, answer: 'left behind' }, 800));
     act(() => root.unmount());
