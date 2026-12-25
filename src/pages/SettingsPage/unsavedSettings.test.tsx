@@ -234,6 +234,14 @@ it('a nickname is saved when its field goes with the page, unless Escape put the
   expect(onSave).toHaveBeenCalledOnce();
 });
 
+it('a nickname half typed is dropped when the sign-in ends', async () => {
+  const onSave = vi.fn();
+  await show(<NicknameField nickname="Bio" canvasName="Biology" max={80} onSave={onSave} />);
+  await type('Cel', host.querySelector('input')!);
+  await act(async () => root.render(null)); // the student's whole app goes
+  expect(onSave).not.toHaveBeenCalled();
+});
+
 it('never keeps the access token or the Canvas address', async () => {
   await show(<TokenForm />);
   for (const input of host.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=file])')) await type('1234~secret', input);

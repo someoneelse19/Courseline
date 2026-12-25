@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, MoveButtons, rowsClass, Spinner, linkClass } from '../../components/ui';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../../context/CourseStyleContext';
+import { useLeaving } from '../../context/TrailContext';
 import { useCourseColors, useCourseIcons, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { COURSE_ICON_KEYS, COURSE_ICON_LABELS } from '../../lib/courseIcons';
 import { COURSE_COLORS } from '../../lib/courseColor';
@@ -86,7 +87,7 @@ export function CoursePicker() {
 
 /**
  * A course's nickname: shown everywhere in place of Canvas's name, kept in this browser. Saved when the field is left,
- * also with the page (a field that goes with it gets no blur), or Enter is pressed (Escape puts back what was saved);
+ * also with the page (a field that goes with it gets no blur; not when the sign-in ends), or Enter is pressed (Escape puts back what was saved);
  * blank goes back to Canvas's name.
  */
 export function NicknameField({ nickname, canvasName, max, onSave }: { nickname: string; canvasName: string; max: number; onSave: (value: string) => void }) {
@@ -96,9 +97,7 @@ export function NicknameField({ nickname, canvasName, max, onSave }: { nickname:
   const save = () => {
     if (value.trim() !== nickname) onSave(value);
   };
-  const left = useRef(save);
-  left.current = save;
-  useEffect(() => () => left.current(), []);
+  useLeaving(save);
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-medium text-muted">
