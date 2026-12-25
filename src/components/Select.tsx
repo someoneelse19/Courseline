@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { foldName } from '../lib/messages';
 import { UiIcon } from './icons';
 import { Sheet } from './Sheet';
-import { fieldClass } from './ui';
+import { Count, fieldClass } from './ui';
 import { SearchField } from './SearchField';
 import { FloatingLayer, Tick } from './Menu';
 
@@ -19,7 +19,7 @@ export interface SelectOption<T extends Value> {
   label: string;
   /** What the button says once it is picked, when the label is too long for it. */
   short?: string;
-  /** How many it shows, in gray at the end. */
+  /** How many it shows: "All · 5" on the button, in gray at the end of its row in the list. */
   n?: number;
   /** After its name: a dot for something new in it. */
   mark?: ReactNode;
@@ -118,8 +118,10 @@ export function Select<T extends Value>({
           inRow ? 'rounded-md bg-fill px-2 py-1 text-base active:bg-fill-strong' : `${fieldClass} ${SIZE[size]} enabled:hover:tint pointer-coarse:min-h-11 pointer-coarse:text-base`
         } ${className}`}
       >
-        <span className="truncate">{chosen?.short || chosen?.label || '\u00a0'}</span>
-        {chosen?.n !== undefined && <span className="tabular-nums text-muted">{chosen.n}</span>}
+        <span className="flex min-w-0">
+          <span className="truncate">{chosen?.short || chosen?.label || '\u00a0'}</span>
+          {chosen?.n !== undefined && <Count n={chosen.n} />}
+        </span>
         {mark}
         <UiIcon name="chevronDown" className="h-4 w-4 shrink-0 text-muted" />
       </button>

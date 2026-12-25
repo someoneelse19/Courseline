@@ -78,7 +78,7 @@ describe('CourseGradesPage on a phone', () => {
   it('filters the assignments from a sheet, with how many each choice has', async () => {
     await click(link('Assignments'));
     const button = dropdown('Filter assignments')!;
-    expect(button.textContent).toMatch(/^All2/);
+    expect(button.textContent).toMatch(/^All · 2/);
     await click(button);
     expect(document.querySelector('[role="dialog"] [role="listbox"]')).not.toBeNull();
     const items = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
