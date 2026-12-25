@@ -64,7 +64,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
         }}
         className="space-y-2"
       >
-        <TypedBack back={draft.back} failed={draft.failed} restart={draft.restart} busy={sending} />
+        <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} />
         <input
           value={title}
           autoFocus

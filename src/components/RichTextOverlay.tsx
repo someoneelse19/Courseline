@@ -127,6 +127,7 @@ export function RichTextOverlay({
             failed={text.failed}
             restart={() => {
               text.restart();
+              setError(null);
               setRound(round + 1);
             }}
             changed={changedNote}

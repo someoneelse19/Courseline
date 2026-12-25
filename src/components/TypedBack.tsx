@@ -4,7 +4,8 @@ import { discardFirst } from './Question';
 import { linkClass } from './ui';
 
 /**
- * Says that a form opened with what was typed in it before (`useUnsaved`), with Discard to start over. `changed` is what to
+ * Says that a form opened with what was typed in it before (`useUnsaved`), with Discard to start over (`restart` also clears
+ * the form's error, which was about that text). `changed` is what to
  * say when the form would otherwise start from something else than it did then; `day` ("2026-10-14"), the day it is on when
  * that is not the one the form was opened for. `busy`: it is being sent, so it cannot be discarded.
  */

@@ -189,7 +189,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
           {mode === 'rename' && (
             <form onSubmit={rename} className={actionsClass}>
               <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label={t('New name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-              <button type="button" disabled={busy} onClick={() => discardFirst(value !== name, () => setMode(null))} className={buttonClass('secondary', 'sm')}>
+              <button type="button" disabled={busy} onClick={() => discardFirst(value !== name, () => open(null))} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
               </button>
               <button disabled={busy || !value.trim() || value.trim() === name} className={buttonClass('primary', 'sm')}>
@@ -206,7 +206,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
                 onChange={setTarget}
                 options={[{ value: '', label: folders.data ? t('Choose a folder') : t('Loading…') }, ...targets.map((f) => ({ value: String(f.id), label: folderTrail(f).join(' / ') }))]}
               />
-              <button type="button" onClick={() => setMode(null)} className={buttonClass('secondary', 'sm')}>
+              <button type="button" onClick={() => open(null)} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
               </button>
               <button disabled={busy || !target} className={buttonClass('primary', 'sm')}>

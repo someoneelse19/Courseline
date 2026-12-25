@@ -147,7 +147,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
 
   return (
     <form {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3" aria-label={event ? t('Edit event') : t('New event')}>
-      <TypedBack back={typed.back} failed={typed.failed} restart={typed.restart} changed={event && changedInCanvas()} day={!event && fields.date !== day ? fields.date : undefined} />
+      <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setFailed(null))} changed={event && changedInCanvas()} day={!event && fields.date !== day ? fields.date : undefined} />
       <input value={fields.title} onChange={set('title')} placeholder={t('Event title')} aria-label={t('Event title')} required className={`${fieldClass} w-full px-2 py-1.5`} />
       <input value={fields.location} onChange={set('location')} placeholder={t('Location (optional)')} aria-label={t('Location (optional)')} className={`${fieldClass} w-full px-2 py-1.5`} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
