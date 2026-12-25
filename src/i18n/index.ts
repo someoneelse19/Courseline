@@ -58,8 +58,9 @@ export function tn(n: number, one: string, other: string, vars?: Record<string, 
  * t() for an English word that needs different translations in different places: `meaning` tells them apart, and the
  * dictionaries have it after a bar ('Done|button'). English, or a missing entry, is the same as t(text).
  */
-export function tc(text: string, meaning: string): string {
-  return dictionaries[current][`${text}|${meaning}`] ?? t(text);
+export function tc(text: string, meaning: string, vars?: Record<string, string | number>): string {
+  const key = `${text}|${meaning}`;
+  return t(key in dictionaries[current] ? key : text, vars);
 }
 
 /** A value that ends in a period (a Spanish time, "5:00 p. m.") at the end of a sentence takes the sentence's own: never two. */

@@ -4,7 +4,7 @@ import { useModules } from '../hooks/useCanvasData';
 import { isFaded } from '../lib/assignmentState';
 import { formatDay, formatDue } from '../lib/format';
 import { paceOf, type PaceUnit } from '../lib/pace';
-import { t, tn } from '../i18n';
+import { t, tc, tn } from '../i18n';
 import { assignmentStatus } from './AssignmentList';
 import { Disclosure } from './icons';
 import { EmptyState, ErrorMessage, Spinner } from './ui';
@@ -34,7 +34,7 @@ export function CoursePace({ courseId, assignments }: { courseId: number; assign
           <div className="h-full rounded-full bg-accent-600 dark:bg-accent-400" style={{ width: `${(pace.done / pace.total) * 100}%` }} />
         </div>
         <p className="mt-1.5 text-xs text-muted">
-          {t('{done} of {total} done', { done: pace.done, total: pace.total })}
+          {tc('{done} of {total} done', 'assignments', { done: pace.done, total: pace.total })}
           {pace.next && (
             <>
               {' · '}
@@ -68,7 +68,7 @@ function Unit({ unit: u, courseId }: { unit: PaceUnit; courseId: number }) {
           <span className="block text-xs text-muted">{dates}</span>
         </span>
         <span className={`shrink-0 text-xs ${u.late ? 'font-medium text-red-700 dark:text-red-400' : complete ? 'text-green-700 dark:text-green-400' : 'text-muted'}`}>
-          {u.late ? tn(u.late, '1 late', '{n} late') : t('{done} of {total} done', { done: u.done, total: u.work.length })}
+          {u.late ? tn(u.late, '1 late', '{n} late') : tc('{done} of {total} done', 'assignments', { done: u.done, total: u.work.length })}
         </span>
       </summary>
       <ul className="ml-6 mt-1">

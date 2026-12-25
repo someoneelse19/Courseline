@@ -802,6 +802,7 @@ export const pt: Record<string, string> = {
   'View': 'Ver',
   'View|noun': 'Visualização',
   '{done} of {total} done': '{done} de {total} feitos',
+  '{done} of {total} done|assignments': '{done} de {total} concluídas',
   'Requirement met': 'Requisito cumprido',
   // messages area: folders, filters, search and thread actions.
   'Starred': 'Com estrela',

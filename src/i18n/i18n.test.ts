@@ -80,6 +80,7 @@ describe('tc()', () => {
     setLanguage('es');
     expect([t('Done'), tc('Done', 'button'), tc('Done', 'requirement')]).toEqual(['Hechas', 'Listo', 'Hecho']);
     expect([t('View'), tc('View', 'noun')]).toEqual(['Ver', 'Vista']);
+    expect(tc('{done} of {total} done', 'assignments', { done: 2, total: 5 })).toBe('2 de 5 hechas');
     setLanguage('pt');
     expect([t('Done'), tc('Done', 'button'), tc('Done', 'requirement')]).toEqual(['Concluídas', 'Concluir', 'Concluído']);
     expect([t('View'), tc('View', 'noun')]).toEqual(['Ver', 'Visualização']);
