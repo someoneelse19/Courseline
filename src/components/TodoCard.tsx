@@ -10,7 +10,7 @@ import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
 import { UiIcon } from './icons';
 import { Select } from './Select';
-import { ask } from './Question';
+import { ask, discardFirst } from './Question';
 import { changedInCanvas, TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, ExternalLabel, fieldClass, ghostEndClass, iconButtonClass, RemoveButton, Spinner } from './ui';
 import { useKept, useUnsaved } from '../context/TrailContext';
@@ -300,7 +300,7 @@ function NoteForm({
       </div>
       {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={() => (typed.forget(), onCancel())} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => discardFirst(typed.typed, () => (typed.forget(), onCancel()))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !title.trim()} className={buttonClass('primary', 'sm')}>

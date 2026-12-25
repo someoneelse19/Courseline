@@ -5,7 +5,7 @@ import type { CommunicationChannel } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useContacts } from '../../hooks/useCanvasData';
-import { ask } from '../../components/Question';
+import { ask, discardFirst } from '../../components/Question';
 import { actionsClass, buttonClass, Card, chipClass, EmptyState, ErrorMessage, fieldClass, rowsClass, Spinner } from '../../components/ui';
 import { t } from '../../i18n';
 import { changeProblem, OpenCanvasSettings } from './AccountShared';
@@ -129,7 +129,7 @@ function AddContact({ onAdded }: { onAdded: () => void }) {
         </p>
       )}
       <div className={actionsClass}>
-        <button type="button" disabled={busy} onClick={close} className={buttonClass('secondary', 'sm')}>
+        <button type="button" disabled={busy} onClick={() => discardFirst(!!address, close)} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button disabled={busy || !valid} className={buttonClass('primary', 'sm')}>

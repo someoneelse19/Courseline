@@ -9,7 +9,7 @@ import { InboxCard } from './InboxCard';
 import { RegionCard } from './RegionCard';
 import { TokensCard } from './TokensCard';
 import { choose, dropdown, optionsOf } from '../../test/select';
-import { answer } from '../../test/question';
+import { answer, question } from '../../test/question';
 
 // The cards that change the student's Canvas account, over the real requests and a fake Canvas.
 
@@ -118,6 +118,17 @@ describe('ContactsCard', () => {
     await click('Add');
     expect(writes()).toEqual([['POST', '/users/self/communication_channels', { communication_channel: { type: 'sms', address: '+34600000000' } }]]);
     expect(host.textContent).toContain('Not confirmed');
+  });
+  it('asks before an address typed is thrown away', async () => {
+    await show(<ContactsCard />);
+    await click('Add an email');
+    await click('Cancel');
+    expect([question(), host.querySelector('form')]).toEqual([null, null]);
+    await click('Add an email');
+    await set(host.querySelector('input')!, 'sam@home.test');
+    await click('Cancel');
+    expect(await answer('Discard')).toBe('Discard what you typed?');
+    expect(host.querySelector('form')).toBeNull();
   });
   it('removes one only after asking', async () => {
     await show(<ContactsCard />);

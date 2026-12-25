@@ -190,10 +190,28 @@ it('the phone’s sheet comes back on the tab it was on, and the tab alone is no
   expect([field('Note').value, note$()]).toEqual(['Buy gloves', BACK]);
 });
 
+it.each(['new/2026-10-14', 'event/5', 'newnote/2026-10-14', 'note/5'])('Cancel asks once before it drops what is typed (%s), and not when nothing is', async (form) => {
+  await go(`/wide/${form}`);
+  const first = () => document.querySelector<HTMLInputElement>('form input');
+  const before = first()!.value;
+  await type(first()!, 'Mine');
+  await press('Cancel');
+  expect(await answer('Keep working')).toBe('Discard what you typed?');
+  expect(first()!.value).toBe('Mine');
+  await press('Cancel');
+  await answer('Discard');
+  expect([question(), first()]).toEqual([null, null]);
+  await go(`/wide/${form}`);
+  expect([first()!.value, note$()]).toEqual([before, null]);
+  await press('Cancel');
+  expect([question(), first()]).toEqual([null, null]);
+});
+
 it('Cancel drops it, and signing out too', async () => {
   await go('/wide/new/2026-10-14');
   await type(title(), 'Mine');
   await press('Cancel');
+  await answer('Discard');
   await go('/wide/new/2026-10-14');
   expect(title().value).toBe('');
   await type(title(), 'Mine');

@@ -8,7 +8,7 @@ import { changedByMyFiles, moveTargets, quotaShare } from '../lib/myFiles';
 import { folderTrail } from './FolderRows';
 import { UiIcon } from './icons';
 import { Select } from './Select';
-import { ask } from './Question';
+import { ask, discardFirst } from './Question';
 import { actionsClass, buttonClass, ErrorMessage, fieldClass, iconButtonClass } from './ui';
 import { t } from '../i18n';
 
@@ -100,7 +100,7 @@ export function FolderTools({ folderId }: { folderId: number }) {
       {naming && (
         <form onSubmit={create} className={actionsClass}>
           <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder={t('Folder name')} aria-label={t('Folder name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-          <button type="button" onClick={() => setNamingIn(null)} className={buttonClass('secondary', 'sm')}>
+          <button type="button" onClick={() => discardFirst(!!name, () => setNamingIn(null))} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
           <button disabled={!name.trim()} className={buttonClass('primary', 'sm')}>
@@ -185,7 +185,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
           {mode === 'rename' && (
             <form onSubmit={rename} className={actionsClass}>
               <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label={t('New name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />
-              <button type="button" onClick={() => setMode(null)} className={buttonClass('secondary', 'sm')}>
+              <button type="button" onClick={() => discardFirst(value !== name, () => setMode(null))} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
               </button>
               <button disabled={busy || !value.trim() || value.trim() === name} className={buttonClass('primary', 'sm')}>

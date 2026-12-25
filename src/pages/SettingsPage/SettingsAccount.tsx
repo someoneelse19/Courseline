@@ -8,6 +8,7 @@ import type { CanvasProfileChange } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useAvatarOptions, useCanvasAccount } from '../../hooks/useCanvasData';
+import { discardFirst } from '../../components/Question';
 import { PersonAvatar } from '../../components/PersonAvatar';
 import { actionsClass, buttonClass, Card, EmptyState, ErrorMessage, fieldClass, linkClass, rowsClass, Spinner, tapAreaClass } from '../../components/ui';
 import { t } from '../../i18n';
@@ -193,7 +194,7 @@ export function ProfileField({
             )}
             {hint && <p className="text-xs text-muted">{hint}</p>}
             <div className={actionsClass}>
-              <button type="button" onClick={() => setDraft(null)} className={buttonClass('secondary', 'sm')}>
+              <button type="button" onClick={() => discardFirst(draft !== value, () => (setDraft(null), setError(null)))} className={buttonClass('secondary', 'sm')}>
                 {t('Cancel')}
               </button>
               <button disabled={busy || (required && !draft.trim()) || draft.trim() === value} className={buttonClass('primary', 'sm')}>

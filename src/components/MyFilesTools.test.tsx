@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Folder } from '../api/types';
 import { FolderTools, ItemActions, StorageUsed } from './MyFilesTools';
 import { choose, dropdown, optionsOf } from '../test/select';
-import { answer } from '../test/question';
+import { answer, question } from '../test/question';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -95,6 +95,26 @@ describe('FolderTools', () => {
 });
 
 describe('ItemActions', () => {
+  it('asks before a new name typed is thrown away, here and for a new folder', async () => {
+    await show(<li><FolderTools folderId={7} /><ItemActions kind="file" id={9} name="draft.docx" parentId={2} /></li>);
+    for (const [open, name, at] of [['New folder', 'Folder name', ''], ['Rename draft.docx', 'New name', 'draft.docx']]) {
+      const input = () => host.querySelector<HTMLInputElement>(`input[aria-label="${name}"]`);
+      await click(open);
+      await click('Cancel');
+      expect([question(), input()]).toEqual([null, null]);
+      await click(open);
+      await type(input()!, 'Labs');
+      await click('Cancel');
+      expect(await answer('Keep working')).toBe('Discard what you typed?');
+      expect(input()!.value).toBe('Labs');
+      await click('Cancel');
+      await answer('Discard');
+      await click(open);
+      expect(input()!.value).toBe(at);
+      await click('Cancel');
+    }
+  });
+
   it('renames a file', async () => {
     await show(<li><ItemActions kind="file" id={9} name="draft.docx" parentId={2} /></li>);
     await click('Rename draft.docx');

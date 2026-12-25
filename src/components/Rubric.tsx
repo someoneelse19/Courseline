@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { RubricCriterion, RubricScores } from '../api/types';
 import { formScores, pickRating, ratingFor, rubricMax, rubricTotal, unscoredCriteria } from '../lib/rubric';
 import { formatNumber, formatPoints } from '../lib/format';
+import { discardFirst } from './Question';
 import { ScoreInput } from './ScoreInput';
 import { buttonClass, ErrorMessage, fieldClass, linkClass } from './ui';
 import { t } from '../i18n';
@@ -161,7 +162,7 @@ export function RubricForm({
           </p>
         )}
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={sending} className={buttonClass('secondary')}>
+          <button type="button" onClick={() => discardFirst(JSON.stringify(scores) !== JSON.stringify(formScores(criteria, initial)), onCancel)} disabled={sending} className={buttonClass('secondary')}>
             {t('Cancel')}
           </button>
         )}

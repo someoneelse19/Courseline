@@ -220,8 +220,8 @@ it('a new discussion keeps its title and text, in the card and in the editor, un
   await go('/topics/1');
   await press('New discussion');
   expect([title().value, box().value, note()]).toEqual(['Week 3', 'plain', 'What you typed before is back. Discard']);
-  await press('Cancel'); // only puts the form away
-  await press('New discussion');
+  await press('Cancel');
+  expect(await answer('Keep working')).toBe('Discard what you typed?');
   expect([title().value, box().value]).toEqual(['Week 3', 'plain']);
   await press('Write with formatting');
   expect(document.querySelectorAll('[role=dialog] input[aria-label=Title]')).toHaveLength(0);
@@ -231,6 +231,20 @@ it('a new discussion keeps its title and text, in the card and in the editor, un
   await go('/topics/1');
   await press('New discussion');
   expect([title().value, box().value, note()]).toEqual(['', '', null]);
+});
+
+it('Cancel forgets a new discussion once that is answered, and closes at once when nothing is typed', async () => {
+  await go('/topics/1');
+  await press('New discussion');
+  await type(title(), 'Week 3');
+  await press('Cancel');
+  await answer('Discard');
+  expect(title()).toBeNull();
+  await press('New discussion');
+  expect([title().value, note()]).toEqual(['', null]);
+  await press('Cancel');
+  expect(question()).toBeNull();
+  expect(title()).toBeNull();
 });
 
 it('a reply comes back with the one it answers, never in another discussion, and is gone once sent', async () => {

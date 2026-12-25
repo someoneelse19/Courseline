@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCanvasApi } from '../api/canvas/createCanvasApi';
 import type { RubricCriterion } from '../api/types';
 import { setLanguage } from '../i18n';
+import { answer, question } from '../test/question';
 import { installFetch, json } from '../test/fakeFetch';
 import { RubricForm, RubricView } from './Rubric';
 
@@ -97,6 +98,18 @@ describe('RubricForm', () => {
     expect(host.textContent).toContain('You may not assess this.');
     expect(button('Weak · 0')?.getAttribute('aria-pressed')).toBe('true');
     await act(async () => void button('Cancel')!.click());
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
+    expect(onCancel).not.toHaveBeenCalled();
+    await act(async () => void button('Cancel')!.click());
+    await answer('Discard');
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('closes at once on Cancel when nothing was changed', async () => {
+    const onCancel = vi.fn();
+    await act(async () => root.render(<RubricForm criteria={criteria} initial={{ _a: { points: 4, comments: 'Good' } }} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));
+    await act(async () => void button('Cancel')!.click());
+    expect(question()).toBeNull();
     expect(onCancel).toHaveBeenCalled();
   });
 });

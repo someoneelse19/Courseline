@@ -155,6 +155,23 @@ describe('New group', () => {
     expect(body(calls.find((c) => method(c) === 'POST' && path(c) === '/api/v1/groups')!)).toEqual({ name: 'Chess club', description: '', join_level: 'invitation_only', is_public: false });
     expect(body(calls.find((c) => path(c) === '/api/v1/groups/70/invite')!)).toEqual({ invitees: ['ana@school.test', 'luis@school.test'] });
   });
+  it('asks before what is typed is thrown away, and starts empty after that', async () => {
+    await show('/groups');
+    await until('New group');
+    await click('New group');
+    const name = () => host.querySelector<HTMLInputElement>('form input');
+    await fill(name()!, 'Chess club');
+    await click('Cancel');
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
+    expect(name()!.value).toBe('Chess club');
+    await click('Cancel');
+    await answer('Discard');
+    expect(name()).toBeNull();
+    await click('New group');
+    expect(name()!.value).toBe('');
+    await click('Cancel');
+    expect([question(), name()]).toEqual([null, null]);
+  });
   it('says so when the invitations do not go out', async () => {
     inviteWorks = false;
     await make();

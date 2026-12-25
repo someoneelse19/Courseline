@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CanvasApiError } from '../../api/client';
+import { answer, question } from '../../test/question';
 import { ProfileField } from './SettingsAccount';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,6 +40,19 @@ describe('ProfileField', () => {
     await act(async () => button('Save')!.click());
     expect(onSave).toHaveBeenCalledWith('Ele');
     expect(host.querySelector('input')).toBeNull();
+  });
+
+  it('asks before a changed value is thrown away', async () => {
+    await act(async () => root.render(<ProfileField label="Display name" value="Elena" editable onSave={vi.fn()} />));
+    await act(async () => button('Edit')!.click());
+    await act(async () => button('Cancel')!.click());
+    expect([question(), host.querySelector('input')]).toEqual([null, null]);
+    await act(async () => button('Edit')!.click());
+    await type('Ele');
+    await act(async () => button('Cancel')!.click());
+    expect(await answer('Discard')).toBe('Discard what you typed?');
+    expect(host.querySelector('input')).toBeNull();
+    expect(host.textContent).toContain('Elena');
   });
 
   it('becomes read-only when Canvas refuses the change', async () => {

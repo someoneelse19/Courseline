@@ -8,6 +8,7 @@ import { useOnScreen } from '../context/TrailContext';
 import { useCourses } from '../hooks/useCanvasData';
 import { t } from '../i18n';
 import { parseEmails } from '../lib/groups';
+import { discardFirst } from './Question';
 import { Select } from './Select';
 import { actionsClass, buttonClass, Card, ExternalLabel, fieldClass, linkClass, FoldTitle } from './ui';
 import { AddButton } from './AddButton';
@@ -35,6 +36,14 @@ export function NewGroup() {
 
   if (!open) return <AddButton label={t('New group')} onClick={() => setOpen(true)} />;
 
+  const close = () => {
+    setOpen(false);
+    setName('');
+    setDescription('');
+    setJoinLevel('invitation_only');
+    setEmails('');
+    setError(null);
+  };
   const create = async () => {
     if (busy || !name.trim() || invited.invalid.length) return;
     setBusy(true);
@@ -99,7 +108,7 @@ export function NewGroup() {
           </p>
         )}
         <div className={actionsClass}>
-          <button type="button" disabled={busy} onClick={() => setOpen(false)} className={buttonClass('secondary', 'sm')}>
+          <button type="button" disabled={busy} onClick={() => discardFirst(!!(name || description || emails), close)} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
           <button disabled={busy || !name.trim() || invited.invalid.length > 0} className={buttonClass('primary', 'sm')}>

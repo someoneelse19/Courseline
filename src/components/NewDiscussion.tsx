@@ -8,6 +8,7 @@ import { t } from '../i18n';
 import { contextKey, discussionRoute } from '../lib/discussions';
 import { textToHtml } from '../lib/messages';
 import { Composer, useAttachments } from './Composer';
+import { discardFirst } from './Question';
 import { RichTextOverlay } from './RichTextOverlay';
 import { TypedBack } from './TypedBack';
 import { buttonClass, Card } from './ui';
@@ -88,7 +89,7 @@ export function DiscussionForm({ context, onClose }: { context: TopicContext; on
           />
         )}
         <div className="flex justify-end">
-          <button type="button" onClick={onClose} disabled={sending} className={buttonClass('secondary', 'sm')}>
+          <button type="button" onClick={() => discardFirst(draft.typed, () => (draft.forget(), onClose()))} disabled={sending} className={buttonClass('secondary', 'sm')}>
             {t('Cancel')}
           </button>
         </div>

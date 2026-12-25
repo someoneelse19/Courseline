@@ -5,7 +5,7 @@ import { useUnsaved } from '../context/TrailContext';
 import { getLocale, t } from '../i18n';
 import { eventTime, inSeries, openSlots, sheetGroups, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
-import { ask } from './Question';
+import { ask, discardFirst } from './Question';
 import { changedInCanvas, TypedBack } from './TypedBack';
 import { actionsClass, buttonClass, Card, ErrorMessage, fieldClass } from './ui';
 import { OpenInCanvas } from './OpenInCanvas';
@@ -186,7 +186,7 @@ export function PersonalEventForm({ userId, day, time = '09:00', event, onDone, 
       {backwards && <p className="text-xs text-red-700 dark:text-red-300">{t('The end must be after the start.')}</p>}
       {failed && <ErrorMessage action error={failed} />}
       <div className={actionsClass}>
-        <button type="button" onClick={() => (typed.forget(), onCancel())} className={buttonClass('secondary', 'sm')}>
+        <button type="button" onClick={() => discardFirst(typed.typed, () => (typed.forget(), onCancel()))} className={buttonClass('secondary', 'sm')}>
           {t('Cancel')}
         </button>
         <button type="submit" disabled={busy || !input} className={buttonClass('primary', 'sm')}>

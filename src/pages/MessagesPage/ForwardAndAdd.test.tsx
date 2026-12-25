@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Conversation } from '../../api/types';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 import { NewMessage } from './NewMessage';
+import { answer, question } from '../../test/question';
 import { dropdown } from '../../test/select';
 
 // Forward, Add people and writing to a whole group, on mocked hooks (the Messages screen test covers the list).
@@ -93,6 +94,29 @@ describe('Forward', () => {
     expect(api.createConversation).toHaveBeenCalledWith({ recipients: [6], subject: 'Fwd: Lab', body: 'FYI', contextCode: 'course_7', files: [], forwardedMessageIds: ['901', '900'] });
     expect(store.refreshStartingWith).toHaveBeenCalledWith('conversations:');
     expect(host.querySelector('[data-testid="where"]')!.textContent).toBe('/messages/77');
+  });
+});
+
+describe('Cancel', () => {
+  it('asks before the message typed to forward with is thrown away', async () => {
+    const onClose = vi.fn();
+    await render('/messages/1', <ForwardForm conversation={thread} onClose={onClose} />);
+    await type('Add a message', 'FYI');
+    await click('Cancel');
+    expect(await answer('Keep working')).toBe('Discard what you typed?');
+    expect(onClose).not.toHaveBeenCalled();
+    await click('Cancel');
+    await answer('Discard');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes at once with only people chosen', async () => {
+    const onClose = vi.fn();
+    await render('/messages/1', <AddPeopleForm conversation={thread} onClose={onClose} />);
+    await click('Luis Gil');
+    await click('Cancel');
+    expect(question()).toBeNull();
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

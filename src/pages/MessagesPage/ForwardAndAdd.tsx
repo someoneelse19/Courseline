@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Conversation } from '../../api/types';
 import { Composer, useAttachments } from '../../components/Composer';
+import { discardFirst } from '../../components/Question';
 import { buttonClass, ErrorMessage } from '../../components/ui';
 import { useApi } from '../../context/AuthContext';
 import { useOnScreen } from '../../context/TrailContext';
@@ -83,7 +84,7 @@ export function ForwardForm({ conversation, onClose }: { conversation: Conversat
     >
       <Pane
         title={t('Forward “{subject}”', { subject: conversation.subject?.trim() || t('No subject') })}
-        onClose={onClose}
+        onClose={() => discardFirst(!!text.trim(), onClose)}
         footer={<Composer text={text} onText={setText} attach={attach} sending={sending} error={error} canSend={to.length > 0} onSend={() => void send()} label={t('Add a message')} />}
       >
         <CourseSelect value={courseId} onChange={setCourseId} />
