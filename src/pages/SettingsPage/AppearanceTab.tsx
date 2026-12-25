@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { buttonClass, Card } from '../../components/ui';
 import { Segmented } from '../../components/Segmented';
 import { useTheme } from '../../context/ThemeContext';
-import { ACCENT_PRESETS, DEFAULT_ACCENT } from '../../lib/accent';
+import { ACCENT_PRESETS, accentShown, DEFAULT_ACCENT } from '../../lib/accent';
 import { t } from '../../i18n';
 import { loadA11y, saveA11y, type A11ySettings } from '../../lib/a11y';
 import { Switch } from '../../components/Switch';
@@ -47,7 +47,7 @@ export function AccentPicker() {
             aria-label={t(p.name)}
             aria-pressed={current === p.hex}
             onClick={() => setAccent(p.hex === DEFAULT_ACCENT ? null : p.hex)}
-            style={{ backgroundColor: p.hex }}
+            style={{ backgroundColor: accentShown(p.hex) }}
             className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-surface ${current === p.hex ? 'ring-2 ring-label' : 'hover:ring-2 hover:ring-faint'}`}
           />
         ))}

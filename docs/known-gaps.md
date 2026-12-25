@@ -77,8 +77,9 @@
 - ePortfolios (account-search): only a link to Canvas's own list (Settings → Account → More in Canvas, shown even when the student has none); Courseline does not show or edit their pages (the student API has no way to write entries).
 - The API-token edition (`main`) has no extension: no sign-in without a token, no Sync now, no captured data.
 - A reload shows the last visit's copy of courses, work, grades, pages and the calendar at once (`lib/savedData.ts`), but still asks Canvas for all of it again. Messages, people and files have no copy.
-- Accent presets are only checked for white-text contrast, not colorblind separation (the UI uses one accent, so this
-  is moot, but status badges are color + text).
+- Accent colors are checked for contrast (4.5 for buttons, and for links on the page and on cards, `lib/accent.test.ts`; a link on a gray fill
+  over the page is about 4.0), not for colorblind separation
+  (the UI uses one accent, so this is moot, but status badges are color + text).
 - All assignments and the Calendar read Canvas's planner with a token, which has no work without a due date: that is read
   from each course only when asked for (**Show work with no due date**, the Calendar's **Undated** card), so Pending does
   not count it until then.

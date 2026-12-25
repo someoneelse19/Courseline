@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import type { Assignment } from '../api/types';
+import { FADED_NAME } from '../lib/assignmentState';
 import { CoursePace } from './CoursePace';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -19,7 +20,10 @@ it('fades finished work, and only that, as the list by date does', () => {
       </MemoryRouter>,
     ),
   );
-  const faded = [...host.querySelectorAll('li')].filter((li) => li.classList.contains('opacity-50'));
+  const faded = [...host.querySelectorAll('li')].filter((li) => li.querySelector('a')!.classList.contains(FADED_NAME));
   expect(faded.map((li) => li.querySelector('a')!.textContent)).toEqual(['Lab']);
+  // The rest keep the heavier name, so gray is not the only difference.
+  const heavy = [...host.querySelectorAll('li a')].filter((a) => a.classList.contains('font-medium'));
+  expect(heavy.map((a) => a.textContent)).toEqual(['Essay']);
   act(() => root.unmount());
 });
