@@ -441,6 +441,21 @@ describe('QuizTakePage', () => {
       expect(host.textContent).toContain('Quiz submitted');
     });
 
+    it('names a question whose file is still uploading, and does not wait for it', async () => {
+      questions = [{ id: 105, position: 1, question_type: 'file_upload_question', question_text: '<p>Your drawing</p>', points_possible: 1 }];
+      let uploaded!: (file: unknown) => void;
+      api.uploadQuizFile.mockReturnValueOnce(new Promise((resolve) => (uploaded = resolve)));
+      await begin(20);
+      const input = host.querySelector<HTMLInputElement>('input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [new File(['x'], 'drawing.png')] });
+      await act(async () => void input.dispatchEvent(new Event('change', { bubbles: true })));
+      await later(21_000);
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+      expect(host.textContent).toContain('did not take your last answer to question 1.');
+      await act(async () => uploaded({ id: 5 }));
+      expect(api.answerQuizQuestions).not.toHaveBeenCalled();
+    });
+
     it('names a number that was never one, and so never sent', async () => {
       questions = [{ id: 104, position: 1, question_type: 'numerical_question', question_text: '<p>How many?</p>', points_possible: 1 }];
       await begin(20);

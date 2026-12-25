@@ -91,6 +91,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const numberOf = new Map(numbered.map((q, i) => [String(q.id), i + 1]));
   const answered = numbered.filter((q) => isAnswered(q, answers[String(q.id)] ?? null)).length;
 
+  const uploading = useRef(new Set<string>()); // the questions with a file on its way
   const hurryRef = useRef(false);
   const change = (q: QuizQuestion, value: Answer, typing: boolean) => {
     const id = String(q.id);
@@ -123,8 +124,9 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     saver,
     timeLeft: timeInCanvas,
     onHandedIn: (result, forTime) => {
-      // The questions whose answer on the page is not the one Canvas has: refused, or not a number yet and never sent.
-      const refused = new Set(forTime ? saver.notTaken() : []);
+      // The questions whose answer on the page is not the one Canvas has: refused, not a number yet and so never
+      // sent, or a file that was still uploading (the hand-in does not wait for it).
+      const refused = new Set([...saver.notTaken(), ...uploading.current]);
       const unsent = (q: QuizQuestion, value: Answer) => typeof value === 'string' && value.trim() !== '' && toCanvas(q, value) === undefined;
       const lost = forTime ? numbered.filter((q) => refused.has(String(q.id)) || (kindOf(q) === 'number' && unsent(q, answersRef.current[String(q.id)] ?? null))) : [];
       onDone(result, lost.map((q) => numberOf.get(String(q.id))!));
@@ -168,7 +170,7 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
                   <TimeLeft ms={timeLeft} endAt={sub.end_at} tight className="mr-auto" />
                   <SaveNote state={saver.states[String(q.id)]} />
                 </>
-              } handingIn={handingIn} />
+              } handingIn={handingIn} onUploading={(on) => void (on ? uploading.current.add(String(q.id)) : uploading.current.delete(String(q.id)))} />
           </QuestionCard>
         ))}
       </div>

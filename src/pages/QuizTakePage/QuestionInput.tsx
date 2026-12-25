@@ -22,6 +22,8 @@ type Props = {
   note?: ReactNode;
   /** The attempt is being handed in: the essay's editor closes. */
   handingIn?: boolean;
+  /** A file starts or stops being uploaded for the question. */
+  onUploading?: (on: boolean) => void;
 };
 
 const str = (v: unknown) => (v == null ? '' : String(v));
@@ -39,7 +41,7 @@ function AnswerLabel({ a }: { a: NonNullable<QuizQuestion['answers']>[number] })
   return a.html ? <HtmlContent html={a.html} /> : <span>{a.text ?? ''}</span>;
 }
 
-export function QuestionInput({ q, value, onChange, courseId, quizId, note, handingIn = false }: Props) {
+export function QuestionInput({ q, value, onChange, courseId, quizId, note, handingIn = false, onUploading }: Props) {
   const name = useId();
   const answers = q.answers ?? [];
   switch (kindOf(q)) {
@@ -162,7 +164,7 @@ export function QuestionInput({ q, value, onChange, courseId, quizId, note, hand
       );
     }
     case 'files':
-      return <Files ids={list(value)} onChange={(ids) => onChange(ids, false)} courseId={courseId} quizId={quizId} />;
+      return <Files onUploading={onUploading} ids={list(value)} onChange={(ids) => onChange(ids, false)} courseId={courseId} quizId={quizId} />;
     case 'none':
       return null;
     default:
@@ -207,7 +209,7 @@ function Essay({ value, onChange, note, handingIn }: { value: string; onChange: 
 }
 
 /** A file-upload question: the files uploaded for it (their ids are the answer), and a picker for another. */
-function Files({ ids, onChange, courseId, quizId }: { ids: string[]; onChange: (ids: string[]) => void; courseId: number; quizId: number }) {
+function Files({ ids, onChange, onUploading, courseId, quizId }: { ids: string[]; onChange: (ids: string[]) => void; onUploading?: (on: boolean) => void; courseId: number; quizId: number }) {
   const api = useApi();
   const [names, setNames] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -215,6 +217,7 @@ function Files({ ids, onChange, courseId, quizId }: { ids: string[]; onChange: (
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setBusy(true);
+    onUploading?.(true);
     setError(null);
     try {
       const up = await api.uploadQuizFile(courseId, quizId, file);
@@ -224,6 +227,7 @@ function Files({ ids, onChange, courseId, quizId }: { ids: string[]; onChange: (
       setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
       setBusy(false);
+      onUploading?.(false);
     }
   };
   return (

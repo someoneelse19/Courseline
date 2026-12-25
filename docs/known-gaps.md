@@ -40,8 +40,7 @@
      dates from GraphQL use `postedAt`, else `createdAt` (which one Canvas fills is not verified).
 
 - Taking a quiz: with the same attempt open in two tabs or devices, saves at the same moment can still undo each other
-  ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more. A file still uploading when the time is up
-  is not in the attempt, and the student is not told.
+  ([The end of a quiz](canvas-quirks.md#the-end-of-a-quiz)); each hand-in sends the answers given on its own page once more.
 
 ## Limitations by design
 
