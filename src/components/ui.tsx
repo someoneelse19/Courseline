@@ -123,7 +123,8 @@ export function RemoveButton({ label, onClick, disabled, onAccent }: { label: st
 export function BackLink({ to, children }: { to: string; children: ReactNode }) {
   const back = useBack(to);
   return (
-    <Link to={back.to} onClick={back.onClick} className={`-ml-1 inline-flex items-center gap-0.5 text-sm ${linkClass}`}>
+    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-bottom-1 pointer-coarse:after:-top-3 pointer-coarse:after:content-[''] ${linkClass}`}>
+      {/* after: a tap 36 px high, mostly above it, so that the title below keeps its own. */}
       <UiIcon name="chevronLeft" />
       {back.label ?? children}
     </Link>
