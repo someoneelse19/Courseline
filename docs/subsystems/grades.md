@@ -39,7 +39,7 @@ as raised rather than a hole, the page's gray in light mode) with rounded outer 
 two (`OPEN_BORDER`: a faint line in dark mode, none in light; set per side so a row line's color does not tint a cell's
 other sides; every row's first and last cells carry a transparent side border so opening one does not shift the
 columns): `SubmissionCard` and `FeedbackCard` side by side in a box at
-most 28rem high (under 900 px one above the other, at most 52rem) that never scrolls: what does not fit is cut off, and **View assignment** leads to the rest. Every
+most 28rem high (under 980 px one above the other, at most 52rem) that never scrolls: what does not fit is cut off, and **View assignment** leads to the rest. Every
 panel ends the same way (the owner's call, Nov 23, 2026): a band at the bottom (`h-16`) that fades the content out and
 is that link, its text centered at its foot; on hover the band darkens in both themes (`hover:brightness-95`, `dark:hover:brightness-75`). The box keeps the band's height free under
 its content (`pb-16`), so when everything fits the band lies over that empty space only (nothing faded, the reply
