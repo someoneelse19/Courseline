@@ -70,7 +70,8 @@
 - **"Open in Canvas"** is `components/OpenInCanvas.tsx`: a gray button in a page's title row (`button`), only its icon on a
   phone; a small link in a card. Blue only when Canvas is the only way to hand in ("Submit in Canvas").
 - **Tap sizes:** at least 36 px on a touch screen. An icon button (`iconButtonClass`) is that size whatever its `size`; buttons and
-  pills (`buttonClass`, `pillClass`) keep their look and take taps a little above and below. A small control that cannot grow
+  pills (`buttonClass`, `pillClass`) keep their look and take taps a little above and below; a `Segmented` choice grows to 36 px, as its track would cut
+  that off. A small control that cannot grow
   takes `tapAreaClass`.
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
   its results in a panel under it, `SearchBox`.

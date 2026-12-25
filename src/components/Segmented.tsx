@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 /**
  * One view out of a few, side by side in a gray track (the calendar's Day, Week, Month, Year; By date or By unit). Pills
  * are for filters, underlined tabs for the parts of a page. The choices share the width that `className` gives it.
+ * On a touch screen each is 36 px high itself: the track scrolls sideways, so it would cut off a larger tap area.
  */
 export function Segmented<T extends string>({ label, options, value, onChange, className = '' }: { label: string; options: readonly { value: T; label: ReactNode }[]; value: T; onChange: (value: T) => void; className?: string }) {
   return (
@@ -13,7 +14,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`flex-auto whitespace-nowrap rounded-md px-3 py-1 text-sm max-md:px-2.5 pointer-coarse:py-1.5 ${value === o.value ? 'bg-surface font-medium shadow-sm dark:bg-fill-strong' : 'text-muted hover:text-label'}`}
+          className={`flex-auto whitespace-nowrap rounded-md px-3 py-1 text-sm max-md:px-2.5 pointer-coarse:min-h-9 ${value === o.value ? 'bg-surface font-medium shadow-sm dark:bg-fill-strong' : 'text-muted hover:text-label'}`}
         >
           {o.label}
         </button>
