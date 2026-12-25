@@ -23,6 +23,7 @@ type Answer = 'offline' | 'server' | 'limit' | 'unclear' | 'expired' | 'ok' | 'h
 
 let answer: Answer;
 let asked: number;
+let late: ((r: Response) => void)[]; // answers the checks that hang
 let address: string;
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
@@ -33,7 +34,7 @@ const answers: Record<Exclude<Answer, 'ok'>, () => Response | Promise<Response>>
   limit: () => json({ message: '403 Forbidden (Rate Limit Exceeded)' }, { status: 403 }),
   unclear: () => json({ status: 'unauthorized', errors: [{ message: 'user not authorized to perform that action' }] }, { status: 401 }),
   expired: () => json({ errors: [{ message: 'Expired access token.' }] }, { status: 401 }),
-  hangs: () => new Promise(() => {}),
+  hangs: () => new Promise((done) => late.push(done)),
 };
 
 function Address() {
@@ -50,6 +51,7 @@ beforeEach(() => {
   let key: CryptoKey | undefined;
   setKeyStore({ get: async () => key, put: async (k) => void (key = k) });
   asked = 0;
+  late = [];
   installFetch((c: Call) => {
     const p = canvasPath(c.url);
     if (p === PROFILE) asked++;
@@ -169,8 +171,74 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     answer = 'hangs';
     await press('Try again');
     for (let i = 0; i < 5; i++) await lookAgain();
-    await wait(60_000);
+    await wait(14_000);
     expect(asked).toBe(4);
+  });
+
+  it('a check that never answers: after 15 seconds the screen, and Try again works', async () => {
+    await open('hangs');
+    await wait(14_000);
+    expect(here()).toBe(false);
+    await wait(1_500);
+    expect(host.textContent).toContain('Only Canvas could not be reached');
+    await press('Try again');
+    await wait(14_000);
+    expect(button('Checking…')).toBeDefined();
+    await wait(1_500);
+    expect(button('Try again')!.disabled).toBe(false);
+    answer = 'ok';
+    await press('Try again');
+    expect(inApp()).toBe(true);
+  });
+
+  it('a late good answer lets the student in, also while another try is waiting', async () => {
+    await open('hangs');
+    await wait(16_000);
+    await press('Try again');
+    answer = 'ok';
+    await act(async () => late[0](json(routes[PROFILE])));
+    await wait(20);
+    expect(inApp()).toBe(true);
+    expect(address).toBe('/courses');
+    await wait(20_000);
+    expect(inApp()).toBe(true); // the other try's limit says nothing any more
+  });
+
+  it('a late good answer does not take away the form for another token', async () => {
+    await open('hangs');
+    await wait(16_000);
+    await press('Sign in with another token');
+    await act(async () => late[0](json(routes[PROFILE])));
+    await wait(20);
+    expect(form()).toBe(true);
+    await press('Back');
+    expect(here()).toBe(true);
+  });
+
+  it('a late rejection gives the form with the reason', async () => {
+    await open('hangs');
+    await wait(16_000);
+    await act(async () => late[0](answers.expired() as Response));
+    await wait(20);
+    expect(form()).toBe(true);
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Canvas rejected the token');
+  });
+
+  it('a typed token that gets no answer: the form with the error after the same time', async () => {
+    localStorage.removeItem(KEY);
+    await open('hangs');
+    await type(host.querySelector<HTMLInputElement>('input[placeholder^="https"]')!, 'https://school.test');
+    await type(host.querySelector<HTMLInputElement>('input[type=password]')!, 'N');
+    await press('Sign in');
+    await wait(14_000);
+    expect(form()).toBe(false);
+    await wait(1_500);
+    expect(form()).toBe(true);
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Could not reach Canvas');
+    answer = 'ok';
+    await act(async () => late[0](json(routes[PROFILE])));
+    await wait(20);
+    expect(inApp()).toBe(true);
   });
 
   it('waits a minute after the rate limit', async () => {

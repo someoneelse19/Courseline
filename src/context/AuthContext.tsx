@@ -4,6 +4,7 @@ import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl } from '../api/clie
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
+import { t } from '../i18n';
 import { deleteSavedData } from '../lib/savedData';
 import { saveUserId } from '../lib/savedUser';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
@@ -36,6 +37,8 @@ type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated' | 'unreachable
 
 /** A repeated check that fails takes at least this long (ms), so that the student sees it was made. */
 const MIN_RETRY = 600;
+/** How long the check may go without an answer (ms) before the student is told. Its answer still counts after that. */
+const CHECK_LIMIT = 15_000;
 
 interface AuthValue {
   status: AuthStatus;
@@ -110,7 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(false);
   // Bumped to check the same token again.
   const [attempt, setAttempt] = useState(0);
-  const stopCheck = useRef(() => {});
+  // Changed when a check has let the student in or was called off: the answers still on their way no longer count.
+  const round = useRef(0);
   // The token was typed in this visit: where its first check fails, the form stays, to correct the address.
   const typed = useRef(false);
   // Bumped by every sign-in and sign-out, so a save that finishes after the student moved on is dropped.
@@ -265,24 +269,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [creds, logout, snapshot, extensionActive],
   );
 
-  // Validate credentials by fetching the profile whenever they change.
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  // Validate credentials by fetching the profile whenever they change, or when asked to try again. A good answer lets the
+  // student in even when it comes after the limit, or after another try began; only the newest try says what is wrong.
   useEffect(() => {
     if (!api) return;
-    let cancelled = false;
+    let newest = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-    stopCheck.current = stop;
+    const mine = round.current;
+    const counts = () => apiRef.current === api && round.current === mine;
     const startedAt = Date.now();
     setChecking(true);
     // New captured data refreshes in place, and so does another try; only a first load or a new token shows the spinner.
     setStatus((s) => (s === 'authenticated' || s === 'unreachable' ? s : 'loading'));
+    const fail = (err: Error) => {
+      if (!newest || !counts()) return;
+      const rejected = err instanceof CanvasApiError && err.kind === 'unauthorized';
+      if (rejected || typed.current || !credsRef.current) {
+        setError(err.message);
+        setChecking(false);
+        setStatus('unauthenticated');
+      } else {
+        setStartError(err);
+        setChecking(false);
+        setStatus('unreachable');
+      }
+    };
+    if (credsRef.current) {
+      const silent = new CanvasApiError(t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'), 0, 'network');
+      timer = setTimeout(() => fail(silent), CHECK_LIMIT);
+    }
     api
       .getProfile()
       .then((profile) => {
-        if (cancelled) return;
+        if (!counts()) return;
+        round.current++;
+        clearTimeout(timer);
         if (credsRef.current) saveUserId(profile.id);
         setUser(profile);
         setError(null);
@@ -291,29 +314,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('authenticated');
       })
       .catch((err: Error) => {
-        if (cancelled) return;
-        const rejected = err instanceof CanvasApiError && err.kind === 'unauthorized';
-        if (rejected || typed.current || !credsRef.current) {
-          setError(err.message);
-          setChecking(false);
-          setStatus('unauthenticated');
-          return;
-        }
-        const show = () => {
-          setStartError(err);
-          setChecking(false);
-          setStatus('unreachable');
-        };
-        const left = attempt ? startedAt + MIN_RETRY - Date.now() : 0;
-        if (left > 0) timer = setTimeout(show, left);
-        else show();
+        clearTimeout(timer);
+        const left = attempt && !typed.current ? startedAt + MIN_RETRY - Date.now() : 0;
+        if (left > 0 && newest) timer = setTimeout(() => fail(err), left);
+        else fail(err);
       });
-    return stop;
+    return () => {
+      newest = false;
+      clearTimeout(timer);
+    };
   }, [api, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const stopRetry = useCallback(() => {
-    stopCheck.current();
+    round.current++;
     setChecking(false);
   }, []);
 

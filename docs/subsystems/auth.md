@@ -28,6 +28,9 @@
   or the app is looked at again: one check at a time, at least 5 s after the last one (a minute after the rate limit), at
   most twice for each such moment, and not while the form is open. `courseline.user` (`lib/savedUser.ts`) tells **Log
   out** whose drafts to ask about when the profile never loaded.
+- The check has **15 seconds** (`CHECK_LIMIT`): with no answer by then, it counts as no connection (`unreachable`, or the
+  error on the form for a token just typed). The request is not cut off: a good answer that comes later still signs the
+  student in (not once they have opened the form for another token), and a rejection still gives the form with the reason.
 - `createCanvasApi` is given `onUnauthorized: logout`, so **a token Canvas rejects returns you to the login
   screen**, which says why (at the start and in the middle of a visit; not after logging out). Most 401s are not that but a permission problem (`forbidden`): `api/tokenVerdict.ts` reads which, and where
   the answer does not say, the client asks Canvas for `/users/self` once. No answer to that question signs nobody out.
