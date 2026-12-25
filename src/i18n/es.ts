@@ -1162,7 +1162,7 @@ export const es: Record<string, string> = {
   'No event selected': 'Ningún evento seleccionado',
   'Previous week': 'Semana anterior',
   'Next week': 'Semana siguiente',
-  'Due {time}': 'Vence {time}',
+  'Due {time}': 'Entrega: {time}',
   'Undated': 'Sin fecha',
   'Undated events': 'Eventos sin fecha',
   'No date': 'Sin fecha',

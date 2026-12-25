@@ -1161,7 +1161,7 @@ export const pt: Record<string, string> = {
   'No event selected': 'Nenhum evento selecionado',
   'Previous week': 'Semana anterior',
   'Next week': 'Próxima semana',
-  'Due {time}': 'Vence {time}',
+  'Due {time}': 'Entrega: {time}',
   'Undated': 'Sem data',
   'Undated events': 'Eventos sem data',
   'No date': 'Sem data',
