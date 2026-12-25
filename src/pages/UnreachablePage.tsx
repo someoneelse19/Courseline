@@ -18,13 +18,14 @@ const hostOf = (url: string) => {
  */
 export function UnreachablePage({ onOtherToken }: { onOtherToken: () => void }) {
   const { startError, checking, retry, baseUrl } = useAuth();
-  const offline = startError instanceof CanvasApiError && startError.kind === 'network';
+  const offline = startError instanceof CanvasApiError && startError.kind === 'network' && startError.reach !== 'connected';
+  const ours = startError instanceof CanvasApiError && startError.reach === 'connected';
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
       <main className={`w-full max-w-md space-y-4 p-6 ${cardClass}`}>
         <h1 className="text-2xl font-bold">Courseline</h1>
         <p className="text-sm">
-          {offline ? t('You are still signed in. Only Canvas could not be reached.') : t('You are still signed in. Canvas just did not answer as it should.')}
+          {ours ? t('You are still signed in. Courseline just cannot get your courses right now.') : offline ? t('You are still signed in. Only Canvas could not be reached.') : t('You are still signed in. Canvas just did not answer as it should.')}
         </p>
         {startError && (
           <ErrorMessage

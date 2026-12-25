@@ -15,6 +15,7 @@ import { resetSeen } from './lib/seen';
 import { resetReadHere } from './lib/canvasRead';
 import { resetFeedbackSeen } from './lib/feedback';
 import { resetWelcome } from './lib/welcome';
+import { forgetUnsent } from './lib/unsent';
 import { choose, dropdown } from './test/select';
 import { pressShiftEnter } from './test/keys';
 
@@ -30,6 +31,7 @@ let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 
 beforeEach(() => {
+  forgetUnsent(null); // a reply that failed in the test before is still there otherwise
   localStorage.clear();
   // Kept in memory between tests otherwise.
   resetReadHere();

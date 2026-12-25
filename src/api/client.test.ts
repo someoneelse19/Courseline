@@ -14,6 +14,9 @@ describe('normalizeBaseUrl', () => {
     ['myschool.instructure.com', 'https://myschool.instructure.com'],
     ['https://x.com/', 'https://x.com'],
     ['https://x.com/api/v1', 'https://x.com'],
+    ['https://x.com/courses/12/assignments/5?module_item_id=3#submit', 'https://x.com'], // a link copied from Canvas
+    ['x.com/login/canvas', 'https://x.com'],
+    ['not an address', 'https://not an address'],
     ['  http://localhost:3000///  ', 'http://localhost:3000'],
     ['http://school.instructure.com', 'https://school.instructure.com'], // the token never goes out over plain http
     ['http://localhost.evil.test', 'https://localhost.evil.test'],

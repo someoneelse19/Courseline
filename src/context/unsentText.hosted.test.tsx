@@ -504,10 +504,23 @@ describe('a request', () => {
   });
 });
 
-it('logging out in this tab leaves nothing behind', async () => {
+it('Courseline’s server down at the start: still signed in, and no word of the student’s connection', async () => {
+  h.serverDown = true;
+  await open('/courses');
+  expect(text()).toContain('You are still signed in. Courseline just cannot get your courses right now.');
+  expect(text()).toContain('Courseline’s server cannot be reached right now. Your connection works.');
+  expect(text()).not.toContain('Check your connection');
+});
+
+it('logging out in this tab asks first, and leaves nothing behind', async () => {
   await open(places.message.path);
   await places.message.write();
   await press('Log out');
+  expect(text()).toContain('You typed something that was not sent. Logging out deletes it.');
+  await press('Keep working');
+  expect([atForm(), places.message.there()]).toEqual([false, TEXT]);
+  await press('Log out');
+  await press('Log out'); // in the question
   expect(atForm()).toBe(true);
   expect(text()).not.toContain('has not been sent');
   await signIn(SAM);

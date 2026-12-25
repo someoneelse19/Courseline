@@ -47,7 +47,7 @@ in the vault:
   `source` (`'token'` or `'extension'`), `snapshot`, `dataVersion` (changes when new captured data arrives, see
   [Cache and hooks](cache-and-hooks.md)), `extensionAvailable` (installed, but the student chose a token) and `enableExtension`.
   In extension mode `tokenHint` is null and `baseUrl` comes from the snapshot (`baseUrlOf`).
-- **`login(baseUrl, token)`** normalizes the address (`normalizeBaseUrl`), trims the token, saves both and drops any
+- **`login(baseUrl, token)`** keeps only the site of the address (`normalizeBaseUrl`: a course link will do; also done for one saved before), trims the token, saves both and drops any
   snapshot. **`logout()`** deletes the saved credentials; when the extension is installed it also sets
   `courseline.skip-extension`, so the token form shows instead of signing straight back in with the extension.
   **`enableExtension()`** (Connect, and Settings → Use the extension instead) clears that flag **and the saved token**,
@@ -109,7 +109,7 @@ A form that shows because the sign-in ended by itself goes on with one that anot
 reload would, but with the text. Not while something is typed in the form, nor after logging out in this tab.
 
 What was typed is in this tab's memory, per student (`lib/unsent.ts`, `useUnsaved`), never in storage; logging out *in this
-tab* deletes it. A newer sign-in is never lent to a request that an earlier student's page left running.
+tab* deletes it, after asking (`LogoutButton`). A newer sign-in is never lent to a request that an earlier student's page left running.
 
 **Logging out** writes the session's number to `courseline.session-end` and has the cookie deleted (`DELETE /session`). Without a connection the app is logged
 out at once and the rest happens at the next start, when the connection returns or when the page is looked at, first of
@@ -120,6 +120,8 @@ no cookie either.
 freeze a background tab in the middle of its turn, so the wait ends after 10 s and *nothing* is asked then. This cannot
 bring a cookie back after a log out: the log out is on the list already and never waits, no cookie is set without a turn,
 and one that the frozen tab sets when it wakes is still on the list, so it goes at the next chance.
+A new sign-in never waits for this tab's own tidying up: it calls off what is being asked (`callOff`), and the rest of the
+list is done after it. That is safe, as each session has its own cookie and stays on the list until it is gone.
 
 **A log out is noticed** without a request too: when `courseline.credentials` is gone (a `storage` event, and a look when the
 tab is shown), the tab ends its own session and shows the form (a tab in the background
@@ -136,7 +138,13 @@ it or seals it again. The others then save nothing and go on with what is saved.
 tabs could each make a key otherwise, and a tab that goes back to the form leaves the cookie secret while a sealed token is saved.
 
 **A refused token** ends only the sign-in it belongs to (`refusedHere`, `isSaved`): when another tab has saved another one since,
-that stays, with its cookie, and the tab whose token was refused goes on with it.
+that stays, with its cookie, and the tab whose token was refused goes on with it. The session's number is noted under
+`courseline.refused` before the record is deleted, so that the other tabs say that Canvas refused the token, not that the
+student logged out.
+
+**No answer.** `fetch` does not say why it failed, so `api/noAnswer.ts` asks the site itself (its icon, which is on another
+server than the proxy). When that answers, the student's connection works, and the message says that Courseline's server
+cannot be reached, or that the answer was too slow (`CanvasApiError.reach`: `connected`). Only where the hosted proxy is used.
 
 **The cookie** lasts 400 days, Chrome's limit. `tendSession` has it set anew once a day (`GET /session` with the session's
 number), when the app starts or is looked at. Only that request does it, in turn with signing in and out in every tab:

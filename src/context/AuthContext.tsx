@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createCanvasApi, type CanvasApi } from '../api/canvas';
 import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl } from '../api/client';
+import { explained, noAnswer } from '../api/noAnswer';
 import type { SessionEnd } from '../api/session';
 import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
-import { t } from '../i18n';
 import { deleteSavedData } from '../lib/savedData';
 import { draftOwner } from '../lib/editorHtml';
 import { saveUserId } from '../lib/savedUser';
@@ -13,7 +13,7 @@ import { saveTokenExpiry } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, outdated, seal, vaultAvailable, type Credentials } from '../lib/tokenVault';
 import { forgetTrail } from '../lib/trail';
 import { forgetUnsent } from '../lib/unsent';
-import { beginSession, finishEndings, hostedProxy, markEnded, noteSignOut, rawSaved, savedSession, sealInTurn, SignedOutMeanwhile, signOutCheck, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
+import { beginSession, finishEndings, hostedProxy, markEnded, noteRefused, noteSignOut, rawSaved, refusedElsewhere, savedSession, sealInTurn, SignedOutMeanwhile, signOutCheck, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
 import type { AuthStatus, AuthValue, Tried } from './authValue';
 import { sameStudentSince, useSignInElsewhere, useSignOutElsewhere } from './otherTab';
 import { forgetSaved, isSaved, nothingSaved, readSaved, sessionOf, type SignIn } from './savedSignIn';
@@ -45,9 +45,8 @@ const MIN_RETRY = 600;
 /** How long the check may go without an answer (ms) before the student is told. Its answer still counts after that. */
 const CHECK_LIMIT = 15_000;
 
-const noAnswer = () => new CanvasApiError(t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'), 0, 'network');
 /** `answer`, or no answer when it takes longer than a check may. */
-const inTime = <T,>(answer: Promise<T>): Promise<T> => Promise.race([answer, new Promise<never>((_, no) => setTimeout(() => no(noAnswer()), CHECK_LIMIT))]);
+const inTime = <T,>(answer: Promise<T>): Promise<T> => Promise.race([answer, new Promise<never>((_, no) => setTimeout(() => no(noAnswer(true)), CHECK_LIMIT))]);
 
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -226,6 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (err) {
           if (cancelled || generation.current !== gen) return;
           if (err instanceof CanvasApiError && err.kind === 'unauthorized' && !changed()) {
+            noteRefused(null);
             leave(false);
             setError(err.message);
             setEnded({ owner: null });
@@ -362,7 +362,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** This tab's session is gone: go on with the one another tab has begun since, or back to login, saying why. */
   const sessionGone = useCallback(
-    (reason: string) => {
+    (why: string) => {
+      const reason = refusedElsewhere(sessionOf(credsRef.current)) ?? why;
       const { current: now } = userRef;
       const owner = now ? draftOwner(credsRef.current?.baseUrl, now.id) : shown.current;
       const end = () => {
@@ -407,9 +408,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /** Canvas refused the token `page` was signed in with: that sign-in ends, not a newer one another tab has saved. */
   const refusedHere = useCallback(
     async (page: SignIn, reason: string) => {
-      const saved = await isSaved(credsRef.current ?? page);
+      const mine = credsRef.current ?? page;
+      const saved = await isSaved(mine);
       if (firstRef.current !== page) return;
       const { current: who } = userRef;
+      const session = sessionOf(mine);
+      if (session || saved) noteRefused(session);
       leave(!saved);
       setError(reason);
       setEnded({ owner: who && draftOwner(page.baseUrl, who.id) });
@@ -466,7 +470,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     if (credsRef.current) {
-      timer = setTimeout(() => fail(noAnswer()), CHECK_LIMIT);
+      timer = setTimeout(() => void (hostedProxy() ? explained(noAnswer(true)) : Promise.resolve(noAnswer(true))).then(fail), CHECK_LIMIT);
     }
     api
       .getProfile()
@@ -559,7 +563,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       endSessions(sessionOf(before), savedBefore?.session);
     };
     start()
-      .catch((err: Error) => {
+      .catch(async (e: Error) => {
+        const err = await explained(e);
         if (!current()) return;
         if (extensionInstalled()) setSkip(true);
         if (tried.current && err instanceof CanvasApiError && err.kind === 'unauthorized') tried.current.token = '';
