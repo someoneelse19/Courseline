@@ -12,7 +12,7 @@
 | `myFiles.ts` | My files: `quotaShare`, `moveTargets` (where a file or folder can go), `changedByMyFiles`. |
 | `pageEditing.ts` | Page editing: `canEditPage` (the page's editing roles and lock), `pageContext`, `changedByPageEdit`. |
 | `masteryPaths.ts` | Mastery paths: `pathOptions` (each set's assignments), `pathState` (locked, choose, chosen, assigned, none), `mayHavePaths`, `changedByPath`. |
-| `rubric.ts` | Rubrics: `ratingFor` (the rating a score picked), `rubricTotal` / `rubricMax`, `unscoredCriteria`, `pickRating`, `formScores` (a filled-in rubric as a form starts from it) and `rubricViews` (the teacher's, the student's own and classmates' rubrics of one submission, in order). |
+| `rubric.ts` | Rubrics: `ratingFor` (the rating a score picked), `rubricTotal` / `rubricMax`, `unscoredCriteria`, `pickRating`, `sameScores`, `formScores` (a filled-in rubric as a form starts from it) and `rubricViews` (the teacher's, the student's own and classmates' rubrics of one submission, in order). |
 | `gradeDrops.ts` | `applyDrops(entries, rules)`: Canvas's drop rules inside a group (the best-total set for drop lowest, then the worst for drop highest, never-drop items always counted), used by `grades.ts`. |
 | `letterGrades.ts` | Letter grades (grades area): `letterFor` (a percentage's letter in a scheme, rounded as Canvas's `scoreToGrade`), `schemeFor` (the course's standard, else `CANVAS_DEFAULT_SCHEME` when the course uses letters), `letterMidpoint` / `letterFloor`, `submissionLetter`, `fillScoresFromLetters`, and the letters-only course helpers `lettersOnly`, `courseLetter`, `courseGradeText`. See [Grades](../subsystems/grades.md). |
 | `accent.ts` | Accent presets and the function that turns one hex color into a full 11-step palette. |

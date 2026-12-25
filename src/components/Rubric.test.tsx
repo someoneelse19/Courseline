@@ -105,6 +105,16 @@ describe('RubricForm', () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it('closes at once on Cancel when the rating chosen was cleared again', async () => {
+    const onCancel = vi.fn();
+    await act(async () => root.render(<RubricForm criteria={criteria} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));
+    await act(async () => void button('Weak · 0')!.click());
+    await act(async () => void button('Weak · 0')!.click());
+    await act(async () => void button('Cancel')!.click());
+    expect(question()).toBeNull();
+    expect(onCancel).toHaveBeenCalled();
+  });
+
   it('closes at once on Cancel when nothing was changed', async () => {
     const onCancel = vi.fn();
     await act(async () => root.render(<RubricForm criteria={criteria} initial={{ _a: { points: 4, comments: 'Good' } }} submitLabel="Send" onSubmit={vi.fn()} onCancel={onCancel} />));

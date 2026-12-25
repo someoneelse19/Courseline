@@ -57,6 +57,11 @@ export function formScores(criteria: Pick<RubricCriterion, 'id' | 'ratings'>[], 
   return out;
 }
 
+/** Whether two rubrics say the same: a criterion with no rating, points or comment is one left out. */
+export function sameScores(criteria: Pick<RubricCriterion, 'id'>[], a: RubricScores, b: RubricScores): boolean {
+  return criteria.every(({ id }) => (a[id]?.rating_id ?? null) === (b[id]?.rating_id ?? null) && (a[id]?.points ?? null) === (b[id]?.points ?? null) && (a[id]?.comments ?? '') === (b[id]?.comments ?? ''));
+}
+
 /** One filled-in rubric the assignment page can show: the teacher's, the student's own, or a classmate's review (numbered). */
 export interface RubricViewOption {
   key: string;
