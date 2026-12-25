@@ -185,7 +185,8 @@ export function ErrorMessage({ error, onRetry, busy, action }: { error: Error; o
       <p className="mt-1">{error.message}</p>
       {hint && <p className="mt-1 opacity-80">{hint}</p>}
       {onRetry && (
-        <button onClick={onRetry} disabled={busy} className={`mt-3 ${buttonClass('secondary')}`}>
+        // Not `disabled` while busy: that would take the focus from it, and the next Enter with it.
+        <button onClick={busy ? undefined : onRetry} aria-disabled={busy || undefined} className={`mt-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${buttonClass('secondary')}`}>
           {busy ? t('Checking…') : t('Try again')}
         </button>
       )}

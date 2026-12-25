@@ -126,9 +126,11 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     await open('offline');
     await press('Try again');
     expect(here()).toBe(true);
-    expect(button('Checking…')!.disabled).toBe(true); // failed at once, but shown for a moment
+    expect(button('Checking…')!.getAttribute('aria-disabled')).toBe('true'); // failed at once, but shown for a moment
+    await press('Checking…');
+    expect(asked).toBe(2);
     await wait(700);
-    expect(button('Try again')!.disabled).toBe(false);
+    expect(button('Try again')!.getAttribute('aria-disabled')).toBeNull();
     expect(asked).toBe(2);
     answer = 'ok';
     await press('Try again');
@@ -185,7 +187,7 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     await wait(14_000);
     expect(button('Checking…')).toBeDefined();
     await wait(1_500);
-    expect(button('Try again')!.disabled).toBe(false);
+    expect(button('Try again')!.getAttribute('aria-disabled')).toBeNull();
     answer = 'ok';
     await press('Try again');
     expect(inApp()).toBe(true);
@@ -213,6 +215,36 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     expect(form()).toBe(true);
     await press('Back');
     expect(here()).toBe(true);
+  });
+
+  it('Try again keeps the focus, so that Enter works again after a failed try', async () => {
+    await open('offline');
+    const again = button('Try again')!;
+    again.focus();
+    await press('Try again');
+    expect(button('Checking…')).toBe(again);
+    expect(again.disabled).toBe(false); // a browser takes the focus from a disabled button
+    await wait(700);
+    expect(document.activeElement).toBe(again);
+  });
+
+  it('a late rejection while another token is being typed: the reason in the same form, with what was typed', async () => {
+    await open('hangs');
+    await wait(16_000);
+    await press('Sign in with another token');
+    const url = host.querySelector<HTMLInputElement>('input[placeholder^="https"]')!;
+    const token = host.querySelector<HTMLInputElement>('input[type=password]')!;
+    await type(url, 'https://other.test');
+    await type(token, 'New');
+    token.focus();
+    await act(async () => late[0](answers.expired() as Response));
+    await wait(20);
+    expect(host.querySelector('[role=alert]')!.textContent).toContain('Canvas rejected the token');
+    expect([url.isConnected, url.value, token.value, document.activeElement]).toEqual([true, 'https://other.test', 'New', token]);
+    expect(button('Back')).toBeUndefined(); // no saved token to go back to
+    answer = 'ok';
+    await press('Sign in');
+    expect(inApp()).toBe(true);
   });
 
   it('a late rejection gives the form with the reason', async () => {
