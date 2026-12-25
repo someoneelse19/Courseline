@@ -102,8 +102,8 @@ Read in Canvas's published code on Dec 25, 2026 (`quiz_submission_service.rb`, `
 - **Saves can undo each other**: a save reads all the attempt's answers, adds its own and writes them all back, with no
   lock. Two at the same moment can lose one although both answer 200. One request with several answers is safe, but one
   invalid answer in it refuses them all. A flag is such a save too. `useAnswerSaver.ts` sends one at a time.
-  A save that is given up on may still land later, and put back what it had read: what ran beside it is sent once more,
-  or named to the student as uncertain.
+  A save that is given up on may still land later, and put back what it had read: what ran beside it is sent once more
+  when nothing is on its way any more (not "Saved" until then), or named to the student as uncertain.
 - **One question at a time**: the API gives a student no questions of such a quiz (401 "Cannot receive one question at a
   time questions in the API", which Courseline would take for a bad token), although it starts an attempt; with
   `cant_go_back` it refuses to start, answer or hand in too (501). LockDown Browser is refused with 403. These, and a kind

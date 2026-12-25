@@ -59,6 +59,8 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   const drainWaits = useRef(false);
   const open = useRef(new Map<Promise<unknown>, { alone: boolean }>()); // requests on their way, late ones too
   const doubtful = useRef(new Set<string>()); // answers in a late request, or in one that another ran beside
+  const mended = useRef(new Set<string>()); // doubtful answers sent once more already
+  const flushing = useRef(false);
   const savedAt = useRef(new Map<string, number>());
   const slow = useRef(0);
   const closed = useRef(false);
@@ -71,9 +73,31 @@ export function useAnswerSaver(attempt: QuizAttempt) {
     failed.current.add(id);
     mark(id, { error: err instanceof Error ? err.message : String(err) });
   };
+  /** Canvas may have an earlier answer: not "Saved" until it has gone once more. */
+  const doubt = (id: string) => {
+    doubtful.current.add(id);
+    mark(id, 'saving');
+  };
   const missing = (id: string) => taken.current.get(id) !== given.current.get(id);
 
   const lacks = (id: string) => missing(id) || doubtful.current.has(id);
+
+  // Once nothing is on its way any more, the answers that may have been undone go once more, and again only when others
+  // came into doubt since: a Canvas that is always slow is not asked for ever. (A flush and the last chance see to them themselves.)
+  const mendRef = useRef(() => {});
+  mendRef.current = () => {
+    if (open.current.size || flushing.current || closed.current || !doubtful.current.size) return;
+    const again = [...doubtful.current].some((id) => !mended.current.has(id));
+    for (const id of doubtful.current) {
+      if (!again) {
+        if (!failed.current.has(id)) refuse(id, t('Canvas did not save that.'));
+        continue;
+      }
+      mended.current.add(id);
+      ready.current.add(id);
+    }
+    drain();
+  };
 
   /** Starts a request, and keeps track of what runs beside it. `landed` is told which answers this one
    *  may have undone, writing back what it had read: those saved since it began. Null when nothing ran beside it. */
@@ -86,6 +110,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
     const gone = setTimeout(() => {
       open.current.delete(answer);
       own.alone = false;
+      mendRef.current();
     }, GONE_MS);
     const settled = () => {
       clearTimeout(gone);
@@ -96,9 +121,11 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       () => {
         settled();
         if (!over.current) landed(own.alone ? null : [...savedAt.current].filter(([, at]) => at >= began).map(([id]) => id));
+        mendRef.current();
       },
       (err: unknown) => {
         settled();
+        mendRef.current();
         throw err;
       },
     );
@@ -113,18 +140,22 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   const put = useCallback(
     async (writes: QuizAnswerWrite[], ms: number): Promise<'taken' | 'refused' | 'late'> => {
       const newest = (w: QuizAnswerWrite) => given.current.get(idOf(w)) === w;
-      for (const w of writes) if (taken.current.get(idOf(w)) !== w && newest(w)) mark(idOf(w), 'saving');
+      for (const w of writes) if (lacks(idOf(w)) && newest(w)) mark(idOf(w), 'saving');
       const sent = start(
         () => api.answerQuizQuestions(attemptRef.current, writes),
         (undone) => {
-          for (const id of undone ?? []) doubtful.current.add(id);
+          for (const id of undone ?? []) doubt(id);
           for (const w of writes) {
             taken.current.set(idOf(w), w);
             savedAt.current.set(idOf(w), Date.now());
             if (!newest(w)) continue;
-            if (!undone) doubtful.current.delete(idOf(w));
-            else doubtful.current.add(idOf(w));
             failed.current.delete(idOf(w));
+            if (undone) {
+              doubt(idOf(w));
+              continue;
+            }
+            doubtful.current.delete(idOf(w));
+            mended.current.delete(idOf(w));
             mark(idOf(w), 'saved');
           }
         },
@@ -135,7 +166,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       } catch (err) {
         const late = err instanceof Late;
         for (const w of late || writes.length === 1 ? writes : []) {
-          if (!newest(w) || !missing(idOf(w))) continue; // a newer answer replaces it, or Canvas has it
+          if (!newest(w) || !lacks(idOf(w))) continue; // a newer answer replaces it, or Canvas has it
           if (late) doubtful.current.add(idOf(w));
           refuse(idOf(w), err);
         }
@@ -162,7 +193,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
         within(
           SAVE_LIMIT_MS,
           start(write, (undone) => {
-            for (const id of undone ?? []) doubtful.current.add(id);
+            for (const id of undone ?? []) doubt(id);
           }),
         ),
       ),
@@ -201,6 +232,7 @@ export function useAnswerSaver(attempt: QuizAttempt) {
       if (closed.current) return; // too late (an upload that ended after the time): `notTaken` tells
       failed.current.delete(id);
       doubtful.current.delete(id); // about the answer before
+      mended.current.delete(id);
       clearTimeout(timers.current.get(id));
       timers.current.delete(id);
       ready.current.delete(id);
@@ -250,12 +282,14 @@ export function useAnswerSaver(attempt: QuizAttempt) {
   const flush = useCallback(
     () =>
       inTurn(async (): Promise<string[]> => {
+        flushing.current = true;
         do {
           stopWaiting();
           ready.current.clear(); // all of them go
           await quiet(SAVE_LIMIT_MS);
           await sendAll(FLUSH_LIMIT_MS, SAVE_LIMIT_MS, () => closed.current);
         } while (!closed.current && timers.current.size + ready.current.size > 0); // answers given meanwhile
+        flushing.current = false;
         const lost = [...given.current.keys()].filter(lacks);
         for (const id of lost) if (!failed.current.has(id)) refuse(id, t('Canvas did not save that.'));
         return lost;

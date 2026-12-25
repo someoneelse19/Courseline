@@ -103,6 +103,10 @@ describe('useAnswerSaver', () => {
     calls[0].resolve(); // it did arrive
     calls[1].resolve();
     await settle();
+    expect(saver.states).toEqual({ 1: 'saving', 2: 'saving' }); // side by side: one may have undone the other
+    expect(ids()).toEqual([[1], [2], [1, 2]]);
+    calls[2].resolve();
+    await settle();
     expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
   });
 
@@ -266,6 +270,49 @@ describe('useAnswerSaver', () => {
         root = createRoot(host);
         await act(async () => root.render(<Probe />));
       }
+    });
+
+    it('sends an answer a late save undid once more, and does not say "Saved" until then', async () => {
+      answer(1, 'old');
+      answer(2, 'old');
+      await later(4000);
+      took = (writes) => (writes[0].answer === 'slow' ? 15_000 : 100);
+      answer(1, 'slow');
+      await later(1000);
+      answer(2, 'new'); // waits for the first one's ten seconds, then goes beside it
+      await later(9500);
+      expect(stored).toEqual({ 1: 'old', 2: 'new' });
+      expect(saver.states['2']).toBe('saving');
+      await later(4550);
+      expect(stored).toEqual({ 1: 'slow', 2: 'old' }); // undone
+      expect(saver.states).toEqual({ 1: 'saving', 2: 'saving' });
+      await later(16_000);
+      expect(stored).toEqual({ 1: 'slow', 2: 'new' });
+      expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+      const sent = ids().length;
+      await later(120_000);
+      expect(ids()).toHaveLength(sent);
+    });
+
+    it('does not go on for ever with a Canvas that is always slow, or that refuses the answers sent again', async () => {
+      took = () => 14_000;
+      answer(1, 'a');
+      await later(1000);
+      answer(2, 'b');
+      await later(200_000);
+      expect(ids().length).toBeLessThanOrEqual(3);
+      expect(stored).toEqual({ 1: 'a', 2: 'b' });
+      expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+
+      answer(1, 'c');
+      await later(1000);
+      answer(2, 'd');
+      await later(12_000);
+      api.answerQuizQuestions.mockImplementation(() => Promise.reject(new Error('no')));
+      const before = ids().length;
+      await later(200_000);
+      expect(ids().length - before).toBeLessThanOrEqual(3);
+      expect(saver.states).toEqual({ 1: { error: 'no' }, 2: { error: 'no' } });
     });
 
     it('flush of 45 answers with one Canvas refuses: only that one is in red, and it does not take long', async () => {
