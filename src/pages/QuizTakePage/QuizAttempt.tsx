@@ -92,7 +92,8 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
     () => ({ submissionId: sub.id, attempt: sub.attempt ?? 1, validationToken: sub.validation_token ?? '', accessCode }),
     [sub.id, sub.attempt, sub.validation_token, accessCode],
   );
-  const saver = useAnswerSaver(attempt, readAt);
+  const timeInCanvas = useTimeLeft(courseId, quizId, sub);
+  const saver = useAnswerSaver(attempt, readAt, timeInCanvas == null ? Infinity : Date.now() + timeInCanvas);
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
     Object.fromEntries(
       questions.map((q) => {
@@ -104,7 +105,6 @@ function AttemptBody({ courseId, quizId, quiz, sub, accessCode, onDone, question
   const [flags, setFlags] = useState<Record<string, boolean>>(() => Object.fromEntries(questions.map((q) => [String(q.id), !!q.flagged])));
   const [flagError, setFlagError] = useState<Error | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const timeInCanvas = useTimeLeft(courseId, quizId, sub);
 
   // The questions to answer, numbered; text between them has no number.
   const numbered = questions.filter((q) => kindOf(q) !== 'none');

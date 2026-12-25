@@ -60,6 +60,8 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
   const own = useRef<Promise<unknown> | null>(null); // the student's hand-in, while Canvas has not answered it
   const onHandedInRef = useRef(onHandedIn);
   onHandedInRef.current = onHandedIn;
+  const saverRef = useRef(saver);
+  saverRef.current = saver;
   const onPage = useRef(false);
   useEffect(() => {
     onPage.current = true;
@@ -71,8 +73,28 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
   const finish = useCallback((result: QuizSubmission) => {
     if (finished.current) return;
     finished.current = true;
+    saverRef.current.handedIn();
     onHandedInRef.current(result, forTime.current);
   }, []);
+
+  // Handed in from an earlier page of this attempt, whose answer had not come when the student left: this one waits for it.
+  useEffect(() => {
+    const request = saverRef.current.shared.current.handIn;
+    if (!request) return;
+    own.current = request;
+    onItsWay.current = true;
+    setHandingIn(true);
+    void request
+      .then(finish, (err: unknown) => {
+        if (forTime.current) return;
+        setProblem(asError(err));
+        setHandingIn(false);
+      })
+      .finally(() => {
+        own.current = null;
+        onItsWay.current = false;
+      });
+  }, [finish]);
 
   /** The student hands it in. Never two at once, and once the time is up that hand-in takes over. */
   const handIn = async () => {
@@ -96,6 +118,8 @@ export function useHandIn({ courseId, quizId, quiz, endAt, attempt, saver, timeL
         );
       const request = api.completeQuizAttempt(courseId, quizId, attempt);
       own.current = request;
+      saver.shared.current.handIn = request;
+      request.catch(() => (saver.shared.current.handIn = null));
       finish(await request);
     } catch (err) {
       if (forTime.current) return;

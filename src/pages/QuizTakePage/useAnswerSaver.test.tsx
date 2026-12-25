@@ -22,9 +22,10 @@ vi.mock('../../context/AuthContext', () => ({ useApi: () => api }));
 
 const attempt = { submissionId: 9, attempt: 1, validationToken: 'tok' };
 let readAt = 0;
+let endsAt = Infinity;
 let saver: ReturnType<typeof useAnswerSaver>;
 function Probe() {
-  saver = useAnswerSaver(attempt, readAt);
+  saver = useAnswerSaver(attempt, readAt, endsAt);
   return null;
 }
 
@@ -33,6 +34,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(async () => {
   vi.useFakeTimers();
   forgetAttempts();
+  endsAt = Infinity;
   calls = [];
   host = document.createElement('div');
   root = createRoot(host);
@@ -449,32 +451,85 @@ describe('useAnswerSaver', () => {
         expect(sent).not.toContain('second');
       });
 
-      it('nothing follows the last send while the student is away, and the next page mends', async () => {
-        await slowOne();
-        answer(3, 'typed', 800);
-        await leave(); // goes now
-        const before = ids().length;
-        expect(ids().at(-1)).toEqual([3]);
-        await later(120_000);
-        expect(ids()).toHaveLength(before);
-        took = () => 100;
-        await comeBack();
-        await later(2000);
-        expect(stored).toEqual({ 1: 'second', 2: 'slow', 3: 'typed' });
-        expect(saver.states).toEqual({ 1: 'saved', 2: 'saved', 3: 'saved' });
-      });
-
       const sentAfter = (n: number) => api.answerQuizQuestions.mock.calls.slice(n).flatMap(([, writes]) => writes.map((w) => w.answer));
 
-      it('does not mend from the page left, although its last save ends after the late one', async () => {
-        took = (writes) => (writes[0].answer === 'slow' ? 12_000 : 8000);
+      it.each([0, 12_000])('mends what the late save undid although the student does not come back, left after %i ms', async (ms) => {
+        took = () => 300;
+        answer(1, 'first');
+        await later(1000);
+        took = (writes) => (writes.length === 1 && writes[0].answer === 'slow' ? 18_000 : 300);
         answer(2, 'slow');
-        answer(1, 'beside');
-        await later(11_000);
+        answer(1, 'second');
+        answer(4, 'typed', 800);
+        await later(ms);
+        await leave();
+        await later(35_000);
+        expect(stored).toEqual({ 1: 'second', 2: 'slow', 4: 'typed' });
+        const sent = ids().length;
+        await later(200_000);
+        expect(ids()).toHaveLength(sent);
+        await comeBack();
+        expect(saver.kept.size).toBe(0);
+      });
+
+      it('tries each of several answers alone after a late refusal, although the student does not come back', async () => {
+        refusingBad();
+        took = () => 300;
+        answer(1, 'first');
+        answer(2, 'b');
+        answer(3, 'bad');
+        answer(4, 'd');
+        await later(200);
+        took = () => 13_000;
+        await later(200);
+        await leave();
+        await later(100_000);
+        expect(ids()).toEqual([[1], [2, 3, 4], [2], [3], [4]]);
+        expect(stored).toEqual({ 1: 'first', 2: 'b', 4: 'd' });
+      });
+
+      it.each(['the time is over', 'it is handed in'])('the page left sends nothing once %s', async (why) => {
+        if (why === 'the time is over') {
+          endsAt = Date.now() + 15_000;
+          await act(async () => root.render(<Probe />));
+        }
+        await slowOne();
+        if (why === 'it is handed in') saver.handedIn();
+        await leave();
+        const before = ids().length;
+        await later(100_000);
+        expect(ids()).toHaveLength(before);
+      });
+
+      it('left twice: only the page left last mends', async () => {
+        await slowOne();
+        await leave();
+        await comeBack();
+        answer(1, 'third');
+        await later(500);
         const before = ids().length;
         await leave();
         await later(60_000);
-        expect(sentAfter(before)).toEqual([]);
+        expect(sentAfter(before).sort()).toEqual(['slow', 'third']);
+        expect(stored).toEqual({ 1: 'third', 2: 'slow' });
+      });
+
+      it('come back while the page left is mending: the newest answers stay', async () => {
+        await slowOne();
+        await leave();
+        took = () => 5000;
+        const before = ids().length;
+        for (let i = 0; ids().length === before && i < 200; i++) await later(100);
+        expect(sentAfter(before).sort()).toEqual(['second', 'slow']); // on its way
+        await comeBack();
+        expect(saver.kept.get('1')?.answer).toBe('second');
+        answer(1, 'third');
+        await later(1000);
+        expect(saver.states['1']).toBe('saving');
+        await later(60_000);
+        expect(stored).toEqual({ 1: 'third', 2: 'slow' });
+        expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+        expect(sentAfter(before + 1)).not.toContain('second');
       });
 
       it('what waited for its turn on the page left is not sent over a newer answer from the new one', async () => {
@@ -494,13 +549,13 @@ describe('useAnswerSaver', () => {
         took = (writes) => (writes[0].answer === 'slow' ? 80_000 : 100);
         answer(2, 'slow');
         await later(30_000);
+        took = () => 100;
         await leave();
         await later(35_000);
-        took = () => 100;
         await comeBack();
         answer(1, 'new');
         await later(5000);
-        expect(saver.states).toEqual({ 1: 'saved', 2: 'saved' });
+        expect(saver.states).toEqual({ 1: 'saved' }); // the page left has sent the other again
         await later(20_000);
         expect(stored).toEqual({ 1: 'new', 2: 'slow' });
       });
@@ -555,9 +610,13 @@ describe('useAnswerSaver', () => {
             }
           }
           took = () => 100;
+          const away = round % 3 === 0;
+          if (away) await leave();
           await later(200_000);
+          if (away) await comeBack();
           for (const [id, value] of Object.entries(last)) {
             if (value !== 'bad') expect([round, id, stored[id]]).toEqual([round, id, value]);
+            if (away) await later(1000);
             const state = saver.states[id];
             // No mark at all: saved before the page was opened again.
             expect([round, id, state]).toEqual([round, id, value === 'bad' ? { error: 'not a number' } : state && 'saved']);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { QuizAnswerWrite, QuizAttempt } from '../../api/canvas';
+import type { QuizSubmission } from '../../api/types';
 import { CanvasApiError } from '../../api/client';
 import { useApi } from '../../context/AuthContext';
 import { t } from '../../i18n';
@@ -33,19 +34,24 @@ export function within<T>(ms: number, promise: Promise<T>): Promise<T> {
 
 const idOf = (w: QuizAnswerWrite) => String(w.id);
 
-/** What outlives the page: a student can leave the attempt and come back while a save is still on its way. */
+/** What outlives the page: a student can leave the attempt while a save is still on its way, and come back or not. */
 interface Attempted {
   open: Map<Promise<unknown>, { alone: boolean }>; // requests on their way, late ones too
-  /** The answers Canvas lacked, or may have lacked, when the page was left, and when it took them since. */
-  left: Map<string, { write: QuizAnswerWrite; landed?: number }>;
-  /** The page that shows the attempt now: told when a request ends, and since when it may have undone answers. */
-  page: ((undoneSince: number | null) => void) | null;
+  /** The page that has the attempt: the one that shows it, or the one left last, which still mends what a late save undoes. */
+  page: {
+    /** A request ended, and since when it may have undone answers. */
+    ended: (undoneSince: number | null) => void;
+    /** For the next page: the answers Canvas may lack, and those it took only after `readAt`. */
+    kept: (readAt: number) => Map<string, QuizAnswerWrite>;
+  } | null;
+  /** The student's hand-in, unless it failed: a page opened meanwhile waits for it. */
+  handIn: Promise<QuizSubmission> | null;
 }
 const attempts = new Map<string, Attempted>();
 const attemptedOf = (a: QuizAttempt): Attempted => {
   const key = `${a.submissionId}.${a.attempt}`;
   let it = attempts.get(key);
-  if (!it) attempts.set(key, (it = { open: new Map(), left: new Map(), page: null }));
+  if (!it) attempts.set(key, (it = { open: new Map(), page: null, handIn: null }));
   return it;
 };
 /** For tests: as after a reload. */
@@ -66,17 +72,18 @@ export const forgetAttempts = () => attempts.clear();
  * - `notTaken`: the questions whose newest answer Canvas refused or was never sent. `unsure`: those where it may have an
  *   earlier one, as a request was given up on.
  * - `replaced`: the student left and came back, and another page has the attempt now: this one leaves the hand-in to it.
+ * - `handedIn`: tells it that nothing is to be sent any more. `endsAt`, when the time is over, does so for a page left.
  * - `slowest`: how long a save took at most, in this attempt.
  *
- * What is still waiting when the page closes is sent then, and nothing after it. When the student comes back to the
- * attempt, the new page starts with the answers Canvas may lack (`kept`) and sends them itself; also with those it took
+ * What is still waiting when the page closes is sent then. The page left goes on mending, but sends nothing more once
+ * another has the attempt: its answers may be older. The new page starts with the answers Canvas may lack (`kept`) and sends them itself; also with those it took
  * only after `readAt`, when the page began to read the questions, as they may show the answers from before.
  */
-export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
+export function useAnswerSaver(attempt: QuizAttempt, readAt: number, endsAt = Infinity) {
   const api = useApi();
   const shared = useRef<Attempted>(null as never);
   shared.current ??= attemptedOf(attempt);
-  const [kept] = useState(() => new Map([...shared.current.left].filter(([, l]) => (l.landed ?? Infinity) >= readAt).map(([id, l]) => [id, l.write])));
+  const [kept] = useState(() => shared.current.page?.kept(readAt) ?? new Map<string, QuizAnswerWrite>());
   const [states, setStates] = useState<Record<string, SaveState>>(() => Object.fromEntries([...kept.keys()].map((id) => [id, 'saving'])));
   const [waiting, setWaiting] = useState(false);
   // Each question's newest answer given on this page, and the newest one Canvas took.
@@ -96,6 +103,10 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
   const slow = useRef(0);
   const closed = useRef(false);
   const over = useRef(false); // the last chance is over: what lands now may come after the hand-in, and not count
+  const endRef = useRef(endsAt);
+  endRef.current = endsAt;
+  /** Nothing more is sent: the attempt is handed in, or its time is over (which a page left is not told). */
+  const ended = () => closed.current || Date.now() >= endRef.current;
   const attemptRef = useRef(attempt);
   attemptRef.current = attempt;
 
@@ -132,7 +143,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
   // came into doubt since: a Canvas that is always slow is not asked for ever. (A flush and the last chance see to them themselves.)
   const mendRef = useRef(() => {});
   mendRef.current = () => {
-    if (shared.current.open.size || busy.current || closed.current || !doubtful.current.size) return;
+    if (shared.current.open.size || busy.current || ended() || !doubtful.current.size) return;
     const suspect = [...suspects.current].find((id) => doubtful.current.has(id));
     if (suspect !== undefined) {
       suspects.current.delete(suspect);
@@ -154,7 +165,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
 
   /** The student came back, and another page shows the attempt: this one must not send older answers over its. */
   const me = useRef<Attempted['page']>(null);
-  const replaced = useCallback(() => shared.current.page !== null && shared.current.page !== me.current, []);
+  const replaced = useCallback(() => shared.current.page !== me.current, []);
 
   /** Starts a request, and keeps track of what runs beside it. `landed` is told whether nothing did. */
   const start = useCallback((write: () => Promise<unknown>, landed: (alone: boolean) => void, failedWith: (err: unknown) => void): Promise<void> => {
@@ -167,7 +178,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
     const gone = setTimeout(() => {
       open.delete(answer);
       own.alone = false;
-      shared.current.page?.(null);
+      shared.current.page?.ended(null);
     }, GONE_MS);
     const settled = () => {
       clearTimeout(gone);
@@ -179,12 +190,12 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
         settled();
         if (!over.current) landed(own.alone);
         // It wrote back what it had read, so it may have undone what was saved since it began.
-        shared.current.page?.(own.alone ? null : began);
+        shared.current.page?.ended(own.alone ? null : began);
       },
       (err: unknown) => {
         settled();
         failedWith(err);
-        shared.current.page?.(null);
+        shared.current.page?.ended(null);
         throw err;
       },
     );
@@ -208,8 +219,6 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
           for (const w of writes) {
             taken.current.set(idOf(w), w);
             savedAt.current.set(idOf(w), Date.now());
-            const left = shared.current.left.get(idOf(w));
-            if (alone && left?.write === w) left.landed = Date.now();
             if (!newest(w)) continue;
             failed.current.delete(idOf(w));
             if (!alone) {
@@ -277,7 +286,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
     void inTurn(async () => {
       drainWaits.current = false;
       busy.current = true;
-      const stop = () => closed.current || replaced();
+      const stop = () => ended() || replaced();
       while (ready.current.size && !stop()) {
         const writes = [...ready.current].map((id) => given.current.get(id)!);
         ready.current.clear();
@@ -286,7 +295,7 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
         for (const w of writes) if (!stop() && given.current.get(idOf(w)) === w && !ready.current.has(idOf(w))) await put([w], SAVE_LIMIT_MS);
       }
       busy.current = false;
-      if (shared.current.page === me.current) mendRef.current();
+      if (!replaced()) mendRef.current();
     });
   }, [inTurn, put]);
 
@@ -410,24 +419,26 @@ export function useAnswerSaver(attempt: QuizAttempt, readAt: number) {
 
   const notTaken = useCallback(() => [...given.current.keys()].filter((id) => missing(id) && !doubtful.current.has(id)), []);
   const unsure = useCallback(() => [...given.current.keys()].filter((id) => doubtful.current.has(id)), []);
+  const handedIn = useCallback(() => {
+    closed.current = over.current = true;
+  }, []);
   const slowest = useCallback(() => slow.current, []);
 
-  // Leaving the page: what is still waiting for typing to pause goes now, and nothing after it.
+  // Leaving the page: what is still waiting for typing to pause goes now.
   useEffect(() => {
-    const own = shared.current;
-    const page = (undoneSince: number | null) => {
-      if (undoneSince !== null && !over.current) for (const [id, at] of savedAt.current) if (at >= undoneSince) doubt(id);
-      mendRef.current();
+    shared.current.page = me.current = {
+      ended: (undoneSince) => {
+        if (undoneSince !== null && !over.current) for (const [id, at] of savedAt.current) if (at >= undoneSince) doubt(id);
+        mendRef.current();
+      },
+      kept: (since) => new Map(over.current ? [] : [...given.current].filter(([id]) => lacks(id) || (savedAt.current.get(id) ?? 0) >= since)),
     };
-    own.page = me.current = page;
     mendRef.current(); // what an earlier page of this attempt left
     return () => {
-      own.left = new Map(over.current ? [] : [...given.current].filter(([id]) => lacks(id)).map(([id, write]) => [id, { write }]));
       stopWaiting();
-      if (own.page === page) own.page = null;
       drain();
     };
   }, [drain, stopWaiting]);
 
-  return useMemo(() => ({ states, waiting, kept, save, flush, retry, other, lastChance, notTaken, unsure, replaced, slowest }), [states, waiting, kept, save, flush, retry, other, lastChance, notTaken, unsure, replaced, slowest]);
+  return useMemo(() => ({ states, waiting, kept, save, flush, retry, other, lastChance, notTaken, unsure, replaced, handedIn, shared, slowest }), [states, waiting, kept, save, flush, retry, other, lastChance, notTaken, unsure, replaced, handedIn, shared, slowest]);
 }

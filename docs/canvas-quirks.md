@@ -105,7 +105,7 @@ Read in Canvas's published code on Dec 25, 2026 (`quiz_submission_service.rb`, `
   A save that is given up on may still land later, and put back what it had read: what ran beside it is sent once more
   when nothing is on its way any more (not "Saved" until then), or named to the student as uncertain. A refusal counts
   however late it comes. What is on its way is kept for the attempt, not the page: when the student leaves and comes
-  back, the page left sends nothing more, and the new one sends again what Canvas may lack.
+  back, the new page sends again what Canvas may lack and the page left sends nothing more; until then the page left does it.
 - **One question at a time**: the API gives a student no questions of such a quiz (401 "Cannot receive one question at a
   time questions in the API", which Courseline would take for a bad token), although it starts an attempt; with
   `cant_go_back` it refuses to start, answer or hand in too (501). LockDown Browser is refused with 403. These, and a kind

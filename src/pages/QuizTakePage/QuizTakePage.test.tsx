@@ -497,6 +497,24 @@ describe('QuizTakePage', () => {
       expect(host.textContent).not.toContain('Canvas was slow');
     });
 
+    it.each(['takes', 'refuses'])('left and opened again while Canvas answers the hand-in, which it %s: waits for it', async (how) => {
+      api.completeQuizAttempt.mockImplementation(() => new Promise((resolve, reject) => setTimeout(() => (how === 'takes' ? resolve(complete) : reject(new Error('try later'))), 6000)));
+      await begin(600);
+      await choose(1);
+      await click(button('Submit quiz'));
+      await click(button('Submit'));
+      await later(1000);
+      act(() => root.unmount());
+      root = createRoot(host);
+      await render();
+      await click(button('Resume attempt'));
+      expect(host.textContent).toContain('Submitting…');
+      await later(6000);
+      expect(host.textContent).toContain(how === 'takes' ? 'Quiz submitted' : 'try later');
+      expect(host.textContent).not.toContain('Submitting…');
+      expect(api.completeQuizAttempt).toHaveBeenCalledTimes(1);
+    });
+
     it('left and opened again with a save still on its way: shows the last answers, and "Saved" only once Canvas has them', async () => {
       let stored: Record<number, unknown> = {};
       canvas((writes) => {
