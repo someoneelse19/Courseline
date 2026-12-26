@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import type { Assignment } from '../api/types';
 import { FeedbackCard, PeerReviewsCard, SubmissionCard } from '../components/AssignmentFeedback';
 import { assignmentStatus } from '../components/AssignmentList';
 import { Attachments } from '../components/Attachments';
@@ -10,7 +9,7 @@ import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackRow, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ExternalLabel, Spinner, TabBlocked, itemTitleClass, stackClass, LoadError } from '../components/ui';
+import { BackRow, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ExternalLabel, Spinner, TabBlocked, stackClass, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -23,29 +22,17 @@ import { isQuiz, isToolAssignment } from '../lib/canvasTab';
 import { quizTakePath } from '../lib/quizTaking';
 import { markSeen } from '../lib/seen';
 import { attemptsInfo, gradedDiscussionPath } from '../lib/submissionInfo';
-import { formatDue, formatNumber } from '../lib/format';
 import { linkedFiles } from '../lib/html';
 import { t } from '../i18n';
 import { OpenInCanvas } from '../components/OpenInCanvas';
+import { hasMarks } from '../components/SubmissionMarks';
+import { AssignmentTitle, notOnline } from '../components/AssignmentTitle';
 
 // Header + course tabs come from CourseLayout. Layout: title with status, the Canvas button and a line of facts (due,
 // points, availability) on top; instructions, files and rubric on the left; on the right the submission form, your submission and feedback (with reply), ordered by whether
 // anything is handed in yet (see sideCards).
 // Types the form doesn't handle (media, annotation...) go through the "Submit in Canvas" button; quizzes and tools open
 // in a new tab; a graded discussion is answered on its own page here (replying there is the submission).
-
-const typeLabels: Record<string, string> = {
-  online_upload: 'File upload',
-  online_text_entry: 'Text entry',
-  online_url: 'Website URL',
-  online_quiz: 'Quiz',
-  discussion_topic: 'Discussion',
-  media_recording: 'Media recording',
-  student_annotation: 'Student annotation',
-  external_tool: 'External tool',
-  on_paper: 'On paper',
-  none: 'No submission',
-};
 
 export function AssignmentDetailPage() {
   const params = useParams();
@@ -95,6 +82,29 @@ export function AssignmentDetailPage() {
   // A classic quiz is taken here, with a token (pages/QuizTakePage/); a New Quiz opens in Canvas.
   const takePath = readOnly ? null : quizTakePath(courseId, a);
 
+  // The page's main button: where this is done, when that is not the form below. None for work that is not handed in
+  // online (or is, with the form, or already was): only "Open in Canvas".
+  const offline = notOnline(a);
+  const action = topicPath ? (
+    <Link to={topicPath} className={buttonClass('primary')}>
+      {t('Open discussion')}
+    </Link>
+  ) : takePath ? (
+    <Link to={takePath} className={buttonClass('primary')}>
+      {t('Take quiz')}
+    </Link>
+  ) : isToolAssignment(a) ? (
+    // A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts).
+    <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
+      {isQuiz(a) ? t('Open quiz') : t('Open activity')}
+    </button>
+  ) : submitted || formShown || offline ? null : (
+    // Canvas is the only way to hand this in.
+    <a href={a.html_url} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
+      <ExternalLabel>{t('Submit in Canvas')}</ExternalLabel>
+    </a>
+  );
+
   const submitCard = topicPath ? (
     <Card title={t('Graded discussion')}>
       <p className="mb-3 text-sm text-muted">{t('Your reply in the discussion is your submission.')}</p>
@@ -112,7 +122,7 @@ export function AssignmentDetailPage() {
     <Card title={t('Resubmit assignment')}>
       <p className="text-sm text-muted">{t('You have used all {n} attempts for this assignment.', { n: attempts.allowed })}</p>
     </Card>
-  ) : readOnly ? (
+  ) : readOnly && offline ? null : readOnly ? (
     <Card title={t('Submit your work')}>
       <p className="text-sm text-muted">
         {t('Submitting and replying need a Canvas access token, which you are not using. Use the Canvas button at the top to do it in Canvas, or add a token in Settings → Account.')}
@@ -121,7 +131,9 @@ export function AssignmentDetailPage() {
   ) : (
     <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={afterSubmit} resubmit={submitted} />
   );
-  const submissionCard = (
+  // The card waits until there is something in it: the status by the title already says that nothing is handed in, or missing.
+  const nothingYet = sub ? !handedIn && !hasMarks(sub) : !submission.loading && !submission.error;
+  const submissionCard = nothingYet ? null : (
     <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} history={history.data}>
       {/* Not shown when Canvas refuses: the quiz's own card still opens it in Canvas. */}
       {quizResult.data && <QuizResultsSummary result={quizResult.data} />}
@@ -200,35 +212,19 @@ export function AssignmentDetailPage() {
     <>
       <BackRow to={`/courses/${courseId}/assignments`} label={t('Assignments')}>
         <div className="mb-4 md:mt-1">
-          <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:gap-2">
-            <h2 className={itemTitleClass}>{a.name}</h2>
-            <div className="flex flex-wrap items-center gap-2 max-md:shrink-0 max-md:flex-nowrap">
-              {hasNewFeedback && !(phone && submitted) && <NewPill>{t('New feedback')}</NewPill>}
-              <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
-              {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
-              {topicPath ? (
-                <Link to={topicPath} className={buttonClass('primary')}>
-                  {t('Open discussion')}
-                </Link>
-              ) : takePath ? (
-                <Link to={takePath} className={buttonClass('primary')}>
-                  {t('Take quiz')}
-                </Link>
-              ) : isToolAssignment(a) ? (
-                <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
-                  {isQuiz(a) ? t('Open quiz') : t('Open activity')}
-                </button>
-              ) : submitted || formShown ? (
-                <OpenInCanvas href={a.html_url} button />
-              ) : (
-                // Canvas is the only way to hand this in.
-                <a href={a.html_url} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
-                  <ExternalLabel>{t('Submit in Canvas')}</ExternalLabel>
-                </a>
-              )}
-            </div>
-          </div>
-          <Facts a={a} formShown={formShown} attempts={attempts} />
+          <AssignmentTitle
+            assignment={a}
+            formShown={formShown}
+            attempts={attempts}
+            status={
+              <>
+                {hasNewFeedback && !(phone && submitted) && <NewPill>{t('New feedback')}</NewPill>}
+                <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
+              </>
+            }
+            open={!action && <OpenInCanvas href={a.html_url} button />}
+            action={action}
+          />
           {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
         </div>
       </BackRow>
@@ -245,7 +241,7 @@ export function AssignmentDetailPage() {
         <div className={`${stackClass} ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
           {Object.entries(sideCards).map(([key, card]) =>
             key === 'submit' ? (
-              <div key={key} className={submitted ? 'max-md:order-3!' : ''}>
+              <div key={key} className={submitted ? 'max-md:order-3!' : 'max-md:empty:hidden'}>
                 {card}
               </div>
             ) : (
@@ -256,34 +252,5 @@ export function AssignmentDetailPage() {
       </div>
       <ModuleItemNav courseId={courseId} assetType="Assignment" assetId={assignmentId} />
     </>
-  );
-}
-
-/** The assignment's facts as one wrapping line under the title: "Due … · 10 pts · Closes …". How to submit and which
- *  file types are allowed only appear when the submission form (which says both) is not on the page. */
-function Facts({ a, formShown, attempts }: { a: Assignment; formShown: boolean; attempts: ReturnType<typeof attemptsInfo> }) {
-  const facts: { label?: string; value: string }[] = [
-    a.due_at ? { label: t('Due'), value: formatDue(a.due_at) } : { value: t('No due date') },
-    { value: a.points_possible != null ? t('{n} pts', { n: formatNumber(a.points_possible) }) : t('No points') },
-  ];
-  if (a.unlock_at) facts.push({ label: t('Available from'), value: formatDue(a.unlock_at) });
-  if (a.lock_at) facts.push({ label: t('Closes'), value: formatDue(a.lock_at) });
-  if (attempts) facts.push({ label: t('Attempts'), value: t('{used} of {allowed} used', { used: attempts.used, allowed: attempts.allowed }) });
-  if (!formShown) {
-    const types = (a.submission_types ?? []).map((ty) => t(typeLabels[ty] ?? ty));
-    if (types.length > 0) facts.push({ label: t('Submit via'), value: types.join(', ') });
-    if (a.allowed_extensions && a.allowed_extensions.length > 0) facts.push({ label: t('File types'), value: a.allowed_extensions.join(', ') });
-  }
-  return (
-    <ul className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted">
-      {facts.map((f, i) => (
-        <li key={f.label ?? f.value} className="min-w-0 break-words">
-          {f.label && <span className="text-muted">{f.label} </span>}
-          <span className="font-medium text-label">{f.value}</span>
-          {/* At the end, so a line never starts with one. */}
-          {i < facts.length - 1 && <span aria-hidden="true" className="ml-1 text-faint">·</span>}
-        </li>
-      ))}
-    </ul>
   );
 }

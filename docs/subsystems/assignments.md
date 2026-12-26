@@ -1,13 +1,15 @@
 # Assignments and submissions
 
 - `AssignmentDetailPage`: there is no Details card. The header holds the title and, on the right, the status pill and
-  the "Submit in Canvas" / "Open in Canvas" button; under the title a wrapping facts line (`Facts`: "Due … · 10 pts ·
+  the "Submit in Canvas" / "Open in Canvas" button (`components/AssignmentTitle.tsx`; work handed in on paper, or not at
+  all, has only "Open in Canvas", and the facts say so). On a phone the page's button has its own line under the facts,
+  and the status goes with the facts when it would break a word of the title; under the title a wrapping facts line (`Facts`: "Due … · 10 pts ·
   Available from … · Closes …", or "No due date" / "No points"). How to submit and the allowed file types are added to
   that line only when `SubmissionForm` is not on the page (extension mode, or no upload/text-entry type), since the
   form already shows both (its tabs and "Allowed: …"). The wide left column has the instructions (sanitized), files found in the instructions (opened in the viewer) and the rubric. The right column
   holds three cards whose order depends on whether anything is handed in yet (`submitted`: a submission not in Canvas's
-  `unsubmitted` state, graded ones included). Not yet: `SubmissionForm` ("Submit assignment"), feedback, your
-  submission. Handed in: your submission, feedback, then `SubmissionForm` with `resubmit` ("Resubmit assignment", a
+  `unsubmitted` state, graded ones included). Not yet: `SubmissionForm` ("Submit assignment"), feedback ("Your
+  submission" shows only once there is something in it). Handed in: your submission, feedback, then `SubmissionForm` with `resubmit` ("Resubmit assignment", a
   "Resubmit" button). The cards are keyed by name, so a half-written reply survives the switch. Your submission: files
   as `Attachments` cards; long text or more than two files is cut short, and **…view full submission** opens it whole
   in the overlay; feedback: comments with a **Reply** box

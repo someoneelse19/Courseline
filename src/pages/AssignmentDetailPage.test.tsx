@@ -33,7 +33,7 @@ vi.mock('../components/SubmissionForm', () => ({
     </>
   ),
 }));
-vi.mock('../components/AssignmentFeedback', () => ({ FeedbackCard: () => null, PeerReviewsCard: () => null, SubmissionCard: () => null }));
+vi.mock('../components/AssignmentFeedback', () => ({ FeedbackCard: () => null, PeerReviewsCard: () => null, SubmissionCard: () => <section>Your submission</section> }));
 vi.mock('../components/ModuleProgress', () => ({ ModuleItemNav: () => null }));
 vi.mock('../components/HtmlContent', () => ({ HtmlContent: ({ html }: { html: string }) => <div>{html}</div> }));
 
@@ -104,6 +104,81 @@ describe('AssignmentDetailPage: the submit card', () => {
     data.assignment = assignment({ submission_types: ['media_recording'] });
     const only = toCanvas(await render());
     expect([only.textContent, only.className.includes('bg-accent-600')]).toEqual(['Submit in Canvas', true]);
+  });
+});
+
+describe('AssignmentDetailPage: the top of the page', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const isAfter = (a: Element, b: Element) => !!(b.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const toCanvas = (el: HTMLElement) => [...el.querySelectorAll('a')].find((a) => a.href === data.assignment!.html_url);
+  const todo = { workflow_state: 'unsubmitted' } as Submission;
+
+  it.each([
+    [['on_paper'], 'Hand in on paper'],
+    [['none'], 'No submission'],
+    [['not_graded'], 'No submission'],
+  ])('has no button to submit work that is %s, only the way to Canvas', async (submission_types, words) => {
+    data.assignment = assignment({ submission_types });
+    data.sub = todo;
+    const el = await render();
+    expect(el.textContent).toContain(words);
+    expect(el.textContent).not.toContain('Submit');
+    expect(toCanvas(el)!.textContent).toBe('Open in Canvas');
+  });
+
+  it.each([
+    ['online_quiz', 'Open quiz'],
+    ['external_tool', 'Open activity'],
+    ['media_recording', 'Submit in Canvas'],
+  ])('keeps the button of %s, on a phone under the facts', async (type, words) => {
+    const find = (el: HTMLElement) => [...el.querySelectorAll('button, a')].find((b) => b.textContent === words)!;
+    data.assignment = assignment({ submission_types: [type] });
+    data.sub = todo;
+    const wide = await render();
+    expect(isAfter(wide.querySelector('ul')!, find(wide))).toBe(true);
+    cleanup!();
+    stubPhone();
+    const el = await render();
+    expect(isAfter(find(el), el.querySelector('ul')!)).toBe(true);
+  });
+
+  it.each([
+    [200, 'title'], // the word, the status and the icon fit on the line
+    [150, 'icon'], // the word and the icon
+    [110, 'facts'], // only the word
+  ])('on a phone %s px wide keeps the words of the title whole', async (width, place) => {
+    stubPhone();
+    data.assignment = assignment({ name: 'Presentation' });
+    data.sub = todo;
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.querySelector('a') ? 36 : 40;
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 100 } as DOMRect);
+    const el = await render();
+    const line = el.querySelector('h2')!.parentElement!;
+    const facts = el.querySelector('ul')!;
+    expect((place === 'title' ? line : facts).textContent).toContain('To do');
+    expect((place === 'facts' ? facts : line).contains(toCanvas(el)!)).toBe(true);
+  });
+
+  it.each([false, true])('has no "Your submission" until there is something in it (on a phone: %s)', async (phone) => {
+    if (phone) stubPhone();
+    const has = async (sub: Partial<Submission>) => {
+      data.assignment = assignment();
+      data.sub = sub as Submission;
+      const found = (await render()).textContent!.includes('Your submission');
+      cleanup!();
+      return found;
+    };
+    expect(await has(todo)).toBe(false);
+    expect(await has({ ...todo, missing: true })).toBe(false); // the status says it
+    expect(await has({ ...todo, redo_request: true })).toBe(true);
+    expect(await has({ workflow_state: 'submitted', attempt: 1 })).toBe(true);
+    expect(await has({ workflow_state: 'graded', score: 0, missing: true })).toBe(true);
   });
 });
 

@@ -15,8 +15,12 @@ const STICKERS: Record<string, string> = {
 };
 export const stickerEmoji = (name: string) => STICKERS[name] ?? (/^panda\d*$/.test(name) ? '🐼' : '⭐');
 
-export function SubmissionMarks({ courseId, sub }: { courseId: number; sub: Pick<Submission, 'redo_request' | 'custom_grade_status_id' | 'sticker'> }) {
-  if (!sub.redo_request && sub.custom_grade_status_id == null && !sub.sticker) return null;
+type Marked = Pick<Submission, 'redo_request' | 'custom_grade_status_id' | 'sticker'>;
+
+export const hasMarks = (sub: Marked): boolean => !!sub.redo_request || sub.custom_grade_status_id != null || !!sub.sticker;
+
+export function SubmissionMarks({ courseId, sub }: { courseId: number; sub: Marked }) {
+  if (!hasMarks(sub)) return null;
   return (
     <div className="space-y-2">
       {sub.redo_request && (

@@ -179,7 +179,7 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
         {activeTab === 'upload' && (
           <>
             <label className="block cursor-pointer rounded-lg border-2 border-dashed border-control p-6 text-center text-sm text-muted">
-              <span className="font-medium text-accent-600 dark:text-accent-400">{t('Click to choose files')}</span>
+              <span className="font-medium text-accent-600 dark:text-accent-400">{t('Choose files')}</span>
               <input
                 type="file"
                 multiple
