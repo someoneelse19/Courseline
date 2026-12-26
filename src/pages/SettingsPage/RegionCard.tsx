@@ -54,7 +54,7 @@ export function RegionCard() {
               options={[...(zone ? [] : [{ value: '', label: t('Not set') }]), ...timeZones(zone || null).map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))]}
             />
             {here && here !== zone && (
-              <button type="button" disabled={busy} onClick={() => void save({ time_zone: here })} className={`mt-2 ${buttonClass('ghost', 'sm')}`}>
+              <button type="button" disabled={busy} onClick={() => void save({ time_zone: here })} className={`mt-2 max-md:shrink max-md:whitespace-normal max-md:text-left ${buttonClass('ghost', 'sm')}`}>
                 {t('Use this computer’s ({zone})', { zone: here.replace(/_/g, ' ') })}
               </button>
             )}
