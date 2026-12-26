@@ -9,6 +9,7 @@ import { useMyGroups, useSignature } from '../../hooks/useCanvasData';
 import { composeTarget, withSignature } from '../../lib/messages';
 import { t } from '../../i18n';
 import { BackArrow } from './BackArrow';
+import { PaneTitle } from './PaneTitle';
 import { useMailRefresh } from './mailActions';
 import { CourseSelect, RecipientPicker } from './RecipientPicker';
 import { useOnScreen, useUnsaved } from '../../context/TrailContext';
@@ -74,7 +75,7 @@ export function NewMessage({ search }: { search: string }) {
     >
       <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3">
         <BackArrow />
-        <h2 className="text-sm font-semibold">{t('New message')}</h2>
+        <PaneTitle className="text-sm font-semibold">{t('New message')}</PaneTitle>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
         <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} />

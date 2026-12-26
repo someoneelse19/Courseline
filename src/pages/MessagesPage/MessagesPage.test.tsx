@@ -247,6 +247,24 @@ describe('Messages', () => {
     expect(words()).toBe('Conversation\u00a0');
   }, 15_000);
 
+  it.each([
+    ['/messages', 'Messages'],
+    ['/messages/new', 'New message'],
+    ['/messages/1', 'Subject 1'],
+    ['/messages/4', 'Subject 4'], // does not arrive
+    ['/messages/3', 'Subject 3'], // cannot be loaded
+  ])('has one h1 at %s, also when a tablet is turned: the title of the list, or of what hides it', async (at, name) => {
+    const tablet = stubWidth(390);
+    await show(at);
+    const h1s = () => [...host.querySelectorAll('h1')].map((h) => h.textContent);
+    await until(() => h1s()[0] === name && !!row(1), 'showed the screen');
+    if (at === '/messages/3') await until(() => !!button('Try again'), 'said it failed');
+    for (const width of [390, 768, 809, 810, 1280, 809]) {
+      await tablet.resize(width);
+      expect([width, h1s()]).toEqual([width, [width < 810 ? name : 'Messages']]);
+    }
+  }, 15_000);
+
   it('has the actions in one menu button until 1080 px, and keeps a half-typed reply when a tablet is turned', async () => {
     const tablet = stubWidth(809);
     await show('/messages/1');

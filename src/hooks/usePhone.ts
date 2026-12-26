@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 const PHONE = '(max-width: 47.99rem)';
 const NARROW_THREAD = '(max-width: 67.49rem)';
+const ONE_PANE = '(max-width: 50.61rem)';
 const NARROW_LIST = '(min-width: 50.625rem) and (max-width: 59.99rem)';
 
 const media = (query: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
@@ -37,3 +38,6 @@ export const useNarrowThread = (): boolean => useMedia(NARROW_THREAD);
 
 /** True where Messages' list is narrow, beside a conversation on an upright tablet: `panes:max-roomy:` (index.css). */
 export const useNarrowList = (): boolean => useMedia(NARROW_LIST);
+
+/** True where Messages shows the list or a conversation, not both: under 810 px, `max-panes:` (index.css). */
+export const useOnePane = (): boolean => useMedia(ONE_PANE);
