@@ -13,6 +13,7 @@ import { splitGroups } from '../lib/groups';
 import { orderCourseGroups } from '../components/CourseGroups';
 import { folderTrail } from '../components/FolderRows';
 import { courseMatches, groupCourses } from './CoursesPage';
+import { stubPhone } from '../test/phoneScreen';
 import { answer } from '../test/question';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
@@ -180,6 +181,18 @@ describe('People tab: groups view', () => {
     } finally {
       routes['/api/v1/courses/1/groups'] = [{ id: 8, name: 'Alpha team', members_count: 4 }, { id: 7, name: 'Lab team', members_count: 3 }];
     }
+  }, 15_000);
+});
+
+describe('People tab on a phone', () => {
+  it('starts with the roles: the tab says People, and Everyone how many', async () => {
+    stubPhone();
+    await show('/courses/1/people');
+    await until('Ana Pérez', 'Everyone · 2');
+    const main = host.querySelector('main')!;
+    expect([...main.querySelectorAll('h2')].map((h) => h.textContent)).not.toContain('People');
+    expect(main.textContent).not.toContain('2 people');
+    expect(main.querySelector('thead th')!.textContent).toBe('Name');
   }, 15_000);
 });
 

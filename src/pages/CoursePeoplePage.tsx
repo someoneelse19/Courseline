@@ -12,6 +12,7 @@ import { t, tc, tn } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
 import { PersonAvatar } from '../components/PersonAvatar';
+import { usePhone } from '../hooks/usePhone';
 import { useSettled } from '../hooks/useSettled';
 import { useKept } from '../context/TrailContext';
 import { SearchField } from '../components/SearchField';
@@ -81,6 +82,7 @@ export function CoursePeoplePage() {
 function PeopleList() {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
+  const phone = usePhone();
   const [query, setQuery] = useKept('search', '');
   const [role, setRole] = useKept<Role | null>('role', null);
   const [limit, setLimit] = useKept('limit', ROWS_PAGE);
@@ -146,9 +148,10 @@ function PeopleList() {
   const othersHidden = !rows.some((p) => !p.self && (p.student_id || p.email));
 
   return (
+    // On a phone no title: the tab above says it, and "Everyone" how many there are.
     <Card
-      title={t('People')}
-      action={<span className="text-xs text-muted">{more ? t('{n} people', { n: plus(rows.length) }) : tn(rows.length, '{n} person', '{n} people')}</span>}
+      title={phone ? undefined : t('People')}
+      action={!phone && <span className="text-xs text-muted">{more ? t('{n} people', { n: plus(rows.length) }) : tn(rows.length, '{n} person', '{n} people')}</span>}
     >
       <PullDown>
         <SearchField label={t('Search people')} value={query} onChange={setQuery} className="mb-3" />
@@ -198,10 +201,11 @@ function PeopleList() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted">
+            {/* On a phone the role goes under the name instead, so the table fits without scrolling sideways, and the one
+                heading left is for a screen reader. */}
+            <thead className="text-left text-xs text-muted max-sm:[&_th]:p-0">
               <tr>
-                <th className="py-2 pr-3 font-medium">{t('Name')}</th>
-                {/* On a phone the role goes under the name instead, so the table fits without scrolling sideways. */}
+                <th className="py-2 pr-3 font-medium"><span className="max-sm:sr-only">{t('Name')}</span></th>
                 <th className="hidden px-3 py-2 font-medium sm:table-cell">{t('Role')}</th>
                 {hasId && <th className="hidden px-3 py-2 font-medium sm:table-cell">{t('Student ID')}</th>}
                 {hasEmail && <th className="hidden px-3 py-2 font-medium md:table-cell">{t('Email')}</th>}

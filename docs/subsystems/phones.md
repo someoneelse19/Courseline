@@ -25,6 +25,7 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
 - **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
   Settings' "Open in Canvas" is only its icon, so the card's title keeps the row.
 - **All assignments** gives each row's course a line of its own: beside the date it was cut to a few letters.
+- **People** has no title nor count (the tab and the Everyone chip say them), and its one heading is for a screen reader.
 - **Short cards.** 16 px between cards (`stackClass`), 24 from `md` up. A dashboard course with nothing due is one line
   and its ring; Course summary is a list, not a table; a quiz's facts are one wrapping line; the reply boxes have shorter
   words for the empty box on the narrowest phones (`hint` of `Composer`), so it stays one line high. There,
