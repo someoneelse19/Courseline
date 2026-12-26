@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { buttonClass } from '../../components/ui';
+import { buttonClass, PageTitle } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { BarAction } from '../../context/BarContext';
 import { refreshMail } from '../../extension/bridge';
 import { t } from '../../i18n';
 import { useOnePane, usePhone } from '../../hooks/usePhone';
@@ -71,10 +72,12 @@ export function MessagesPage() {
   const [mail, reloadMail] = useExtensionMail();
   const phone = usePhone();
   const paneOpen = composing || openId !== null;
-  // A page has one h1: with the list hidden, what hides it has that (PaneTitle).
+  // A page has one h1: with the list hidden, what hides it has that (PaneTitle), and on a phone the bar has neither the
+  // list's title nor its buttons.
   const ListTitle = useOnePane() && paneOpen ? 'h2' : 'h1';
   // Kept here, so it stays while conversations are opened (the routes share this screen).
   const [choice, setChoice] = useKept<ListChoice>('list', { view: 'all', courseId: null, personId: null, query: '' });
+  const compose = <AddButton label={t('New message')} icon="compose" to="/messages/new" inNarrowList />;
 
   return (
     <DeleteWithUndo>
@@ -84,11 +87,22 @@ export function MessagesPage() {
             under a title row the color of a conversation's header; in light mode it is gray beside the white
             conversation, and white on a phone. SwipeRow's rows match it. */}
         <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden panes:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:bg-surface-2 md:dark:bg-page panes:w-60 panes:shrink-0 panes:border-r roomy:w-80`}>
-          <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
-            <ListTitle className="min-w-0 flex-1 text-2xl font-bold tracking-tight max-md:text-xl">{t('Messages')}</ListTitle>
-            {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
-            <AddButton label={t('New message')} icon="compose" to="/messages/new" inNarrowList />
-          </div>
+          {!phone ? (
+            <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
+              <ListTitle className="min-w-0 flex-1 text-2xl font-bold tracking-tight">{t('Messages')}</ListTitle>
+              {compose}
+            </div>
+          ) : (
+            !paneOpen && (
+              <>
+                <PageTitle>{t('Messages')}</PageTitle>
+                <BarAction>
+                  <ListFilterMenu choice={choice} onChoice={setChoice} />
+                  {compose}
+                </BarAction>
+              </>
+            )
+          )}
           <MailStatus status={mail} retry={reloadMail} />
           <ListControls choice={choice} onChoice={setChoice} />
           {choice.view === 'comments' ? <CommentList choice={choice} /> : <ConversationList openId={openId} choice={choice} />}

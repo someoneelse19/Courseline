@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { usePhone } from '../hooks/usePhone';
 import { t, tn } from '../i18n';
 import { clearDrafts, draftKeys, draftOwner } from '../lib/editorHtml';
 import { useWentBack } from '../lib/pageLeft';
@@ -12,19 +13,22 @@ import { buttonClass } from './ui';
 /**
  * Log out. With unsent drafts saved in this browser (text-entry submissions), asks first whether to delete them, since
  * the next person on this computer could otherwise find them in storage. Asks too when something typed was not sent (a
- * comment, a message), as logging out deletes that.
+ * comment, a message), as logging out deletes that. On a phone it always asks, once, with that in the same question.
  */
 export function LogoutButton({ className, children }: { className: string; children?: ReactNode }) {
   const { logout, baseUrl, user } = useAuth();
   const owner = draftOwner(baseUrl, user?.id ?? savedUserId());
   const [drafts, setDrafts] = useState(0);
+  const phone = usePhone();
 
   const lost = () => t('You typed something that was not sent. Logging out deletes it.');
   const start = () => {
     const n = draftKeys(owner).length;
-    if (n > 0) setDrafts(n);
-    else if (!hasUnsent(owner)) logout();
-    else void ask({ text: lost(), action: t('Log out'), cancel: t('Keep working') }).then((yes) => yes && logout());
+    const unsent = hasUnsent(owner);
+    if (n > 0) return setDrafts(n);
+    if (!unsent && !phone) return logout();
+    const text = [phone && t('Log out of Courseline?'), unsent && lost()].filter(Boolean).join(' ');
+    void ask({ text, action: t('Log out'), cancel: unsent ? t('Keep working') : undefined, safe: !unsent }).then((yes) => yes && logout());
   };
   const close = () => setDrafts(0);
   useWentBack(close); // the button is in the header, which stays

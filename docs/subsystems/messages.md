@@ -15,12 +15,15 @@ and [risk 17](../security.md#risk-register)).
   conversation's actions are one button with a menu: six buttons would leave its name less than 200 px
   (`useNarrowThread()` in `hooks/usePhone.ts`). Everything else a phone does its own way still starts at `md`. The owner
   wants the tablet closer to the computer than to the phone (Dec 25, 2026; before, two panes started at 960).
+- **On a phone** the list's title, its filter and **New message** are in the top bar (`PageTitle`, `BarAction`), so the
+  list starts right under it. A conversation and New message keep their own header, and the bar says "Messages".
 - **List.** `useConversations('inbox')` and `useConversations('sent')`, merged by `mergeFolders`: each conversation
   once, newest activity first, unread if either copy says so, and none that is archived (Canvas keeps those in the sent
   folder). If the sent folder fails, the inbox alone is shown. In the
   sent folder Canvas puts your own newest message in `last_authored_message(_at)`; `getConversations('sent')` moves it
   into `last_message(_at)`. A conversation is named by its subject (`chatName`; who it is with when it has none), with
-  the other people (`otherPeople`, `peopleLabel`) underneath. Its initials circle (list and thread header) is filled
+  the other people (`otherPeople`, `peopleLabel`) underneath; without a subject they are named once. Its circle (list and
+  thread header) has the person's initials, or those of the first two people (`chatFaces`), and is filled
   with the color of the course it is about (`context_code` `course_<id>`, `useCourseColors`); gray with no course, a
   group, or a course that is not among the student's.
 - **Paging.** Each folder reads its first page of 50 (`getConversations(scope, filter, pages)`, `client.getUpTo`); the

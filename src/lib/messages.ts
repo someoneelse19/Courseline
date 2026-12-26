@@ -69,6 +69,12 @@ export function chatName(c: Pick<Conversation, 'subject'>, people: readonly Conv
   return c.subject?.trim() || peopleLabel(people);
 }
 
+/** What the circle beside a conversation takes its initials from: the person it is with, or the first names of the first two. */
+export function chatFaces(people: readonly ConversationParticipant[]): string {
+  const names = people.map((p) => p.name.trim()).filter(Boolean);
+  return names.length > 1 ? names.slice(0, 2).map((n) => n.split(/\s+/)[0]).join(' ') : (names[0] ?? '');
+}
+
 /**
  * One list, like a texting app: the inbox and the sent folder together, each conversation once, newest activity
  * first. Archived ones are left out, though Canvas keeps them in the sent folder: archiving takes a conversation away.

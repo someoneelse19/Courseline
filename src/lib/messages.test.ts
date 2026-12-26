@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isCut, withMore } from '../api/cutList';
-import { attachmentKind, chatName, composeTarget, contactedIds, forwardSubject, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
+import { attachmentKind, chatFaces, chatName, composeTarget, contactedIds, forwardSubject, mergeFolders, linkify, otherPeople, peopleLabel, pickRecipients, threadDays, splitQuote, textToHtml, withQuote } from './messages';
 import type { Conversation } from '../api/types';
 import { actionChange, correspondents, listAfterAction, mailFilter, matchesMailFilter, searchConversations, unreadDelta } from './messages';
 
@@ -45,6 +45,14 @@ describe('composeTarget', () => {
     expect(composeTarget('?context_id=course_174290&user_id=4390&user_name=SILVIA%20LAVADO')).toEqual({ courseId: 174290, userId: 4390, userName: 'SILVIA LAVADO', groupId: null });
     expect(composeTarget('?course=5&to=x')).toEqual({ courseId: 5, userId: null, userName: null, groupId: null });
     expect(composeTarget('?group=34&context_id=course_5')).toEqual({ courseId: 5, userId: null, userName: null, groupId: 34 });
+  });
+});
+
+describe('chatFaces', () => {
+  it('is the person, or the first names of the first two', () => {
+    expect(chatFaces([{ id: 2, name: 'Ana María Pérez' }])).toBe('Ana María Pérez');
+    expect(chatFaces([{ id: 2, name: 'Ana Pérez' }, { id: 3, name: ' Luis Gil' }, { id: 4, name: 'Eva' }])).toBe('Ana Luis');
+    expect(chatFaces([])).toBe('');
   });
 });
 

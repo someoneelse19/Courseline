@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { draftKeys, draftOwner, saveDraft } from '../lib/editorHtml';
 import { forgetUnsent, unsentOf } from '../lib/unsent';
+import { stubPhone } from '../test/phoneScreen';
+import { answer, question } from '../test/question';
 import { LogoutButton } from './LogoutButton';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 
 const render = () => act(async () => root.render(<LogoutButton className="" />));
@@ -86,6 +89,30 @@ describe('LogoutButton', () => {
     await click('Log out');
     await click('Keep them and log out');
     expect(draftKeys(me)).toHaveLength(2);
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it('on a phone always asks, and once, whatever there is to lose', async () => {
+    stubPhone();
+    await render();
+    await click('Log out');
+    expect(await answer('Cancel')).toContain('Log out of Courseline?');
+    expect(logout).not.toHaveBeenCalled();
+
+    unsentOf(me).set('unsaved comment 1', { value: { text: 'Hello' } });
+    await click('Log out');
+    expect(await answer('Keep working')).toContain('Log out of Courseline? You typed something that was not sent. Logging out deletes it.');
+
+    saveDraft(me, 1, 2, '<p>a</p>');
+    await click('Log out');
+    expect(document.querySelectorAll('[role=dialog], [role=alertdialog]')).toHaveLength(1);
+    await click('Cancel');
+
+    localStorage.clear();
+    forgetUnsent(null);
+    await click('Log out');
+    await answer('Log out');
+    expect(question()).toBeNull();
     expect(logout).toHaveBeenCalledOnce();
   });
 

@@ -19,7 +19,7 @@ const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 /** Conversation n of the inbox, newest first: n = 1 is today, every next one a day older. */
 const conversation = (n: number) => ({
   id: n,
-  subject: `Subject ${n}`,
+  subject: n === 5 ? '' : `Subject ${n}`,
   workflow_state: n === unread ? 'unread' : 'read',
   last_message: `Message ${n}`,
   last_message_at: new Date(Date.UTC(2026, 11, 14) - n * 86_400_000).toISOString(),
@@ -238,6 +238,16 @@ describe('Messages', () => {
     await act(async () => endLoad!());
     await until(says('Here at last'), 'showed the conversation');
     expect([words(), arrow()!.closest('header') === header]).toEqual(['Subject 4Ana Pérez', true]);
+  }, 15_000);
+
+  it('names who a conversation without a subject is with once, and has the person’s initials beside every one', async () => {
+    await show('/messages/5');
+    await until(() => !!row(5) && host.querySelector('main header h2')?.textContent === 'Ana Pérez', 'named it');
+    const times = (el: Element) => el.textContent!.split('Ana Pérez').length - 1;
+    expect([times(row(5)!), times(host.querySelector('main header h2')!.parentElement!)]).toEqual([1, 1]);
+    expect(times(row(4)!)).toBe(1); // under its subject
+    const circle = (el: Element) => el.querySelector('span[aria-hidden].rounded-full')!.textContent;
+    expect([circle(row(4)!), circle(row(5)!), circle(arrow()!.closest('header')!)]).toEqual(['AP', 'AP', 'AP']);
   }, 15_000);
 
   it('names no one in the header of a conversation the list does not have', async () => {

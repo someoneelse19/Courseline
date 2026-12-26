@@ -11,7 +11,8 @@ import { newCount, useHiddenCommunities } from '../lib/communities';
 import { useIsNewPost } from '../hooks/useReadState';
 import { API_ONLY } from '../edition';
 import { ExtensionStatus } from './ExtensionStatus';
-import { CourseIcon, navIcons } from './icons';
+import { CourseIcon, navIcons, UiIcon } from './icons';
+import { LogoutButton } from './LogoutButton';
 import { MiniRing } from './GradeCard';
 import { getGrade } from '../lib/format';
 import { courseLetter, lettersOnly } from '../lib/letterGrades';
@@ -111,6 +112,7 @@ function useInAGroup(ask: boolean): boolean {
 /** `touring`: the tour has it open on a phone, and looks after the focus and Escape itself. */
 export function Sidebar({ open, touring, onClose, menuButton }: { open: boolean; touring: boolean; onClose: () => void; menuButton: RefObject<HTMLButtonElement | null> }) {
   const drawer = useDrawer(open, touring, onClose, menuButton);
+  const phone = usePhone();
   const shown = open || touring;
   const { data: courses, error } = useVisibleCourses();
   const { data: unread, refetch: refetchUnread } = useUnreadCount();
@@ -213,6 +215,13 @@ export function Sidebar({ open, touring, onClose, menuButton }: { open: boolean;
             {navIcons.settings}
             <span className="truncate">{t('Settings')}</span>
           </NavLink>
+          {/* On a wider screen it is in the top bar. */}
+          {phone && (
+            <LogoutButton className={`mt-1 w-full ${item(false)}`}>
+              <UiIcon name="logOut" className="h-4 w-4 shrink-0" />
+              <span className="truncate">{t('Log out')}</span>
+            </LogoutButton>
+          )}
         </div>
       </aside>
     </>
