@@ -207,7 +207,8 @@ export function CourseToolsPage() {
         </Section>
       )}
       <Card title={t('Tools')}>
-        <p className="-mt-1 mb-3 text-sm text-muted">{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
+        {/* About the tools: not on a phone when there are none. */}
+        <p className={`-mt-1 mb-3 text-sm text-muted ${tabs.data && !tools.length ? 'max-md:hidden' : ''}`}>{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
         {tabs.error ? (
           <ErrorMessage error={tabs.error} onRetry={tabs.refetch} />
         ) : !tabs.data ? (
