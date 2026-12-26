@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { dateKey } from '../lib/calendar';
 import { installFetch, json, type Call } from '../test/fakeFetch';
+import { forgetUnsent } from '../lib/unsent';
 import { stubPhone } from '../test/phoneScreen';
 import { answer, question } from '../test/question';
 
@@ -71,6 +72,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  forgetUnsent(null); // a form left open keeps what is typed
   vi.unstubAllGlobals();
 });
 
