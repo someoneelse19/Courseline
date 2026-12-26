@@ -84,9 +84,9 @@ export function ListFilter({
         aria-controls="messages-filter-menu"
         onClick={() => setOpen((o) => !o)}
         title={t('Filter')}
-        className={`${buttonClass('secondary', 'sm')} max-w-[10rem] truncate max-md:h-9 max-md:rounded-full ${filtering ? 'max-md:px-3' : 'max-md:w-9 max-md:p-0'}`}
+        className={`${buttonClass('secondary', 'sm')} max-w-[10rem] truncate panes:max-roomy:max-w-24 md:pointer-coarse:min-h-11 max-md:h-9 max-md:rounded-full ${filtering ? 'max-md:px-3' : 'max-md:w-9 max-md:p-0'}`}
       >
-        {/* On a phone an icon, with the words only while something is filtered out. */}
+        {/* Beside the search in a narrow list (an upright tablet) it is shorter; on a touch screen as high as the search field. On a phone an icon, with the words only while something is filtered out. */}
         <UiIcon name="filter" className="h-5 w-5 shrink-0 md:hidden" />
         <span className={`truncate ${filtering ? '' : 'max-md:sr-only'}`}>{summary}</span>
         <UiIcon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-muted max-md:hidden" />

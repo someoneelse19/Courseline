@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 const PHONE = '(max-width: 47.99rem)';
-const ONE_PANE = '(max-width: 59.99rem)';
+const NARROW_THREAD = '(max-width: 67.49rem)';
+const NARROW_LIST = '(min-width: 50.625rem) and (max-width: 59.99rem)';
 
 const media = (query: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
 
@@ -26,7 +27,10 @@ export function useMedia(query: string): boolean {
 export const usePhone = (): boolean => useMedia(PHONE);
 
 /**
- * True where Messages shows the list or a conversation, not both: a phone, and an upright tablet. Narrower than `panes:`
- * (index.css), which is for what only looks different.
+ * True where an open conversation in Messages has little room: under 1080 px, on a phone, a tablet or in a narrow window.
+ * From there its name keeps 200 px beside six buttons of the size they have on a touch screen.
  */
-export const useOnePane = (): boolean => useMedia(ONE_PANE);
+export const useNarrowThread = (): boolean => useMedia(NARROW_THREAD);
+
+/** True where Messages' list is narrow, beside a conversation on an upright tablet: `panes:max-roomy:` (index.css). */
+export const useNarrowList = (): boolean => useMedia(NARROW_LIST);

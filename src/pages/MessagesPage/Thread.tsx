@@ -15,7 +15,7 @@ import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, thre
 import { t } from '../../i18n';
 import { inTurn, useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
-import { useOnePane } from '../../hooks/usePhone';
+import { useNarrowThread } from '../../hooks/usePhone';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 import { useBack, useLeaveTo, useUnsaved } from '../../context/TrailContext';
@@ -229,8 +229,8 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   const askDelete = async () => {
     if (await ask({ text: t('Delete this conversation? It goes from your messages only; the others keep it.'), action: t('Delete') })) void run('delete');
   };
-  // Where the conversation is alone, one button with the rest in a menu, so its name has the room.
-  const onePane = useOnePane();
+  // Under 1080 px, one button with the rest in a menu, so the conversation's name has the room.
+  const narrow = useNarrowThread();
   const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const items: MenuItem[] = [
     { label: t('Forward'), icon: 'forward', onClick: onForward },
@@ -252,7 +252,7 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   );
   return (
     <div className="relative flex shrink-0 items-center gap-0.5">
-      {onePane ? (
+      {narrow ? (
         <>
           <button
             type="button"

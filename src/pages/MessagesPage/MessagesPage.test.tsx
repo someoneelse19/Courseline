@@ -8,7 +8,7 @@ import { LanguageProvider } from '../../context/LanguageContext';
 import { PullProvider } from '../../context/PullContext';
 import { ThemeProvider } from '../../context/ThemeContext';
 import { installFetch, json, type Call } from '../../test/fakeFetch';
-import { stubPhone } from '../../test/phoneScreen';
+import { stubWidth } from '../../test/phoneScreen';
 
 // Messages on a mailbox of three pages of 50: the list reads one page, older ones as the student asks, and a reload
 // after a change reads only the pages shown, never the whole mailbox.
@@ -193,23 +193,23 @@ describe('Messages', () => {
     expect(arrow()!.getAttribute('aria-label')).toBe('Back to conversations');
   });
 
-  it('has one button with a menu where the conversation is alone, and keeps a half-typed reply when a tablet is turned', async () => {
-    const tablet = stubPhone(); // narrow: every max-width query matches
+  it('has the actions in one menu button until 1080 px, and keeps a half-typed reply when a tablet is turned', async () => {
+    const tablet = stubWidth(809);
     await show('/messages/1');
     await until(() => !!button('More actions'), 'showed the thread');
     const inHeader = (label: string) => !!host.querySelector(`main header [aria-label="${label}"]`); // the list's rows have an Archive too
-    expect([inHeader('More actions'), inHeader('Archive')]).toEqual([true, false]);
     const box = host.querySelector('textarea')!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Half a reply');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await tablet.turn(true);
-    expect([inHeader('More actions'), inHeader('Archive')]).toEqual([false, true]);
-    expect(host.querySelector('textarea')).toBe(box);
-    await tablet.turn(false);
-    expect(host.querySelector('textarea')).toBe(box);
-    expect(box.value).toBe('Half a reply');
+    for (const width of [809, 810, 959, 960, 1079, 1080, 1180, 810, 768]) {
+      await tablet.resize(width);
+      expect([width, inHeader('More actions'), inHeader('Archive')]).toEqual([width, width < 1080, width >= 1080]);
+      expect(host.querySelector<HTMLInputElement>('main [aria-label="Search messages"]')?.placeholder).toBe(width >= 810 && width < 960 ? 'Search' : 'Search messages');
+      expect(host.querySelector('textarea')).toBe(box);
+      expect(box.value).toBe('Half a reply');
+    }
   }, 15_000);
 
   it('shows a forwarded message under the one it came with; a private conversation offers no Add people', async () => {
