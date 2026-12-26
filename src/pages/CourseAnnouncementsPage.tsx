@@ -9,7 +9,7 @@ import { NewDiscussion } from '../components/NewDiscussion';
 import { TopicReplies } from '../components/TopicReplies';
 import { Card, EmptyState, ErrorMessage, linkClass, NewPill, rowsClass, Spinner } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
-import { usePhone } from '../hooks/usePhone';
+import { usePhone, useSmallPhone } from '../hooks/usePhone';
 import { useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCanStartDiscussion, useDiscussions } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
@@ -36,9 +36,16 @@ export function Topic({ where, to, topic, fresh = false, context }: { where: Top
   const unread = useUnreadReplies()(where, topic);
   const preview = useMemo(() => previewText(topic.message ?? ''), [topic.message]);
   const phone = usePhone();
+  const small = useSmallPhone();
   const meta = [topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null, replies > 0 ? tn(replies, '{n} reply', '{n} replies') : null].filter(Boolean).join(' · ');
   // On a phone the row goes to the post's own page.
-  if (phone)
+  if (phone) {
+    const labels = (
+      <>
+        {fresh && <NewPill small>{t('New')}</NewPill>}
+        {unread > 0 && <NewPill small>{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
+      </>
+    );
     return (
       <li>
         {context && <div className="pt-3">{context}</div>}
@@ -46,20 +53,20 @@ export function Topic({ where, to, topic, fresh = false, context }: { where: Top
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
               <span className="min-w-0 grow basis-40 font-medium">{topic.title}</span>
-              {(fresh || unread > 0) && (
-                <span className="flex flex-wrap gap-1">
-                  {fresh && <NewPill small>{t('New')}</NewPill>}
-                  {unread > 0 && <NewPill small>{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
-                </span>
-              )}
+              {!small && (fresh || unread > 0) && <span className="flex flex-wrap gap-1">{labels}</span>}
             </span>
-            <span className="block text-xs text-muted">{meta}</span>
+            {/* The narrowest phones have no room for the labels beside the title: they follow the date, on its line. */}
+            <span className="block text-xs text-muted">
+              <span className="mr-2">{meta}</span>{' '}
+              {small && (fresh || unread > 0) && <span className="inline-flex flex-wrap gap-1 align-middle">{labels}</span>}
+            </span>
             {preview && <span className="mt-0.5 line-clamp-2 text-sm text-muted">{preview}</span>}
           </span>
           <UiIcon name="chevronRight" className="h-4 w-4 shrink-0 text-faint" />
         </Link>
       </li>
     );
+  }
   return (
     <li className="py-3">
       {context}

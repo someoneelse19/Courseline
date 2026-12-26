@@ -13,7 +13,8 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
 - **All assignments** gives each row's course a line of its own: beside the date it was cut to a few letters.
 - **Short cards.** 16 px between cards (`stackClass`), 24 from `md` up. A dashboard course with nothing due is one line
   and its ring; Course summary is a list, not a table; a quiz's facts are one wrapping line; the reply boxes have shorter
-  words for the empty box on the narrowest phones (`hint` of `Composer`), so it stays one line high.
+  words for the empty box on the narrowest phones (`hint` of `Composer`), so it stays one line high. There,
+  what is new in a post's row follows the date (`useSmallPhone`); beside the title it took a line of its own.
 - **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
   at its top, or on focus.
 - **Grades** opens on the grade card, with links to Work status, Grade over time and Assignments, each a screen
