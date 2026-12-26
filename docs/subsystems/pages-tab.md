@@ -19,7 +19,8 @@ invisible.
   line shows where the section will land (`DropLine`, from `rowState`). Alt+ArrowUp / Alt+ArrowDown on the focused
   handle moves it by one place. The small up/down buttons stay as the secondary way. All three end in the same
   `move(from, to)`, which saves `order` with `moveItem` (`hooks/useDragReorder.ts`). No drag handle when there is only
-  one section. Dragging near the top or bottom of the page scrolls it (`edgeScroll`), faster closer to the edge.
+  one section. Dragging near the top or bottom of the page scrolls it (`edgeScroll`), faster closer to the edge;
+  a section picked up there and pulled away does not scroll it.
   The drop line stays below the course's title and tabs. After a drop the page stays where it is (no scroll anchoring
   for that moment), and a card that would start under the tabs is scrolled to.
 - **On a phone** the cards start open too, without the grip and arrows. Nothing stands over the first one: `Change the

@@ -69,6 +69,8 @@ interface Session {
   /** The scrolling area and where it was when the drag started. */
   area: HTMLElement | null;
   scroll: number;
+  /** Whether the pointer has been away from the top and the bottom edge: until then it scrolls that way only when moved nearer. */
+  left: { top: boolean; bottom: boolean };
   /** The final index the row would land at (null: nothing would move). */
   to: number | null;
 }
@@ -128,6 +130,12 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
     setView({ from: s.from, drop: s.to === null ? null : slot, offset, lineShift: clamp(line, top, bottom - LINE) - line });
   };
 
+  const leave = (s: Session, y: number) => {
+    const { top, bottom } = shown(s.area);
+    if (y >= top + EDGE) s.left.top = true;
+    if (y <= bottom - EDGE) s.left.bottom = true;
+  };
+
   // The page stays where it is when a row lands: Chrome would follow a neighbor of the row that moved, and leave that
   // row out of sight. Only a row that would start under the title and tabs, or below the screen, is scrolled to.
   const land = (s: Session, to: number) => {
@@ -152,7 +160,7 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (!e.isPrimary) return; // a second finger does not take over the drag
-      session.current = { id: e.pointerId, from: i, startY: e.clientY, active: false, area: null, scroll: 0, to: null };
+      session.current = { id: e.pointerId, from: i, startY: e.clientY, active: false, area: null, scroll: 0, left: { top: false, bottom: false }, to: null };
       e.currentTarget.setPointerCapture?.(e.pointerId);
     },
     onPointerMove: (e) => {
@@ -163,8 +171,10 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
         s.active = true;
         s.area = scrollParent(listRef.current);
         s.scroll = s.area.scrollTop;
+        leave(s, s.startY);
       }
       lastY.current = e.clientY;
+      leave(s, e.clientY);
       place(s);
       if (!frame.current) {
         const area = s.area!;
@@ -172,8 +182,10 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
           const live = session.current;
           if (!live?.active) return stopScroll();
           const { top, bottom } = shown(area);
-          const step = edgeScroll(lastY.current, top, bottom);
-          if (step) {
+          const y = lastY.current;
+          const step = edgeScroll(y, top, bottom);
+          // A row picked up near an edge and pulled away from it does not scroll the page the other way first.
+          if (step < 0 ? live.left.top || y < live.startY : step > 0 && (live.left.bottom || y > live.startY)) {
             area.scrollTop += step;
             flushSync(() => place(live)); // the rows moved under the pointer; drawn with the scroll, not a frame after it
           }

@@ -56,3 +56,49 @@ it('keeps a unit dragged up, and its drop line, below the course’s tabs, and s
   act(() => root.unmount());
   host.remove();
 });
+
+it.each([
+  // The list shows from 90 to 600: the edges scroll within 64 px of them.
+  ['the tabs', 100, [120, 150], 95, -1],
+  ['Done', 590, [570, 540], 595, 1],
+])('a unit picked up beside %s scrolls the list only toward them, or after it has been away', async (_, start, away, nearer, way) => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const cover = { current: document.createElement('div') };
+  await act(async () =>
+    root.render(
+      <main>
+        <header data-course-header="" />
+        <SectionOrder sections={['One', 'Two', 'Three'].map((title) => ({ key: title, title, icon: 'folder' }))} onMove={() => {}} cover={cover} />
+      </main>,
+    ),
+  );
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const [top, bottom] = this.localName === 'header' ? [48, 90] : this === cover.current ? [600, 650] : [0, 700];
+    return { top, bottom, height: bottom - top, left: 0, right: 300, width: 300, x: 0, y: top } as DOMRect;
+  });
+  const page = document.documentElement;
+  const handle = host.querySelector('button[aria-label="Drag Two to reorder"]')!;
+  const finger = (type: string, y: number) => act(async () => void handle.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: y })));
+  const scrolled = async () => {
+    page.scrollTop = 500;
+    await act(() => new Promise((done) => setTimeout(done, 60)));
+    return Math.sign(page.scrollTop - 500) || 0;
+  };
+  await finger('pointerdown', start);
+  for (const y of away) {
+    await finger('pointermove', y);
+    expect(await scrolled()).toBe(0);
+  }
+  await finger('pointermove', nearer);
+  expect(await scrolled()).toBe(way);
+  await finger('pointermove', away[0]);
+  expect(await scrolled()).toBe(0); // still not away from the edge
+  await finger('pointermove', 300);
+  expect(await scrolled()).toBe(0);
+  await finger('pointermove', away[0]);
+  expect(await scrolled()).toBe(way);
+  await finger('pointercancel', away[0]);
+  act(() => root.unmount());
+  host.remove();
+});
