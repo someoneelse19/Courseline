@@ -28,10 +28,10 @@ export function SearchView({ query, onQuery, onClose }: { query: string; onQuery
           <UiIcon name="close" />
         </button>
       </div>
+      {!error && asked && eventsError && (
+        <div className="p-4"><ErrorMessage error={eventsError} onRetry={refetchEvents} /></div>
+      )}
       <div ref={area} className="relative min-h-0 flex-1 overflow-y-auto pb-[calc(1rem+var(--safe-bottom))]">
-        {!error && asked && eventsError && (
-          <div className="p-4"><ErrorMessage error={eventsError} onRetry={refetchEvents} /></div>
-        )}
         {error ? (
           <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>
         ) : asked && loading ? (

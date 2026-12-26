@@ -14,12 +14,12 @@ export function SearchResults({ query, sources, hidden, showDone, today, openKey
   const { asked, days, area, loading, error, refetch, eventsError, refetchEvents } = useCalendarSearch({ query, sources, hidden, showDone, today });
   return (
     <aside aria-label={t('Search the calendar')} className="z-30 col-start-1 row-start-2 flex min-h-0 w-72 flex-col justify-self-end rounded-tl-lg border-l border-t border-separator bg-surface shadow-xl @3xl:z-auto @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:rounded-none @3xl:shadow-none">
+      {!error && eventsError && (
+        <div className="p-3">
+          <ErrorMessage error={eventsError} onRetry={refetchEvents} />
+        </div>
+      )}
       <div ref={area} className="relative min-h-0 flex-1 overflow-y-auto">
-        {!error && eventsError && (
-          <div className="p-3">
-            <ErrorMessage error={eventsError} onRetry={refetchEvents} />
-          </div>
-        )}
         {error ? (
           <div className="p-3">
             <ErrorMessage error={error} onRetry={refetch} />
