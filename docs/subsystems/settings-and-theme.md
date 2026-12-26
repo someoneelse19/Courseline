@@ -8,6 +8,7 @@ Everything the app itself remembers lives in `localStorage` (what the extension 
 | `courseline.credentials` | `{v: 2, baseUrl, iv, iv2, token}`: the token AES-GCM encrypted twice (cookie `courseline_vault` and a non-extractable key in IndexedDB `courseline-vault`). On courseline.app `{v: 3, baseUrl, session, hint, at}`: no token, only the session's number, the token's first characters and when the cookie was last set | `AuthContext`, `lib/tokenVault.ts`, `context/hostedSignIn.ts` |
 | `courseline.session-end` | the numbers of hosted sessions whose cookie is still to be deleted (absent = none) | `context/hostedSignIn.ts` |
 | `courseline.sign-outs` | another value after every log out on courseline.app, so that a sign-in under way in another tab does not outlive it | `context/hostedSignIn.ts` |
+| `courseline.refused` | the number of the last session whose token Canvas refused (never the token), so that the other tabs give that reason | `context/hostedSignIn.ts` |
 | `courseline.no-cookie` | when the browser last refused the hosted proxy's cookie: a saved token is not moved again for a week | `context/hostedSignIn.ts` |
 | `courseline.selected-courses` | JSON array of course ids (absent = show all) | `CourseFilterContext` |
 | `theme` | `"light"` or `"dark"` once picked in Settings → Appearance → **Theme** (absent = **Automatic**: as the device, also when it changes while the app is open) | `ThemeContext` |

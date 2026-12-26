@@ -31,6 +31,8 @@ export interface Hosted {
   refusesCookies: boolean;
   /** No connection from the page to the proxy. */
   offline: boolean;
+  /** The proxy does not answer, while everything else does. */
+  serverDown: boolean;
   /** The proxy as it was before sessions. */
   oldWorker: boolean;
   /** The proxy answers this instead (a Cloudflare error, say). */
@@ -42,10 +44,10 @@ export interface Hosted {
 }
 
 export function installHosted(...handlers: Handler[]): Hosted {
-  const h: Hosted = { env: { TOKEN_KEY: testKey(7) }, jar: new Map(), get cookie() { return this.jar.size ? [...this.jar].map((c) => c.join('=')).join('; ') : null; }, refusesCookies: false, offline: false, oldWorker: false, broken: null, asked: [], canvas: [] };
+  const h: Hosted = { env: { TOKEN_KEY: testKey(7) }, jar: new Map(), get cookie() { return this.jar.size ? [...this.jar].map((c) => c.join('=')).join('; ') : null; }, refusesCookies: false, offline: false, serverDown: false, oldWorker: false, broken: null, asked: [], canvas: [] };
 
   const fromPage = async (url: URL, init: RequestInit = {}): Promise<Response> => {
-    if (h.offline) throw new TypeError('Failed to fetch');
+    if (h.offline || h.serverDown) throw new TypeError('Failed to fetch');
     if (init.signal?.aborted) throw new DOMException('aborted', 'AbortError');
     const headers = new Headers(init.headers);
     const withCookies = init.credentials === 'include';
@@ -83,6 +85,10 @@ export function installHosted(...handlers: Handler[]): Hosted {
 
   vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
     const url = new URL(input);
+    if (typeof location !== 'undefined' && url.origin === location.origin) {
+      if (h.offline) throw new TypeError('Failed to fetch');
+      return new Response(null); // the site the app was opened from
+    }
     if (url.origin !== PROXY) return atCanvas(url, init);
     // A request that is called off fails there and then, whatever becomes of it at the other end.
     const calledOff = new Promise<never>((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')), { once: true }));

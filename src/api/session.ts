@@ -4,6 +4,7 @@
 
 import { t } from '../i18n';
 import { CanvasApiError, hostedProxyPrefix, normalizeBaseUrl, toApiError } from './client';
+import { noAnswer } from './noAnswer';
 
 export const SESSION_HEADER = 'X-Courseline-Session';
 
@@ -42,16 +43,27 @@ export const newSession = (): string => Array.from(crypto.getRandomValues(new Ui
 /** How long one of these questions may take (ms). */
 const LIMIT = 15_000;
 
-const unreachable = () => new CanvasApiError(t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'), 0, 'network');
+const underWay = new Set<AbortController>();
+/**
+ * Calls off this tab's questions about sessions, so that a new sign-in need not wait for a server that does not answer.
+ * Nothing is undone by it: an ended session stays written down until its cookie is gone, and each has a cookie of its own.
+ */
+export const callOff = (): void => underWay.forEach((ctl) => ctl.abort());
 
 async function call(proxy: string, path: string, init: RequestInit): Promise<Response> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), LIMIT);
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    ctl.abort();
+  }, LIMIT);
+  underWay.add(ctl);
   try {
     return await fetch(`${proxy.replace(/\/+$/, '')}${path}`, { ...init, signal: ctl.signal });
   } catch {
-    throw unreachable();
+    throw noAnswer(late);
   } finally {
+    underWay.delete(ctl);
     clearTimeout(timer);
   }
 }

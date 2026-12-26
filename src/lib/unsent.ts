@@ -40,6 +40,9 @@ export function forgetUnsent(owner: string | null): void {
   changed();
 }
 
+/** Whether something unsent of this student is kept here. */
+export const hasUnsent = (owner: string): boolean => !!students.get(owner)?.any();
+
 const subscribe = (listener: () => void) => (listeners.add(listener), () => void listeners.delete(listener));
 
 /** Whether something unsent is kept here of anybody but `owner` (null: of anybody). */

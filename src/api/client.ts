@@ -3,6 +3,7 @@
 
 import { t } from '../i18n';
 import { withMore, type CutList } from './cutList';
+import { explained, noAnswer } from './noAnswer';
 import { endOf, serverProblem, SESSION_HEADER, type SessionEnd } from './session';
 import { tokenVerdict } from './tokenVerdict';
 
@@ -21,6 +22,8 @@ export class CanvasApiError extends Error {
     message: string,
     public status: number,
     public kind: ErrorKind,
+    /** No answer came (noAnswer.ts): it failed or was too slow, or `connected`: the student's connection is not why. */
+    public reach?: 'failed' | 'late' | 'connected',
   ) {
     super(message);
     this.name = 'CanvasApiError';
@@ -40,9 +43,10 @@ export interface ClientConfig {
   proxyPrefix?: string;
   /**
    * Called when Canvas rejects the token (not on every 401) so the app can drop it and show login, with the reason.
-   * `ended`: it is the session that is gone, not the token that was rejected.
+   * `ended`: it is the session that is gone, not the token that was rejected. `by`: the session that request was signed
+   * with, if any: the client may have gone on with another since (`sessionSince`).
    */
-  onUnauthorized?: (reason: string, ended?: SessionEnd) => void;
+  onUnauthorized?: (reason: string, ended?: SessionEnd, by?: string) => void;
   /**
    * Asked when the hosted proxy says that this session (`gone`) is over: another sign-in of the same student to go on with,
    * or null. The request is then made once more, whatever it does: that answer is the proxy's own, given instead of
@@ -52,15 +56,20 @@ export interface ClientConfig {
 }
 
 /**
- * Accepts "myschool.instructure.com", "https://x.com/", "https://x.com/api/v1" and returns the origin-ish base.
+ * Accepts "myschool.instructure.com", "https://x.com/", or any page's address there ("https://x.com/courses/1") and
+ * returns the site's own address.
  * The token travels in every request, so a plain http:// address is upgraded to https:// (Canvas is always https).
  * Only localhost keeps http, for local mocks and tests.
  */
 export function normalizeBaseUrl(input: string): string {
-  let url = input.trim().replace(/\/+$/, '').replace(/\/api\/v1$/i, '');
+  let url = input.trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   if (/^http:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(url)) url = url.replace(/^http:/i, 'https:');
-  return url;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return url; // no address: whoever uses it says so
+  }
 }
 
 /**
@@ -179,6 +188,7 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
   const canvasBase = normalizeBaseUrl(baseUrl);
   const origin = proxyPrefix ?? canvasBase;
   const apiRoot = `${origin}/api/v1`;
+  const hosted = /^https?:/.test(proxyPrefix ?? ''); // not the dev proxy, which is a path of this site
   // Never Canvas's own cookies: the token signs each request. With a session it is in the hosted proxy's cookie, which
   // goes only there.
   const signedBy = (by: { session?: string; token?: string }): { auth: Record<string, string>; credentials: RequestCredentials } =>
@@ -217,13 +227,9 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
       });
     } catch {
       // fetch() rejects (with no useful message) on offline, DNS failure AND CORS blocks.
-      throw new CanvasApiError(
-        import.meta.env.DEV && !proxyPrefix
-          ? 'Could not reach Canvas. Check the base URL and your connection. If the console mentions CORS, enable VITE_USE_DEV_PROXY (see README).'
-          : t('Could not reach Canvas. Check the Canvas address and your connection, then try again.'),
-        0,
-        'network',
-      );
+      if (hosted) throw await explained(noAnswer());
+      if (!import.meta.env.DEV || proxyPrefix) throw noAnswer();
+      throw new CanvasApiError('Could not reach Canvas. Check the base URL and your connection. If the console mentions CORS, enable VITE_USE_DEV_PROXY (see README).', 0, 'network');
     }
 
     // Canvas uses a leaky-bucket rate limiter. Remaining quota is reported on every
@@ -243,7 +249,7 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
         }
       }
       const err = await toApiError(res, () => tokenRejected(sent), SESSION_HEADER in auth);
-      if (err.kind === 'unauthorized') onUnauthorized?.(err.message, endOf(res) ?? undefined);
+      if (err.kind === 'unauthorized') onUnauthorized?.(err.message, endOf(res) ?? undefined, auth[SESSION_HEADER]);
       throw err;
     }
     return res;
@@ -342,7 +348,8 @@ export function createClient({ baseUrl, token, session, proxyPrefix, onUnauthori
     try {
       res = await fetch(target, { credentials: 'omit' });
     } catch {
-      throw new CanvasApiError(t('Could not download the file.'), 0, 'network');
+      const err = new CanvasApiError(t('Could not download the file.'), 0, 'network', 'failed');
+      throw hosted && target.startsWith(origin) ? await explained(err) : err;
     }
     if (!res.ok) throw new CanvasApiError(t('Could not download the file ({status}).', { status: res.status }), res.status, 'unknown');
     return res.blob();

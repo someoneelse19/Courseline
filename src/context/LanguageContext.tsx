@@ -3,7 +3,8 @@ import { detectLanguage, getLocale, saveLanguage, setLanguage as applyLanguage, 
 
 interface LanguageValue {
   language: Language;
-  setLanguage: (language: Language) => void;
+  /** `inPlace`: without a new start of the screens, so what is typed stays. Only what calls useLanguage is then drawn anew. */
+  setLanguage: (language: Language, inPlace?: boolean) => void;
 }
 
 const LanguageContext = createContext<LanguageValue | null>(null);
@@ -15,10 +16,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     return initial;
   });
 
-  const setLanguage = useCallback((next: Language) => {
+  const [start, setStart] = useState(0);
+  const setLanguage = useCallback((next: Language, inPlace = false) => {
     applyLanguage(next);
     saveLanguage(next);
     setState(next);
+    if (!inPlace) setStart((n) => n + 1);
   }, []);
 
   useEffect(() => {
@@ -29,9 +32,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   // Strings are translated with plain t() calls, so changing language remounts the tree
   // to make every one of them re-render. It happens once, when the user picks a language.
+  // The sign-in page does without (`inPlace`): it draws itself anew, and everything else comes only after it.
   return (
     <LanguageContext.Provider value={value}>
-      <Fragment key={language}>{children}</Fragment>
+      <Fragment key={start}>{children}</Fragment>
     </LanguageContext.Provider>
   );
 }

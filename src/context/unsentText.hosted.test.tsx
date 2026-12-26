@@ -6,6 +6,7 @@ import App from '../App';
 import { fakeCanvasAnswer, lab, routes, syllabus } from '../test/fakeCanvas';
 import { json } from '../test/fakeFetch';
 import { act, bodyEnded, it } from '../test/oneAtATime';
+import { choose, dropdown } from '../test/select';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
 import { forgetCookieKey, setKeyStore } from '../lib/tokenVault';
 import { forgetUnsent } from '../lib/unsent';
@@ -534,10 +535,47 @@ describe('a request', () => {
   });
 });
 
-it('logging out in this tab leaves nothing behind', async () => {
+it('the language chosen at the sign-in form: what is typed stays, nothing of it is written anywhere, and the app keeps it', async () => {
+  localStorage.clear();
+  localStorage.setItem('courseline.welcome', 'done');
+  await open('/courses');
+  const fields = () => [...el.querySelectorAll('input')].map((i) => i.value);
+  await type(el.querySelector('input[placeholder^="https"]'), 'school.instructure.com');
+  await type(el.querySelector<HTMLInputElement>('input[type=password]'), SAM);
+  const before = fields();
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })); // the dropdown asks
+  const field = el.querySelector('input[type=password]');
+  await choose(dropdown('Language')!, 'Español');
+  expect(text()).toContain('Iniciar sesión');
+  expect(fields()).toEqual(before);
+  expect(el.querySelector('input[type=password]')).toBe(field); // the same field, not a new one filled in
+  expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie])).not.toContain('SAMSECRET');
+  await act(async () => el.querySelector('form')!.requestSubmit());
+  await settle();
+  expect([atForm(), localStorage.getItem('courseline.language')]).toEqual([false, 'es']);
+  expect(el.querySelector('[title="Cerrar sesión"]')).not.toBeNull();
+  await press('Cerrar sesión');
+  expect(text()).toContain('Iniciar sesión');
+  await choose(dropdown('Idioma')!, 'English');
+});
+
+it('Courseline’s server down at the start: still signed in, and no word of the student’s connection', async () => {
+  h.serverDown = true;
+  await open('/courses');
+  expect(text()).toContain('You are still signed in. Courseline just cannot get your courses right now.');
+  expect(text()).toContain('Courseline’s server cannot be reached right now. Your connection works.');
+  expect(text()).not.toContain('Check your connection');
+});
+
+it('logging out in this tab asks first, and leaves nothing behind', async () => {
   await open(places.message.path);
   await places.message.write();
   await press('Log out');
+  expect(text()).toContain('You typed something that was not sent. Logging out deletes it.');
+  await press('Keep working');
+  expect([atForm(), places.message.there()]).toEqual([false, TEXT]);
+  await press('Log out');
+  await press('Log out'); // in the question
   expect(atForm()).toBe(true);
   expect(text()).not.toContain('has not been sent');
   await signIn(SAM);

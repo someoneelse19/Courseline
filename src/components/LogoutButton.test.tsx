@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { draftKeys, draftOwner, saveDraft } from '../lib/editorHtml';
+import { forgetUnsent, unsentOf } from '../lib/unsent';
 import { LogoutButton } from './LogoutButton';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -14,6 +15,7 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   localStorage.clear();
+  forgetUnsent(null);
   logout.mockReset();
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -44,6 +46,33 @@ describe('LogoutButton', () => {
     await click('Delete them and log out');
     expect(draftKeys(me)).toEqual([]);
     expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it('with something typed and not sent, asks with the shared question', async () => {
+    unsentOf(me).set('unsaved comment 1', { value: { text: 'Hello' } });
+    unsentOf(draftOwner('https://school.test', 6)).set('unsaved comment 1', { value: { text: 'Another student’s' } });
+    await render();
+    await click('Log out');
+    expect(logout).not.toHaveBeenCalled();
+    expect(document.querySelector('[role=alertdialog]')!.textContent).toContain('You typed something that was not sent. Logging out deletes it.');
+    await click('Keep working');
+    expect(logout).not.toHaveBeenCalled();
+    await click('Log out');
+    await act(async () => [...document.querySelectorAll<HTMLButtonElement>('[role=alertdialog] button')].find((b) => b.textContent === 'Log out')!.click());
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it('with drafts too, says both in one question; nothing for another student’s', async () => {
+    unsentOf(draftOwner('https://school.test', 6)).set('unsaved comment 1', { value: { text: 'x' } });
+    saveDraft(me, 1, 2, '<p>a</p>');
+    await render();
+    await click('Log out');
+    expect(document.body.textContent).not.toContain('Logging out deletes it.');
+    await click('Cancel');
+    unsentOf(me).set('unsaved comment 1', { value: { text: 'x' } });
+    await click('Log out');
+    expect(document.body.textContent).toContain('You have 1 unsent draft');
+    expect(document.body.textContent).toContain('Logging out deletes it.');
   });
 
   it('can keep them, or cancel', async () => {

@@ -18,6 +18,8 @@
 // Not a key derived from the browser (version, user agent): that changes on every browser update, which would sign the
 // student out, and anyone can compute it, so it would only hide the token, not protect it.
 
+import { normalizeBaseUrl } from '../api/client';
+
 export interface Credentials {
   baseUrl: string;
   token: string;
@@ -193,7 +195,7 @@ export async function open(sealed: SealedCredentials): Promise<Credentials | nul
       if (!sealed.iv2) return null;
       data = await crypto.subtle.decrypt(gcm(fromB64(sealed.iv2), sealed.baseUrl), await cookieKey(false), data);
     }
-    return { baseUrl: sealed.baseUrl, token: dec.decode(data) };
+    return { baseUrl: normalizeBaseUrl(sealed.baseUrl), token: dec.decode(data) };
   } catch {
     return null;
   }
@@ -231,7 +233,7 @@ export function parseStored(raw: string | null): { sealed: SealedCredentials } |
   try {
     const v = JSON.parse(raw) as Partial<SealedCredentials & Credentials>;
     if (v && (v.v === 1 || v.v === 2) && typeof v.baseUrl === 'string' && typeof v.iv === 'string' && typeof v.token === 'string') return { sealed: v as SealedCredentials };
-    if (v && typeof v.baseUrl === 'string' && typeof v.token === 'string') return { plain: { baseUrl: v.baseUrl, token: v.token } };
+    if (v && typeof v.baseUrl === 'string' && typeof v.token === 'string') return { plain: { baseUrl: normalizeBaseUrl(v.baseUrl), token: v.token } };
   } catch {
     /* corrupt */
   }

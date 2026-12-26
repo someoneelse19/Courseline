@@ -45,7 +45,7 @@ export function TokenForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       <label className="block text-sm font-medium">
-        {t('Canvas URL')}
+        {t('Canvas address')}
         <input className={input} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://yourschool.instructure.com" required />
       </label>
       {proxyHost && (

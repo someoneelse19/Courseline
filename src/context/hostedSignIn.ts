@@ -5,15 +5,16 @@
 // Which session is still to be ended is written down before anything is asked, so that a cookie never outlives a
 // sign-out: not without a connection, and not when the page is closed halfway.
 
-import { CanvasApiError } from '../api/client';
+import { CanvasApiError, normalizeBaseUrl } from '../api/client';
 import { t } from '../i18n';
-import { checkToken, endSession, newSession, renewSession, sessionsOffered, sessionWorks, startSession } from '../api/session';
+import { callOff, checkToken, endSession, newSession, renewSession, sessionsOffered, sessionWorks, startSession } from '../api/session';
 import type { Credentials } from '../lib/tokenVault';
 
 export const STORAGE_KEY = 'courseline.credentials';
 const ENDING_KEY = 'courseline.session-end';
 const NO_COOKIE_KEY = 'courseline.no-cookie';
 const SIGN_OUTS_KEY = 'courseline.sign-outs';
+const REFUSED_KEY = 'courseline.refused';
 /** After the browser refused the cookie, a start with a saved token does not ask again for this long (ms). */
 const NO_COOKIE_FOR = 7 * 24 * 3600_000;
 /** The cookie is set anew this often (ms): Safari may keep it for a week only, counted from the last time it was set. */
@@ -53,7 +54,7 @@ const write = (key: string, value: string | null) => {
 export function savedSession(): SessionCredentials | null {
   try {
     const v = JSON.parse(read(STORAGE_KEY) ?? 'null') as ({ v?: number } & Partial<SessionCredentials>) | null;
-    if (v?.v === 3 && typeof v.baseUrl === 'string' && typeof v.session === 'string') return { baseUrl: v.baseUrl, session: v.session, hint: String(v.hint ?? ''), at: Number(v.at) || 0 };
+    if (v?.v === 3 && typeof v.baseUrl === 'string' && typeof v.session === 'string') return { baseUrl: normalizeBaseUrl(v.baseUrl), session: v.session, hint: String(v.hint ?? ''), at: Number(v.at) || 0 };
   } catch {
     /* corrupt */
   }
@@ -65,10 +66,21 @@ const saveSession = (s: SessionCredentials) => write(STORAGE_KEY, JSON.stringify
 /** Another value after every log out in any tab: what was begun before one must not sign the student in after it. */
 const signOuts = (): string => read(SIGN_OUTS_KEY) ?? '';
 export const noteSignOut = (): void => write(SIGN_OUTS_KEY, newSession());
-/** The student logged out, in another tab, while this one was signing in or moving the saved token. */
+
+/**
+ * Canvas refused the token and the sign-in it belongs to is deleted: noted first, for the other tabs to give the reason.
+ * The session's number, or for a token in the app any new value.
+ */
+export const noteRefused = (session: string | null): void => write(REFUSED_KEY, session ?? newSession());
+const refused = (): string | null => read(REFUSED_KEY);
+const refusedReason = () => t('Canvas rejected the token (invalid, expired, or revoked).');
+/** Why this session is gone, when Canvas refusing its token in another tab is the reason. */
+export const refusedElsewhere = (session: string | null): string | null => (session && refused() === session ? refusedReason() : null);
+
+/** The student logged out, in another tab, while this one was signing in or moving the saved token. Or `reason`. */
 export class SignedOutMeanwhile extends Error {
-  constructor() {
-    super(t('You logged out in another tab. Sign in again to go on here.'));
+  constructor(reason = t('You logged out in another tab. Sign in again to go on here.')) {
+    super(reason);
   }
 }
 /** The saved sign-in as it is written down, of any kind. */
@@ -80,8 +92,10 @@ export const rawSaved = (): string | null => read(STORAGE_KEY);
  */
 export function signOutCheck(from?: string | null): () => void {
   const since = signOuts();
+  const refusedBefore = refused();
   return () => {
-    if (signOuts() !== since || (from && rawSaved() === null)) throw new SignedOutMeanwhile();
+    if (signOuts() !== since) throw new SignedOutMeanwhile();
+    if (from && rawSaved() === null) throw new SignedOutMeanwhile(refused() === refusedBefore ? undefined : refusedReason());
   };
 }
 
@@ -90,6 +104,8 @@ export function signOutCheck(from?: string | null): () => void {
 /** How long to wait for another tab (ms). A phone can freeze a tab in the background in the middle of its turn. */
 const TURN_LIMIT = 10_000;
 let last: Promise<unknown> = Promise.resolve();
+/** Sign-ins the student waits for in this tab. What is only tidying up then gives its turn away, and is done after them. */
+let signingIn = 0;
 /**
  * What sets or deletes cookies waits for its turn, in the other tabs too. Rejects without having asked anything when the
  * turn does not come: going on without one could set a cookie anew that another tab is just deleting.
@@ -107,7 +123,7 @@ async function inTurn<T>(work: () => Promise<T>): Promise<T> {
       })) as T;
     } catch (err) {
       if (begun || !ctl.signal.aborted) throw err;
-      throw new CanvasApiError(t('Courseline is busy in another tab. Close its other tabs, then try again.'), 0, 'network');
+      throw new CanvasApiError(t('Courseline is busy in another tab. Close its other tabs, then try again.'), 0, 'unknown');
     } finally {
       clearTimeout(timer);
     }
@@ -143,6 +159,7 @@ export async function finishEndings(proxy: string): Promise<void> {
   if (!endings().length) return;
   await inTurn(async () => {
     for (const session of endings()) {
+      if (signingIn) return;
       await endSession(proxy, session);
       setEndings(endings().filter((s) => s !== session));
     }
@@ -162,7 +179,7 @@ export async function tendSession(proxy: string): Promise<void> {
   if (!due()) return;
   await inTurn(async () => {
     const now = due(); // another tab may have done it, or signed out, while this one waited
-    if (!now) return;
+    if (!now || signingIn) return;
     await renewSession(proxy, now.session);
     if (savedSession()?.session === now.session) saveSession({ ...now, at: Date.now() });
   }).catch(() => undefined); // the next request says it when the session is gone
@@ -179,6 +196,13 @@ export async function tendSession(proxy: string): Promise<void> {
  * `check`: a log out in any tab after that was made wins: it rejects with SignedOutMeanwhile, and the session stays to be ended.
  */
 export function beginSession(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving = false, check = signOutCheck()): Promise<SessionCredentials | null> {
+  if (moving) return begin(proxy, { baseUrl, token }, still, moving, check);
+  signingIn++;
+  callOff();
+  return begin(proxy, { baseUrl, token }, still, moving, check).finally(() => signingIn--);
+}
+
+function begin(proxy: string, { baseUrl, token }: Credentials, still: () => boolean, moving: boolean, check: () => void): Promise<SessionCredentials | null> {
   return inTurn(async () => {
     if (!still()) return null;
     const other = moving && savedSession();
