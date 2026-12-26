@@ -5,14 +5,15 @@ import { buttonClass } from './ui';
 
 /**
  * The button that adds something ("New discussion", "New page", "Upload files"): blue as a page's one main action, gray
- * with `inCard` in a card's title row. On a phone, a round button with only its icon (the words stay for a screen reader).
+ * with `inCard` in a card's title row. On a phone, a round button with only its icon (the words stay for a screen reader);
+ * with `inNarrowList` (Messages) also on an upright tablet, where the words would cover the list's title.
  */
-export function AddButton({ label, inCard, icon = 'plus', to, onClick, disabled }: { label: string; inCard?: boolean; icon?: UiIconName; to?: string; onClick?: () => void; disabled?: boolean }) {
-  const className = `${inCard ? `${buttonClass('secondary', 'sm')} -my-1` : buttonClass('primary')} max-md:h-9 max-md:w-9 max-md:rounded-full max-md:p-0`;
+export function AddButton({ label, inCard, inNarrowList, icon = 'plus', to, onClick, disabled }: { label: string; inCard?: boolean; inNarrowList?: boolean; icon?: UiIconName; to?: string; onClick?: () => void; disabled?: boolean }) {
+  const className = `${inCard ? `${buttonClass('secondary', 'sm')} -my-1` : buttonClass('primary')} max-md:h-9 max-md:w-9 max-md:rounded-full max-md:p-0 ${inNarrowList ? 'panes:max-roomy:h-9 panes:max-roomy:w-9 panes:max-roomy:rounded-full panes:max-roomy:p-0' : ''}`;
   const face = (
     <>
-      <UiIcon name={icon} className="h-5 w-5 md:hidden" />
-      <span className="max-md:sr-only">{label}</span>
+      <UiIcon name={icon} className={`h-5 w-5 ${inNarrowList ? 'md:max-panes:hidden roomy:hidden' : 'md:hidden'}`} />
+      <span className={`max-md:sr-only ${inNarrowList ? 'panes:max-roomy:sr-only' : ''}`}>{label}</span>
     </>
   );
   return to ? (

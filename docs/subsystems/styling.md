@@ -43,7 +43,8 @@
   black iOS shows around the bar above the keyboard. The headers, the list's title row and the fields are `bg-surface`;
   received bubbles are `bg-surface-2` (`ChatBubbles`' `onPage`), as `bg-fill` over black is the same shade as a file card
   inside the bubble. In light mode all of it is white on a phone; from `md` the list is gray and the conversation white.
-  Under 960 px (`panes:`, a breakpoint in `index.css`) the two are not side by side: see [Messages](messages.md).
+  Under 820 px (`panes:`, a breakpoint in `index.css`) the two are not side by side, and up to 960 px (`roomy:`) the list
+  is narrower: see [Messages](messages.md).
 - **Layout rule:** only `Layout.tsx` adds outer page padding; pages and tabs must not. The exception is Messages
   (`/messages` and below), and the calendar on a phone: `Layout` gives it no padding and no page scroll (`fullBleed`), because its list and thread
   panes scroll on their own.
@@ -67,7 +68,7 @@
   `components/Segmented.tsx`, in a gray track. Pills (`pillClass`) only filter a list; underlined tabs (`TabBar`) are the
   parts of a page.
 - **Buttons that add something** are `components/AddButton.tsx`: blue as a page's main action, gray (`inCard`) in a card's
-  title row, round with only an icon on a phone. Two kinds side by side (My files' Upload files and New folder) keep words.
+  title row, round with only an icon on a phone (`inNarrowList`: in Messages' list on an upright tablet too). Two kinds side by side (My files' Upload files and New folder) keep words.
 - **"Open in Canvas"** is `components/OpenInCanvas.tsx`: a gray button in a page's title row (`button`), only its icon on a
   phone; a small link in a card. Blue only when Canvas is the only way to hand in ("Submit in Canvas").
 - **Tap sizes:** at least 36 px on a touch screen. An icon button (`iconButtonClass`) is that size whatever its `size`; buttons and
@@ -77,7 +78,8 @@
   anywhere on the row opens it: the row is `relative`, and any other link or button in it comes after the name and is
   `relative` too, to keep its own taps. In a table the first cell is the `relative` one (Safari ignores it on a `tr`),
   and the row's `onClick` opens it from the others (`CoursePeoplePage.tsx`).
-- **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
+- **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots (`short`:
+  only "Search" to see where the rest would be cut, as in Messages' narrow list). With
   its results in a panel under it, `SearchBox`. On a touch screen it is 44 px high, as a dropdown is (`touchFieldClass`).
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
   hover, in no other shade. A name that opens its page keeps the text's color and underlines on hover; a link in a status box

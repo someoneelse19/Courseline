@@ -4,11 +4,14 @@ Canvas's Inbox (conversations), laid out like a texting app. It works the same i
 extension, reading and sending go through the extension (see [Messages in extension mode](extension-mode.md#messages)
 and [risk 17](../security.md#risk-register)).
 
-- **One pane or two.** From 960 px (`panes:`, `--breakpoint-panes` in `index.css`) the list is beside the conversation;
-  under it, on a phone or an upright tablet, only one of them shows, with an arrow back to the list, because with the
-  sidebar a third column left an open conversation no room for its name (Dec 25, 2026). Both stay in the page and CSS
-  hides one, so what is typed stays when a tablet is turned. There the conversation's actions are one button with a menu
-  (`useOnePane()` in `hooks/usePhone.ts`, the same width). Everything else a phone does its own way still starts at `md`.
+- **One pane or two.** From 820 px (`panes:`, `--breakpoint-panes` in `index.css`), so on an upright iPad too, the list
+  is beside the conversation. Under it, on a phone or an iPad mini upright, only one of them shows, with an arrow back to
+  the list: with the sidebar, a third column would leave neither enough room. Both stay in the page and CSS hides one, so
+  what is typed stays when a tablet is turned. From 820 to 960 px (`panes:max-roomy:`) the list is 240 px wide instead of
+  320, **New message** is the round icon (the words would cover the title) and the filter button is shorter, so the
+  search keeps its room; its placeholder is only "Search" there (`useNarrowList()`). Under 960 px a conversation's actions are one button with a menu, for the sake of its name
+  (`useNarrowThread()` in `hooks/usePhone.ts`). Everything else a phone does its own way still starts at `md`. The owner
+  wants the tablet closer to the computer than to the phone (Dec 25, 2026; before, two panes started at 960).
 - **List.** `useConversations('inbox')` and `useConversations('sent')`, merged by `mergeFolders`: each conversation
   once, newest activity first, unread if either copy says so, and none that is archived (Canvas keeps those in the sent
   folder). If the sent folder fails, the inbox alone is shown. In the

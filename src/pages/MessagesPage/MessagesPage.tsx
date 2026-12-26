@@ -77,14 +77,15 @@ export function MessagesPage() {
   return (
     <DeleteWithUndo>
       <div className="flex min-h-0 flex-1">
-        {/* The list: always on wide screens; under the `panes` width (a phone, an upright tablet) alone until a conversation is opened. In dark mode it is the page's
-            black like the pane below, under a title row the color of a conversation's header; in light mode it is gray beside
-            the white conversation, and white on a phone. SwipeRow's rows match it. */}
-        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden panes:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:bg-surface-2 md:dark:bg-page panes:w-80 panes:shrink-0 panes:border-r`}>
+        {/* The list: from the `panes` width always there, narrow until `roomy` (an upright tablet); under it (a phone, a
+            small tablet) alone until a conversation is opened. In dark mode it is the page's black like the pane below,
+            under a title row the color of a conversation's header; in light mode it is gray beside the white
+            conversation, and white on a phone. SwipeRow's rows match it. */}
+        <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden panes:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:bg-surface-2 md:dark:bg-page panes:w-60 panes:shrink-0 panes:border-r roomy:w-80`}>
           <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
             <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight max-md:text-xl">{t('Messages')}</h1>
             {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
-            <AddButton label={t('New message')} icon="compose" to="/messages/new" />
+            <AddButton label={t('New message')} icon="compose" to="/messages/new" inNarrowList />
           </div>
           <MailStatus status={mail} retry={reloadMail} />
           <ListControls choice={choice} onChoice={setChoice} />

@@ -7,7 +7,7 @@ import { PullDown } from '../../components/PullDown';
 import { ErrorMessage, Spinner, linkClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
-import { usePhone } from '../../hooks/usePhone';
+import { useNarrowList, usePhone } from '../../hooks/usePhone';
 import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
 import { ListFilter } from './ListFilter';
@@ -42,10 +42,11 @@ export function ListFilterMenu({ choice, onChoice }: { choice: ListChoice; onCho
 /** The search box and the filter menu, over the list. On a phone only the search, once the list is pulled down. */
 export function ListControls({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
   const phone = usePhone();
+  const narrow = useNarrowList();
   return (
     <PullDown className="border-b border-separator px-4 py-2">
       <div className="flex items-center gap-2">
-        <SearchField label={t('Search messages')} value={choice.query} onChange={(query) => onChoice({ ...choice, query })} className="min-w-0 flex-1" />
+        <SearchField label={t('Search messages')} short={narrow ? t('Search') : undefined} value={choice.query} onChange={(query) => onChoice({ ...choice, query })} className="min-w-0 flex-1" />
         {!phone && <ListFilterMenu choice={choice} onChoice={onChoice} />}
       </div>
     </PullDown>
