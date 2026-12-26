@@ -12,7 +12,7 @@ import { dropdown } from '../test/select';
 const api = { updatePlannerNote: vi.fn(async () => ({})), deletePlannerNote: vi.fn(), setPlannerDone: vi.fn(), createPlannerNote: vi.fn(async () => ({})) };
 let missing: Assignment[] | undefined = [];
 let missingError: Error | undefined;
-let planner: PlannerItem[] = [];
+let planner: PlannerItem[] | undefined = [];
 const refetch = vi.fn();
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', baseUrl: 'https://school.test' }), useApi: () => api }));
 vi.mock('../hooks/useCanvasData', () => ({
@@ -147,6 +147,20 @@ describe('To do: the week', () => {
     planner = [...week, note(55, 'Bring goggles'), note(56, 'Second')];
     show();
     expect(rows()).toContain('Second');
+  });
+
+  it('a note added while the week is still loading opens the whole list too', async () => {
+    planner = undefined;
+    show();
+    await act(async () => button('Add a note')!.click());
+    await act(async () => type(host.querySelector<HTMLInputElement>('input[aria-label="Note"]')!, 'Bring goggles'));
+    await act(async () => button('Add note')!.click());
+    planner = [...[1, 2, 3, 4, 5, 6].map((n) => work(n, `W${n}`)), note(55, 'Bring goggles')];
+    show();
+    expect(rows()).toContain('Bring goggles');
+    act(() => button('Show less')!.click());
+    show();
+    expect(rows()).toHaveLength(5); // once
   });
 
   it('with all of it done, says that nothing is left', () => {

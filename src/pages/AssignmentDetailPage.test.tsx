@@ -10,12 +10,13 @@ import { AssignmentDetailPage } from './AssignmentDetailPage';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const query = <T,>(d: T | undefined) => ({ data: d, error: undefined as Error | undefined, refetch: vi.fn(), loading: false });
-const data: { assignment?: Assignment; sub?: Submission; history?: ReturnType<typeof query<unknown>>; result?: ReturnType<typeof query<unknown>> } = {};
+const data: { assignment?: Assignment; sub?: Submission; hidden?: boolean; history?: ReturnType<typeof query<unknown>>; result?: ReturnType<typeof query<unknown>> } = {};
 vi.mock('../hooks/useCanvasData', () => ({
   useAssignment: () => query(data.assignment),
   useCourse: () => query({ id: 1, name: 'Biology' }),
   useMySubmission: () => ({ ...query(data.sub), loading: !data.sub }),
   useQuizResult: () => data.result ?? query(undefined),
+  useResultsHidden: () => !!data.hidden,
   useSubmissionHistory: () => data.history ?? query(undefined),
 }));
 vi.mock('../hooks/useReadState', () => ({ useOpenFeedback: () => ({ sub: data.sub, newGrade: false, newCommentIds: new Set(), hasNew: false }) }));
@@ -42,7 +43,7 @@ afterEach(() => {
   cleanup?.();
   cleanup = null;
   afterSubmit.mockReset();
-  data.history = data.result = undefined;
+  data.history = data.result = data.hidden = undefined;
 });
 
 async function render() {
@@ -83,6 +84,13 @@ describe('AssignmentDetailPage: a classic quiz\u2019s question results', () => {
     expect((await render()).textContent).not.toContain(line);
     cleanup?.();
     data.result = { ...query(undefined), error: new Error('refused') };
+    expect((await render()).textContent).not.toContain(line);
+  });
+
+  it('have no line when the quiz is known never to show them', async () => {
+    data.assignment = quiz();
+    data.sub = { workflow_state: 'graded', score: 2, attempt: 1 } as Submission;
+    data.hidden = true;
     expect((await render()).textContent).not.toContain(line);
   });
 

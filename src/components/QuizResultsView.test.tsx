@@ -41,6 +41,11 @@ describe('quiz results on the submission card', () => {
     expect(host.textContent).toBe('Question resultsLoading…');
   });
 
+  it('says so when Canvas does not show which were right, in the place of the tally', async () => {
+    await act(async () => root.render(<QuizResultsSummary result={{ ...result, questions: [{ number: 1, outcome: 'unknown' }] }} />));
+    expect(host.textContent).toBe('Question resultsCanvas does not show which were right.View question by question');
+  });
+
   it('shows the tally, then every question with your answer and the right one in an overlay', async () => {
     await act(async () => root.render(<QuizResultsSummary result={result} />));
     expect(host.textContent).toContain('1 of 3 right');

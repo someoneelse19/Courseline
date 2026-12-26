@@ -29,6 +29,15 @@ const NEWS_FIRST = 3;
 const FILTER_FROM = 6;
 const NO_HIDDEN: ReadonlySet<number> = new Set();
 
+/** Still on its way: its section stands in its place, with a spinner. */
+const loading = (q: { data?: unknown; error?: Error }) => q.data === undefined && !q.error;
+
+const Waiting = ({ title }: { title: string }) => (
+  <Card title={title}>
+    <Spinner />
+  </Card>
+);
+
 const time = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
 
 function News({ courseId }: { courseId: number }) {
@@ -67,8 +76,8 @@ type Group = { key: string; title: string; open: boolean } & ({ kind: 'page'; pa
 
 const matches = (text: string | undefined, needle: string) => !!text && text.toLocaleLowerCase().includes(needle);
 
-/** The community's home page, then its units and other pages, as one searchable list. */
-function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) {
+/** The community's home page, then its units and other pages, as one searchable list. `more`: some are still on their way. */
+function Resources({ courseId, groups, more }: { courseId: number; groups: Group[]; more: boolean }) {
   const files = useCourseFiles(courseId);
   const fileById = useMemo(() => new Map((files.data ?? []).map((f) => [f.id, f])), [files.data]);
   const [query, setQuery] = useKept('search', '');
@@ -94,7 +103,7 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
           <SearchField label={t('Search resources')} value={query} onChange={setQuery} className="mb-3" />
         </PullDown>
       )}
-      {shown.length === 0 ? (
+      {!groups.length ? null : shown.length === 0 ? (
         <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState>
       ) : (
         <div className={rowsClass(2)}>
@@ -113,6 +122,8 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
           ))}
         </div>
       )}
+      {/* Under the home page only a line, as tall as the row that comes there. */}
+      {more && (groups.length ? <p role="status" className="mt-2 border-t border-separator pt-2 text-sm text-muted">{t('Loading…')}</p> : <Spinner />)}
     </Card>
   );
 }
@@ -216,16 +227,19 @@ export function CommunityPage() {
   const { source, baseUrl } = useAuth();
   const pull = usePull();
 
-  // The home page first and open (it is usually the community's welcome and main links), then units, then pages.
+  // The home page first and open (it is usually the community's welcome and main links), then units, then pages. Only the
+  // home page until both have come: the units go above the other pages.
+  const more = loading(pages) || loading(modules);
   const groups = useMemo<Group[]>(() => {
     const list = pages.data ?? [];
+    const toGroup = (p: Page, open: boolean): Group => ({ key: `page:${p.url ?? p.page_id}`, title: p.title ?? p.url ?? t('Untitled page'), open, kind: 'page', page: p });
     const home = list.filter((p) => p.front_page);
+    if (more) return home.map((p) => toGroup(p, true));
     const units: Group[] = (modules.data ?? [])
       .filter((m) => (m.items ?? []).length > 0)
       .map((m) => ({ key: `unit:${m.id}`, title: m.name, open: false, kind: 'unit', items: m.items ?? [] }));
-    const toGroup = (p: Page, open: boolean): Group => ({ key: `page:${p.url ?? p.page_id}`, title: p.title ?? p.url ?? t('Untitled page'), open, kind: 'page', page: p });
     return [...home.map((p) => toGroup(p, true)), ...units, ...list.filter((p) => !p.front_page).map((p) => toGroup(p, false))];
-  }, [pages.data, modules.data]);
+  }, [pages.data, modules.data, more]);
 
   const topics = useMemo(
     () => [...(discussions.data ?? [])].sort((a, b) => time(b.last_reply_at ?? b.posted_at) - time(a.last_reply_at ?? a.posted_at)),
@@ -239,7 +253,7 @@ export function CommunityPage() {
   const isHidden = hidden.has(courseId);
   const canSync = !API_ONLY && source === 'extension';
   // Each part may be missing (the school hides a tab, or nothing was synced). Wait until all have answered.
-  const settled = [pages, modules, discussions, assignments, news].every((q) => q.data !== undefined || q.error);
+  const settled = ![pages, modules, discussions, assignments, news].some(loading);
   const hasNews = !!news.data?.[0]?.posts;
   const failed = [...[pages, modules, discussions, assignments].filter((q) => loadFailure(q.error)), ...(news.data?.[0]?.error ? [{ ...news, error: news.data[0].error }] : [])];
   const nothing = settled && !failed.length && !hasNews && groups.length === 0 && topics.length === 0 && !assignments.data?.length;
@@ -272,7 +286,8 @@ export function CommunityPage() {
           {/* First: what did load comes after it, and may not be all there is. */}
           {failed.length > 0 && <ErrorMessage error={failed[0].error!} onRetry={() => failed.forEach((q) => q.refetch())} busy={failed.some((q) => q.loading)} />}
           <News courseId={courseId} />
-          {groups.length > 0 && <Resources courseId={courseId} groups={groups} />}
+          {(more || groups.length > 0) && <Resources courseId={courseId} groups={groups} more={more} />}
+          {loading(discussions) && <Waiting title={t('Discussions')} />}
           {topics.length > 0 && (
             <Card title={t('Discussions')}>
               <ul className={rowsClass(3)}>
@@ -282,12 +297,12 @@ export function CommunityPage() {
               </ul>
             </Card>
           )}
+          {loading(assignments) && <Waiting title={t('Activities')} />}
           {!!assignments.data?.length && (
             <Card title={t('Activities')}>
               <AssignmentList assignments={assignments.data} />
             </Card>
           )}
-          {!settled && <Spinner />}
         </div>
       )}
     </>

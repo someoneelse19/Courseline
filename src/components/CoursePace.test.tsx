@@ -54,7 +54,7 @@ it('says what is new on the work and marks its unit, and leaves this year out of
   const rows = [...host.querySelectorAll('li')].map((li) => li.textContent);
   expect(rows[0]).toContain('New grade');
   expect(rows[1]).not.toContain('New');
-  expect(host.querySelector('summary')!.textContent).toContain('New feedback');
+  expect(host.querySelector('summary')!.textContent).toContain('New grade or feedback');
   expect(host.querySelector('summary')!.textContent).toContain('Jan 10 – Jan 20');
   isNew = () => null;
   show(year - 1);

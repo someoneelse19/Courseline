@@ -137,6 +137,23 @@ describe('groups screens', () => {
     expect(titles()).toEqual(['Announcements', 'Files', 'People']);
   }, 15_000);
 
+  it('keeps the places on a community\u2019s page too', async () => {
+    let send = (_: Response) => {};
+    held = { path: '/api/v1/courses/1/modules', answer: new Promise<Response>((r) => (send = r)) };
+    routes['/api/v1/courses/1/discussion_topics'] = [{ id: 71, title: 'Opening hours', posted_at: '2026-10-01T10:00:00Z', message: '<p>8 to 21.</p>' }];
+    try {
+      await show('/communities/1');
+      await until('Opening hours');
+      const titles = () => [...host.querySelectorAll('main h2, main h3')].map((h) => h.textContent).filter((x) => ['Resources', 'Discussions'].includes(x!));
+      expect(titles()).toEqual(['Resources', 'Discussions']);
+      send(json([{ id: 1, name: 'Guides', items: [{ id: 2, title: 'Printing', type: 'SubHeader' }] }]));
+      await until('Guides');
+      expect(titles()).toEqual(['Resources', 'Discussions']);
+    } finally {
+      delete routes['/api/v1/courses/1/discussion_topics'];
+    }
+  }, 15_000);
+
   it('leaves Groups out of the sidebar until the student is in a current group', async () => {
     const mine = routes['/api/v1/users/self/groups'];
     routes['/api/v1/users/self/groups'] = [{ id: 9, name: 'Old team', course_id: 2, context_type: 'Course', concluded: true }];

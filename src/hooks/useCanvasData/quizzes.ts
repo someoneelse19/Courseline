@@ -2,7 +2,9 @@
 // Token mode only: taking a quiz writes to Canvas, which the extension cannot do.
 
 import { useState } from 'react';
+import type { Quiz } from '../../api/types';
 import { useApi, useAuth } from '../../context/AuthContext';
+import { useQueryStore } from '../../context/DataContext';
 import { useQuery } from '../useQuery';
 
 /** The quiz with what taking it needs (time limit, attempts, one question at a time…). */
@@ -11,6 +13,15 @@ export function useQuiz(courseId: number, quizId: number) {
   const { source } = useAuth();
   const on = source === 'token';
   return useQuery(on ? `quiz:${courseId}:${quizId}` : 'quiz:none', async () => (on ? api.getQuiz(courseId, quizId) : null));
+}
+
+/** Whether the quiz is known never to show its results, from what was read before (its take page, the Tools tab): asks nothing. */
+export function useResultsHidden(courseId: number, quizId: number | null | undefined): boolean {
+  const store = useQueryStore();
+  if (quizId == null) return false;
+  const listed = store.get(`courseQuizzes:${courseId}`)?.data as Quiz[] | null | undefined;
+  const quiz = (store.get(`quiz:${courseId}:${quizId}`)?.data as Quiz | null | undefined) ?? listed?.find((q) => Number(q.id) === Number(quizId));
+  return quiz?.hide_results === 'always';
 }
 
 /** The student's quiz submission (Canvas keeps one, whose `attempt` counts up), as a list. Key `quizSubmissions:`. */

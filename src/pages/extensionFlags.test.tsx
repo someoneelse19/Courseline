@@ -30,6 +30,7 @@ vi.mock('../hooks/useCanvasData', () => ({
   useRefreshModules: () => () => {},
   useSubmissionHistory: () => query(undefined),
   useQuizResult: () => query(undefined),
+  useResultsHidden: () => false,
   usePeerReviewTasks: () => query(undefined),
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'extension', user: { id: 42, name: 'Me' } }), useApi: () => ({}) }));

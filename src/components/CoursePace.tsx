@@ -82,8 +82,8 @@ function Unit({ unit: u, courseId, kindOf }: { unit: PaceUnit; courseId: number;
             <span className="truncate">{u.name}</span>
             {/* A finished unit is closed, and that is where new grades are. */}
             {u.work.some(kindOf) && (
-              <span className={NEW_DOT} title={t('New feedback')}>
-                <span className="sr-only">{t('New feedback')}</span>
+              <span className={NEW_DOT} title={t('New grade or feedback')}>
+                <span className="sr-only">{t('New grade or feedback')}</span>
               </span>
             )}
           </span>

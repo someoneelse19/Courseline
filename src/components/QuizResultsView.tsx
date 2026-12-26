@@ -40,7 +40,7 @@ export function QuizResultsSummary({ result }: { result: QuizResult | 'loading' 
     return (
       <div className="border-t border-separator pt-3">
         <p className="font-medium text-label">{t('Question results')}</p>
-        {/* As tall as the tally and the link that come here. */}
+        {/* As tall as the line and the link that come here. */}
         <p role="status" className="mb-[1lh] text-muted">{t('Loading…')}</p>
       </div>
     );
@@ -50,7 +50,7 @@ export function QuizResultsSummary({ result }: { result: QuizResult | 'loading' 
   return (
     <div className="border-t border-separator pt-3">
       <p className="font-medium text-label">{t('Question results')}</p>
-      {tally && <p className="text-muted">{tally}</p>}
+      <p className="text-muted">{tally || t('Canvas does not show which were right.')}</p>
       <button type="button" onClick={() => setOpen(true)} className={linkClass}>
         {t('View question by question')}
       </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type Ref, type RefObject } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MutableRefObject, type Ref, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course, PlannerItem } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -45,7 +45,8 @@ export function TodoCard({ courses, failing = null }: { courses: Course[]; faili
   const missing = useMissingSubmissions();
   const phone = usePhone();
   const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(0);
+  // A note was added that the list has not shown yet: kept here, as the list may still be on its way.
+  const added = useRef(false);
   // The button is gone while the form is open: when that closes, the one that comes back gets the focus the form had.
   const opener = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
@@ -77,7 +78,7 @@ export function TodoCard({ courses, failing = null }: { courses: Course[]; faili
         {ready && failed && <ErrorMessage error={failed.error!} onRetry={failed.refetch} />}
         {/* No "Nothing to do" under what failed. */}
         {!ready ? <Spinner /> : (failed || failing === 'all') && empty ? null : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} opener={opener} added={added} onChange={items.refetch} />}
-        <NewNote opener={phone ? undefined : opener} courses={courses} open={adding} onOpen={setAdding} onAdded={() => (setAdded((n) => n + 1), items.refetch())} />
+        <NewNote opener={phone ? undefined : opener} courses={courses} open={adding} onOpen={setAdding} onAdded={() => ((added.current = true), items.refetch())} />
       </div>
     </Card>
   );
@@ -136,8 +137,8 @@ export function MissingWork({ courses }: { courses: Course[] }) {
   );
 }
 
-/** The week's list. `added`: how many notes were added since the page was opened. */
-function TodoList({ items, courses, opener, added, onChange }: { items: PlannerItem[]; courses: Course[]; opener: RefObject<HTMLButtonElement>; added: number; onChange: () => void }) {
+/** The week's list. `added`: a note was added that it has not shown yet. */
+function TodoList({ items, courses, opener, added, onChange }: { items: PlannerItem[]; courses: Course[]; opener: RefObject<HTMLButtonElement>; added: MutableRefObject<boolean>; onChange: () => void }) {
   const api = useApi();
   const { baseUrl } = useAuth();
   const [editing, setEditing] = useState<string | null>(null);
@@ -154,10 +155,9 @@ function TodoList({ items, courses, opener, added, onChange }: { items: PlannerI
   const shown = all ? [...open, ...list.filter(wasDone)] : open.slice(0, SHORT);
   // A note just added, or put on another day, may be past the first few: with that many, the whole list opens, or it would look lost.
   const showNote = () => void (open.length >= SHORT && setAll(true));
-  const seen = useRef(added);
   useEffect(() => {
-    if (added !== seen.current) showNote();
-    seen.current = added;
+    if (added.current) showNote();
+    added.current = false;
   });
 
   // Each note's pencil, by the note. It is gone while the note is being changed, and comes back with the focus.
