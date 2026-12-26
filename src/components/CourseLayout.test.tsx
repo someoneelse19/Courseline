@@ -9,10 +9,13 @@ import { stubPhone } from '../test/phoneScreen';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let course: Partial<Course> = {};
+let courseState: { data?: undefined; error?: Error } | null = null; // still loading, or failed
+let visible: { id: number; name: string }[] = [];
 let tabs: { data?: CourseTab[]; error?: Error } = {};
 let syllabusBody: string | null = '<p>Week by week</p>';
 vi.mock('../hooks/useCanvasData', () => ({
-  useCourse: () => ({ data: { id: 3, name: 'Biology', ...course } }),
+  useCourse: () => courseState ?? { data: { id: 3, name: 'Biology', ...course } },
+  useVisibleCourses: () => ({ data: visible }),
   useCourseTabs: () => tabs,
   useCourseSyllabus: (_id: number, enabled: boolean) => ({ data: enabled ? { syllabus_body: syllabusBody } : undefined }),
 }));
@@ -53,6 +56,8 @@ describe('CourseLayout', () => {
   }
   beforeEach(() => {
     course = {};
+    courseState = null;
+    visible = [];
     syllabusBody = '<p>Week by week</p>';
     tabs = { data: [] };
     host = document.createElement('div');
@@ -114,6 +119,24 @@ describe('CourseLayout', () => {
     expect(host.querySelector('input')).toBe(field);
     await screen.turn(false);
     expect(host.querySelector('input')).toBe(field);
+    vi.unstubAllGlobals();
+  });
+
+  it('on a phone names the course while it loads or fails, as the sidebar does, and has one title', async () => {
+    const screen = stubPhone();
+    visible = [{ id: 3, name: 'Biology' }];
+    courseState = {};
+    await render('/courses/3/assignments');
+    expect(host.querySelector('h1')?.textContent).toBe('Biology');
+    courseState = { error: new Error('Canvas is down') };
+    await render('/courses/3/assignments');
+    expect(host.querySelector('h1')?.textContent).toBe('Biology');
+    expect(host.textContent).toContain('Canvas is down');
+    courseState = null;
+    await render('/courses/3/assignments');
+    expect([...host.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Biology']);
+    await screen.turn(true);
+    expect([...host.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Biology']);
     vi.unstubAllGlobals();
   });
 

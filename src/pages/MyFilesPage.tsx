@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackLink, Card, ErrorMessage, PageTitle, Spinner, EmptyCard, stackClass } from '../components/ui';
+import { BackLink, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { BarAction } from '../context/BarContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
 import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
 import { t } from '../i18n';
@@ -26,16 +27,20 @@ export function MyFilesPage() {
   const [slot, setSlot] = useState<HTMLElement | null>(null); // the phone's + goes there
   const trail = data ? folderTrail(data.folder) : [];
   const parent = data?.folder.parent_folder_id;
+  const buttons = token && (
+    <>
+      <span ref={setSlot} className="empty:hidden" />
+      {baseUrl && <OpenInCanvas href={`${baseUrl}/files`} button />}
+    </>
+  );
 
   return (
     <>
       {parent != null && <BackLink to={trail.length > 2 ? `/files?folder=${parent}` : '/files'}>{trail[trail.length - 2]}</BackLink>}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle>{trail.length > 1 ? trail[trail.length - 1] : t('My files')}</PageTitle>
-        <div className="flex shrink-0 items-center gap-2">
-          <span ref={setSlot} className="empty:hidden" />
-          {baseUrl && token && <OpenInCanvas href={`${baseUrl}/files`} button />}
-        </div>
+        {/* A phone's top bar has the title of the page itself, and its buttons; a folder's stay with its way back. */}
+        {trail.length > 1 ? <h1 className={`mb-4 min-w-0 wrap-break-word ${pageTitleClass}`}>{trail[trail.length - 1]}</h1> : <PageTitle>{t('My files')}</PageTitle>}
+        <div className="flex shrink-0 items-center gap-2">{trail.length > 1 ? buttons : <BarAction>{buttons}</BarAction>}</div>
       </div>
       {!token ? (
         <EmptyCard>{t('My files need a Canvas access token.')}</EmptyCard>

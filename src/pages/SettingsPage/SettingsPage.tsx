@@ -57,7 +57,7 @@ export function SettingsPage() {
           />
         </PullDown>
       </div>
-      <TabBar role="tablist" className="mb-6">
+      <TabBar role="tablist" className="mb-6 max-md:-mt-2 max-md:mb-4">
         {TABS.map((x) => (
           <button
             key={x.id}

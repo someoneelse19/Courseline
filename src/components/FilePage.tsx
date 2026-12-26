@@ -1,9 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useFilePage } from '../context/FilePageContext';
-import { useCourse } from '../hooks/useCanvasData';
 import { t } from '../i18n';
-import { CourseTitle } from './CourseTitle';
 import { CourseTabs } from './CourseTabs';
 import { Spinner } from './ui';
 
@@ -11,7 +9,7 @@ const FileViewer = lazy(() => import('./FileViewer').then((m) => ({ default: m.F
 
 /**
  * A file open as a screen (phones): over the page it was opened from, which stays as it was underneath, with the
- * course's title and tabs still on top. The browser's Back closes it. Layout.tsx puts it over the page area.
+ * course's tabs still on top (its title is in the top bar). The browser's Back closes it. Layout.tsx puts it over the page area.
  */
 export function FilePage() {
   const open = useFilePage();
@@ -30,10 +28,8 @@ export function FilePage() {
 
 /** Not on a phone held sideways, where the document needs the height. */
 function CourseTop({ courseId }: { courseId: number }) {
-  const course = useCourse(courseId);
   return (
-    <div className="shrink-0 px-4 pt-2 [@media(max-height:480px)]:hidden">
-      {course.data && <CourseTitle course={course.data} oneLine />}
+    <div className="shrink-0 px-4 pt-1 [@media(max-height:480px)]:hidden">
       <CourseTabs courseId={courseId} />
     </div>
   );

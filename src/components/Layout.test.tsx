@@ -28,7 +28,9 @@ beforeEach(async () => {
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
 });
-afterEach(() => {
+afterEach(async () => {
+  // The code of a screen just opened, before the test ends: React warns about what arrives later.
+  for (let i = 0; i < 200 && host.querySelector('.animate-spin'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
   act(() => root.unmount());
   host.remove();
   resetWelcome();
@@ -51,7 +53,7 @@ async function show() {
       </ThemeProvider>,
     ),
   );
-  for (let i = 0; i < 400 && !(host.querySelector('aside') && host.textContent!.includes('Upcoming assignments')); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+  for (let i = 0; i < 400 && !(host.querySelector('aside') && host.textContent!.includes('Nothing due soon.')); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
 }
 const aside = () => host.querySelector('aside')!;
 const page = () => host.querySelector('main')!.parentElement!;
@@ -97,6 +99,62 @@ describe("a phone's menu", () => {
     expect(document.activeElement).toBe(dashboard());
     await phone.turn(false);
     expect([inert(aside()), inert(page())]).toEqual([true, false]);
+  });
+});
+
+describe("a phone's top bar", () => {
+  const bar = () => host.querySelector('.app-shell header')!;
+  const titles = () => [...host.querySelectorAll('h1')].map((h) => [h.textContent, bar().contains(h)]);
+  const wait = async (done: () => boolean) => {
+    for (let i = 0; i < 400 && !done(); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+  };
+
+  it('has the title of the page, and the menu the name of the app', async () => {
+    stubPhone();
+    await show();
+    expect(titles()).toEqual([['Welcome, Sam', true]]);
+    expect(bar().textContent).not.toContain('Courseline');
+    expect(aside().textContent).toContain('Courseline');
+  });
+
+  it("has a course's name and grade, and says the page's own title again after it", async () => {
+    stubPhone();
+    await show();
+    await click(aside().querySelector<HTMLElement>('a[href="/courses/1"]')!);
+    await wait(() => titles().some(([name]) => name === 'Biology'));
+    expect(titles()).toEqual([['Biology', true]]);
+    expect(bar().textContent).toContain('85');
+    await click(dashboard());
+    await wait(() => titles().some(([name]) => name === 'Welcome, Sam'));
+    expect(titles()).toEqual([['Welcome, Sam', true]]);
+  });
+
+  it('gives the title back to the page when the phone is turned', async () => {
+    const phone = stubPhone();
+    await show();
+    await phone.turn(true);
+    expect(titles()).toEqual([['Welcome, Sam', false]]);
+    expect(bar().textContent).toContain('Courseline');
+    await phone.turn(false);
+    expect(titles()).toEqual([['Welcome, Sam', true]]);
+  });
+
+  it('five taps on the title show what the phone says about the keyboard', async () => {
+    stubPhone();
+    await show();
+    const shown = () => document.body.textContent!.includes('h/offTop/--app-top');
+    expect(shown()).toBe(false);
+    for (let i = 0; i < 5; i++) await click(bar().querySelector('h1')!);
+    expect(shown()).toBe(true);
+  });
+
+  it('says the part of the app where a page has no title there', async () => {
+    stubPhone();
+    await show();
+    await click(aside().querySelector<HTMLElement>('a[href="/messages"]')!);
+    await wait(() => !titles().some(([name]) => name === 'Welcome, Sam'));
+    expect(bar().textContent).toContain('Courseline');
+    expect(bar().querySelector('h1')).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
+import { BarTitle } from '../context/BarContext';
 import { useBack } from '../context/TrailContext';
 import { t } from '../i18n';
 import { Disclosure, UiIcon } from './icons';
@@ -270,8 +271,16 @@ export const pageTitleClass = 'text-2xl font-bold tracking-tight';
 /** The title of one thing inside those (an assignment, a discussion, a quiz, a page): an <h2>, a step smaller, and smaller again on a phone. */
 export const itemTitleClass = 'min-w-0 text-xl font-bold tracking-tight wrap-break-word max-md:text-lg max-md:leading-tight';
 
+/** A title in a phone's top bar: one line. A long one is cut, and read in full by a screen reader. */
+export const barTitleClass = 'max-md:min-w-0 max-md:truncate max-md:text-lg max-md:tracking-normal';
+
+/** The title of a page the sidebar opens: in the top bar on a phone (context/BarContext.tsx). */
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className={`mb-4 ${pageTitleClass}`}>{children}</h1>;
+  return (
+    <BarTitle>
+      <h1 className={`${pageTitleClass} md:mb-4 ${barTitleClass}`}>{children}</h1>
+    </BarTitle>
+  );
 }
 
 /**
