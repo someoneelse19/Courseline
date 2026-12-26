@@ -138,7 +138,8 @@ function CourseCard({ course: c, failing }: { course: Course; failing: Failing }
             <li key={a.id}>
               <Link
                 to={`/courses/${c.id}/assignments/${a.id}`}
-                className={`${above} flex items-baseline justify-between gap-3 rounded-md px-2 py-2 text-sm hover:bg-fill-strong`}
+                // A tablet's two narrow cards to a row: the date under the name, or it leaves the name no room.
+                className={`${above} flex items-baseline justify-between gap-3 md:max-lg:flex-col md:max-lg:items-stretch md:max-lg:gap-0.5 rounded-md px-2 py-2 text-sm hover:bg-fill-strong`}
               >
                 <span className="min-w-0 truncate font-medium">{a.name}</span>
                 <span className="shrink-0 text-xs text-muted">{formatDue(a.due_at)}</span>

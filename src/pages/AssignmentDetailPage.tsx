@@ -241,7 +241,7 @@ export function AssignmentDetailPage() {
         <div className={`${stackClass} ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
           {Object.entries(sideCards).map(([key, card]) =>
             key === 'submit' ? (
-              <div key={key} className={submitted ? 'max-md:order-3!' : 'max-md:empty:hidden'}>
+              <div key={key} className={`empty:hidden ${submitted ? 'max-md:order-3!' : ''}`}>
                 {card}
               </div>
             ) : (

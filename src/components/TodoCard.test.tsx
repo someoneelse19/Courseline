@@ -10,12 +10,13 @@ import { dropdown } from '../test/select';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const api = { updatePlannerNote: vi.fn(async () => ({})), deletePlannerNote: vi.fn(), setPlannerDone: vi.fn(), createPlannerNote: vi.fn(async () => ({})) };
-let missing: Assignment[] = [];
+let missing: Assignment[] | undefined = [];
+let missingError: Error | undefined;
 let planner: PlannerItem[] = [];
 const refetch = vi.fn();
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', baseUrl: 'https://school.test' }), useApi: () => api }));
 vi.mock('../hooks/useCanvasData', () => ({
-  useMissingSubmissions: () => ({ data: missing }),
+  useMissingSubmissions: () => ({ data: missing, error: missingError, refetch }),
   usePlannerItems: () => ({ data: planner, refetch }),
 }));
 const { TodoCard } = await import('./TodoCard');
@@ -42,6 +43,7 @@ beforeEach(() => {
   document.body.appendChild(host);
   root = createRoot(host);
   missing = [];
+  missingError = undefined;
   planner = [];
   vi.clearAllMocks();
 });
@@ -153,6 +155,44 @@ describe('To do: the week', () => {
     expect(host.textContent).toContain('Nothing left to do this week.');
     act(() => button('Show all (1)')!.click());
     expect(rows()).toEqual(['One']);
+  });
+});
+
+describe('To do: while it loads', () => {
+  const list = () => host.querySelectorAll('li').length;
+
+  it('shows the missing work and the week together', () => {
+    missing = undefined;
+    planner = [note()];
+    show();
+    expect(list()).toBe(0);
+    expect(host.querySelector('[role=status]')).not.toBeNull();
+    missing = [assignment(7, 'Lab report', 1, 3)];
+    show();
+    expect(list()).toBe(2);
+    expect(host.querySelector('[role=status]')).toBeNull();
+  });
+
+  it('does not wait for one that failed, nor long for one that never answers', () => {
+    vi.useFakeTimers();
+    try {
+      missing = undefined;
+      planner = [note()];
+      show();
+      act(() => vi.advanceTimersByTime(1000));
+      expect(list()).toBe(0);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(list()).toBe(1);
+
+      act(() => root.unmount());
+      root = createRoot(host);
+      missingError = new Error('Down');
+      show();
+      expect(list()).toBe(1);
+      expect(host.textContent).toContain('Something went wrong');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

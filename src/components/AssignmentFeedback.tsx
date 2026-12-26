@@ -20,7 +20,7 @@ import { Select } from './Select';
 import { TypedBack } from './TypedBack';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, FailedLine, NewPill, Spinner, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
-import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
+import { attemptSubmission, canvasHref, PEER_REVIEW_CLASSES, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
 import { t } from '../i18n';
 import { OpenInCanvas } from './OpenInCanvas';
 
@@ -435,11 +435,6 @@ export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number;
   const { baseUrl } = useAuth();
   const tasks = usePeerReviewTasks(a.id, true);
   const statusLabel: Record<PeerReviewStatus, string> = { done: t('Reviewed'), todo: t('To do'), waiting: t('Waiting for their submission') };
-  const statusClass: Record<PeerReviewStatus, string> = {
-    done: 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300',
-    todo: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-    waiting: 'bg-fill text-muted',
-  };
   return (
     <Card title={t('Peer reviews')}>
       {tasks.error ? (
@@ -452,23 +447,23 @@ export function PeerReviewsCard({ courseId, assignment: a }: { courseId: number;
       ) : tasks.data.length === 0 ? (
         <EmptyState>{t('No peer reviews assigned to you yet.')}</EmptyState>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-3">
           {tasks.data.map((task) => {
             const status = peerReviewStatus(task);
             const path = peerReviewPath(courseId, a.id, task);
             const here = status !== 'waiting' ? peerReviewPagePath(courseId, a.id, task) : undefined;
             const name = task.userName ?? t('Anonymous classmate');
             return (
-              <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <li key={task.id} className="space-y-1 text-sm">
                 {here ? (
-                  <Link to={here} className={`min-w-0 truncate font-medium ${linkClass}`}>
+                  <Link to={here} className={`block w-fit max-w-full truncate font-medium ${linkClass}`}>
                     {status === 'todo' ? t('Review {name}', { name }) : name}
                   </Link>
                 ) : (
-                  <span className="min-w-0 truncate font-medium">{name}</span>
+                  <span className="block truncate font-medium">{name}</span>
                 )}
-                <span className="flex items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PEER_REVIEW_CLASSES[status]}`}>{statusLabel[status]}</span>
                   <OpenInCanvas href={canvasHref(baseUrl, path) ?? a.html_url} />
                 </span>
               </li>
