@@ -52,16 +52,33 @@ const luminance = ([r, g, b]: number[]) => {
   });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
-const contrastWithWhite = (rgb: number[]) => 1.05 / (luminance(rgb) + 0.05);
+/** WCAG contrast between two colors, 1 to 21; small text needs 4.5. */
+export const contrast = (a: number[], b: number[]) => {
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+};
 
-/** Palette as CSS variable values ("r g b"). Shade 600 is the chosen color itself. */
+const WHITE = [255, 255, 255];
+const PAGE = [242, 242, 247]; // bg-page in light mode (index.css), where a link is hardest to read
+
+/**
+ * Palette as CSS variable values ("r g b"). Shade 600 is the chosen color, darkened if needed until white text on it
+ * (a button) and a link in it on the page read (4.5); the shades below it down to 900 go along. The lighter shades and
+ * 950, which are dark mode's links and tints, stay the chosen color's (one too light to be told from white, at 3,
+ * is darkened for them too).
+ */
 export function accentVars(hex: string): Record<string, string> {
   const [h, s, l0] = hexToHsl(hex);
-  // Buttons are accent-600 with white text, so a color too light for that is darkened until it reads.
-  let base = l0;
-  while (base > 5 && contrastWithWhite(hslToRgb(h, s, base)) < 3) base -= 1;
+  const darkened = (from: number, reads: (rgb: number[]) => boolean) => {
+    let l = from;
+    while (l > 5 && !reads(hslToRgb(h, s, l))) l -= 1;
+    return l;
+  };
+  const look = darkened(l0, (rgb) => contrast(rgb, WHITE) >= 3);
+  const text = darkened(look, (rgb) => contrast(rgb, WHITE) >= 4.5 && contrast(rgb, PAGE) >= 4.5);
   const vars: Record<string, string> = {};
   for (const shade of ACCENT_SHADES) {
+    const base = shade < 600 || shade === 950 ? look : text;
     let l = base;
     if (shade < 600) l = base + (97 - base) * LIGHTER[shade];
     if (shade > 600) l = base + (12 - base) * DARKER[shade];
@@ -71,6 +88,9 @@ export function accentVars(hex: string): Record<string, string> {
   }
   return vars;
 }
+
+/** The color a preset has in the app (shade 600), for its button in Settings. */
+export const accentShown = (hex: string): string => `rgb(${accentVars(hex)['--accent-600']})`;
 
 /** Applies (or, with null, clears) the custom accent on <html>. Returns the variables applied. */
 export function applyAccent(hex: string | null): Record<string, string> | null {

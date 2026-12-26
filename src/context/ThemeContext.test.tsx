@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemePicker } from '../pages/SettingsPage';
+import { accentVars } from '../lib/accent';
 import { ThemeProvider } from './ThemeContext';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,6 +38,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   document.documentElement.className = '';
+  document.documentElement.removeAttribute('style');
   vi.unstubAllGlobals();
 });
 
@@ -70,4 +72,14 @@ describe('the theme', () => {
     await show();
     expect([picked(), isDark()]).toEqual(['Automatic', false]);
   });
+});
+
+it('replaces a palette saved by an older version, which index.html paints first', async () => {
+  const old = { ...accentVars('#16a34a'), '--accent-600': '22 163 74' };
+  localStorage.setItem('courseline.accent', '#16a34a');
+  localStorage.setItem('courseline.accent-vars', JSON.stringify(old));
+  document.documentElement.style.setProperty('--accent-600', old['--accent-600']);
+  await show();
+  expect(JSON.parse(localStorage.getItem('courseline.accent-vars')!)).toEqual(accentVars('#16a34a'));
+  expect(document.documentElement.style.getPropertyValue('--accent-600')).toBe(accentVars('#16a34a')['--accent-600']);
 });

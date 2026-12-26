@@ -7,6 +7,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { LanguageProvider } from '../context/LanguageContext';
 import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
+import { FADED_NAME } from '../lib/assignmentState';
 import { dateKey } from '../lib/calendar';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { forgetUnsent } from '../lib/unsent';
@@ -152,6 +153,18 @@ describe('the calendar on a phone', () => {
     expect(text()).toContain(days);
     expect(text()).toContain('All day');
     expect(text()).not.toContain('12:00');
+  }, 20_000);
+
+  it.each([
+    ['a past day gray', '2020-10-05', 'Open day', true],
+    ['today not gray', today, 'Study group', false],
+  ])('in a list, shows %s, and at full strength', async (_, day, title, gray) => {
+    localStorage.setItem('courseline.calendar.phone', JSON.stringify({ day: 'list' }));
+    await show(`/calendar?view=day&date=${day}`);
+    await until(() => find(title), title);
+    const name = [...find(title)!.querySelectorAll('span')].find((s) => s.textContent === title && !s.children.length)!;
+    expect(name.classList.contains(FADED_NAME)).toBe(gray);
+    expect(find(title)!.className).not.toContain('opacity');
   }, 20_000);
 
   it('opens an assignment on its own screen', async () => {

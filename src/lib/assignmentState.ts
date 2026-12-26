@@ -50,6 +50,8 @@ export const isSubmittedUndated = (a: Assignment): boolean => !a.due_at && isDon
 
 /** Finished work whose due date has passed, or that never had one, fades back so what still needs attention stands out. */
 export const isFaded = (a: Assignment): boolean => isDone(a) && (isPast(a.due_at) || !a.due_at);
+/** How it fades in a list: its name is as gray as its date. Not the row's opacity, which left the date too pale to read. */
+export const FADED_NAME = 'text-muted';
 
 /** The date an assignment is placed by: its due date; handed in with none, the day it was handed in; else the day it was posted (or becomes available). */
 export const assignmentDate = (a: Assignment): string | null =>

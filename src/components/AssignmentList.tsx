@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCourseColors } from '../hooks/useCanvasData';
 import { startFeedbackRecord } from '../lib/feedback';
 import { useUnreadFeedback } from '../hooks/useReadState';
-import { assignmentTone, isFaded, isSubmittedUndated, sortAssignments, TONE_CLASSES } from '../lib/assignmentState';
+import { assignmentTone, FADED_NAME, isFaded, isSubmittedUndated, sortAssignments, TONE_CLASSES } from '../lib/assignmentState';
 import { formatDay, formatDue, formatPoints, isPast } from '../lib/format';
 import { EmptyState, NewPill, rowsClass } from './ui';
 import { t } from '../i18n';
@@ -68,9 +68,9 @@ export function AssignmentList({
         const st = assignmentStatus(a);
         const isUnread = unread(a);
         return (
-          <li key={a.id} className={`flex items-center justify-between gap-3 py-3 ${isFaded(a) ? 'opacity-50' : ''}`}>
+          <li key={a.id} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
-              <Link to={`/courses/${a.course_id}/assignments/${a.id}`} className="flex items-center gap-2 font-medium hover:underline">
+              <Link to={`/courses/${a.course_id}/assignments/${a.id}`} className={`flex items-center gap-2 hover:underline ${isFaded(a) ? FADED_NAME : 'font-medium'}`}>
                 {isUnread && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
                 <span className="truncate">{a.name}</span>
               </Link>

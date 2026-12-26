@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { Assignment } from '../api/types';
 import { useModules } from '../hooks/useCanvasData';
-import { isFaded } from '../lib/assignmentState';
+import { FADED_NAME, isFaded } from '../lib/assignmentState';
 import { formatDay, formatDue } from '../lib/format';
 import { paceOf, type PaceUnit } from '../lib/pace';
 import { t, tc, tn } from '../i18n';
@@ -75,9 +75,9 @@ function Unit({ unit: u, courseId }: { unit: PaceUnit; courseId: number }) {
         {u.work.map((a) => {
           const st = assignmentStatus(a);
           return (
-            <li key={a.id} className={`flex items-center justify-between gap-3 py-1.5 text-sm ${isFaded(a) ? 'opacity-50' : ''}`}>
+            <li key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
               <div className="min-w-0">
-                <Link to={`/courses/${courseId}/assignments/${a.id}`} className="block truncate hover:underline">
+                <Link to={`/courses/${courseId}/assignments/${a.id}`} className={`block truncate hover:underline ${isFaded(a) ? FADED_NAME : 'font-medium'}`}>
                   {a.name}
                 </Link>
                 <p className="text-xs text-muted">{formatDue(a.due_at)}</p>

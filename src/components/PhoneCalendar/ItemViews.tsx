@@ -1,5 +1,5 @@
 import { getLocale, t } from '../../i18n';
-import { assignmentTone } from '../../lib/assignmentState';
+import { assignmentTone, FADED_NAME } from '../../lib/assignmentState';
 import { eventTime, keyDate } from '../../lib/calendar';
 import type { CalItem, Placed } from '../../lib/calendarLayout';
 import { withClock } from '../../lib/systemClock';
@@ -56,25 +56,26 @@ export function whenText(item: CalItem): string {
   return t('Note');
 }
 
-/** An item in a list: its color, its name and course, and when on the right. */
+/** An item in a list: its color, its name and course, and when on the right. Work handed in and what is on a past `day` go gray, unless it is late. */
 export function ItemRow({ item, day }: { item: CalItem; day?: string }) {
   const { open, sources, today } = usePhoneCalendar();
   const [from, to] = item.kind === 'event' && !item.bar && item.start ? [clockText(item.start), item.end && item.end !== item.start ? clockText(item.end) : null] : [whenText(item), null];
   const done = isDoneItem(item);
   const late = isLateItem(item);
+  const past = !!day && day < today && !late;
   const status = done ? t('Submitted') : late ? t('Missing') : null;
   return (
-    <button type="button" onClick={() => open(item)} data-item={item.key} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-fill ${day && day < today && !late ? 'opacity-60' : ''}`}>
+    <button type="button" onClick={() => open(item)} data-item={item.key} className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-fill">
       {item.kind === 'work' ? <WorkMark item={item} className="h-5 w-5" /> : <span aria-hidden className={`w-1 shrink-0 self-stretch rounded-full ${item.kind === 'note' ? 'opacity-50' : ''}`} style={{ backgroundColor: item.color }} />}
       <span className="min-w-0 flex-1">
-        <span className={`line-clamp-2 text-[15px] font-medium leading-snug ${done ? 'text-muted' : ''}`}>{item.title}</span>
+        <span className={`line-clamp-2 text-[15px] leading-snug ${done || past ? FADED_NAME : 'font-medium'}`}>{item.title}</span>
         <span className="block truncate text-[13px] text-muted">
           {status && <span className={late ? 'text-red-700 dark:text-red-400' : ''}>{status}</span>}
           {[status ? '' : null, placeOf(item, sources), item.kind === 'event' ? item.event.location_name : null].filter((x) => x != null).join(' · ')}
         </span>
       </span>
       <span className="max-w-24 shrink-0 text-right text-[13px] tabular-nums leading-snug">
-        <span className="block">{from}</span>
+        <span className={`block ${past ? FADED_NAME : ''}`}>{from}</span>
         {to && <span className="block text-muted">{to}</span>}
       </span>
     </button>
