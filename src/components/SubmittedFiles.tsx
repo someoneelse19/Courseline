@@ -8,14 +8,14 @@ import { fileIcon } from './Attachments';
 import { UiIcon } from './icons';
 import { cardClass, FoldTitle, Count, rowLinkClass } from './ui';
 
-/** The files the student handed in that `query` leaves, by file or assignment name; `nameOf`: the assignments' names. */
+/** The files the student handed in that `query` leaves, by file or assignment name; `nameOf`: the assignments' names; `pending`: not known yet. */
 export function useShownSubmitted(courseId: number, query: string) {
   const files = useSubmittedFiles(courseId);
   const assignments = useAssignments(courseId);
   const nameOf = new Map((assignments.data ?? []).map((a) => [Number(a.id), a.name]));
   const q = query.trim().toLowerCase();
   const shown = (files.data ?? []).filter((f) => !q || f.file.display_name.toLowerCase().includes(q) || (nameOf.get(f.assignmentId) ?? '').toLowerCase().includes(q));
-  return { shown, nameOf };
+  return { shown, nameOf, pending: !files.data && !files.error };
 }
 
 /**

@@ -18,7 +18,7 @@ const stops = (): Stop[] => [
   { target: 'assignments', title: t('All assignments'), text: t('The work from all your courses in one list: what is pending and what is done.') },
   { target: 'calendar', title: t('Calendar'), text: t('Due dates and events from all your courses.') },
   { target: 'messages', title: t('Messages'), text: t('Your Canvas inbox as conversations. Write to teachers and classmates from here.') },
-  { target: 'courses', title: t('Your courses'), text: t('Open one for its pages, assignments, files and people. The ring is your current grade; click it to see how it adds up.') },
+  { target: 'courses', title: t('Your courses'), text: t('Open one for its pages, assignments, files and people. The ring is your current grade; open it to see how it adds up.') },
   { target: 'settings', title: t('Settings'), text: t('Choose your courses, their icons and colors, and how Courseline looks. This tour is there too, under General.') },
 ];
 

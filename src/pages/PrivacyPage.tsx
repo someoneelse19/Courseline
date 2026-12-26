@@ -29,7 +29,7 @@ export function PrivacyPage() {
         <Section title={t('Your token')}>
           <p>{t('A Canvas access token can do almost everything you can do in Canvas: read your grades and messages, submit work and write in your name.')}</p>
           <p>{t('On courseline.app it is kept encrypted in a cookie that no script on the page can read, and that only Courseline’s server can open. If your browser refuses that cookie, or if you run Courseline yourself, it is saved encrypted in this browser instead. Logging out deletes it; without a connection, as soon as there is one again.')}</p>
-          <p>{t('While the page is open, a harmful script on it could still act as you in Canvas, or read the token as you type it. So could a harmful browser extension, or someone using your unlocked computer.')}</p>
+          <p>{t('While the page is open, a harmful script on it could still act as you in Canvas, or read the token as you type it. So could a harmful browser extension, or someone using your unlocked device.')}</p>
         </Section>
         <Section title={t('What passes through Courseline’s server')}>
           <p>{t('On courseline.app, everything between you and Canvas goes through a small server at api.courseline.app, run on Cloudflare: your token, and what you read, write, upload and download. It passes each request on to Canvas, and is set up to keep no copy and no log.')}</p>
@@ -48,7 +48,7 @@ export function PrivacyPage() {
         <Section title={t('How to stay safe, and how to stop')}>
           <ul className="list-disc space-y-1 pl-5">
             <li>{t('Create a token only for Courseline, with a short expiry date.')}</li>
-            <li>{t('Do not sign in on a shared computer.')}</li>
+            <li>{t('Do not sign in on a shared device.')}</li>
             <li>{t('To stop, log out here, then delete the token in Canvas → Account → Settings → Approved Integrations. It stops working at once.')}</li>
           </ul>
         </Section>

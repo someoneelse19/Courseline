@@ -4,6 +4,7 @@ import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../../context/CourseStyleContext';
 import { useLeaving } from '../../context/TrailContext';
+import { usePhone } from '../../hooks/usePhone';
 import { useCourseColors, useCourseIcons, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { COURSE_ICON_KEYS, COURSE_ICON_LABELS } from '../../lib/courseIcons';
 import { COURSE_COLORS } from '../../lib/courseColor';
@@ -135,6 +136,7 @@ export function CourseStylePicker() {
   const sync = useCanvasSync();
   const colorOf = useCourseColors();
   const iconOf = useCourseIcons();
+  const phone = usePhone();
   const [open, setOpen] = useState<number | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);
   // Where the dragged course would land: just before or just after this course (drawn as a line).
@@ -176,7 +178,9 @@ export function CourseStylePicker() {
       }
     >
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Drag a course or use its arrows to change the order. Click it for a nickname, a color or an icon.')}
+        {phone
+          ? t('Drag a course to change the order. Open it to move it with arrows, or for a nickname, a color or an icon.')
+          : t('Drag a course or use its arrows to change the order. Open it for a nickname, a color or an icon.')}
       </p>
       <CanvasSyncControls sync={sync} courseIds={data.map((c) => c.id)} />
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
@@ -192,6 +196,15 @@ export function CourseStylePicker() {
           const detail = c.original_name
             ? [c.original_name, term].filter(Boolean).join(' · ')
             : [c.course_code && !name.includes(c.course_code) ? c.course_code : null, term].filter(Boolean).join(' · ');
+          // On a phone the arrows are in what the pencil opens, so the row's width is the name's.
+          const arrows = (
+            <MoveButtons
+              name={name}
+              keepFocus={phone}
+              onUp={i === 0 ? undefined : () => place(c.id, i - 1)}
+              onDown={i === data.length - 1 ? undefined : () => place(c.id, i + 1)}
+            />
+          );
           return (
             <li
               key={c.id}
@@ -241,14 +254,16 @@ export function CourseStylePicker() {
                     className={`h-3.5 w-3.5 text-faint ${isOpen ? '' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100'}`}
                   />
                 </button>
-                <MoveButtons
-                  name={name}
-                  onUp={i === 0 ? undefined : () => place(c.id, i - 1)}
-                  onDown={i === data.length - 1 ? undefined : () => place(c.id, i + 1)}
-                />
+                {!phone && arrows}
               </div>
               {isOpen && (
                 <div className="space-y-3 px-3 pt-1 pb-3 sm:pl-14">
+                  {phone && (
+                    <div className="flex items-center justify-between text-xs font-medium text-muted">
+                      {t('Order')}
+                      {arrows}
+                    </div>
+                  )}
                   <NicknameField
                     nickname={styles[c.id]?.nickname ?? ''}
                     canvasName={c.original_name ?? name}

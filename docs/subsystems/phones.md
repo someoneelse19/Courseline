@@ -6,6 +6,8 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
   screen of their own. `useScrollMemory` starts each at its top and returns to the old place on Back (on a computer too).
 - **Pages** shows its sections open, as on a computer. The button under them leaves only their names, each with a handle
   to drag it by (`SectionOrder`); `PullDown` ignores a touch on a handle (`data-drag-handle`).
+- **Settings → Courses:** a row of the order list keeps its handle, icon and pencil, and its two arrows are in what the pencil
+  opens, so the name has the row's width. An arrow keeps the focus after a move, also at either end (`MoveButtons`, `keepFocus`).
 - **A quiz with an end** keeps the time left, and a button to the question list and Submit, in a line that sticks under
   the course tabs (`QuizAttempt.tsx`; below `lg`, so on an upright tablet too). What is jumped to stops under it (`JUMP_ROOM`).
 - **The page's title is in the top bar**, where a computer has "Courseline" (`context/BarContext.tsx`), so a page starts

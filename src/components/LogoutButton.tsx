@@ -39,7 +39,7 @@ export function LogoutButton({ className, children }: { className: string; child
           <div className="mx-auto max-w-md">
             <OverlayPanel title={t('Log out')} onClose={close} bodyClassName="space-y-3 p-4 text-sm">
               <p>{tn(drafts, 'You have 1 unsent draft saved in this browser.', 'You have {n} unsent drafts saved in this browser.')}</p>
-              <p className="text-muted">{t('Delete them if other people use this computer. Drafts you keep come back when you sign in again with this account.')}</p>
+              <p className="text-muted">{t('Delete them if other people use this device. Drafts you keep come back when you sign in again with this account.')}</p>
               {hasUnsent(owner) && <p>{lost()}</p>}
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={close} className={buttonClass('secondary')}>

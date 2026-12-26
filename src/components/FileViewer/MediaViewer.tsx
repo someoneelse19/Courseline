@@ -8,7 +8,7 @@ export function MediaViewer({ fileUrl, fileName, kind }: { fileUrl: string; file
   // Which address failed, so another file opened in the same viewer gets its own try.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const fail = () => setFailedUrl(fileUrl);
-  if (failedUrl === fileUrl) return <p className="p-6 text-center text-sm text-muted">{t('Your browser cannot play this file. Download it to play it on your computer.')}</p>;
+  if (failedUrl === fileUrl) return <p className="p-6 text-center text-sm text-muted">{t('Your browser cannot play this file. Download it to play it on your device.')}</p>;
   return (
     <div className="flex h-full items-center justify-center rounded-lg bg-fill p-4">
       {kind === 'video' ? (
