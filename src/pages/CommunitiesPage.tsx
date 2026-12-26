@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { CourseIcon } from '../components/icons';
-import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, linkClass, EmptyCard } from '../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, linkClass, EmptyCard, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -124,12 +124,12 @@ export function CommunitiesPage() {
       </div>
 
       {communities.data.length === 0 ? (
-        <div className="space-y-6">
+        <div className={stackClass}>
           <EmptyCard>{t('No communities. Spaces you belong to besides your classes, like the library or student life, show up here.')}</EmptyCard>
           <OtherClasses classes={communities.otherClasses ?? []} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3">
           <Card title={t('Latest news')} className="lg:col-span-2">
             {!feed ? (
               <Spinner />
@@ -160,7 +160,7 @@ export function CommunitiesPage() {
             )}
           </Card>
 
-          <div className="space-y-6">
+          <div className={stackClass}>
           <Card title={t('Your communities')}>
             <ul className="-mx-2">
               {active.map((c) => (

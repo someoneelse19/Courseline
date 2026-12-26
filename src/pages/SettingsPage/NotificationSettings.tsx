@@ -31,7 +31,7 @@ export function NotificationSettings() {
   const channels = useNotificationChannels();
   return (
     <Card title={t('Notifications')} action={<OpenCanvasSettings path="/profile/communication" />}>
-      <p className="-mt-1 mb-3 text-sm text-muted">{t('How often Canvas sends you each kind of update, by email and push. Saved in Canvas, for every course.')}</p>
+      <p className="-mt-1 mb-3 text-sm text-muted">{t('Canvas’s own emails and push alerts, for every course.')}</p>
       {channels.error ? (
         refusedByCanvas(channels.error) ? (
           <EmptyState>{t('Canvas did not let Courseline read your notification settings.')}</EmptyState>

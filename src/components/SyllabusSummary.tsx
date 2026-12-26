@@ -1,16 +1,18 @@
 import { Link } from 'react-router-dom';
+import type { ReactNode } from 'react';
 import { useAssignments, useCalendarEvents, useCourse } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { getLocale, t } from '../i18n';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
 import { eventTime, keyDate, summaryDays, summaryRange } from '../lib/calendar';
 import { withClock } from '../lib/systemClock';
-import { Card, EmptyState, Spinner } from './ui';
+import { Card, EmptyState, rowsClass, Spinner } from './ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' }));
 
 /**
  * The Syllabus tab's "Course summary", as on Canvas's own syllabus page: every date of the course, its assignments due
- * and its calendar events, oldest first, in a table; undated assignments last. Assignments open in Courseline.
+ * and its calendar events, oldest first, in a table (on a phone, the date and time under each name); undated assignments last. Assignments open in Courseline.
  */
 export function SyllabusSummary({ courseId }: { courseId: number }) {
   const course = useCourse(courseId);
@@ -20,6 +22,24 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
   const events = useCalendarEvents(ready ? [`course_${courseId}`] : [], range.start, range.end);
   const days = summaryDays(assignments.data ?? [], events.data ?? []);
   const locale = getLocale();
+  const phone = usePhone();
+  type Item = (typeof days)[number]['items'][number];
+  const dayText = (day: string | null) => (day ? keyDate(day).toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : t('No date'));
+  const timeText = (item: Item) => (item.event ? eventTime(item.event) : item.at ? t('Due {time}', { time: time(item.at) }) : '');
+  const name = (item: Item): ReactNode =>
+    item.assignment ? (
+      <span className="flex items-center gap-2">
+        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${TONE_CLASSES[assignmentTone(item.assignment)]}`} />
+        <Link to={`/courses/${courseId}/assignments/${item.id}`} className="font-medium hover:underline">
+          {item.title}
+        </Link>
+      </span>
+    ) : (
+      <span className="flex items-center gap-2">
+        <span aria-hidden className="h-2 w-2 shrink-0 rounded-sm bg-fill-strong" />
+        <span>{item.title}</span>
+      </span>
+    );
 
   return (
     <Card title={t('Course summary')}>
@@ -27,6 +47,17 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
         <Spinner />
       ) : days.length === 0 ? (
         <EmptyState>{t('No dates in this course yet.')}</EmptyState>
+      ) : phone ? (
+        <ul className={rowsClass(2)}>
+          {days.map(({ day, items }) =>
+            items.map((item) => (
+              <li key={`${day}:${item.kind}:${item.id}`} className="py-2 text-sm">
+                {name(item)}
+                <span className="block pl-4 text-xs text-muted">{[dayText(day), timeText(item)].filter(Boolean).join(' · ')}</span>
+              </li>
+            )),
+          )}
+        </ul>
       ) : (
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-muted">
@@ -41,25 +72,13 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
               items.map((item, i) => (
                 <tr key={`${day}:${item.kind}:${item.id}`} className={i === 0 ? 'border-t border-separator align-top' : 'align-top'}>
                   <td className="py-1.5 pr-3 text-muted">
-                    {i === 0 && (day ? keyDate(day).toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : t('No date'))}
+                    {i === 0 && dayText(day)}
                   </td>
                   <td className="py-1.5 pr-3">
-                    {item.assignment ? (
-                      <span className="flex items-center gap-2">
-                        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${TONE_CLASSES[assignmentTone(item.assignment)]}`} />
-                        <Link to={`/courses/${courseId}/assignments/${item.id}`} className="font-medium hover:underline">
-                          {item.title}
-                        </Link>
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <span aria-hidden className="h-2 w-2 shrink-0 rounded-sm bg-fill-strong" />
-                        <span>{item.title}</span>
-                      </span>
-                    )}
+                    {name(item)}
                   </td>
                   <td className="whitespace-nowrap py-1.5 text-xs text-muted">
-                    {item.event ? eventTime(item.event) : item.at ? t('Due {time}', { time: time(item.at) }) : ''}
+                    {timeText(item)}
                   </td>
                 </tr>
               )),

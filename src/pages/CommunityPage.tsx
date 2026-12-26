@@ -1,15 +1,17 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ModuleItem, Page } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
 import { HtmlContent } from '../components/HtmlContent';
-import { CourseIconShape } from '../components/icons';
+import { CourseIconShape, UiIcon } from '../components/icons';
+import { Menu } from '../components/Menu';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass, stackClass, tapAreaClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
 import { useAssignments, useCommunityNews, useCourse, useCourseColors, useCourseFiles, useCourseIcons, useDiscussions, useModules, usePages } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { useCourseKinds, useFreshOnOpen, useHiddenCommunities } from '../lib/communities';
 import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
@@ -114,19 +116,78 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
   );
 }
 
-/** Back, the community's banner in its color with its icon and name, then what can be done with it, as on a group's page. */
-function Header({ courseId, name, children }: { courseId: number; name: string; children: ReactNode }) {
+/** Something to do with the community: a button, or a link with `to` (a page here) or `href` (Canvas). */
+type Action = { label: string; disabled?: boolean } & ({ onClick: () => void } | { to: string } | { href: string });
+
+/**
+ * Back, the community's banner in its color with its icon and name, then what can be done with it, as on a group's page. On
+ * a phone only the banner: the way back is an arrow in it, and the actions are in a "…" menu.
+ */
+function Header({ courseId, name, actions }: { courseId: number; name: string; actions: Action[] }) {
   const colorOf = useCourseColors();
   const iconOf = useCourseIcons();
+  const phone = usePhone();
+  const navigate = useNavigate();
+  const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
+  const color = { backgroundColor: colorOf(courseId) };
+
+  if (phone)
+    return (
+      <header className="mb-4 flex items-start gap-1 rounded-xl px-4 py-3 text-white" style={color}>
+        <BackLink to="/communities" arrow="page" onColor>
+          {t('Communities')}
+        </BackLink>
+        <h1 className={`min-w-0 flex-1 wrap-break-word ${pageTitleClass}`}>{name}</h1>
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={!!menuAt}
+          aria-label={t('More actions')}
+          title={t('More actions')}
+          onClick={(e) => setMenuAt(e.currentTarget)}
+          className={`-my-0.5 -mr-2 inline-grid h-9 w-9 shrink-0 place-items-center rounded-md text-white hover:bg-white/20 ${tapAreaClass}`}
+        >
+          <UiIcon name="more" className="h-5 w-5" />
+        </button>
+        {menuAt && (
+          <Menu
+            at={menuAt}
+            label={t('More actions')}
+            items={actions
+              .filter((a) => !a.disabled)
+              .map((a) => ({
+                label: a.label,
+                onClick: 'onClick' in a ? a.onClick : 'to' in a ? () => navigate(a.to) : () => void window.open(a.href, '_blank', 'noopener,noreferrer'),
+              }))}
+            onClose={() => setMenuAt(null)}
+          />
+        )}
+      </header>
+    );
+
   return (
     <header className="mb-6">
       <BackLink to="/communities">{t('Communities')}</BackLink>
-      <div className="mt-1 flex items-center gap-3 rounded-xl px-4 py-5 text-white" style={{ backgroundColor: colorOf(courseId) }}>
+      <div className="mt-1 flex items-center gap-3 rounded-xl px-4 py-5 text-white" style={color}>
         {/* White, as the name: in its own color it would not show on the banner, which is that color. */}
         <CourseIconShape iconKey={iconOf(courseId)} className="h-8 w-8 shrink-0 opacity-90" />
         <h1 className={`min-w-0 wrap-break-word ${pageTitleClass}`}>{name}</h1>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {actions.map((a) =>
+          'onClick' in a ? (
+            <button key={a.label} type="button" onClick={a.onClick} disabled={a.disabled} className={buttonClass()}>
+              {a.label}
+            </button>
+          ) : 'to' in a ? (
+            <Link key={a.label} to={a.to} className={buttonClass()}>
+              {a.label}
+            </Link>
+          ) : (
+            <OpenInCanvas key={a.label} href={a.href} button />
+          ),
+        )}
+      </div>
     </header>
   );
 }
@@ -172,39 +233,30 @@ export function CommunityPage() {
   const hasNews = !!news.data?.[0]?.posts;
   const nothing = settled && !hasNews && groups.length === 0 && topics.length === 0 && !assignments.data?.length;
 
+  const actions: Action[] = [
+    ...(canSync ? [{ label: t('Sync'), disabled: pull.running, onClick: () => pull.syncCommunities([{ id: courseId, name }]) }] : []),
+    { label: isHidden ? t('Show in feed') : t('Hide from feed'), onClick: () => setHidden(courseId, !isHidden) },
+    {
+      label: t('Not a community'),
+      onClick: () => {
+        setKind(courseId, 'class');
+        navigate('/communities');
+      },
+    },
+    { label: t('Course view'), to: `/courses/${courseId}` },
+    ...(baseUrl ? [{ label: t('Open in Canvas'), href: `${baseUrl}/courses/${courseId}` }] : []),
+  ];
+
   return (
     <>
-      <Header courseId={courseId} name={name}>
-        {canSync && (
-          <button type="button" onClick={() => pull.syncCommunities([{ id: courseId, name }])} disabled={pull.running} className={buttonClass()}>
-            {t('Sync')}
-          </button>
-        )}
-        <button type="button" onClick={() => setHidden(courseId, !isHidden)} className={buttonClass()}>
-          {isHidden ? t('Show in feed') : t('Hide from feed')}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setKind(courseId, 'class');
-            navigate('/communities');
-          }}
-          className={buttonClass()}
-        >
-          {t('Not a community')}
-        </button>
-        <Link to={`/courses/${courseId}`} className={buttonClass()}>
-          {t('Course view')}
-        </Link>
-        {baseUrl && <OpenInCanvas href={`${baseUrl}/courses/${courseId}`} button />}
-      </Header>
+      <Header courseId={courseId} name={name} actions={actions} />
 
       {nothing ? (
         <EmptyCard>
           {canSync ? t('Nothing from this community has been synced yet. Sync it to read it here.') : t('This community has nothing to show yet.')}
         </EmptyCard>
       ) : (
-        <div className="space-y-6">
+        <div className={stackClass}>
           <News courseId={courseId} />
           {groups.length > 0 && <Resources courseId={courseId} groups={groups} />}
           {topics.length > 0 && (

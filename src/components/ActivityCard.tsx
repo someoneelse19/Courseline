@@ -37,7 +37,7 @@ export function ActivityCard({ courses }: { courses: Course[] }) {
   const names = new Map(courses.map((c) => [c.id, c.name ?? c.course_code ?? '']));
 
   return (
-    <Card title={t('Recent activity')} className="mt-6">
+    <Card title={t('Recent activity')} className="mt-4 md:mt-6">
       {summary.data && <Summary summary={summary.data} />}
       {stream.error ? (
         <ErrorMessage error={stream.error} onRetry={stream.refetch} />

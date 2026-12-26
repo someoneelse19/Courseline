@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
+import { BarTitle } from '../context/BarContext';
 import { useBack } from '../context/TrailContext';
 import { t } from '../i18n';
 import { Disclosure, UiIcon } from './icons';
@@ -73,12 +74,15 @@ export const fieldClass = 'rounded-md border border-control bg-surface text-sm';
 /** On a touch screen, the one height of a search field and a dropdown (SearchField, Select), which stand side by side. */
 export const touchFieldClass = 'pointer-coarse:min-h-11 pointer-coarse:text-base';
 
+/** Cards under each other: 24 px between them, 16 on a phone. For a grid of columns: `gap-4 md:gap-6`. */
+export const stackClass = 'space-y-4 md:space-y-6';
+
 /**
  * A page of two columns, the main one (`mainColumnClass`) and a narrow one beside it: thirds on a wide window. From `lg`
  * to `xl` (a tablet on its side) a third is too little for a form or a reply box, so the narrow one has a width of its own.
  */
-export const columnsClass = 'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-3';
-export const mainColumnClass = 'space-y-6 xl:col-span-2';
+export const columnsClass = 'grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-3';
+export const mainColumnClass = `${stackClass} xl:col-span-2`;
 
 /** A link inside text or a card: the accent color, underlined on hover. */
 export const linkClass = 'text-accent-600 hover:underline dark:text-accent-400';
@@ -137,16 +141,38 @@ export function RemoveButton({ label, onClick, disabled, onAccent }: { label: st
 
 /**
  * Back to the screen the student came from (context/TrailContext.tsx): a chevron and that screen's name, above the
- * title. `to` and `children`: the list this screen belongs to, for when it was opened directly.
+ * title. `to` and `children`: the list this screen belongs to, for when it was opened directly. Beside a title, use `BackRow`.
+ * `onColor`: white, on a colored banner.
  */
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+export function BackLink({ to, children, arrow, onColor }: { to: string; children: ReactNode; arrow?: 'item' | 'page'; onColor?: boolean }) {
   const back = useBack(to);
+  // after: a tap 36 px high, mostly above it, so that the title below keeps its own; on a phone, 44 px.
+  const tap = "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-bottom-1 pointer-coarse:after:-top-3 pointer-coarse:after:content-['']";
+  // As high as the first line of the title beside it, to stand in its middle.
+  const alone = arrow
+    ? `max-md:-ml-2 max-md:h-[1lh] max-md:w-8 max-md:shrink-0 max-md:justify-center max-md:pointer-coarse:after:-bottom-2.5 max-md:pointer-coarse:after:-left-2 max-md:pointer-coarse:after:-right-1 ${arrow === 'page' ? 'max-md:text-2xl' : 'max-md:text-lg max-md:leading-tight'}`
+    : 'max-md:pointer-coarse:after:-bottom-3';
   return (
-    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-bottom-1 pointer-coarse:after:-top-3 pointer-coarse:after:content-[''] ${linkClass}`}>
-      {/* after: a tap 36 px high, mostly above it, so that the title below keeps its own. */}
-      <UiIcon name="chevronLeft" />
-      {back.label ?? children}
+    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm ${tap} ${alone} ${onColor ? 'text-white' : linkClass}`}>
+      <UiIcon name="chevronLeft" className={arrow ? 'h-4 w-4 max-md:h-6 max-md:w-6' : 'h-4 w-4'} />
+      <span className={arrow && 'max-md:sr-only'}>{back.label ?? children}</span>
     </Link>
+  );
+}
+
+/**
+ * The way back and the title row (`children`) of one thing inside a page. On a computer the link is above the title; on a
+ * phone it is only an arrow at the start of the title's line, and the place's name is for a screen reader. `size`: 'page'
+ * beside a title in `pageTitleClass`. The same elements either way, so nothing in the row starts anew when a phone is turned.
+ */
+export function BackRow({ to, label, size = 'item', children }: { to: string; label: ReactNode; size?: 'item' | 'page'; children: ReactNode }) {
+  return (
+    <div className="max-md:flex max-md:items-start max-md:gap-1">
+      <BackLink to={to} arrow={size}>
+        {label}
+      </BackLink>
+      <div className="max-md:min-w-0 max-md:flex-1">{children}</div>
+    </div>
   );
 }
 
@@ -267,8 +293,16 @@ export const pageTitleClass = 'text-2xl font-bold tracking-tight';
 /** The title of one thing inside those (an assignment, a discussion, a quiz, a page): an <h2>, a step smaller, and smaller again on a phone. */
 export const itemTitleClass = 'min-w-0 text-xl font-bold tracking-tight wrap-break-word max-md:text-lg max-md:leading-tight';
 
+/** A title in a phone's top bar: one line. A long one is cut, and read in full by a screen reader. */
+export const barTitleClass = 'max-md:min-w-0 max-md:truncate max-md:text-lg max-md:tracking-normal';
+
+/** The title of a page the sidebar opens: in the top bar on a phone (context/BarContext.tsx). */
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className={`mb-4 ${pageTitleClass}`}>{children}</h1>;
+  return (
+    <BarTitle>
+      <h1 className={`${pageTitleClass} md:mb-4 ${barTitleClass}`}>{children}</h1>
+    </BarTitle>
+  );
 }
 
 /**

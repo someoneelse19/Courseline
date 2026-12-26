@@ -4,6 +4,7 @@ import { CanvasApiError } from '../api/client';
 import type { NewGroupInput } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
+import { BarAction } from '../context/BarContext';
 import { useOnScreen, useUnsaved } from '../context/TrailContext';
 import { TypedBack } from './TypedBack';
 import { useCourses } from '../hooks/useCanvasData';
@@ -33,7 +34,12 @@ export function NewGroup() {
   const [error, setError] = useState<string | null>(null);
   const invited = parseEmails(emails);
 
-  if (!open) return <AddButton label={t('New group')} onClick={() => setOpen(true)} />;
+  if (!open)
+    return (
+      <BarAction>
+        <AddButton label={t('New group')} onClick={() => setOpen(true)} />
+      </BarAction>
+    );
 
   const close = () => {
     setOpen(false);
@@ -58,7 +64,7 @@ export function NewGroup() {
   };
   const field = `mt-1 w-full px-3 py-2 text-sm ${fieldClass}`;
   return (
-    <Card title={t('New group')} className="mb-6 w-full">
+    <Card title={t('New group')} className="mb-4 w-full md:mb-6">
       <form
         onSubmit={(e) => {
           e.preventDefault();

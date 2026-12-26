@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass } from '../components/ui';
+import { BackLink, BackRow, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -77,7 +77,7 @@ export function GroupsPage() {
       ) : groups.data.length === 0 ? (
         <EmptyCard>{t('You are not in any groups.')}</EmptyCard>
       ) : (
-        <div className="space-y-6">
+        <div className={stackClass}>
           {current.length > 0 && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {current.map((g) => (
@@ -178,7 +178,7 @@ function GroupSections({ group }: { group: Group }) {
 
   if (nothing) return <EmptyCard>{t('This group has nothing you can see here. Open it in Canvas.')}</EmptyCard>;
   return (
-    <div className="space-y-6">
+    <div className={stackClass}>
       {group.description && (
         <Card>
           <p className="whitespace-pre-line text-sm">{group.description}</p>
@@ -237,7 +237,7 @@ export function GroupPage() {
 
   return (
     <>
-      <BackLink to="/groups">{t('Groups')}</BackLink>
+      {(source !== 'token' || !group.data) && <BackLink to="/groups">{t('Groups')}</BackLink>}
       {source !== 'token' ? (
         <NeedsToken className="mt-3" />
       ) : group.error ? (
@@ -246,30 +246,32 @@ export function GroupPage() {
         <Spinner />
       ) : (
         <>
-          <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className={pageTitleClass}>{group.data.name}</h1>
-              <p className="mt-1 text-sm text-muted">
-                {[courseName ?? group.data.context_name, group.data.members_count != null ? tn(group.data.members_count, '{n} member', '{n} members') : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </div>
-            <span className="flex flex-wrap items-center gap-2">
-              <MembershipButton group={group.data} onLeft={() => leave('/groups')} />
-              <Link to={`/messages/new?group=${groupId}${group.data.course_id != null ? `&context_id=course_${group.data.course_id}` : ''}`} className={buttonClass()}>
-                {t('Message the group')}
-              </Link>
-              {group.data.course_id != null && (
-                <Link to={`/courses/${group.data.course_id}`} className={buttonClass()}>
-                  {t('Course')}
+          <BackRow to="/groups" label={t('Groups')} size="page">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 md:mt-1">
+              <div className="min-w-0">
+                <h1 className={pageTitleClass}>{group.data.name}</h1>
+                <p className="mt-1 text-sm text-muted">
+                  {[courseName ?? group.data.context_name, group.data.members_count != null ? tn(group.data.members_count, '{n} member', '{n} members') : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+              <span className="flex flex-wrap items-center gap-2">
+                <MembershipButton group={group.data} onLeft={() => leave('/groups')} />
+                <Link to={`/messages/new?group=${groupId}${group.data.course_id != null ? `&context_id=course_${group.data.course_id}` : ''}`} className={buttonClass()}>
+                  {t('Message the group')}
                 </Link>
-              )}
-              {baseUrl && (
-                <OpenInCanvas href={`${baseUrl}/groups/${groupId}`} button />
-              )}
-            </span>
-          </div>
+                {group.data.course_id != null && (
+                  <Link to={`/courses/${group.data.course_id}`} className={buttonClass()}>
+                    {t('Course')}
+                  </Link>
+                )}
+                {baseUrl && (
+                  <OpenInCanvas href={`${baseUrl}/groups/${groupId}`} button />
+                )}
+              </span>
+            </div>
+          </BackRow>
           {uninvited && (
             <p role="alert" className="mb-4 rounded-md bg-fill px-3 py-2 text-sm">
               {t('The group was made, but Canvas did not send the invitations to: {list}', { list: uninvited.join(', ') })}

@@ -45,7 +45,8 @@ transition (React Router 7), so the current screen stays up while the next one l
 browser's back button (`navigate(-1)`), labelled with that screen's name. Its `to` and text are the fallback for a screen
 opened directly, and the text is also used when the student did come from there. A page cannot read the browser's history,
 so `TrailProvider` (`context/TrailContext.tsx`) keeps its own list of the tab's screens (`lib/trail.ts`: React Router's
-key and the address of each entry, in sessionStorage, the newest 50). For a back button of another shape, use
+key and the address of each entry, in sessionStorage, the newest 50). Beside a title it is a `BackRow`,
+an arrow alone on a phone. For a back button of another shape, use
 `useBack(fallback)` and put its `to` and `onClick` on a `<Link>`. Choices on a screen (a tab, a view) replace the address,
 so Back never steps through them, and steps with the same address as this screen are passed over.
 

@@ -14,7 +14,7 @@ export function ThemePicker() {
   return (
     <Card title={t('Theme')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Saved in this browser. Automatic follows your device.')}
+        {t('Automatic follows your device.')}
       </p>
       <Segmented
         label={t('Theme')}
@@ -36,7 +36,7 @@ export function AccentPicker() {
   return (
     <Card title={t('Accent color')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Used for links, buttons and the active tab. Saved in this browser.')}
+        {t('For links, buttons and the active tab.')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {ACCENT_PRESETS.map((p) => (
@@ -95,8 +95,8 @@ export function AccessibilitySettings() {
   return (
     <Card title={t('Accessibility')}>
       <div className="-my-2">
-        {option('contrast', t('High contrast'), t('Darker text, lines you can see and a thicker focus ring, in light and dark mode.'))}
-        {option('dyslexicFont', t('Dyslexia-friendly font'), t('OpenDyslexic, with a little more space between letters, words and lines.'))}
+        {option('contrast', t('High contrast'), t('Darker text, clearer lines and a thicker focus ring.'))}
+        {option('dyslexicFont', t('Dyslexia-friendly font'), t('The OpenDyslexic font, with a little more space.'))}
       </div>
     </Card>
   );

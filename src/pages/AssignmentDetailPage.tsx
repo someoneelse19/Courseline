@@ -10,7 +10,7 @@ import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked, itemTitleClass } from '../components/ui';
+import { BackRow, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked, itemTitleClass, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -198,50 +198,51 @@ export function AssignmentDetailPage() {
 
   return (
     <>
-      <BackLink to={`/courses/${courseId}/assignments`}>{t('Assignments')}</BackLink>
-      <div className="mb-4 mt-1">
-        <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:gap-2">
-          <h2 className={itemTitleClass}>{a.name}</h2>
-          <div className="flex flex-wrap items-center gap-2 max-md:shrink-0 max-md:flex-nowrap">
-            {hasNewFeedback && !(phone && submitted) && <NewPill>{t('New feedback')}</NewPill>}
-            <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
-            {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
-            {topicPath ? (
-              <Link to={topicPath} className={buttonClass('primary')}>
-                {t('Open discussion')}
-              </Link>
-            ) : takePath ? (
-              <Link to={takePath} className={buttonClass('primary')}>
-                {t('Take quiz')}
-              </Link>
-            ) : isToolAssignment(a) ? (
-              <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
-                {isQuiz(a) ? t('Open quiz') : t('Open activity')}
-              </button>
-            ) : submitted || formShown ? (
-              <OpenInCanvas href={a.html_url} button />
-            ) : (
-              // Canvas is the only way to hand this in.
-              <a href={a.html_url} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
-                <ExternalLabel>{t('Submit in Canvas')}</ExternalLabel>
-              </a>
-            )}
+      <BackRow to={`/courses/${courseId}/assignments`} label={t('Assignments')}>
+        <div className="mb-4 md:mt-1">
+          <div className="flex flex-wrap items-start justify-between gap-3 max-md:flex-nowrap max-md:gap-2">
+            <h2 className={itemTitleClass}>{a.name}</h2>
+            <div className="flex flex-wrap items-center gap-2 max-md:shrink-0 max-md:flex-nowrap">
+              {hasNewFeedback && !(phone && submitted) && <NewPill>{t('New feedback')}</NewPill>}
+              <span className={`rounded-full px-3 py-1 text-sm font-medium ${st.className}`}>{st.label}</span>
+              {/* A quiz or another tool opens in a new tab, without Canvas's menus (lib/canvasTab.ts). */}
+              {topicPath ? (
+                <Link to={topicPath} className={buttonClass('primary')}>
+                  {t('Open discussion')}
+                </Link>
+              ) : takePath ? (
+                <Link to={takePath} className={buttonClass('primary')}>
+                  {t('Take quiz')}
+                </Link>
+              ) : isToolAssignment(a) ? (
+                <button type="button" onClick={() => canvasTab.open(a.html_url)} className={buttonClass('primary')}>
+                  {isQuiz(a) ? t('Open quiz') : t('Open activity')}
+                </button>
+              ) : submitted || formShown ? (
+                <OpenInCanvas href={a.html_url} button />
+              ) : (
+                // Canvas is the only way to hand this in.
+                <a href={a.html_url} target="_blank" rel="noreferrer" className={buttonClass('primary')}>
+                  <ExternalLabel>{t('Submit in Canvas')}</ExternalLabel>
+                </a>
+              )}
+            </div>
           </div>
+          <Facts a={a} formShown={formShown} attempts={attempts} />
+          {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
         </div>
-        <Facts a={a} formShown={formShown} attempts={attempts} />
-        {canvasTab.blocked && <div className="mt-2"><TabBlocked /></div>}
-      </div>
+      </BackRow>
 
       {/* Handed in, on a phone: how it went first, then what was asked, and handing it in again last. The two columns
           dissolve (`contents`) and `order` does it, so the cards are the same ones in every layout: turning the phone, or
           handing in, does not drop a chosen file or a half-written comment. */}
-      <div className={`${columnsClass} ${submitted ? 'max-md:gap-4' : ''}`}>
+      <div className={columnsClass}>
         <div className={`${mainColumnClass} ${submitted ? 'max-md:contents max-md:*:order-2 max-md:[&>*]:my-0' : ''}`}>
           {locked}
           {work}
         </div>
 
-        <div className={`space-y-6 ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
+        <div className={`${stackClass} ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
           {Object.entries(sideCards).map(([key, card]) =>
             key === 'submit' ? (
               <div key={key} className={submitted ? 'max-md:order-3!' : ''}>

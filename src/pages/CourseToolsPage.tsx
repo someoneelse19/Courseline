@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import type { Assignment, Collaboration, Conference, CourseTab, OutcomeResult, Quiz } from '../api/types';
 import { assignmentStatus } from '../components/AssignmentList';
 import { ToolCard } from '../components/ToolCard';
-import { Card, EmptyState, ErrorMessage, linkClass, rowsClass, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, linkClass, rowsClass, Spinner, stackClass } from '../components/ui';
 import { OutcomeHistory } from '../components/OutcomeHistory';
 import { useAuth } from '../context/AuthContext';
 import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, useCourseTabs, useOutcomeResults } from '../hooks/useCanvasData';
@@ -187,7 +187,7 @@ export function CourseToolsPage() {
   const more = [...unmappedTabs(menu), ...refusedTabs].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   return (
-    <div className="space-y-6">
+    <div className={stackClass}>
       {(quizzes.length > 0 || practice.length > 0 || !assignments.data) && !assignments.error && (
         <Card title={t('Quizzes')}>{assignments.data ? <Quizzes courseId={courseId} list={quizzes} practice={practice} /> : <Spinner />}</Card>
       )}
@@ -207,7 +207,8 @@ export function CourseToolsPage() {
         </Section>
       )}
       <Card title={t('Tools')}>
-        <p className="-mt-1 mb-3 text-sm text-muted">{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
+        {/* About the tools: not on a phone when there are none. */}
+        <p className={`-mt-1 mb-3 text-sm text-muted ${tabs.data && !tools.length ? 'max-md:hidden' : ''}`}>{t('Canvas does not let other sites show these inside them, so each opens in a new tab, without Canvas’s menus.')}</p>
         {tabs.error ? (
           <ErrorMessage error={tabs.error} onRetry={tabs.refetch} />
         ) : !tabs.data ? (

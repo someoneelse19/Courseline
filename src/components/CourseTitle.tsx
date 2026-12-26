@@ -1,17 +1,18 @@
-import type { Course } from '../api/types';
+import { BarTitle } from '../context/BarContext';
 import { t } from '../i18n';
-import { courseGradeText } from '../lib/letterGrades';
+import { barTitleClass } from './ui';
 
-/** A phone's course title: the name (two lines at most, or one) and the current grade at its right. */
-export function CourseTitle({ course, oneLine }: { course: Course; oneLine?: boolean }) {
-  const grade = courseGradeText(course);
+/** A course's name and grade on a phone, in the top bar. The name is cut when it is long, never the grade. */
+export function CourseTitle({ name, grade }: { name: string; grade?: string }) {
   return (
-    <div className="mb-1 flex items-baseline justify-between gap-3">
-      <h1 className={`min-w-0 text-xl font-bold leading-tight tracking-tight ${oneLine ? 'truncate' : 'line-clamp-2'}`}>{course.name}</h1>
-      <p className="shrink-0 text-sm font-medium tabular-nums text-muted">
-        <span className="sr-only">{t('Current grade: {grade}', { grade })}</span>
-        <span aria-hidden>{grade}</span>
-      </p>
-    </div>
+    <BarTitle>
+      <h1 title={name} className={`font-bold ${barTitleClass}`}>{name}</h1>
+      {grade !== undefined && (
+        <p className="ml-auto shrink-0 text-sm font-medium tabular-nums text-muted">
+          <span className="sr-only">{t('Current grade: {grade}', { grade })}</span>
+          <span aria-hidden>{grade}</span>
+        </p>
+      )}
+    </BarTitle>
   );
 }

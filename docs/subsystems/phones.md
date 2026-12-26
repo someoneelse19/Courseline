@@ -8,13 +8,35 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
   to drag it by (`SectionOrder`); `PullDown` ignores a touch on a handle (`data-drag-handle`).
 - **A quiz with an end** keeps the time left, and a button to the question list and Submit, in a line that sticks under
   the course tabs (`QuizAttempt.tsx`; below `lg`, so on an upright tablet too). What is jumped to stops under it (`JUMP_ROOM`).
-- **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
+- **The page's title is in the top bar**, where a computer has "Courseline" (`context/BarContext.tsx`), so a page starts
+  with what it has to say. "Courseline" is at the top of the menu instead.
+  - In the bar: the title of a page the sidebar opens (`PageTitle`), and a course's name and grade (`CourseTitle`: a long
+    name is cut, never the grade). The page still draws its title, inside `BarTitle`, so it comes and goes with it.
+  - In the page: the name of what is inside those (an assignment, a post, a folder, a group, a community), with its way
+    back. The bar then says the part of the app (`barName` in `Header.tsx`), as it does while a page loads, and
+    "Courseline" over Messages and the calendar, which have their own title just below. That is never an `<h1>`: a page has one.
+  - A course that is loading or failed is named as in the sidebar.
+  - A page's main buttons, one or two, can go in the bar too (`BarAction`: New group; My files' + and Open in Canvas). Only buttons:
+    turning the phone draws them anew, so a form they open stays in the page.
+  - A course's tabs start right under the bar, where they stick.
+- **The way back is an arrow on the title's line** (`BackRow`), named for a screen reader by where it goes: the screen the
+  student came from, as everywhere. It can be tapped 44 px high and wide. With no title to stand beside (loading, an
+  error, a Grades screen) `BackLink` keeps its words.
+- **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu,
+  and so are a community's (in its banner, with the way back; `Action` in `CommunityPage.tsx`).
   Settings' "Open in Canvas" is only its icon, so the card's title keeps the row.
 - **All assignments** gives each row's course a line of its own: beside the date it was cut to a few letters.
+- **People** has no title nor count (the tab and the Everyone chip say them), and its one heading is for a screen reader.
+- **Short cards.** 16 px between cards (`stackClass`), 24 from `md` up. A dashboard course with nothing due is one line
+  and its ring; Course summary is a list, not a table; a quiz's facts are one wrapping line; the reply boxes have shorter
+  words for the empty box on the narrowest phones (`hint` of `Composer`), so it stays one line high. There,
+  what is new in a post's row follows the date (`useSmallPhone`); beside the title it took a line of its own.
 - **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
   at its top, or on focus.
 - **Grades** opens on the grade card, with links to Work status, Grade over time and Assignments, each a screen
-  (`?view=`, `GradeLinks.tsx`; ignored once the screen is wide). It has no what-if scores and picks its filter from a dropdown (a sheet).
+  (`?view=`, `GradeLinks.tsx`; ignored once the screen is wide), with the way back and the grading
+  period on one line. The table's headings are for a screen reader only.
+  It has no what-if scores and picks its filter from a dropdown (a sheet).
   A submitted **assignment** shows the submission,
   the feedback, the instructions and then handing in again.
 
@@ -95,7 +117,7 @@ already asks for, so iOS shrinks the layout itself. With a box focused and then 
 - `kb 1` while the keyboard is up: `viewport.ts` compares with the tallest height seen, so it should still tell.
 A sticky header or a fixed frame that only pads its bottom does not help: iOS slides them off the screen too.
 
-No browser here shows a real keyboard. To see what a phone does, tap "Courseline" in the header five times: a readout
+No browser here shows a real keyboard. To see what a phone does, tap the title in the header five times: a readout
 (`components/ViewportReadout.tsx`) shows the heights and offsets, to screenshot with the keyboard open. Its last line
 is a timeline (ms since it opened) of iOS's height and offset next to the frame's `--app-top`, and of the focus coming
 and going (IN / OUT), and of `quietFocus.ts` (HIDE / SHOW): left open during a screen recording, it shows when iOS moves compared with the frame.
@@ -106,7 +128,7 @@ of the width is there: that is why `Header` is `sticky top-0` with a solid backg
 ## A file as a screen
 
 `FileViewerContext` puts the open file in the history entry's `state.file`, so Back closes it, and `FilePage` draws it over
-`<main>` under the course's name and tabs. `PagePanel` has the bars: back, name and download; zoom and page; the sheets
+`<main>` under the course's tabs. `PagePanel` has the bars: back, name and download; zoom and page; the sheets
 of a workbook. `usePinchZoom` stretches the document while two fingers move and draws it at the new zoom once they lift (the number in the bar follows them all along);
 the page's own zoom is off there, so the bars keep their size.
 

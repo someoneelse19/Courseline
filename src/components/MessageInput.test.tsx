@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mentionable } from '../lib/mentions';
 import { pressShiftEnter } from '../test/keys';
+import { stubPhone } from '../test/phoneScreen';
 import { MessageInput } from './MessageInput';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -93,5 +94,23 @@ describe('MessageInput with mentions', () => {
     expect(onSend).not.toHaveBeenCalled();
     await shiftEnter();
     expect(onSend).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the empty box on the narrowest phones', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const show = () =>
+    act(async () => root.render(<MessageInput key="short" value="" onChange={() => {}} onSend={onSend} disabled={false} label="Reply to your teacher" hint="Reply…" />));
+
+  it('shows the shorter words, and keeps its full name', async () => {
+    stubPhone();
+    await show();
+    expect(box().placeholder).toBe('Reply…');
+    expect(box().getAttribute('aria-label')).toBe('Reply to your teacher');
+  });
+
+  it('shows the full words elsewhere', async () => {
+    await show();
+    expect(box().placeholder).toBe('Reply to your teacher');
   });
 });

@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackLink, Card, ErrorMessage, PageTitle, Spinner, EmptyCard } from '../components/ui';
+import { BackRow, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { BarAction } from '../context/BarContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
 import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
 import { t } from '../i18n';
@@ -22,18 +24,34 @@ export function MyFilesPage() {
   const token = source === 'token';
   const { data, error, refetch } = useMyFolder(folderId, token);
   const quota = useFileQuota(token);
+  const [slot, setSlot] = useState<HTMLElement | null>(null); // the phone's + goes there
   const trail = data ? folderTrail(data.folder) : [];
   const parent = data?.folder.parent_folder_id;
+  const buttons = token && (
+    <>
+      <span ref={setSlot} className="empty:hidden" />
+      {baseUrl && <OpenInCanvas href={`${baseUrl}/files`} button />}
+    </>
+  );
 
   return (
     <>
-      {parent != null && <BackLink to={trail.length > 2 ? `/files?folder=${parent}` : '/files'}>{trail[trail.length - 2]}</BackLink>}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageTitle>{trail.length > 1 ? trail[trail.length - 1] : t('My files')}</PageTitle>
-        {baseUrl && token && (
-          <OpenInCanvas href={`${baseUrl}/files`} button />
-        )}
-      </div>
+      {/* A phone's top bar has the title of the page itself, and its buttons; a folder's stay with its way back. */}
+      {trail.length > 1 ? (
+        <BackRow to={trail.length > 2 ? `/files?folder=${parent}` : '/files'} label={trail[trail.length - 2]} size="page">
+          <div className="flex items-start justify-between gap-3 md:flex-wrap">
+            <h1 className={`mb-4 min-w-0 wrap-break-word ${pageTitleClass}`}>{trail[trail.length - 1]}</h1>
+            <div className="flex shrink-0 items-center gap-2">{buttons}</div>
+          </div>
+        </BackRow>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <PageTitle>{t('My files')}</PageTitle>
+          <div className="flex shrink-0 items-center gap-2 empty:hidden">
+            <BarAction>{buttons}</BarAction>
+          </div>
+        </div>
+      )}
       {!token ? (
         <EmptyCard>{t('My files need a Canvas access token.')}</EmptyCard>
       ) : error ? (
@@ -41,11 +59,11 @@ export function MyFilesPage() {
       ) : !data ? (
         <Spinner />
       ) : (
-        <div className="space-y-6">
+        <div className={stackClass}>
           {trail.length > 2 && <p className="text-xs text-muted">{trail.join(' / ')}</p>}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             {quota.data && <StorageUsed quota={quota.data} />}
-            {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} />}
+            {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} slot={slot} />}
           </div>
           {data.folders.length === 0 && data.files.length === 0 && <EmptyCard>{t('This folder is empty.')}</EmptyCard>}
           {data.folders.length > 0 && (

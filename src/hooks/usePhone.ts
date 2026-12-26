@@ -26,6 +26,9 @@ export function useMedia(query: string): boolean {
  */
 export const usePhone = (): boolean => useMedia(PHONE);
 
+/** True on the narrowest phones (320 to 360 px): for words that need a shorter form there. */
+export const useSmallPhone = (): boolean => useMedia('(max-width: 23.43rem)');
+
 /**
  * True where an open conversation in Messages has little room: under 1080 px, on a phone, a tablet or in a narrow window.
  * From there its name keeps 200 px beside six buttons of the size they have on a touch screen.

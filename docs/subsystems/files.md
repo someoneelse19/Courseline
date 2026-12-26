@@ -36,7 +36,7 @@ The student's own files, one folder at a time (`?folder=<id>`, the root when abs
 - **Storage used** under the title (`getFileQuota`, `StorageUsed`: "12.3 MB of 500.0 MB used" and a bar, amber from 90%).
 - **Upload files** into the open folder, one after another ("Uploading 2 of 3: …"; a file Canvas refuses says why and
   the rest still go; `uploadToFolder`, a name already there gets a number added) and **New folder** in it. A locked
-  folder (Canvas's Submissions folder) gets neither.
+  folder (Canvas's Submissions folder) gets neither. On a phone both are in the menu of a + in the title row.
 - Each folder and file has **Rename**, **Move** and **Delete** at the row's end (`ItemActions` in
   `components/MyFilesTools.tsx`). Move offers every folder from `GET /users/self/folders` except where the item is, the
   folder itself and folders inside it, and locked ones (`moveTargets` in `lib/myFiles.ts`). Delete asks first, saying

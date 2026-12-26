@@ -142,6 +142,8 @@ export function Sidebar({ open, touring, onClose, menuButton }: { open: boolean;
           shown ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
+        {/* On a phone the bar has the page's title, so the app's name is here. */}
+        <p className="shrink-0 px-6 pt-3 text-lg font-bold md:hidden">Courseline</p>
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           <NavLink to="/" end data-tour="dashboard" className={({ isActive }) => item(isActive)}>
             {navIcons.dashboard}

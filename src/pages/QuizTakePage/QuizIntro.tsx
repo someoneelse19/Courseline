@@ -68,9 +68,12 @@ export function QuizIntro({ courseId, quizId, quiz, attempts, onStale, onBegin }
         <Card title={t('Instructions')}>{quiz.description ? <HtmlContent html={quiz.description} /> : <p className="text-sm text-muted">{t('No instructions.')}</p>}</Card>
       </div>
       <Card title={open ? t('Attempt in progress') : t('Take the quiz')}>
-        <ul className="mb-4 space-y-1 text-sm">
+        {/* On a phone, one line that wraps, as an assignment's facts. */}
+        <ul className="mb-4 text-sm max-md:flex max-md:flex-wrap max-md:gap-x-1.5 md:space-y-1">
           {facts.map((f) => (
-            <li key={f}>{f}</li>
+            <li key={f} className="max-md:[&:not(:last-child)]:after:ml-1.5 max-md:[&:not(:last-child)]:after:content-['·']">
+              {f}
+            </li>
           ))}
         </ul>
         {showScore && (

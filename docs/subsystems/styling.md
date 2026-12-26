@@ -14,7 +14,7 @@
   interface; the only `neutral-*` left are paper renderings that stay light in both themes. The UI is deliberately
   color-neutral so the accent is the only brand color.
 - **Controls come from `components/ui.tsx`** (`buttonClass`, `iconButtonClass`, `fieldClass`, `tabClass`, `pillClass`,
-  `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
+  `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `BackRow`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
   so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields and
   dropdowns keep an outline (`border-control`).
 - **A box to write to someone is `Composer`** (`components/Composer.tsx`): attach, the text (Shift+Enter sends, Enter is a new line) and Send, whether
@@ -56,6 +56,9 @@
   wrapper that is there only for buttons is not drawn when it has none: its margin alone would make one edge deeper.
   `Spinner` is centred in the space it fills, with the same room above and below it (`py-6`), so the box it is in
   needs nothing more around it.
+- **Between cards** there are 24 px, 16 on a phone: `stackClass` (`ui.tsx`), or `gap-4 md:gap-6` in a grid of columns.
+- **An explanation under a card's title** says what the student needs to choose, in one or two short sentences: not what the controls
+  already show, nor that a setting is kept in this browser (Settings, General, Export says it once for all). One kept in Canvas says so.
 - **Checkboxes and switches:** `index.css` draws every checkbox and radio button (16 px, the accent color), so give one no
   size or color of its own; at most `mt-0.5` beside text of several lines. A setting that is on or off and changes at once
   is `components/Switch.tsx`, at the right end of its row, and so is on/off in a phone's sheet. What is part of a form, or
@@ -68,7 +71,8 @@
   `components/Segmented.tsx`, in a gray track. Pills (`pillClass`) only filter a list; underlined tabs (`TabBar`) are the
   parts of a page.
 - **Buttons that add something** are `components/AddButton.tsx`: blue as a page's main action, gray (`inCard`) in a card's
-  title row, round with only an icon on a phone (`inNarrowList`: in Messages' list on an upright tablet too). Two kinds side by side (My files' Upload files and New folder) keep words.
+  title row, round with only an icon on a phone (`inNarrowList`: in Messages' list on an upright tablet too). Two kinds of thing (My files' Upload files and New folder)
+  are two buttons with words, and on a phone one + with both in a menu (`menu`, `components/Menu.tsx`).
 - **"Open in Canvas"** is `components/OpenInCanvas.tsx`: a gray button in a page's title row (`button`), only its icon on a
   phone; a small link in a card. Blue only when Canvas is the only way to hand in ("Submit in Canvas").
 - **Tap sizes:** at least 36 px on a touch screen. An icon button (`iconButtonClass`) is that size whatever its `size`; buttons and
@@ -160,8 +164,9 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
   "Recordatorio" / "Lembrete"; a discussion is "Foro" in Spanish. "All assignments" is only the list of every course.
 - **Titles:** a page, course, group or community has `pageTitleClass` (`PageTitle`); one thing inside it (an assignment, a
   discussion, a quiz, a page) has `itemTitleClass`. Messages' title is smaller on a phone, where it shares a row with buttons.
-- **The top of a page:** Back above the title, then the title, then its actions as gray buttons (`buttonClass()`). A
-  community also keeps a banner in its color, around its icon and title.
+  On a phone the first kind is in the top bar, a course's too ([phones](phones.md)).
+- **The top of a page:** Back above the title (`BackRow`; on a phone an arrow at the start of the title's line), then the title, then its actions as gray buttons (`buttonClass()`). A
+  community also keeps a banner in its color, around its icon and title (on a phone, around the way back, the title and a "…" menu with its actions).
 - **Rows:** posts are `Topic` and people have `PersonAvatar` and `MessagePersonLink` wherever they are listed (a course, a
   group, a community). A post's preview is cut by `previewText`, at a word. Finished work is
   faded wherever it is listed (`isFaded`). In the assignment lists (by date and by unit) its name is as gray as its date

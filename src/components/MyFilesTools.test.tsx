@@ -6,6 +6,7 @@ import type { Folder } from '../api/types';
 import { FolderTools, ItemActions, StorageUsed } from './MyFilesTools';
 import { choose, dropdown, optionsOf } from '../test/select';
 import { answer, question } from '../test/question';
+import { stubPhone } from '../test/phoneScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -40,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 const show = (el: JSX.Element) => act(async () => root.render(<ul>{el}</ul>));
 const button = (label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === label || b.getAttribute('aria-label') === label);
@@ -91,6 +93,30 @@ describe('FolderTools', () => {
     await type(host.querySelector<HTMLInputElement>('input[aria-label="Folder name"]')!, ' Lab reports ');
     await click('Create');
     expect(api.createFolder).toHaveBeenCalledWith(7, 'Lab reports');
+  });
+
+  it('is one + with a menu in the title row on a phone', async () => {
+    const phone = stubPhone();
+    const slot = host.parentElement!.appendChild(document.createElement('span'));
+    await act(async () => root.render(<FolderTools folderId={7} slot={slot} />));
+    const plus = () => slot.querySelector<HTMLButtonElement>('button')!;
+    const items = () => [...document.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    expect([plus().title, button('New folder')]).toEqual(['Add', undefined]);
+    await act(async () => plus().click());
+    expect(items().map((i) => i.textContent)).toEqual(['Upload files', 'New folder']);
+    const picker = vi.spyOn(host.querySelector<HTMLInputElement>('input[type=file]')!, 'click').mockImplementation(() => {});
+    await act(async () => items()[0].click());
+    expect(picker).toHaveBeenCalledOnce();
+    await act(async () => plus().click());
+    await act(async () => items()[1].click());
+    expect(document.activeElement).toBe(host.querySelector('input[aria-label="Folder name"]'));
+    await type(host.querySelector<HTMLInputElement>('input[aria-label="Folder name"]')!, 'Labs');
+    await phone.turn(true); // the two buttons, and the same form
+    expect(plus()).toBeNull();
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Folder name"]')!.value).toBe('Labs');
+    await click('Create');
+    expect(api.createFolder).toHaveBeenCalledWith(7, 'Labs');
+    slot.remove();
   });
 });
 

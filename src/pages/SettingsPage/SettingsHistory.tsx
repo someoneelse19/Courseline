@@ -73,7 +73,7 @@ export function RecentHistory() {
   return (
     <Card title={t('Recent history')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('What you opened lately: in Canvas (its record keeps three weeks) and in Courseline (kept in this browser).')}
+        {t('What you opened in the last three weeks: in Canvas, and in Courseline in this browser.')}
       </p>
       {/* The first read goes back three weeks, which takes Canvas a while: what is in shows meanwhile. */}
       {canvas.syncing && (

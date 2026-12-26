@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CourseTab } from '../api/types';
 import { Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
-import { useCourse, useCourseSyllabus, useCourseTabs } from '../hooks/useCanvasData';
+import { useCourse, useCourseSyllabus, useCourseTabs, useVisibleCourses } from '../hooks/useCanvasData';
 import { CourseSearch } from './CourseSearch';
 import { courseGradeText } from '../lib/letterGrades';
 import { CourseTabs } from './CourseTabs';
@@ -75,8 +75,15 @@ export function CourseLayout() {
     return () => watch.disconnect();
   }, [loaded, phone]);
 
-  if (course.error) return <ErrorMessage error={course.error} onRetry={course.refetch} />;
-  if (!course.data) return <Spinner />;
+  // While the course loads, or fails to, a phone's title is the name the sidebar has for it.
+  const known = useVisibleCourses().data?.find((c) => c.id === courseId)?.name;
+  if (course.error || !course.data)
+    return (
+      <>
+        {phone && known && <CourseTitle name={known} />}
+        {course.error ? <ErrorMessage error={course.error} onRetry={course.refetch} /> : <Spinner />}
+      </>
+    );
 
   // `key`: turning the phone changes what is above the tab, not the tab itself, which may have something half written.
   const page = (
@@ -87,17 +94,19 @@ export function CourseLayout() {
       </Suspense>
     </div>
   );
-  // On a phone the title scrolls away with the page and only the tabs stay; the search comes out when pulled down.
+  // On a phone the title is in the top bar and the tabs are right under it, where they stay; the search comes out under
+  // them when the page is pulled down. -mt-4 takes back the scroll area's padding (Layout.tsx's), so the tabs start where
+  // they stick and do not move when the page does.
   if (phone)
     return (
       <>
-        <CourseTitle key="title" course={course.data} />
+        <CourseTitle key="title" name={course.data.name ?? ''} grade={courseGradeText(course.data)} />
+        <header key="tabs" ref={header} data-course-header="" className="sticky -top-4 z-20 -mx-4 -mt-4 mb-4 bg-page px-4 pt-1">
+          <CourseTabs courseId={courseId} />
+        </header>
         <PullDown key="search" className="mb-3">
           <CourseSearch courseId={courseId} />
         </PullDown>
-        <header key="tabs" ref={header} data-course-header="" className="sticky -top-4 z-20 -mx-4 mb-4 bg-page px-4 pt-1">
-          <CourseTabs courseId={courseId} />
-        </header>
         {page}
       </>
     );

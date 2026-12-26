@@ -37,7 +37,7 @@ export function RegionCard() {
   const here = computerTimeZone();
   return (
     <Card title={t('Canvas time zone and language')} action={<OpenCanvasSettings />}>
-      <p className="-mt-1 mb-3 text-sm text-muted">{t('What Canvas uses on its own pages and in its emails. Courseline keeps its own language, in General.')}</p>
+      <p className="-mt-1 mb-3 text-sm text-muted">{t('For Canvas’s own pages and emails. Courseline’s language is in General.')}</p>
       {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : !data ? (
@@ -54,7 +54,7 @@ export function RegionCard() {
               options={[...(zone ? [] : [{ value: '', label: t('Not set') }]), ...timeZones(zone || null).map((z) => ({ value: z, label: z.replace(/_/g, ' ') }))]}
             />
             {here && here !== zone && (
-              <button type="button" disabled={busy} onClick={() => void save({ time_zone: here })} className={`mt-2 ${buttonClass('ghost', 'sm')}`}>
+              <button type="button" disabled={busy} onClick={() => void save({ time_zone: here })} className={`mt-2 max-md:shrink max-md:whitespace-normal max-md:text-left ${buttonClass('ghost', 'sm')}`}>
                 {t('Use this computer’s ({zone})', { zone: here.replace(/_/g, ' ') })}
               </button>
             )}

@@ -79,7 +79,7 @@ export function SettingsTransfer() {
   return (
     <Card title={t('Export and import settings')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Save your theme, accent color, language, chosen courses, course order, nicknames, colors and icons, and trusted sites to a file, then import it in another browser. Your sign-in is not included.')}
+        {t('Courseline’s settings are kept in this browser. Save them to a file to use them in another. Your sign-in is not included.')}
       </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={download} className={buttonClass()}>

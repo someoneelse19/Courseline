@@ -126,6 +126,7 @@ function ReplyBox({ context, topic, draft, onSent }: { context: TopicContext; to
         error={error}
         onSend={() => void send()}
         label={to ? t('Reply to {name} (the class sees it)', { name: nameOf(to) }) : t('Reply to the class')}
+        hint={t('To the class')}
         answering={to && { quoted: quoteOf(to), cancelLabel: t('Reply to everyone instead'), onCancel: () => draft.change({ to: null }) }}
         focusOn={to === cameBack ? null : to}
         onFormat={() => setFormatting(true)}

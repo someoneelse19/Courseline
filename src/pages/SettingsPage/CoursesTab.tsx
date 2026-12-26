@@ -42,7 +42,7 @@ export function CoursePicker() {
   return (
     <Card title={t('Choose your courses')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Only ticked courses appear on the dashboard, courses, assignments and grades pages. A class you are enrolled in later is ticked by itself. Saved in this browser.')}
+        {t('Only ticked courses show on the dashboard and in the lists. New ones are ticked for you.')}
       </p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <SearchField label={t('Search courses')} value={query} onChange={setQuery} className="min-w-0 flex-1 max-lg:basis-full" />
@@ -176,7 +176,7 @@ export function CourseStylePicker() {
       }
     >
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Drag a course, or use its arrows, to set the order your courses appear in everywhere. Click a course to give it a nickname or change its color and icon. Saved in this browser.')}
+        {t('Drag a course or use its arrows to change the order. Click it for a nickname, a color or an icon.')}
       </p>
       <CanvasSyncControls sync={sync} courseIds={data.map((c) => c.id)} />
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}

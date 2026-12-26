@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { QuizSubmission } from '../../api/types';
 import { ToolCard } from '../../components/ToolCard';
-import { actionsClass, BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, itemTitleClass } from '../../components/ui';
+import { actionsClass, BackRow, buttonClass, Card, EmptyState, ErrorMessage, Spinner, itemTitleClass } from '../../components/ui';
 import { HtmlContent } from '../../components/HtmlContent';
 import { useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
@@ -35,11 +35,7 @@ export function QuizTakePage() {
 
   const canvasUrl = `${baseUrl ?? ''}/courses/${courseId}/quizzes/${quizId}`;
   const q = quiz.data;
-  const back = q?.assignment_id != null ? (
-    <BackLink to={`/courses/${courseId}/assignments/${q.assignment_id}`}>{t('Assignment')}</BackLink>
-  ) : (
-    <BackLink to={`/courses/${courseId}/tools`}>{t('Tools')}</BackLink>
-  );
+  const back = q?.assignment_id != null ? { to: `/courses/${courseId}/assignments/${q.assignment_id}`, label: t('Assignment') } : { to: `/courses/${courseId}/tools`, label: t('Tools') };
   const inCanvas = (why: string) => (
     <Card title={t('Quiz')}>
       <p className="mb-3 text-sm text-muted">{why}</p>
@@ -153,8 +149,9 @@ export function QuizTakePage() {
 
   return (
     <>
-      {back}
-      <h2 className={`mb-4 mt-1 ${itemTitleClass}`}>{q.title}</h2>
+      <BackRow to={back.to} label={back.label}>
+        <h2 className={`mb-4 md:mt-1 ${itemTitleClass}`}>{q.title}</h2>
+      </BackRow>
       {body}
     </>
   );

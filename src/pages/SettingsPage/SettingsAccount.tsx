@@ -79,7 +79,7 @@ function CanvasProfile() {
   return (
     <Card title={t('Canvas profile')} action={<OpenCanvasSettings />}>
       <p className="-mt-1 mb-4 text-sm text-muted">
-        {t('How you appear to your teachers and classmates in Canvas. What you can change here is what your school lets you change.')}
+        {t('How teachers and classmates see you in Canvas. Your school decides what you can change.')}
       </p>
       <div className="mb-4 flex items-center gap-3">
         <PersonAvatar person={{ name: data.name ?? data.short_name ?? '', avatar_url: data.avatar_url }} size="md" />

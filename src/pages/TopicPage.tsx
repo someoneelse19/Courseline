@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard, itemTitleClass } from '../components/ui';
+import { BackLink, BackRow, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -112,9 +112,11 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
   useRecordVisit(topic?.title, name);
   const canvasUrl = courseId !== undefined ? `${baseUrl ?? ''}/courses/${courseId}/discussion_topics/${topicId}` : `${baseUrl ?? ''}/groups/${(context as { groupId: number }).groupId}/discussion_topics/${topicId}`;
 
+  const up = community ? { to: `/communities/${course}`, label: name ?? t('Communities') } : back;
+
   return (
     <>
-      {community ? <BackLink to={`/communities/${course}`}>{name ?? t('Communities')}</BackLink> : <BackLink to={back.to}>{back.label}</BackLink>}
+      {!topic && <BackLink to={up.to}>{up.label}</BackLink>}
       {!topic && query.error ? (
         <ErrorMessage error={query.error} onRetry={query.refetch} />
       ) : !topic && !query.data ? (
@@ -126,20 +128,22 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
         </EmptyCard>
       ) : (
         <>
-          <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className={itemTitleClass}>{topic.title}</h2>
-              <p className="mt-1 text-sm text-muted">{[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}</p>
+          <BackRow to={up.to} label={up.label}>
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 md:mt-1">
+              <div className="min-w-0">
+                <h2 className={itemTitleClass}>{topic.title}</h2>
+                <p className="mt-1 text-sm text-muted">{[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {source === 'token' && !groupRoot && <SubscribeButton context={context} topic={topic} />}
+                {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => leave(community ? `/communities/${course}` : back.to)} />}
+                {topic.html_url && (
+                  <OpenInCanvas href={topic.html_url} button />
+                )}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {source === 'token' && !groupRoot && <SubscribeButton context={context} topic={topic} />}
-              {source === 'token' && <TopicEdit context={context} topic={topic} onDeleted={() => leave(community ? `/communities/${course}` : back.to)} />}
-              {topic.html_url && (
-                <OpenInCanvas href={topic.html_url} button />
-              )}
-            </div>
-          </div>
-          <div className="space-y-6">
+          </BackRow>
+          <div className={stackClass}>
             <Card>
               {topic.message ? <HtmlContent html={topic.message} /> : <EmptyState>{t('No message.')}</EmptyState>}
               {!!topic.attachments?.length && (

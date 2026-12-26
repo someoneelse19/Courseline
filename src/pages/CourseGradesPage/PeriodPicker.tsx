@@ -2,11 +2,14 @@ import type { GradingPeriod } from '../../api/types';
 import { Select } from '../../components/Select';
 import { t } from '../../i18n';
 
-/** Grades area: which grading period the screen shows ("All grading periods" when the course allows that total). */
-export function PeriodPicker({ periods, value, allowAll, onChange }: { periods: GradingPeriod[]; value: number | 'all'; allowAll: boolean; onChange: (p: number | 'all') => void }) {
+/**
+ * Grades area: which grading period the screen shows ("All grading periods" when the course allows that total). `bare`:
+ * without its words, beside the way back on a phone (the dropdown has them as its name).
+ */
+export function PeriodPicker({ periods, value, allowAll, bare, onChange }: { periods: GradingPeriod[]; value: number | 'all'; allowAll: boolean; bare?: boolean; onChange: (p: number | 'all') => void }) {
   return (
-    <label className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="font-medium">{t('Grading period')}</span>
+    <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      {!bare && <span className="font-medium">{t('Grading period')}</span>}
       <Select
         label={t('Grading period')}
         value={value}
