@@ -143,11 +143,11 @@ export function AssignmentDetailPage() {
     <FeedbackCard
       courseId={courseId}
       assignmentId={assignmentId}
-      comments={sub?.submission_comments ?? []}
+      submission={submission}
+      sub={sub}
       newCommentIds={newCommentIds}
       readOnly={readOnly}
       groupAssignment={a.group_category_id != null ? { individually: !!a.grade_group_students_individually } : undefined}
-      onSent={submission.refetch}
     />
   );
   // Right column: once something is handed in, what you handed in and the feedback on it come first and the form moves

@@ -56,6 +56,7 @@ export const pt: Record<string, string> = {
   'Couldn’t load its assignments.': 'Não foi possível carregar as tarefas.',
   'Couldn’t load the grading periods, so this may not be your grade for the current one.': 'Não foi possível carregar os períodos de avaliação, então esta pode não ser a sua nota do período atual.',
   'Couldn’t load your submitted files.': 'Não foi possível carregar os arquivos que você enviou.',
+  'Couldn’t load the feedback.': 'Não foi possível carregar os comentários.',
   'Couldn’t load all of your submission.': 'Não foi possível carregar todo o seu envio.',
   'None selected.': 'Nenhum selecionado.',
   'Welcome, {name}': 'Olá, {name}',

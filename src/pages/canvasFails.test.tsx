@@ -227,11 +227,26 @@ describe('the grades', () => {
   });
 });
 
-describe('an assignment handed in', () => {
+describe('an assignment', () => {
   it('says when the files and comments of it did not load', async () => {
     answers['/api/v1/courses/1/assignments/7'] = { ...essay, submission: { id: 1, workflow_state: 'submitted', submitted_at: '2026-10-01T10:00:00Z', attempt: 1 } };
     await show('/courses/1/assignments/7');
     expect(page().textContent).toContain('Couldn’t load all of your submission. Try again');
+  });
+
+  it('nor says that there are no messages when the comments did not load; Try again keeps the focus in the card', async () => {
+    answers['/api/v1/courses/1/assignments/7'] = { ...essay, submission: { id: 1, workflow_state: 'unsubmitted' } };
+    await show('/courses/1/assignments/7');
+    expect(page().textContent).toContain('Couldn’t load the feedback. Try again');
+    expect(page().textContent).not.toContain('No messages yet.');
+    expect(again()).toHaveLength(1);
+    const card = again()[0].closest('section');
+    answers['/api/v1/courses/1/assignments/7/submissions/self'] = { id: 1, workflow_state: 'unsubmitted', submission_comments: [{ id: 3, author_id: 9, author_name: 'Ms. Reed', comment: 'See me about this', created_at: '2026-10-01T10:00:00Z' }] };
+    again()[0].focus();
+    await act(async () => again()[0].click());
+    await ready();
+    expect(page().textContent).toContain('See me about this');
+    expect(document.activeElement).toBe(card);
   });
 });
 
