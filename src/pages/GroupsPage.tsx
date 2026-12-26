@@ -152,9 +152,13 @@ function PeopleRows({ courseId, people }: { courseId: number | null; people: Gro
   );
 }
 
-/** One section of the group page: nothing while it loads or when Canvas hides it, the empty note when it has nothing. */
-function Section<T>({ title, query, empty, action, children }: { title: string; query: { data?: T[] | null; error?: Error | null; refetch: () => void }; empty: string; action?: ReactNode; children: (list: T[]) => ReactNode }) {
+/**
+ * One section of the group page: its title and a spinner while it loads, so that it keeps its place; nothing when the group's
+ * menu leaves it out (`on`) or Canvas refuses it; the empty note when it has nothing.
+ */
+function Section<T>({ title, on, query, empty, action, children }: { title: string; on: boolean; query: { data?: T[] | null; error?: Error | null; refetch: () => void }; empty: string; action?: ReactNode; children: (list: T[]) => ReactNode }) {
   if (query.error) return <Card title={title}><ErrorMessage error={query.error} onRetry={query.refetch} /></Card>;
+  if (on && query.data === undefined) return <Card title={title}><Spinner /></Card>;
   if (!query.data) return null;
   return (
     <Card title={title} action={action}>
@@ -166,12 +170,13 @@ function Section<T>({ title, query, empty, action, children }: { title: string; 
 
 function GroupSections({ group }: { group: Group }) {
   const id = group.id;
-  const announcements = useGroupAnnouncements(id, groupHas(group, 'announcements'));
-  const discussions = useGroupDiscussions(id, groupHas(group, 'discussions'));
-  const pages = useGroupPages(id, groupHas(group, 'pages'));
-  const files = useGroupFiles(id, groupHas(group, 'files'));
-  const members = useGroupMembers(id, groupHas(group, 'people'));
-  const canStart = useCanStartDiscussion({ groupId: id }) && groupHas(group, 'discussions');
+  const on = (tab: string) => groupHas(group, tab);
+  const announcements = useGroupAnnouncements(id, on('announcements'));
+  const discussions = useGroupDiscussions(id, on('discussions'));
+  const pages = useGroupPages(id, on('pages'));
+  const files = useGroupFiles(id, on('files'));
+  const members = useGroupMembers(id, on('people'));
+  const canStart = useCanStartDiscussion({ groupId: id }) && on('discussions');
   const [writing, setWriting] = useState(false);
   const parts = [announcements, discussions, pages, files, members];
   const settled = parts.every((q) => q.data !== undefined || q.error);
@@ -185,13 +190,14 @@ function GroupSections({ group }: { group: Group }) {
           <p className="whitespace-pre-line text-sm">{group.description}</p>
         </Card>
       )}
-      <Section title={t('Announcements')} query={announcements} empty={t('No posts yet.')}>
+      <Section title={t('Announcements')} on={on('announcements')} query={announcements} empty={t('No posts yet.')}>
         {(list) => <TopicRows groupId={id} kind="announcements" topics={list} />}
       </Section>
       <div>
         {writing && <DiscussionForm context={{ groupId: id }} onClose={() => setWriting(false)} />}
         <Section
           title={t('Discussions')}
+          on={on('discussions')}
           query={discussions}
           empty={t('No discussions yet.')}
           action={canStart && !writing && <AddButton label={t('New discussion')} inCard onClick={() => setWriting(true)} />}
@@ -199,7 +205,7 @@ function GroupSections({ group }: { group: Group }) {
           {(list) => <ArrangedTopics topics={list}>{(shown) => <TopicRows groupId={id} kind="discussions" topics={shown} />}</ArrangedTopics>}
         </Section>
       </div>
-      <Section title={t('Pages')} query={pages} empty={t('No pages yet.')} action={<NewPage where="group" id={id} />}>
+      <Section title={t('Pages')} on={on('pages')} query={pages} empty={t('No pages yet.')} action={<NewPage where="group" id={id} />}>
         {(list) => (
           <div className={rowsClass(2)}>
             {list.map((p) => (
@@ -214,13 +220,12 @@ function GroupSections({ group }: { group: Group }) {
           </div>
         )}
       </Section>
-      <Section title={t('Files')} query={files} empty={t('No files yet.')} action={<GroupFileUpload groupId={id} />}>
+      <Section title={t('Files')} on={on('files')} query={files} empty={t('No files yet.')} action={<GroupFileUpload groupId={id} />}>
         {(list) => <FileRows files={list} />}
       </Section>
-      <Section title={t('People')} query={members} empty={t('No people found.')}>
+      <Section title={t('People')} on={on('people')} query={members} empty={t('No people found.')}>
         {(list) => <PeopleRows courseId={group.course_id ?? null} people={list} />}
       </Section>
-      {!settled && <Spinner />}
     </div>
   );
 }

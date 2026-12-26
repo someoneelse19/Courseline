@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,14 +9,14 @@ import { AssignmentDetailPage } from './AssignmentDetailPage';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const data: { assignment?: Assignment; sub?: Submission } = {};
-const query = <T,>(d: T | undefined) => ({ data: d, error: undefined, refetch: vi.fn(), loading: false });
+const query = <T,>(d: T | undefined) => ({ data: d, error: undefined as Error | undefined, refetch: vi.fn(), loading: false });
+const data: { assignment?: Assignment; sub?: Submission; history?: ReturnType<typeof query<unknown>>; result?: ReturnType<typeof query<unknown>> } = {};
 vi.mock('../hooks/useCanvasData', () => ({
   useAssignment: () => query(data.assignment),
   useCourse: () => query({ id: 1, name: 'Biology' }),
   useMySubmission: () => ({ ...query(data.sub), loading: !data.sub }),
-  useQuizResult: () => query(undefined),
-  useSubmissionHistory: () => query(undefined),
+  useQuizResult: () => data.result ?? query(undefined),
+  useSubmissionHistory: () => data.history ?? query(undefined),
 }));
 vi.mock('../hooks/useReadState', () => ({ useOpenFeedback: () => ({ sub: data.sub, newGrade: false, newCommentIds: new Set(), hasNew: false }) }));
 vi.mock('../hooks/useCanvasTab', () => ({ useCanvasTab: () => ({ open: vi.fn(), blocked: false }) }));
@@ -33,7 +33,7 @@ vi.mock('../components/SubmissionForm', () => ({
     </>
   ),
 }));
-vi.mock('../components/AssignmentFeedback', () => ({ FeedbackCard: () => null, PeerReviewsCard: () => null, SubmissionCard: () => <section>Your submission</section> }));
+vi.mock('../components/AssignmentFeedback', () => ({ FeedbackCard: () => null, PeerReviewsCard: () => null, SubmissionCard: ({ children }: { children?: ReactNode }) => <section>Your submission{children}</section> }));
 vi.mock('../components/ModuleProgress', () => ({ ModuleItemNav: () => null }));
 vi.mock('../components/HtmlContent', () => ({ HtmlContent: ({ html }: { html: string }) => <div>{html}</div> }));
 
@@ -42,6 +42,7 @@ afterEach(() => {
   cleanup?.();
   cleanup = null;
   afterSubmit.mockReset();
+  data.history = data.result = undefined;
 });
 
 async function render() {
@@ -66,6 +67,31 @@ async function render() {
 
 const assignment = (o: Partial<Assignment> = {}): Assignment =>
   ({ id: 7, course_id: 1, name: 'Essay', due_at: null, points_possible: 10, html_url: 'https://school.test/courses/1/assignments/7', submission_types: ['online_upload'], ...o }) as Assignment;
+
+describe('AssignmentDetailPage: a classic quiz\u2019s question results', () => {
+  const quiz = () => assignment({ submission_types: ['online_quiz'], quiz_id: 60 });
+  const line = 'Question results';
+  it('keep their line until they are there, or until Canvas says there are none', async () => {
+    data.assignment = quiz();
+    data.sub = { workflow_state: 'graded', score: 2, attempt: 1 } as Submission;
+    expect((await render()).textContent).toContain(line); // the attempts are loading
+    cleanup?.();
+    data.history = query([]);
+    expect((await render()).textContent).toContain(line); // the results are
+    cleanup?.();
+    data.result = query(null);
+    expect((await render()).textContent).not.toContain(line);
+    cleanup?.();
+    data.result = { ...query(undefined), error: new Error('refused') };
+    expect((await render()).textContent).not.toContain(line);
+  });
+
+  it('have no line for other work', async () => {
+    data.assignment = assignment();
+    data.sub = { workflow_state: 'submitted', attempt: 1 } as Submission;
+    expect((await render()).textContent).not.toContain(line);
+  });
+});
 
 describe('AssignmentDetailPage: the submit card', () => {
   it('has no form for a locked assignment, and says why', async () => {

@@ -34,8 +34,16 @@ export function quizTally(r: QuizResult): string {
     .join(' · ');
 }
 
-export function QuizResultsSummary({ result }: { result: QuizResult }) {
+export function QuizResultsSummary({ result }: { result: QuizResult | 'loading' }) {
   const [open, setOpen] = useState(false);
+  if (result === 'loading')
+    return (
+      <div className="border-t border-separator pt-3">
+        <p className="font-medium text-label">{t('Question results')}</p>
+        {/* As tall as the tally and the link that come here. */}
+        <p role="status" className="mb-[1lh] text-muted">{t('Loading…')}</p>
+      </div>
+    );
   if (!result.questions.length) return null;
   const tally = quizTally(result);
   const title = result.attempt ? `${t('Question results')} · ${t('attempt {n}', { n: result.attempt })}` : t('Question results');
@@ -44,7 +52,7 @@ export function QuizResultsSummary({ result }: { result: QuizResult }) {
       <p className="font-medium text-label">{t('Question results')}</p>
       {tally && <p className="text-muted">{tally}</p>}
       <button type="button" onClick={() => setOpen(true)} className={linkClass}>
-        {t('...view question by question')}
+        {t('View question by question')}
       </button>
       {open && (
         <Overlay onClose={() => setOpen(false)} label={title}>

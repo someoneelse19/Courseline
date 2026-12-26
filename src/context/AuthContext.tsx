@@ -7,6 +7,7 @@ import type { UserProfile } from '../api/types';
 import { extensionInstalled, loadSnapshot, onExtensionChange, type Snapshot } from '../extension/bridge';
 import { baseUrlOf, createExtensionApi, lastUpdatedAt } from '../extension/extensionApi';
 import { deleteSavedData } from '../lib/savedData';
+import { forgetTabs } from '../lib/courseTabs';
 import { draftOwner } from '../lib/editorHtml';
 import { saveUserId } from '../lib/savedUser';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
@@ -190,7 +191,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /** The student's own: nothing typed stays behind either. A sign-in that ends by itself keeps that (lib/unsent.ts). */
   const logout = useCallback(() => {
     const { current: who } = userRef;
-    forgetUnsent(who && credsRef.current ? draftOwner(credsRef.current.baseUrl, who.id) : null);
+    const owner = who && credsRef.current ? draftOwner(credsRef.current.baseUrl, who.id) : null;
+    forgetUnsent(owner);
+    forgetTabs(owner);
     noteSignOut();
     leave(false);
   }, [leave]);

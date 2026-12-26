@@ -1056,7 +1056,7 @@ export const pt: Record<string, string> = {
   '{n} partly right': '{n} parcialmente certas',
   '{n} not graded yet': '{n} ainda não avaliadas',
   'Question results': 'Resultados por pergunta',
-  '...view question by question': '...ver pergunta por pergunta',
+  'View question by question': 'Ver pergunta por pergunta',
   'Question {n}': 'Pergunta {n}',
   'Your answer:': 'Sua resposta:',
   'Correct answer:': 'Resposta correta:',

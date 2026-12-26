@@ -64,6 +64,8 @@ export function AssignmentDetailPage() {
     classicQuizId != null && assignment.data ? { id: classicQuizId, title: assignment.data.name, assignmentId, points: assignment.data.points_possible } : null,
     history.data,
   );
+  const quizResultLoading =
+    classicQuizId != null && !readOnly && handedIn && !history.error && !quizResult.error && (history.data === undefined || quizResult.data === undefined);
 
   if (assignment.error) return <LoadError to={`/courses/${courseId}/assignments`} label={t('Assignments')} error={assignment.error} onRetry={assignment.refetch} />;
   if (!assignment.data) return <Spinner />;
@@ -136,7 +138,7 @@ export function AssignmentDetailPage() {
   const submissionCard = nothingYet ? null : (
     <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} history={history.data}>
       {/* Not shown when Canvas refuses: the quiz's own card still opens it in Canvas. */}
-      {quizResult.data && <QuizResultsSummary result={quizResult.data} />}
+      {quizResultLoading ? <QuizResultsSummary result="loading" /> : quizResult.data && <QuizResultsSummary result={quizResult.data} />}
     </SubmissionCard>
   );
   const feedbackCard = (

@@ -326,10 +326,12 @@ describe('when the sign-in is gone', () => {
 });
 
 describe('logging out', () => {
-  it('clears the cookie', async () => {
+  it('clears the cookie, and the course tabs remembered', async () => {
     const t = await tab();
     await t.press('login');
+    localStorage.setItem(`courseline.courseTabs.${new URL(SCHOOL).host}~1`, '{}');
     await t.press('logout');
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('courseline.courseTabs'))).toEqual([]);
     expect([t.text(), h.cookie, localStorage.getItem(KEY), localStorage.getItem(ENDING)]).toEqual(['unauthenticated|-|-', null, null, null]);
   });
 
