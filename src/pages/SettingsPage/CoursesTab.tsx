@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, iconButtonClass, MoveButtons, rowsClass, Spinner, linkClass } from '../../components/ui';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
@@ -13,6 +13,7 @@ import { t } from '../../i18n';
 import { UiIcon } from '../../components/icons';
 import { CanvasSyncControls, useCanvasSync } from './CanvasSync';
 import { CANVAS_NICKNAME_MAX } from '../../lib/courseSync';
+import { Select } from '../../components/Select';
 import { SearchField } from '../../components/SearchField';
 
 // Settings → Courses: which courses show, and their order, nicknames, colors and icons.
@@ -149,22 +150,6 @@ export function CourseStylePicker() {
   const move = (from: number, to: number) => data && place(data[from].id, to);
   const drag = useDragReorder<HTMLOListElement>(data?.length ?? 0, move, { gap: 2, onStart: () => setOpen(null) }); // the drop line is 2 px outside its row
 
-  // On a phone the page moves with a course its arrow moved, so a second tap finds the arrow where it was. Where the page
-  // cannot scroll that far, for a moment a tap in the same place counts as the same arrow, and no other reaches the list.
-  const [slip, setSlip] = useState<{ id: number; by: number } | null>(null);
-  const tap = useRef({ x: 0, y: 0 });
-  useEffect(() => {
-    if (!slip) return;
-    const timer = setTimeout(() => setSlip(null), 800);
-    return () => clearTimeout(timer);
-  }, [slip]);
-  const step = (id: number, by: number) => {
-    const to = (data ?? []).findIndex((c) => c.id === id) + by;
-    const row = drag.listRef.current?.children[to - by] as HTMLElement;
-    const off = !phone ? place(id, to) : holdInPlace(row, () => place(id, to));
-    if (slip || (off && Math.abs(off) > 1)) setSlip({ id, by });
-  };
-
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   if (!data) return <Spinner />;
 
@@ -184,20 +169,12 @@ export function CourseStylePicker() {
     >
       <p className="-mt-1 mb-3 text-sm text-muted">
         {phone
-          ? t('Drag a course to change the order. Open it to move it with arrows, or for a nickname, a color or an icon.')
+          ? t('Drag a course to change the order. Open it to choose its place, a nickname, a color or an icon.')
           : t('Drag a course or use its arrows to change the order. Open it for a nickname, a color or an icon.')}
       </p>
       <CanvasSyncControls sync={sync} courseIds={data.map((c) => c.id)} />
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
-      <div
-        className="touch-manipulation"
-        onMouseDown={(e) => e.target === e.currentTarget && slip && e.preventDefault()} // the arrow keeps the focus
-        onClick={(e) => {
-          if (e.target !== e.currentTarget) tap.current = { x: e.clientX, y: e.clientY };
-          else if (slip && Math.hypot(e.clientX - tap.current.x, e.clientY - tap.current.y) < 24) step(slip.id, slip.by);
-        }}
-      >
-      <ol ref={drag.listRef} className={`space-y-1 [overflow-anchor:none] ${slip ? 'pointer-events-none' : ''}`}>
+      <ol ref={drag.listRef} className="space-y-1 [overflow-anchor:none]">
         {data.map((c, i) => {
           const name = c.name ?? c.course_code ?? `Course ${c.id}`;
           const color = colorOf(c.id);
@@ -210,15 +187,6 @@ export function CourseStylePicker() {
           const detail = c.original_name
             ? [c.original_name, term].filter(Boolean).join(' · ')
             : [c.course_code && !name.includes(c.course_code) ? c.course_code : null, term].filter(Boolean).join(' · ');
-          // On a phone the arrows are in what the pencil opens, so the row's width is the name's.
-          const arrows = (
-            <MoveButtons
-              name={name}
-              keepFocus={phone}
-              onUp={i === 0 ? undefined : () => step(c.id, -1)}
-              onDown={i === data.length - 1 ? undefined : () => step(c.id, 1)}
-            />
-          );
           return (
             <li
               key={c.id}
@@ -261,14 +229,28 @@ export function CourseStylePicker() {
                     className={`h-3.5 w-3.5 text-faint ${isOpen ? '' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100'}`}
                   />
                 </button>
-                {!phone && arrows}
+                {/* On a phone the place is chosen in what the pencil opens, so the row's width is the name's. */}
+                {!phone && (
+                  <MoveButtons
+                    name={name}
+                    onUp={i === 0 ? undefined : () => place(c.id, i - 1)}
+                    onDown={i === data.length - 1 ? undefined : () => place(c.id, i + 1)}
+                  />
+                )}
               </div>
               {isOpen && (
                 <div className="space-y-3 px-3 pt-1 pb-3 sm:pl-14">
                   {phone && data.length > 1 && (
                     <div className="flex items-center justify-between text-xs font-medium text-muted">
                       {t('Order')}
-                      {arrows}
+                      <Select
+                        label={t('Order of {name}', { name })}
+                        title={t('Order')}
+                        value={i}
+                        // The page scrolls with the course, which stays open under the menu.
+                        onChange={(to) => void holdInPlace(drag.listRef.current?.children[i] as HTMLElement, () => place(c.id, to))}
+                        options={data.map((_, n) => ({ value: n, label: t('{n} of {total}', { n: n + 1, total: data.length }) }))}
+                      />
                     </div>
                   )}
                   <NicknameField
@@ -344,7 +326,6 @@ export function CourseStylePicker() {
           );
         })}
       </ol>
-      </div>
     </Card>
   );
 }
