@@ -9,7 +9,7 @@ import { formatDue, formatPoints, isPast } from '../lib/format';
 import { htmlText } from '../lib/html';
 import { t } from '../i18n';
 import { UiIcon } from './icons';
-import { chipClass, TabBlocked } from './ui';
+import { chipClass, TabBlocked, tapAreaClass } from './ui';
 
 // Canvas module progress, as the student sees it in Canvas's Modules page: what completes each item (with a check once
 // it is done, and "Mark as done" where that is the requirement), whether a module is locked and why, and whether it is
@@ -158,7 +158,7 @@ function MarkDone({ item, courseId }: { item: ModuleItem; courseId: number }) {
     }
   };
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5">
+    <span className="relative inline-flex shrink-0 items-center gap-1.5">
       {failed && <span className="text-[11px] text-red-600 dark:text-red-400">{t('Canvas did not save that.')}</span>}
       <button
         type="button"
@@ -166,7 +166,7 @@ function MarkDone({ item, courseId }: { item: ModuleItem; courseId: number }) {
         disabled={busy}
         aria-pressed={done}
         title={done ? t('Mark as not done') : undefined}
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
+        className={`${tapAreaClass} inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${
           done ? 'bg-green-600 text-white hover:bg-green-700' : 'bg-fill text-label hover:bg-fill-strong'
         }`}
       >

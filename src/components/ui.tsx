@@ -53,6 +53,13 @@ export const actionsClass = 'flex flex-wrap items-center justify-end gap-2';
  */
 export const tapAreaClass = "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']";
 
+/**
+ * For the name that opens a list's row (a file, a unit item, a person): on a touch screen a tap anywhere on the row opens
+ * it too. The row is `relative`, with nothing `relative` between the two; another control in the row comes after the
+ * name and is `relative` itself, so it keeps its own taps. A table row cannot be `relative` everywhere: its first cell is.
+ */
+export const rowLinkClass = "pointer-coarse:after:absolute pointer-coarse:after:inset-0 pointer-coarse:after:content-['']";
+
 /** An icon-only button: a square hit area (36 px on a touch screen), the icon centered, gray until hovered. Give it an aria-label. */
 export function iconButtonClass(size: 'sm' | 'md' = 'md'): string {
   return `inline-grid shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-fill hover:text-label disabled:pointer-events-none disabled:opacity-30 ${size === 'sm' ? 'h-6 w-6 pointer-coarse:h-9 pointer-coarse:w-9' : 'h-8 w-8 pointer-coarse:h-9 pointer-coarse:w-9'}`;

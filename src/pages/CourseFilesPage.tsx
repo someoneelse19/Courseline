@@ -7,7 +7,7 @@ import { MasteryPathRow } from '../components/MasteryPath';
 import { CanvasApiError } from '../api/client';
 import { PullDown } from '../components/PullDown';
 import { Select } from '../components/Select';
-import { cardClass, ErrorMessage, Spinner, FoldTitle, Count, EmptyCard } from '../components/ui';
+import { cardClass, ErrorMessage, Spinner, FoldTitle, Count, EmptyCard, rowLinkClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
 import { SubmittedFiles } from '../components/SubmittedFiles';
@@ -161,8 +161,8 @@ export function CourseFilesPage() {
       {hiddenUnits > 0 && units.length > 0 && !q && (
         <p className="mt-3 text-xs text-muted">
           {hiddenUnits === 1
-            ? t('1 unit hidden because it contains no files. Switch to “Everything” to see it.')
-            : t('{n} units hidden because they contain no files. Switch to “Everything” to see them.', { n: hiddenUnits })}
+            ? t('1 unit hidden because it contains no files. Switch to “{choice}” to see it.', { choice: t('Everything in each unit') })
+            : t('{n} units hidden because they contain no files. Switch to “{choice}” to see them.', { n: hiddenUnits, choice: t('Everything in each unit') })}
         </p>
       )}
       <EpubDownload courseId={courseId} />
@@ -235,7 +235,7 @@ function UnitItem({ item, courseId, fileById }: { item: ModuleItem; courseId: nu
 
 function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode, meta?: string, iconClass = 'text-muted', aside?: ReactNode) {
   return (
-    <li className="flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: indent * 16 }}>
+    <li className="relative flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: indent * 16 }}>
       <span className={iconClass}>{icon ? <UiIcon name={icon} /> : <span className="block h-4 w-4" />}</span>
       <span className="min-w-0 flex-1">
         {body}
@@ -278,7 +278,7 @@ function FileRow({ courseId, title, file, item }: { courseId: number; title: str
           if (item?.completion_requirement?.type === 'must_view') markViewed(); // and the check shows
           else if (item) api.markModuleItemRead(courseId, item.module_id, item.id).catch(() => {});
         }}
-        className="text-left font-medium hover:underline"
+        className={`text-left font-medium hover:underline ${rowLinkClass}`}
       >
         {name}
       </button>
@@ -304,7 +304,7 @@ function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
   if ((item.type === 'Assignment' || item.type === 'Discussion') && item.content_id)
     return rowShell(icon, indent, (
       <>
-        <Link to={`/courses/${courseId}/${item.type === 'Assignment' ? 'assignments' : 'discussions'}/${item.content_id}?module_item_id=${item.id}`} onClick={markViewed} className="font-medium hover:underline">
+        <Link to={`/courses/${courseId}/${item.type === 'Assignment' ? 'assignments' : 'discussions'}/${item.content_id}?module_item_id=${item.id}`} onClick={markViewed} className={`font-medium hover:underline ${rowLinkClass}`}>
           {item.title}
         </Link>
         {lock}
@@ -325,7 +325,7 @@ function ItemRow({ item, courseId }: { item: ModuleItem; courseId: number }) {
     icon,
     indent,
     href ? (
-      <a href={href} target="_blank" rel="noreferrer" onClick={markViewed} className="font-medium hover:underline">
+      <a href={href} target="_blank" rel="noreferrer" onClick={markViewed} className={`font-medium hover:underline ${rowLinkClass}`}>
         {item.title} <UiIcon name="newWindow" className="inline h-3.5 w-3.5 align-[-2px] text-faint" />
       </a>
     ) : (
@@ -349,7 +349,7 @@ function PageItemRow({ item, courseId, pageUrl, indent, aside, onOpen }: { item:
         icons.Page,
         indent,
         // The page's own section on the Pages tab (expanded and scrolled to), not Canvas.
-        <Link to={`/courses/${courseId}?page=${encodeURIComponent(pageUrl)}`} onClick={onOpen} className="font-medium hover:underline">
+        <Link to={`/courses/${courseId}?page=${encodeURIComponent(pageUrl)}`} onClick={onOpen} className={`font-medium hover:underline ${rowLinkClass}`}>
           {item.title}
         </Link>,
         item.content_details?.locked_for_user ? lockText(item) : undefined,
@@ -357,10 +357,10 @@ function PageItemRow({ item, courseId, pageUrl, indent, aside, onOpen }: { item:
         aside,
       )}
       {files.map((file) => (
-        <li key={file.id} className="flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: (indent + 1) * 16 }}>
+        <li key={file.id} className="relative flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: (indent + 1) * 16 }}>
           <span className={fileIcon({ display_name: file.name }).className}><UiIcon name={fileIcon({ display_name: file.name }).name} /></span>
           <span className="min-w-0 flex-1">
-            <button type="button" onClick={() => openFile(file.url, file.name)} className="text-left font-medium hover:underline">
+            <button type="button" onClick={() => openFile(file.url, file.name)} className={`text-left font-medium hover:underline ${rowLinkClass}`}>
               {file.name}
             </button>
           </span>

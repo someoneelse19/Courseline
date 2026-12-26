@@ -1,6 +1,6 @@
 import { GradeTrendChart, type TrendDatum } from '../../components/GradeTrendChart';
 import { Card, EmptyState } from '../../components/ui';
-import { t } from '../../i18n';
+import { t, tc } from '../../i18n';
 
 /** How the grade has moved, or why there is nothing to draw. */
 export function TrendCard({ data, totalHidden, lettersOnly }: { data: TrendDatum[]; totalHidden: boolean; lettersOnly: boolean }) {
@@ -26,8 +26,8 @@ export function WorkStatusCard({ counts }: { counts: { graded: number; missing: 
     <Card title={t('Work status')}>
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[
-          [t('Graded'), counts.graded],
-          [t('Missing'), counts.missing],
+          [tc('Graded', 'many'), counts.graded],
+          [tc('Missing', 'many'), counts.missing],
           [t('Not graded'), counts.pending],
         ].map(([k, v]) => (
           <div key={k}>

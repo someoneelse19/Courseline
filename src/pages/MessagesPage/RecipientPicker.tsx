@@ -134,6 +134,7 @@ export function RecipientPicker({
   groups?: { offered: Group[]; chosen: number[]; onToggle: (id: number) => void };
   exclude?: number[];
 }) {
+  const tokenMode = useAuth().source === 'token';
   const [query, setQuery] = useState('');
   useEffect(() => setQuery(''), [courseId]);
   const { teachers, classmates, loading, problem, searching, moreHint, nameOf } = useRecipientChoices(courseId, query, target);
@@ -192,7 +193,7 @@ export function RecipientPicker({
             {shownClassmates.length ? (
               <PeopleChips people={shownClassmates} chosen={to} onToggle={onToggle} />
             ) : searching ? null : (
-              <p className="text-xs text-muted">{query.trim() ? t('No one matches.') : t('No one found for this course. Open its People page in Canvas, or press Sync now.')}</p>
+              <p className="text-xs text-muted">{query.trim() ? t('No one matches.') : tokenMode ? t('No one found for this course.') : t('No one found for this course. Open its People page in Canvas, or press Sync now.')}</p>
             )}
             {searching ? (
               <p role="status" className="mt-1.5 text-xs text-muted">{t('Searching the class…')}</p>

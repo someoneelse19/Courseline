@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Course, PlannerItem } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useMissingSubmissions, usePlannerItems } from '../hooks/useCanvasData';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 import { dateKey } from '../lib/calendar';
 import { isPlannerDone, plannerRoute, plannerTitle, upcomingTodo } from '../lib/dashboard';
 import { formatDue } from '../lib/format';
@@ -52,9 +52,9 @@ export function MissingWork({ courses }: { courses: Course[] }) {
   if (!list.length) return null;
   const shown = all ? list : list.slice(0, MISSING_SHORT);
   return (
-    <section aria-label={t('Missing')} className="mb-4">
+    <section aria-label={tc('Missing', 'many')} className="mb-4">
       <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
-        {t('Missing')} · {list.length}
+        {tc('Missing', 'many')} · {list.length}
       </h3>
       <ul className="-mx-2 space-y-0.5">
         {shown.map((a) => (

@@ -112,6 +112,7 @@ A row ending in `/` is a folder: a large component or module split by topic, imp
 | `CourseCatalogue.tsx` | Courses → **Browse the course catalogue**: the courses teachers listed in the school's catalogue, searched by name once typing settles (`useCourseCatalogue`), with their code, dates and description; a course the student is in opens in Courseline, any other in Canvas (`catalogueLink`: Canvas's sign-up page when the course has a code, which asks before joining). |
 | `EpubDownload.tsx` | Files tab → **Offline copy**: asks Canvas for an ePub of the course, asks again every 5 s while it is made (`lib/epub.ts`), then links to the file. Nothing for a course Canvas offers none for. |
 | `CourseFolders.tsx` | The course Files tab's **Folders** view: one folder of the Files area at a time (`useFolder`), the path with a link up, the search filtering it. |
+| `NoCourses.tsx` | What the dashboard, All assignments, Calendar and Courses show when no course is chosen: a link to **Choose your courses** in Settings. |
 | `FolderRows.tsx` | `FolderRows` (folders that open in place, with their counts) and `folderTrail` (a folder's path as names), for My files and a course's folders. |
 | `MyFilesTools.tsx` | My files' storage bar (`StorageUsed`), **Upload files** / **New folder** (`FolderTools`) and each item's rename, move and delete (`ItemActions`). |
 | `PageTools.tsx` | **Edit page** and **Page history** above a wiki page the teacher lets students edit: the rich text overlay, the versions list and Restore this version. |

@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import type { Course } from '../api/types';
 import { AssignmentList } from '../components/AssignmentList';
-import { Card, ErrorMessage, ghostEndClass, PageTitle, Spinner, Count, EmptyCard } from '../components/ui';
+import { NoCourses } from '../components/NoCourses';
+import { Card, ErrorMessage, ghostEndClass, PageTitle, Spinner, Count } from '../components/ui';
 import { isDone, isMissing } from '../lib/assignmentState';
 import { useAuth } from '../context/AuthContext';
 import { useDatedWork, useUndatedWork, useUnreadWork, useVisibleCourses, useWithScores } from '../hooks/useCanvasData';
 import { formatDay } from '../lib/format';
 import { onePerAssignment, workSpan, type PlannedAssignment } from '../lib/plannerWork';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 import { useKept } from '../context/TrailContext';
 import { Segmented } from '../components/Segmented';
 
@@ -18,7 +19,7 @@ export function AssignmentsPage() {
 
   if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
   if (!courses.data) return <Spinner />;
-  if (courses.data.length === 0) return <EmptyCard>{t('No courses to show. Pick some under “Choose courses”.')}</EmptyCard>;
+  if (courses.data.length === 0) return <NoCourses />;
 
   return (
     <>
@@ -69,7 +70,7 @@ function AllAssignments({ courses }: { courses: Course[] }) {
       </>
     ),
   });
-  const tabs = [option('pending', t('Pending')), option('missing', t('Missing')), option('done', t('Done'))];
+  const tabs = [option('pending', t('Pending')), option('missing', tc('Missing', 'many')), option('done', t('Done'))];
   return (
     <>
       {/* Under 360 px in smaller letters and closer together, or Portuguese does not fit. */}

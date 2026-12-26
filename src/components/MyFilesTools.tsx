@@ -185,7 +185,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
         </button>
       </span>
       {(mode || error) && (
-        <div className="min-w-0 basis-full space-y-2 pb-1 pl-7">
+        <div className="relative min-w-0 basis-full space-y-2 pb-1 pl-7">
           {mode === 'rename' && (
             <form onSubmit={rename} className={actionsClass}>
               <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus aria-label={t('New name')} className={`min-w-0 flex-1 px-3 py-1.5 ${fieldClass}`} />

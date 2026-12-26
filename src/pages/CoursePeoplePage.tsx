@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { MessagePersonLink } from '../components/MessagePersonLink';
 import { PullDown } from '../components/PullDown';
-import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, linkClass } from '../components/ui';
+import { buttonClass, Card, pillClass, EmptyState, ErrorMessage, Spinner, linkClass, rowLinkClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { PEOPLE_SEARCH_MAX, STUDENTS_FIRST } from '../api/canvas';
 import { loadCoursePeople } from '../extension/bridge';
@@ -210,8 +210,14 @@ function PeopleList() {
             </thead>
             <tbody className="divide-y divide-separator">
               {shown.slice(0, limit).map((p) => (
-                <tr key={p.id}>
-                  <td className="py-2 pr-3">
+                // The name's area fills only its own cell (rowLinkClass): on a touch screen the other cells open the person too.
+                <tr
+                  key={p.id}
+                  onClick={(e) => {
+                    if (!(e.target as Element).closest('a, button') && window.matchMedia?.('(pointer: coarse)').matches) setCard(p);
+                  }}
+                >
+                  <td className="relative py-2 pr-3">
                     <span className="flex items-center gap-2.5">
                       <PersonAvatar person={p} />
                       <span className="min-w-0">
@@ -219,7 +225,7 @@ function PeopleList() {
                           type="button"
                           onClick={() => setCard(p)}
                           aria-label={t('Open the profile of {name}', { name: p.name })}
-                          className="block max-w-full truncate text-left font-medium hover:underline"
+                          className={`block max-w-full truncate text-left font-medium hover:underline ${rowLinkClass}`}
                         >
                           {p.name}
                           {p.self && <span className="ml-1.5 text-xs font-normal text-muted">({t('you')})</span>}
