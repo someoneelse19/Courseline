@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, Course, PlannerItem } from '../api/types';
+import { stubPhone } from '../test/phoneScreen';
 import { dropdown } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -46,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 const show = () => act(() => root.render(<MemoryRouter><TodoCard courses={courses} /></MemoryRouter>));
 const type = (el: HTMLInputElement, value: string) => {
@@ -95,5 +97,22 @@ describe('To do: notes', () => {
     await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click());
     expect(host.querySelector('input[aria-label="Note"]')).not.toBeNull();
     expect(host.textContent).toContain('Refused');
+  });
+});
+
+describe('To do: adding a note on a phone', () => {
+  it('starts from the + in the title row, and turning the phone keeps the form and its text', async () => {
+    const phone = stubPhone();
+    show();
+    const plus = host.querySelector<HTMLButtonElement>('h2 + button')!;
+    expect(plus.title).toBe('Add a note');
+    act(() => plus.click());
+    expect(host.querySelector('h2 + button')).toBeNull();
+    const title = () => host.querySelector<HTMLInputElement>('input[aria-label="Note"]')!;
+    act(() => type(title(), 'Buy goggles'));
+    const field = title();
+    await phone.turn(true);
+    expect(title()).toBe(field);
+    expect(field.value).toBe('Buy goggles');
   });
 });

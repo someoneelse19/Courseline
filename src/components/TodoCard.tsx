@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course, PlannerItem } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
+import { usePhone } from '../hooks/usePhone';
 import { useMissingSubmissions, usePlannerItems } from '../hooks/useCanvasData';
 import { t, tc } from '../i18n';
 import { dateKey } from '../lib/calendar';
 import { isPlannerDone, plannerRoute, plannerTitle, upcomingTodo } from '../lib/dashboard';
 import { formatDue } from '../lib/format';
 import { canvasLink, canvasLinkRoute } from '../lib/html';
+import { AddButton } from './AddButton';
 import { UiIcon } from './icons';
 import { Select } from './Select';
 import { ask, discardFirst } from './Question';
@@ -21,7 +23,8 @@ const TODO_DAYS = 7;
 /**
  * The dashboard's To do: past-due work not handed in (Missing), then Canvas's planner for the next week (assignments,
  * quizzes, discussions, pages, the student's notes), each with a checkbox that marks it done in Canvas; notes can be
- * changed or deleted, and a form adds one. Token mode only; hidden when the school has no planner.
+ * changed or deleted, and a form adds one: from the end of the card, or on a phone from a + in its title's line, with the
+ * form right under it. Token mode only; hidden when the school has no planner.
  */
 export function TodoCard({ courses }: { courses: Course[] }) {
   const { source } = useAuth();
@@ -29,13 +32,17 @@ export function TodoCard({ courses }: { courses: Course[] }) {
   const start = dateKey(now);
   const end = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + TODO_DAYS + 1));
   const items = usePlannerItems(start, end);
+  const phone = usePhone();
+  const [adding, setAdding] = useState(false);
 
   if (source !== 'token' || items.data === null) return null;
   return (
-    <Card title={t('To do')} className="mb-4 md:mb-6">
-      <MissingWork courses={courses} />
-      {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} onChange={items.refetch} />}
-      <NewNote courses={courses} onAdded={items.refetch} />
+    <Card title={t('To do')} action={phone && !adding && <AddButton label={t('Add a note')} inCard onClick={() => setAdding(true)} />} className="mb-4 md:mb-6">
+      <div className="flex flex-col">
+        <MissingWork courses={courses} />
+        {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} onChange={items.refetch} />}
+        <NewNote courses={courses} open={adding} onOpen={setAdding} onAdded={items.refetch} />
+      </div>
     </Card>
   );
 }
@@ -192,21 +199,24 @@ function noteDay(item: PlannerItem): string {
 }
 
 /** "Add a note": a title, a day and, optionally, a course; saved to Canvas's planner. */
-export function NewNote({ courses, onAdded }: { courses: Course[]; onAdded: () => void }) {
-  const [open, setOpen] = useState(false);
+function NewNote({ courses, open, onOpen, onAdded }: { courses: Course[]; open: boolean; onOpen: (open: boolean) => void; onAdded: () => void }) {
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className={`mt-3 ${ghostEndClass}`}>
-        {t('Add a note')}
-      </button>
+      // On a phone, the + in the card's title row.
+      <div className="max-md:hidden">
+        <button type="button" onClick={() => onOpen(true)} className={`mt-3 ${ghostEndClass}`}>
+          {t('Add a note')}
+        </button>
+      </div>
     );
   return (
-    <div className="mt-3 rounded-lg bg-surface-2 p-3">
+    // First on a phone, under the + that opened it; the same form if the phone is turned.
+    <div className="mt-3 max-md:order-first max-md:mb-3 max-md:mt-0 rounded-lg bg-surface-2 p-3">
       <AddNoteForm
         courses={courses}
-        onCancel={() => setOpen(false)}
+        onCancel={() => onOpen(false)}
         onAdded={() => {
-          setOpen(false);
+          onOpen(false);
           onAdded();
         }}
       />
