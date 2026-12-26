@@ -142,8 +142,9 @@ export function RemoveButton({ label, onClick, disabled, onAccent }: { label: st
 /**
  * Back to the screen the student came from (context/TrailContext.tsx): a chevron and that screen's name, above the
  * title. `to` and `children`: the list this screen belongs to, for when it was opened directly. Beside a title, use `BackRow`.
+ * `onColor`: white, on a colored banner.
  */
-export function BackLink({ to, children, arrow }: { to: string; children: ReactNode; arrow?: 'item' | 'page' }) {
+export function BackLink({ to, children, arrow, onColor }: { to: string; children: ReactNode; arrow?: 'item' | 'page'; onColor?: boolean }) {
   const back = useBack(to);
   // after: a tap 36 px high, mostly above it, so that the title below keeps its own; on a phone, 44 px.
   const tap = "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-bottom-1 pointer-coarse:after:-top-3 pointer-coarse:after:content-['']";
@@ -152,7 +153,7 @@ export function BackLink({ to, children, arrow }: { to: string; children: ReactN
     ? `max-md:-ml-2 max-md:h-[1lh] max-md:w-8 max-md:shrink-0 max-md:justify-center max-md:pointer-coarse:after:-bottom-2.5 max-md:pointer-coarse:after:-left-2 max-md:pointer-coarse:after:-right-1 ${arrow === 'page' ? 'max-md:text-2xl' : 'max-md:text-lg max-md:leading-tight'}`
     : 'max-md:pointer-coarse:after:-bottom-3';
   return (
-    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm ${tap} ${alone} ${linkClass}`}>
+    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm ${tap} ${alone} ${onColor ? 'text-white' : linkClass}`}>
       <UiIcon name="chevronLeft" className={arrow ? 'h-4 w-4 max-md:h-6 max-md:w-6' : 'h-4 w-4'} />
       <span className={arrow && 'max-md:sr-only'}>{back.label ?? children}</span>
     </Link>

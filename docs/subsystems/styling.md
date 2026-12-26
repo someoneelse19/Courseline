@@ -164,7 +164,7 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
   discussion, a quiz, a page) has `itemTitleClass`. Messages' title is smaller on a phone, where it shares a row with buttons.
   On a phone the first kind is in the top bar, a course's too ([phones](phones.md)).
 - **The top of a page:** Back above the title (`BackRow`; on a phone an arrow at the start of the title's line), then the title, then its actions as gray buttons (`buttonClass()`). A
-  community also keeps a banner in its color, around its icon and title.
+  community also keeps a banner in its color, around its icon and title (on a phone, around the way back, the title and a "…" menu with its actions).
 - **Rows:** posts are `Topic` and people have `PersonAvatar` and `MessagePersonLink` wherever they are listed (a course, a
   group, a community). A post's preview is cut by `previewText`, at a word. Finished work is faded in every list (`isFaded`).
 - **Dates:** when something is due is `formatDue` (day and time) everywhere, but for the Grades table on a window

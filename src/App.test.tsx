@@ -18,6 +18,7 @@ import { resetWelcome } from './lib/welcome';
 import { forgetUnsent } from './lib/unsent';
 import { choose, dropdown } from './test/select';
 import { pressShiftEnter } from './test/keys';
+import { stubPhone } from './test/phoneScreen';
 
 // Smoke test for the screens: every route renders against a small fake Canvas, through the real providers,
 // cache and lazy-loaded pages. It checks the screens come up with their data, not how they look.
@@ -410,6 +411,28 @@ describe('communities', () => {
     expect(host.querySelector('main')!.textContent).not.toContain('Current grade');
     expect(host.textContent).not.toContain('Activities'); // it has no assignments
     expect(host.querySelector('a[href="https://school.test/courses/2"]')).not.toBeNull();
+  }, 15_000);
+
+  it('a community on a phone: its name with the way back, and what can be done with it in a menu', async () => {
+    stubPhone();
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    await show('/communities/2');
+    await until('News', 'Extended opening hours');
+    const main = host.querySelector('main')!;
+    expect(main.querySelector('header a')!.textContent).toBe('Communities');
+    expect([...host.querySelectorAll('h1')].map((h) => h.textContent)).toEqual(['Biblioteca Campus Madrid']);
+    expect(main.textContent).not.toContain('Hide from feed');
+    const more = host.querySelector<HTMLElement>('button[aria-label="More actions"]')!;
+    const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    await act(async () => more.click());
+    expect(items().map((i) => i.textContent)).toEqual(['Hide from feed', 'Not a community', 'Course view', 'Open in Canvas']);
+    await act(async () => items()[3].click());
+    expect(opened).toHaveBeenCalledWith('https://school.test/courses/2', '_blank', 'noopener,noreferrer');
+    await act(async () => more.click());
+    await act(async () => items()[0].click());
+    await act(async () => more.click());
+    expect(items()[0].textContent).toBe('Show in feed');
+    opened.mockRestore();
   }, 15_000);
 
   it('opening the feed marks the posts Canvas has unread as read there too', async () => {
