@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom';
 import { ToolCard } from '../components/ToolCard';
-import { BackLink, Card, ErrorMessage, Spinner } from '../components/ui';
+import { BackLink, Card, Spinner, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignments } from '../hooks/useCanvasData';
 import { t } from '../i18n';
@@ -16,7 +16,7 @@ export function QuizRedirect() {
   const { baseUrl, source } = useAuth();
   const assignments = useAssignments(courseId);
 
-  if (assignments.error && !assignments.data) return <ErrorMessage error={assignments.error} onRetry={assignments.refetch} />;
+  if (assignments.error && !assignments.data) return <LoadError to={`/courses/${courseId}`} label={t('Pages')} error={assignments.error} onRetry={assignments.refetch} />;
   if (!assignments.data) return <Spinner />;
   const a = assignments.data.find((x) => x.quiz_id != null && Number(x.quiz_id) === quizId);
   if (a) return <Navigate to={`/courses/${courseId}/assignments/${a.id}`} replace />;

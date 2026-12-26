@@ -239,6 +239,18 @@ export function ErrorMessage({ error, onRetry, busy, action }: { error: Error; o
   );
 }
 
+/** All that a page inside another has to say when Canvas does not give it: the way back (as in `BackLink`), then what went wrong. */
+export function LoadError({ to, label, error, onRetry }: { to: string; label: ReactNode; error: Error; onRetry: () => void }) {
+  return (
+    <>
+      <BackLink to={to}>{label}</BackLink>
+      <div className="mt-3">
+        <ErrorMessage error={error} onRetry={onRetry} />
+      </div>
+    </>
+  );
+}
+
 /** A card: white on the gray page in light mode (no outline), a step lighter than the black page in dark mode. */
 export const cardClass = 'rounded-xl border border-edge bg-surface';
 

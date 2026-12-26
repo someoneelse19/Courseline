@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, BackRow, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass, stackClass } from '../components/ui';
+import { BackLink, BackRow, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass, stackClass, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -237,11 +237,11 @@ export function GroupPage() {
 
   return (
     <>
-      {(source !== 'token' || !group.data) && <BackLink to="/groups">{t('Groups')}</BackLink>}
+      {(source !== 'token' || (!group.data && !group.error)) && <BackLink to="/groups">{t('Groups')}</BackLink>}
       {source !== 'token' ? (
         <NeedsToken className="mt-3" />
       ) : group.error ? (
-        <ErrorMessage error={group.error} onRetry={group.refetch} />
+        <LoadError to="/groups" label={t('Groups')} error={group.error} onRetry={group.refetch} />
       ) : !group.data ? (
         <Spinner />
       ) : (

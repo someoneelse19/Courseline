@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { QuizSubmission } from '../../api/types';
 import { ToolCard } from '../../components/ToolCard';
-import { actionsClass, BackRow, buttonClass, Card, EmptyState, ErrorMessage, Spinner, itemTitleClass } from '../../components/ui';
+import { actionsClass, BackRow, buttonClass, Card, EmptyState, Spinner, itemTitleClass, LoadError } from '../../components/ui';
 import { HtmlContent } from '../../components/HtmlContent';
 import { useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
@@ -44,8 +44,8 @@ export function QuizTakePage() {
   );
 
   if (source !== 'token') return inCanvas(t('Taking a quiz in Courseline needs a Canvas access token. Open it in Canvas, or add a token in Settings → Account.'));
-  if (quiz.error) return <ErrorMessage error={quiz.error} onRetry={quiz.refetch} />;
-  if (submissions.error) return <ErrorMessage error={submissions.error} onRetry={submissions.refetch} />;
+  if (quiz.error) return <LoadError {...back} error={quiz.error} onRetry={quiz.refetch} />;
+  if (submissions.error) return <LoadError {...back} error={submissions.error} onRetry={submissions.refetch} />;
   if (!q || !submissions.data) return <Spinner />;
 
   const attempts = attemptsOf(q, submissions.data);

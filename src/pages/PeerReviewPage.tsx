@@ -7,7 +7,7 @@ import { Attachments } from '../components/Attachments';
 import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, BackRow, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
+import { BackLink, BackRow, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass, stackClass, LoadError } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -46,7 +46,7 @@ export function PeerReviewPage() {
       </>
     );
   }
-  if (assignment.error) return <ErrorMessage error={assignment.error} onRetry={assignment.refetch} />;
+  if (assignment.error) return <LoadError to={back} label={t('Back to the assignment')} error={assignment.error} onRetry={assignment.refetch} />;
   if (!assignment.data) return <Spinner />;
   const a = assignment.data;
   const task = tasks.data ? taskFor(tasks.data, who) : undefined;

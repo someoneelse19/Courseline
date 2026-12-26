@@ -6,7 +6,7 @@ import { HtmlContent } from '../components/HtmlContent';
 import { CourseIconShape, UiIcon } from '../components/icons';
 import { Menu } from '../components/Menu';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, ErrorMessage, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass, stackClass, tapAreaClass } from '../components/ui';
+import { Card, EmptyState, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass, stackClass, tapAreaClass, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -222,7 +222,7 @@ export function CommunityPage() {
     [discussions.data],
   );
 
-  if (course.error) return <ErrorMessage error={course.error} onRetry={course.refetch} />;
+  if (course.error) return <LoadError to="/communities" label={t('Communities')} error={course.error} onRetry={course.refetch} />;
   if (!course.data) return <Spinner />;
 
   const name = course.data.name ?? t('Course {id}', { id: courseId });

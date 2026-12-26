@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackRow, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass } from '../components/ui';
+import { BackRow, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass, BackLink } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { BarAction } from '../context/BarContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
@@ -36,6 +36,8 @@ export function MyFilesPage() {
 
   return (
     <>
+      {/* A folder Canvas does not give has no name to show: the way back stands alone. */}
+      {error && folderId !== null && <BackLink to="/files">{t('My files')}</BackLink>}
       {/* A phone's top bar has the title of the page itself, and its buttons; a folder's stay with its way back. */}
       {trail.length > 1 ? (
         <BackRow to={trail.length > 2 ? `/files?folder=${parent}` : '/files'} label={trail[trail.length - 2]} size="page">
@@ -55,7 +57,9 @@ export function MyFilesPage() {
       {!token ? (
         <EmptyCard>{t('My files need a Canvas access token.')}</EmptyCard>
       ) : error ? (
-        <ErrorMessage error={error} onRetry={refetch} />
+        <div className={folderId !== null ? 'max-md:mt-3' : ''}>
+          <ErrorMessage error={error} onRetry={refetch} />
+        </div>
       ) : !data ? (
         <Spinner />
       ) : (

@@ -165,6 +165,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 - **Titles:** a page, course, group or community has `pageTitleClass` (`PageTitle`); one thing inside it (an assignment, a
   discussion, a quiz, a page) has `itemTitleClass`. Messages' title is smaller on a phone, where it shares a row with buttons.
   On a phone the first kind is in the top bar, a course's too ([phones](phones.md)).
+  The first kind is the page's one `<h1>`, and the second an `<h2>` under a course's; in a group or a community, whose own
+  name is not on the page, a post's title is the `<h1>` (`TopicPage`).
 - **The top of a page:** Back above the title (`BackRow`; on a phone an arrow at the start of the title's line), then the title, then its actions as gray buttons (`buttonClass()`). A
   community also keeps a banner in its color, around its icon and title (on a phone, around the way back, the title and a "…" menu with its actions).
 - **Rows:** posts are `Topic` and people have `PersonAvatar` and `MessagePersonLink` wherever they are listed (a course, a
@@ -176,7 +178,7 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 - **Dates:** when something is due is `formatDue` (day and time) everywhere, but for the Grades table on a window
   under 1024 px, which has no room for the time; `formatDay` is for days that have no time.
 - **Nothing here:** a page with nothing to show says so in a card (`EmptyCard`); inside a card that is already there, `EmptyState`.
-- **Something failed:** `ErrorMessage`. With `action` when it follows something the student did, so a screen reader says it at
+- **Something failed:** `ErrorMessage`; when it is all a page about one thing has to show, `LoadError`, with the way back above it. With `action` when it follows something the student did, so a screen reader says it at
   once (`role="alert"`); without it for what fails while a page loads.
 
 ## Dropdowns
