@@ -3,7 +3,7 @@ import type { AppointmentGroup, CalendarEvent, Group } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useUnsaved, type Typed } from '../context/TrailContext';
 import { getLocale, t } from '../i18n';
-import { eventTime, inSeries, openSlots, moveEnd, moveStart, newEventFields, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, sheetGroups, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
+import { daysText, eventTime, inSeries, openSlots, moveEnd, moveStart, newEventFields, personalEventFields, personalEventInput, REPEAT_MAX, REPEATS, sheetFull, sheetGroups, type Booking, type PersonalEventFields, type Repeat } from '../lib/calendar';
 import { Select } from './Select';
 import { ask, discardFirst } from './Question';
 import { changedInCanvas, TypedBack } from './TypedBack';
@@ -15,7 +15,8 @@ import { OpenInCanvas } from './OpenInCanvas';
 /** At most this many open slots per sheet; the rest are in Canvas. */
 const SLOTS_SHOWN = 8;
 
-const slotDay = (e: CalendarEvent) => (e.start_at ? new Date(e.start_at).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '');
+/** A slot's day, or its days when it lasts several whole ones (its time is then "All day"). */
+const slotDay = (e: CalendarEvent) => daysText(e) ?? (e.start_at ? new Date(e.start_at).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '');
 
 /**
  * "Sign-up slots": each sheet the student can book, its open slots, and Reserve (with a confirm). A sheet booked by

@@ -4,7 +4,7 @@ import { useAssignments, useCalendarEvents, useCourse } from '../hooks/useCanvas
 import { usePhone } from '../hooks/usePhone';
 import { getLocale, t } from '../i18n';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
-import { eventTime, keyDate, summaryDays, summaryRange } from '../lib/calendar';
+import { daysText, eventTime, keyDate, summaryDays, summaryRange } from '../lib/calendar';
 import { withClock } from '../lib/systemClock';
 import { Card, EmptyState, rowsClass, Spinner } from './ui';
 
@@ -25,6 +25,7 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
   const phone = usePhone();
   type Item = (typeof days)[number]['items'][number];
   const dayText = (day: string | null) => (day ? keyDate(day).toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : t('No date'));
+  const several = (item?: Item) => (item?.event ? daysText(item.event) : null);
   const timeText = (item: Item) => (item.event ? eventTime(item.event) : item.at ? t('Due {time}', { time: time(item.at) }) : '');
   const name = (item: Item): ReactNode =>
     item.assignment ? (
@@ -53,7 +54,7 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
             items.map((item) => (
               <li key={`${day}:${item.kind}:${item.id}`} className="py-2 text-sm">
                 {name(item)}
-                <span className="block pl-4 text-xs text-muted">{[dayText(day), timeText(item)].filter(Boolean).join(' · ')}</span>
+                <span className="block pl-4 text-xs text-muted">{[several(item) ?? dayText(day), timeText(item)].filter(Boolean).join(' · ')}</span>
               </li>
             )),
           )}
@@ -72,7 +73,8 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
               items.map((item, i) => (
                 <tr key={`${day}:${item.kind}:${item.id}`} className={i === 0 ? 'border-t border-separator align-top' : 'align-top'}>
                   <td className="py-1.5 pr-3 text-muted">
-                    {i === 0 && dayText(day)}
+                    {/* The day once, for all of its rows, but an event of several days gives its own. */}
+                    {several(item) ?? ((i === 0 || several(items[i - 1])) && dayText(day))}
                   </td>
                   <td className="py-1.5 pr-3">
                     {name(item)}

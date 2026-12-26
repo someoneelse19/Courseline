@@ -72,6 +72,14 @@ export function lastWholeDay(e: { start_at: string | null; end_at: string | null
   return midnight(start) && midnight(end) && dateKey(end) > dateKey(start) ? addDays(dateKey(end), -1) : null;
 }
 
+/** The days of an event that lasts several whole ones ("Mon, Oct 5, 2026 – Wed, Oct 7, 2026"; its time is "All day"); null for others. */
+export function daysText(e: { start_at: string | null; end_at: string | null }): string | null {
+  const [first, last] = [e.start_at && dateKey(new Date(e.start_at)), lastWholeDay(e)];
+  if (!first || !last || first === last) return null;
+  const text = (day: string) => keyDate(day).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return `${text(first)} – ${text(last)}`;
+}
+
 /** Items under each day they fall on. */
 export function byDayOf<T>(items: readonly T[], daysOf: (item: T) => string[]): Map<string, T[]> {
   const map = new Map<string, T[]>();
@@ -96,9 +104,9 @@ export function groupIdFromContext(code: string | null | undefined): number | nu
   return m ? Number(m[1]) : null;
 }
 
-/** "All day", or "10:00 – 11:30" (with the day when it ends on another one). */
+/** "All day" (from one midnight to another too: `daysText`), or "10:00 – 11:30" (with the day when it ends on another one). */
 export function eventTime(e: Pick<CalendarEvent, 'all_day' | 'start_at' | 'end_at'>): string {
-  if (e.all_day || !e.start_at) return t('All day');
+  if (e.all_day || !e.start_at || lastWholeDay(e)) return t('All day');
   const locale = getLocale();
   const start = new Date(e.start_at);
   const time = (d: Date) => d.toLocaleTimeString(locale, withClock({ hour: 'numeric', minute: '2-digit' }));
@@ -294,12 +302,12 @@ export interface SummaryItem {
   assignment?: Assignment;
 }
 
-/** The course summary's days, oldest first, each with its items by time (all-day events first); undated work last, day "". */
+/** The course summary's days, oldest first, each with its items by time (all-day events first); an event of several days once, on its first; undated work last, day "". */
 export function summaryDays(assignments: readonly Assignment[], events: readonly CalendarEvent[]): { day: string; items: SummaryItem[] }[] {
   const byDay = new Map<string, SummaryItem[]>();
   const add = (day: string, item: SummaryItem) => byDay.set(day, [...(byDay.get(day) ?? []), item]);
   for (const a of assignments) add(a.due_at ? dateKey(new Date(a.due_at)) : '', { kind: 'assignment', id: Number(a.id), title: a.name, at: a.due_at ?? null, assignment: a });
-  for (const e of events) for (const day of eventDays(e).slice(0, 1)) add(day, { kind: 'event', id: Number(e.id), title: e.title, at: e.start_at, allDay: !!e.all_day, event: e });
+  for (const e of events) for (const day of eventDays(e).slice(0, 1)) add(day, { kind: 'event', id: Number(e.id), title: e.title, at: e.start_at, allDay: !!e.all_day || !!lastWholeDay(e), event: e });
   const order = (x: SummaryItem) => (x.allDay ? '' : (x.at ?? '~'));
   return [...byDay.entries()]
     .map(([day, items]) => ({ day, items: items.sort((a, b) => order(a).localeCompare(order(b)) || a.title.localeCompare(b.title)) }))

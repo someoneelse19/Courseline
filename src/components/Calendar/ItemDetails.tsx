@@ -4,7 +4,7 @@ import type { Assignment, CalendarEvent, Course, PlannerNote } from '../../api/t
 import { useApi } from '../../context/AuthContext';
 import { useCalendarRefresh, useRemoveEvent, type CalendarSources } from '../../hooks/useCalendarRange';
 import { t } from '../../i18n';
-import { dateKey, eventTime, inSeries, isOwnPersonalEvent, keyDate, lastWholeDay } from '../../lib/calendar';
+import { dateKey, daysText, eventTime, inSeries, isOwnPersonalEvent } from '../../lib/calendar';
 import type { CalItem } from '../../lib/calendarLayout';
 import { formatPoints } from '../../lib/format';
 import { assignmentStatus } from '../AssignmentList';
@@ -61,7 +61,6 @@ function Heading({ title, color, calendar, children }: { title: string; color: s
 }
 
 const dayOf = (iso: string) => dayLabel(new Date(iso), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-const shortDay = (d: Date) => dayLabel(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 
 /** An event's details; `onClose` missing: only shown (the Undated card's). */
 export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, onClose }: { event: CalendarEvent; color: string; sources: CalendarSources; cancels?: ReadonlyMap<number, number>; onClose?: () => void }) {
@@ -75,7 +74,6 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
   const series = inSeries(e);
   const place = [e.location_name, e.location_address].filter(Boolean).join(', ');
   const dated = !!(e.start_at || e.all_day);
-  const last = lastWholeDay(e);
   const day = e.all_day && e.all_day_date ? `${e.all_day_date}T12:00:00` : e.start_at;
 
   const removeIt = async () => {
@@ -108,8 +106,8 @@ export function EventDetails({ event: e, color, sources, cancels = NO_BOOKINGS, 
       <Heading title={e.title} color={color} calendar={[booked ? t('Your booking') : null, eventPlace(e) ?? (e.context_code.startsWith('user_') ? t('My events') : ''), series ? t('Repeats') : null].filter(Boolean).join(' · ')}>
         <p className="mt-2">
           {!dated && t('No date')}
-          {day && <span className="block first-letter:uppercase">{last && last !== dateKey(new Date(day)) ? `${shortDay(new Date(day))} – ${shortDay(keyDate(last))}` : dayOf(day)}</span>}
-          {dated && <span className="block text-muted">{last ? t('All day') : eventTime(e)}</span>}
+          {day && <span className="block first-letter:uppercase">{daysText(e) ?? dayOf(day)}</span>}
+          {dated && <span className="block text-muted">{eventTime(e)}</span>}
         </p>
         {place && <p className="mt-2 text-muted">{place}</p>}
       </Heading>

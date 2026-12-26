@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { summaryDays, summaryRange, sheetGroups, groupIdFromContext, addDays, lastWholeDay, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, moveEnd, moveStart, newEventFields, newItemFields, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings, type PersonalEventFields } from './calendar';
+import { daysText, summaryDays, summaryRange, sheetGroups, groupIdFromContext, addDays, lastWholeDay, weekOf, byDayOf, calendarContexts, dateKey, eventDays, eventTime, gridRange, isOwnPersonalEvent, localInputValue, monthGrid, moveEnd, moveStart, newEventFields, newItemFields, openSlots, ownBookings, personalEventFields, personalEventInput, repeatRule, inSeries, sheetFull, withBookings, type PersonalEventFields } from './calendar';
 import type { AppointmentGroup, CalendarEvent } from '../api/types';
 
 describe('monthGrid', () => {
@@ -203,6 +203,13 @@ describe('lastWholeDay', () => {
     expect(lastWholeDay({ start_at: at(8), end_at: at(8) })).toBeNull();
     expect(lastWholeDay({ start_at: null, end_at: null })).toBeNull();
   });
+  it('gives the days of an event of several, whose time is All day', () => {
+    expect(daysText({ start_at: at(8), end_at: at(10) })).toBe('Thu, Oct 8, 2026 – Fri, Oct 9, 2026');
+    expect(eventTime({ start_at: at(8), end_at: at(10) })).toBe('All day');
+    expect([daysText({ start_at: at(8), end_at: at(9) }), eventTime({ start_at: at(8), end_at: at(9) })]).toEqual([null, 'All day']);
+    expect(daysText({ start_at: at(8, 9), end_at: at(10) })).toBeNull();
+    expect(eventTime({ start_at: at(8, 9), end_at: at(10) })).not.toBe('All day');
+  });
 });
 
 describe('group calendars', () => {
@@ -236,6 +243,11 @@ describe('course summary', () => {
       ['2026-10-05', ['Holiday', 'Midterm', 'Essay']],
       ['', ['Reading log']],
     ]);
+  });
+  it('lists an event of several whole days once, first on its first day', () => {
+    const trip = { ...e(12, 'Field trip', new Date(2026, 9, 5).toISOString()), end_at: new Date(2026, 9, 8).toISOString() };
+    const days = summaryDays([a(1, 'Essay', new Date(2026, 9, 6, 12).toISOString())], [e(10, 'Midterm', new Date(2026, 9, 5, 10).toISOString()), trip]);
+    expect(days.map((d) => [d.day, d.items.map((i) => i.title)])).toEqual([['2026-10-05', ['Field trip', 'Midterm']], ['2026-10-06', ['Essay']]]);
   });
 
   it('asks for the course’s dates, widened to its work, or a year around now', () => {

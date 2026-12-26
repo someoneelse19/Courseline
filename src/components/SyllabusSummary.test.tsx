@@ -7,12 +7,15 @@ import { stubPhone } from '../test/phoneScreen';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const asked: string[][] = [];
+/** Events besides the midterm. */
+let more: object[] = [];
+const midnight = (day: number) => new Date(2026, 9, day).toISOString();
 vi.mock('../hooks/useCanvasData', () => ({
   useCourse: () => ({ data: { id: 1, name: 'Biology', start_at: '2026-09-01T00:00:00Z', end_at: '2026-12-20T00:00:00Z' } }),
   useAssignments: () => ({ data: [{ id: 7, name: 'Lab report', course_id: 1, due_at: new Date(2026, 9, 2, 23, 59).toISOString() }] }),
   useCalendarEvents: (codes: string[]) => {
     asked.push(codes);
-    return { data: codes.length ? [{ id: 10, title: 'Midterm', start_at: new Date(2026, 9, 5, 10).toISOString(), end_at: new Date(2026, 9, 5, 12).toISOString(), context_code: 'course_1' }] : [], loading: false };
+    return { data: codes.length ? [{ id: 10, title: 'Midterm', start_at: new Date(2026, 9, 5, 10).toISOString(), end_at: new Date(2026, 9, 5, 12).toISOString(), context_code: 'course_1' }, ...more] : [], loading: false };
   },
 }));
 const { SyllabusSummary } = await import('./SyllabusSummary');
@@ -27,6 +30,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  more = [];
   vi.unstubAllGlobals();
 });
 
@@ -50,5 +54,35 @@ describe('SyllabusSummary', () => {
     expect(rows[0]).toMatch(/^Lab report.*Oct 2, 2026 · Due \d/);
     expect(rows[1]).toMatch(/^Midterm.*Oct 5, 2026 · /);
     expect(host.querySelector('li a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
+  });
+
+  describe('events of whole days', () => {
+    beforeEach(() => {
+      more = [
+        { id: 11, title: 'Field trip', start_at: midnight(5), end_at: midnight(8), context_code: 'course_1' },
+        { id: 12, title: 'Open day', start_at: midnight(9), end_at: midnight(10), context_code: 'course_1' },
+      ];
+    });
+    const show = () => act(() => root.render(<MemoryRouter><SyllabusSummary courseId={1} /></MemoryRouter>));
+
+    it('have their days and All day in the table, and the others their own day', () => {
+      show();
+      const rows = [...host.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent!));
+      expect(rows.map((r) => r.slice(0, 2))).toEqual([
+        ['Fri, Oct 2, 2026', 'Lab report'],
+        ['Mon, Oct 5, 2026 – Wed, Oct 7, 2026', 'Field trip'],
+        ['Mon, Oct 5, 2026', 'Midterm'],
+        ['Fri, Oct 9, 2026', 'Open day'],
+      ]);
+      expect([rows[1][2], rows[3][2]]).toEqual(['All day', 'All day']);
+    });
+
+    it('and in a phone’s list', () => {
+      stubPhone();
+      show();
+      const rows = [...host.querySelectorAll('li')].map((r) => r.textContent!);
+      expect(rows[1]).toBe('Field tripMon, Oct 5, 2026 – Wed, Oct 7, 2026 · All day');
+      expect(rows[3]).toBe('Open dayFri, Oct 9, 2026 · All day');
+    });
   });
 });
