@@ -37,10 +37,10 @@
 }
 
 @theme {
-  /* Messages shows the list beside a conversation (with the sidebar) from `panes:` (820 px, an upright iPad), and one
+  /* Messages shows the list beside a conversation (with the sidebar) from `panes:` (810 px, an upright iPad), and one
      of the two at a time under it (`max-panes:`). From `roomy:` (960 px) the list has its full width; between the two
      (`panes:max-roomy:`) it is narrow. hooks/usePhone.ts has both widths too. */
-  --breakpoint-panes: 51.25rem;
+  --breakpoint-panes: 50.625rem;
   --breakpoint-roomy: 60rem;
   /* The accent color is user-configurable (Settings, src/lib/accent.ts): this scale reads CSS variables. */
   --color-accent-50: rgb(var(--accent-50));

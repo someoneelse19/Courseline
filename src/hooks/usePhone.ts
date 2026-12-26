@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 const PHONE = '(max-width: 47.99rem)';
 const NARROW_THREAD = '(max-width: 67.49rem)';
-const NARROW_LIST = '(min-width: 51.25rem) and (max-width: 59.99rem)';
+const NARROW_LIST = '(min-width: 50.625rem) and (max-width: 59.99rem)';
 
 const media = (query: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
 
