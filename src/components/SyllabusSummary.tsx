@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useAssignments, useCalendarEvents, useCourse } from '../hooks/useCanvasData';
 import { usePhone } from '../hooks/usePhone';
 import { getLocale, t } from '../i18n';
-import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
+import { assignmentTone, TONE_DOTS } from '../lib/assignmentState';
 import { dayText, daysText, eventTime, summaryDays, summaryRange } from '../lib/calendar';
 import { loadFailure } from '../lib/loadFailure';
 import { withClock } from '../lib/systemClock';
@@ -31,7 +31,7 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
   const name = (item: Item): ReactNode =>
     item.assignment ? (
       <span className="flex items-center gap-2">
-        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${TONE_CLASSES[assignmentTone(item.assignment)]}`} />
+        <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${TONE_DOTS[assignmentTone(item.assignment)]}`} />
         <Link to={`/courses/${courseId}/assignments/${item.id}`} className="font-medium hover:underline">
           {item.title}
         </Link>

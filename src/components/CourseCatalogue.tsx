@@ -9,14 +9,14 @@ import type { CatalogueCourse } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { useCourseCatalogue } from '../hooks/useCanvasData';
 import { useSettled } from '../hooks/useSettled';
-import { formatDay } from '../lib/format';
+import { formatDay, formatDays } from '../lib/format';
 import { t } from '../i18n';
 import { Card, EmptyState, ErrorMessage, ExternalLabel, linkClass, rowsClass, Spinner } from './ui';
 import { SearchField } from './SearchField';
 
-/** "Sep 1, 2026 – Jan 31, 2027", "From Sep 1, 2026", or nothing. */
+/** "Sep 1, 2026 – Jan 31, 2027", "From Sep 1", or nothing. */
 function datesText(c: CatalogueCourse): string {
-  if (c.start_at && c.conclude_at) return `${formatDay(c.start_at)} – ${formatDay(c.conclude_at)}`;
+  if (c.start_at && c.conclude_at) return formatDays(c.start_at, c.conclude_at);
   if (c.start_at) return t('From {date}', { date: formatDay(c.start_at) });
   if (c.conclude_at) return t('Until {date}', { date: formatDay(c.conclude_at) });
   return '';

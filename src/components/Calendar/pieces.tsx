@@ -78,8 +78,21 @@ export function Bar({ item, starts = true, ends = true, open, onOpen }: { item: 
   );
 }
 
-/** One line: the mark, the name and, with room for both, the time at the right. */
-export function Line({ item, open, onOpen, time = true }: { item: CalItem; open: boolean; onOpen: OpenItem; time?: boolean }) {
+let ruler: CanvasRenderingContext2D | null | undefined;
+/** Whether a Line `width` px wide (0: not known) cuts the item's name, measured as Line draws it. */
+export function lineIsCut(item: CalItem, width: number): boolean {
+  if (width <= 0) return false;
+  ruler ??= document.createElement('canvas').getContext('2d');
+  if (!ruler) return false;
+  ruler.font = `11px ${getComputedStyle(document.body).fontFamily}`;
+  const inside = width - 8; // px-1
+  const mark = (item.kind === 'event' ? 3 : 12) + 4;
+  const time = inside >= 128 && item.start !== null ? ruler.measureText(shortTime(item.start)).width + 4 : 0;
+  return ruler.measureText(item.title).width > inside - mark - time;
+}
+
+/** One line: the mark, the name and, with room for both, the time at the right. `tall`: the name on two lines. */
+export function Line({ item, open, onOpen, time = true, tall = false }: { item: CalItem; open: boolean; onOpen: OpenItem; time?: boolean; tall?: boolean }) {
   const done = item.kind === 'work' && isDone(item.work);
   const missing = item.kind === 'work' && !done && assignmentTone(item.work) !== 'todo';
   return (
@@ -89,10 +102,16 @@ export function Line({ item, open, onOpen, time = true }: { item: CalItem; open:
       aria-label={itemLabel(item)}
       onClick={press(item, onOpen)}
       style={open ? boxStyle(item.color, true) : undefined}
-      className={`@container flex h-full w-full items-center gap-1 rounded px-1 text-left text-[11px] leading-[18px] ${open ? '' : 'hover:bg-fill'} ${item.kind === 'work' && isFaded(item.work) && !open ? 'opacity-60' : ''}`}
+      className={`@container flex h-full w-full ${tall ? 'items-start py-0.5' : 'items-center'} gap-1 rounded text-left text-[11px] ${tall ? 'pl-1 leading-[15px]' : 'px-1 leading-[18px]'} ${open ? '' : 'hover:bg-fill'} ${item.kind === 'work' && isFaded(item.work) && !open ? 'opacity-60' : ''}`}
     >
-      <ItemMark item={item} />
-      <span className={`min-w-0 flex-1 truncate ${missing && !open ? 'text-red-700 dark:text-red-400' : ''}`}>{item.title}</span>
+      {tall ? (
+        <span className="flex h-[15px] shrink-0 items-center">
+          <ItemMark item={item} />
+        </span>
+      ) : (
+        <ItemMark item={item} />
+      )}
+      <span className={`min-w-0 flex-1 ${tall ? 'line-clamp-2 wrap-break-word' : 'truncate'} ${missing && !open ? 'text-red-700 dark:text-red-400' : ''}`}>{item.title}</span>
       {time && item.start !== null && <span className={`hidden shrink-0 tabular-nums @[8rem]:inline ${open ? '' : 'text-muted'}`}>{shortTime(item.start)}</span>}
     </button>
   );

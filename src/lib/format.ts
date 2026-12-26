@@ -106,8 +106,18 @@ export function formatBytes(bytes: number | undefined): string {
   return `${formatNumber(bytes / 1024 / 1024, 1)} MB`;
 }
 
-export function formatDay(iso: string | null | undefined): string {
-  return iso ? new Date(iso).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const isThisYear = (iso: string) => new Date(iso).getFullYear() === new Date().getFullYear();
+
+/** "Oct 5", with the year when it is not this one (`year`: always, where it matters, as for an access token). */
+export function formatDay(iso: string | null | undefined, year?: boolean): string {
+  return iso ? new Date(iso).toLocaleDateString(getLocale(), { month: 'short', day: 'numeric', ...(year || !isThisYear(iso) ? { year: 'numeric' } : {}) }) : '';
+}
+
+/** "Sep 20 – Oct 13", or the one day. The year on both when either is not in this one. */
+export function formatDays(from: string, to: string | null | undefined): string {
+  const year = !isThisYear(from) || (!!to && !isThisYear(to));
+  const [first, last] = [formatDay(from, year), formatDay(to, year)];
+  return !last || first === last ? first : `${first} – ${last}`;
 }
 
 /** "5 minutes ago", "yesterday": relative time in the app's language. */

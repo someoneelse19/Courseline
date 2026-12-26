@@ -78,7 +78,7 @@ export function RecentHistory() {
       {/* The first read goes back three weeks, which takes Canvas a while: what is in shows meanwhile. */}
       {canvas.syncing && (
         <p className="mb-2 text-xs text-muted" role="status">
-          {canvas.record.reached ? t('Reading your Canvas history… back to {date} so far.', { date: formatDay(canvas.record.reached) }) : t('Reading your Canvas history…')}
+          {canvas.record.reached ? t('Reading your Canvas history… back to {date} so far.', { date: formatDay(canvas.record.reached, true) }) : t('Reading your Canvas history…')}
         </p>
       )}
       {canvas.error && <ErrorMessage error={canvas.error} />}

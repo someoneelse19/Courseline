@@ -145,11 +145,17 @@ export function TimeGrid({
                       aria-label={itemLabel(b.item)}
                       onDoubleClick={(e) => e.stopPropagation()}
                       onClick={(e) => onOpen(b.item, e.currentTarget.getBoundingClientRect())}
-                      className="absolute flex flex-col overflow-hidden rounded border-l-[3px] px-1.5 py-0.5 text-left leading-tight"
+                      className="@container absolute flex flex-col overflow-hidden rounded border-l-[3px] px-1.5 py-0.5 text-left leading-tight"
                       style={{ ...boxStyle(b.item.color, open), borderColor: b.item.color, top: (b.top / 60) * HOUR + 1, height, left: `calc(${(b.column / b.columns) * 100}% + 2px)`, width: `calc(${100 / b.columns}% - 4px)` }}
                     >
                       <span className={`w-full font-semibold ${height < 34 ? 'truncate' : more ? 'line-clamp-2' : ''}`}>{b.item.title}</span>
-                      {more && <span className="w-full truncate text-[11px] opacity-80">{[clockTime(b.item.start!), place].filter(Boolean).join(' · ')}</span>}
+                      {more && (
+                        <span className="w-full truncate text-[11px] opacity-80">
+                          {/* A narrow day (a tablet's week) has room for "10:00" alone; the hours at the left say which half of the day. */}
+                          <span className="hidden @[1.75rem]:inline @[5rem]:hidden">{formatClock(new Date(b.item.start!))}</span>
+                          <span className="hidden @[5rem]:inline">{[clockTime(b.item.start!), place].filter(Boolean).join(' · ')}</span>
+                        </span>
+                      )}
                     </button>
                   );
                 })}

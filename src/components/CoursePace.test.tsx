@@ -7,7 +7,10 @@ import { FADED_NAME } from '../lib/assignmentState';
 import { CoursePace } from './CoursePace';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-vi.mock('../hooks/useCanvasData', () => ({ useModules: () => ({ data: [] }) }));
+vi.mock('../hooks/useCanvasData', () => ({ useModules: () => ({ data: [] }), useMySubmission: () => ({}) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 42 } }) }));
+let isNew = (_: { id: number }): object | null => null;
+vi.mock('../hooks/useReadState', () => ({ useNewFeedbackKind: () => (a: { id: number }) => isNew(a), resolveNewGrade: () => false }));
 
 it('fades finished work, and only that, as the list by date does', () => {
   const work = (id: number, name: string, submission: object, due = '2020-01-01T10:00:00Z') => ({ id, name, course_id: 1, due_at: due, points_possible: 10, submission }) as unknown as Assignment;
@@ -37,5 +40,25 @@ it('fades finished work, and only that, as the list by date does', () => {
   expect(host.querySelector('li')!.textContent).toContain('Past due');
   expect(host.querySelector('summary')!.textContent).toMatch(/0 of 1 done$/);
   expect(host.textContent).not.toMatch(/missing|behind/);
+  act(() => root.unmount());
+});
+
+it('says what is new on the work and marks its unit, and leaves this year out of the dates', () => {
+  const year = new Date().getFullYear();
+  const work = (id: number, name: string, due_at: string) => ({ id, name, course_id: 1, due_at, points_possible: 10, submission: { workflow_state: 'graded', score: 8 } }) as unknown as Assignment;
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const show = (first: number) => act(() => root.render(<MemoryRouter><CoursePace courseId={1} assignments={[work(1, 'Lab', `${first}-01-10T12:00:00Z`), work(2, 'Essay', `${year}-01-20T12:00:00Z`)]} /></MemoryRouter>));
+  isNew = (a) => (a.id === 1 ? { grade: true, comments: false } : null);
+  show(year);
+  const rows = [...host.querySelectorAll('li')].map((li) => li.textContent);
+  expect(rows[0]).toContain('New grade');
+  expect(rows[1]).not.toContain('New');
+  expect(host.querySelector('summary')!.textContent).toContain('New feedback');
+  expect(host.querySelector('summary')!.textContent).toContain('Jan 10 – Jan 20');
+  isNew = () => null;
+  show(year - 1);
+  expect(host.querySelector('summary')!.textContent).toContain(`Jan 10, ${year - 1} – Jan 20, ${year}`);
+  expect(host.querySelector('summary')!.textContent).not.toContain('New');
   act(() => root.unmount());
 });
