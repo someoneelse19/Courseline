@@ -16,9 +16,14 @@ export interface SectionRow {
  * that stays over the end of the list.
  */
 export function SectionOrder({ sections, onMove, cover }: { sections: SectionRow[]; onMove: (from: number, to: number) => void; cover?: RefObject<HTMLElement> }) {
-  const drag = useDragReorder<HTMLUListElement>(sections.length, onMove, cover);
+  const drag = useDragReorder<HTMLUListElement>(sections.length, onMove, (): { top: number; bottom: number } => ({
+    // The course's tabs stay at the top (CourseLayout).
+    top: drag.listRef.current?.closest('main')?.querySelector('[data-course-header]')?.getBoundingClientRect().bottom ?? -Infinity,
+    bottom: cover?.current?.getBoundingClientRect().top ?? Infinity,
+  }));
   return (
-    <ul ref={drag.listRef} className={`divide-y divide-separator overflow-hidden ${cardClass}`}>
+    // `overflow-anchor`: Chrome would follow a neighbor of the row that moved, and leave that row out of sight.
+    <ul ref={drag.listRef} className={`[overflow-anchor:none] divide-y divide-separator overflow-hidden ${cardClass}`}>
       {sections.map((s, i) => {
         const { dragging, dropBefore, dropAfter, offset } = drag.rowState(i);
         return (

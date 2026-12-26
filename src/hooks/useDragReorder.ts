@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 
 // Drag to reorder a list of rows, with Pointer Events (mouse, pen and touch alike; the HTML5 drag API does not work on
 // touch). Put `listRef` on the list element; each row is a direct child marked `data-reorder-row`, and its handle gets
@@ -68,10 +68,10 @@ interface Session {
 }
 
 /**
- * `cover`: a bar that stays at the bottom of the screen, over the list. The list ends at its top while dragging: it scrolls
- * before the finger is on the bar, and the row and the drop line stay above it.
+ * `seen`: from where to where the screen shows the list, when bars stay over its start or end. While dragging, the list
+ * scrolls before the finger is on a bar, and the row and the drop line stay between them.
  */
-export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void, cover?: RefObject<HTMLElement>) {
+export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void, seen?: () => { top: number; bottom: number }) {
   const listRef = useRef<T>(null);
   const session = useRef<Session | null>(null);
   // Only what the screen draws: the row being dragged and the slot the drop line is at (null: no line).
@@ -87,27 +87,32 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
 
   const rows = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>(':scope > [data-reorder-row]') ?? []);
   // The slot whose top half the pointer is in, counting rows whose middle is above the pointer.
-  const slotAt = (y: number) => {
+  const slotAt = (at: number) => {
     const all = rows();
+    const { top, bottom } = shown();
+    const y = Math.min(Math.max(at, top), bottom);
     const i = all.findIndex((el) => {
       const r = el.getBoundingClientRect();
       return y < r.top + r.height / 2;
     });
-    return i === -1 ? all.length : i;
+    const slot = i === -1 ? all.length : i;
+    // Half a row is under a bar: its drop line would be too, so the next one is taken.
+    const line = all[slot]?.getBoundingClientRect().top ?? all[slot - 1]?.getBoundingClientRect().bottom ?? 0;
+    return line < top ? slot + 1 : line > bottom ? slot - 1 : slot;
   };
 
-  const coverTop = () => cover?.current?.getBoundingClientRect().top ?? Infinity;
+  const shown = () => seen?.() ?? { top: -Infinity, bottom: Infinity };
 
   // The drop line goes at the slot under the pointer; the row lands one place up when it moves down past its own slot.
   const place = (s: Session) => {
-    const end = coverTop();
-    const slot = slotAt(Math.min(lastY.current, end));
+    const { top, bottom } = shown();
+    const slot = slotAt(lastY.current);
     const to = slot > s.from ? slot - 1 : slot;
     s.to = to === s.from ? null : to;
     const list = listRef.current?.getBoundingClientRect();
     const row = rows()[s.from]?.getBoundingClientRect();
     const moved = lastY.current - s.startY + (s.area?.scrollTop ?? 0) - s.scroll;
-    const offset = list && row ? Math.max(list.top - row.top, Math.min(Math.min(list.bottom, end) - row.bottom, moved)) : 0;
+    const offset = list && row ? Math.max(Math.max(list.top, top) - row.top, Math.min(Math.min(list.bottom, bottom) - row.bottom, moved)) : 0;
     setView({ from: s.from, drop: s.to === null ? null : slot, offset });
   };
 
@@ -135,7 +140,8 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
           const live = session.current;
           if (!live?.active) return stopScroll();
           const box = area === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : area.getBoundingClientRect();
-          const step = edgeScroll(lastY.current, Math.max(0, box.top), Math.min(window.innerHeight, box.bottom, coverTop()));
+          const { top, bottom } = shown();
+          const step = edgeScroll(lastY.current, Math.max(0, box.top, top), Math.min(window.innerHeight, box.bottom, bottom));
           if (step) {
             area.scrollTop += step;
             place(live); // the rows moved under the pointer
