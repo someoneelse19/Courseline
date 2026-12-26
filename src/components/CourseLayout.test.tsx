@@ -140,6 +140,22 @@ describe('CourseLayout', () => {
     vi.unstubAllGlobals();
   });
 
+  it('links the grade to the Grades tab, on a phone too, but not when the teacher hides the total', async () => {
+    const link = () => host.querySelector('a[href="/courses/3/grades"]');
+    await render('/courses/3/assignments');
+    expect(link()!.textContent).toContain('Current grade');
+    const screen = stubPhone();
+    await render('/courses/3/syllabus');
+    await screen.turn(false);
+    expect(link()!.textContent).toContain('Current grade');
+    course = { hide_final_grades: true };
+    await render('/courses/3/assignments');
+    expect(link()).toBeNull();
+    vi.unstubAllGlobals();
+    await render('/courses/3/syllabus');
+    expect([link(), host.textContent!.includes('Current grade')]).toEqual([null, true]);
+  }, 15_000);
+
   it('keeps a ?page= link on Pages', async () => {
     course = { default_view: 'assignments' };
     await render('/courses/3?page=intro');

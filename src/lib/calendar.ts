@@ -72,11 +72,18 @@ export function lastWholeDay(e: { start_at: string | null; end_at: string | null
   return midnight(start) && midnight(end) && dateKey(end) > dateKey(start) ? addDays(dateKey(end), -1) : null;
 }
 
+/** Whether a day ("2026-10-05") is in the year it is now. */
+export const thisYear = (day: string) => keyDate(day).getFullYear() === new Date().getFullYear();
+
+/** "Mon, Oct 5", with the year when it is not this one (or always, or never: `year`). */
+export const dayText = (day: string, year = !thisYear(day)) =>
+  keyDate(day).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}) });
+
 /** The days of an event that lasts several whole ones ("Mon, Oct 5, 2026 – Wed, Oct 7, 2026"; its time is "All day"); null for others. */
-export function daysText(e: { start_at: string | null; end_at: string | null }): string | null {
+export function daysText(e: { start_at: string | null; end_at: string | null }, year = true): string | null {
   const [first, last] = [e.start_at && dateKey(new Date(e.start_at)), lastWholeDay(e)];
   if (!first || !last || first === last) return null;
-  const text = (day: string) => keyDate(day).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const text = (day: string) => dayText(day, year || !(thisYear(first) && thisYear(last)));
   return `${text(first)} – ${text(last)}`;
 }
 

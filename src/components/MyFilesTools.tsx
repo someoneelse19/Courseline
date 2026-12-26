@@ -204,7 +204,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
     if (await ask({ text, action: t('Delete') })) void run(null, () => (kind === 'file' ? api.deleteFile(id) : api.deleteFolder(id)));
   };
 
-  const button = (m: Exclude<Mode, null>, icon: 'pencil' | 'folder', label: string) => (
+  const button = (m: Exclude<Mode, null>, icon: 'pencil' | 'folderMove', label: string) => (
     <button type="button" disabled={busy} onClick={() => discardFirst(mode === 'rename' && value !== name, () => open(m))} aria-label={label} title={label} aria-pressed={mode === m} className={iconButtonClass('sm')}>
       <UiIcon name={icon} className="h-3.5 w-3.5" />
     </button>
@@ -214,7 +214,7 @@ export function ItemActions({ kind, id, name, parentId, folder }: { kind: 'file'
     <>
       <span className="flex shrink-0 items-center">
         {button('rename', 'pencil', t('Rename {name}', { name }))}
-        {button('move', 'folder', t('Move {name}', { name }))}
+        {button('move', 'folderMove', t('Move {name}', { name }))}
         <button type="button" disabled={busy} onClick={() => void remove()} aria-label={t('Delete {name}', { name })} title={t('Delete {name}', { name })} className={iconButtonClass('sm')}>
           <UiIcon name="trash" className="h-3.5 w-3.5" />
         </button>

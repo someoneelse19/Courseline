@@ -23,28 +23,32 @@ export function CourseTabs({ courseId }: { courseId: number }) {
   const showSyllabus = pathname.startsWith(`${base}/syllabus`) || (!!syllabus.data && !emptySyllabus(syllabus.data.syllabus_body));
   // Tools: the course's quizzes, and what its Canvas menu has that the other tabs do not show (lib/canvasTab.ts).
   const assignments = useAssignments(courseId);
-  const tools = menuNeedsTools(menu.data ?? []) || !!assignments.data?.some(isQuiz);
+  // A quiz being taken is under the tab it is listed in: Assignments when it is one, else Tools (a practice quiz).
+  const quizId = pathname.startsWith(`${base}/quizzes/`) ? Number(pathname.slice(`${base}/quizzes/`.length).split('/')[0]) : null;
+  const quizIn = quizId === null || !assignments.data ? null : assignments.data.some((a) => a.quiz_id === quizId) ? 'assignments' : 'tools';
+  const tools = quizIn === 'tools' || menuNeedsTools(menu.data ?? []) || !!assignments.data?.some(isQuiz);
   const tabs = [
     // Pages is the course's default tab (the bare course URL).
     { to: base, label: t('Pages'), active: pathname === base || pathname.startsWith(`${base}/pages`) },
     // The assignment detail page lives under this tab too, so it stays highlighted there.
-    { to: `${base}/assignments`, label: t('Assignments'), active: pathname.startsWith(`${base}/assignments`), fresh: fresh.assignments },
+    { to: `${base}/assignments`, label: t('Assignments'), active: quizIn === 'assignments' || pathname.startsWith(`${base}/assignments`), fresh: fresh.assignments },
     { to: `${base}/announcements`, label: t('Announcements'), active: pathname.startsWith(`${base}/announcements`), fresh: fresh.announcements },
     ...(discussions ? [{ to: `${base}/discussions`, label: t('Discussions'), active: inDiscussions }] : []),
     { to: `${base}/people`, label: t('People'), active: pathname.startsWith(`${base}/people`) },
     { to: `${base}/files`, label: t('Files'), active: pathname.startsWith(`${base}/files`) },
     ...(showSyllabus ? [{ to: `${base}/syllabus`, label: t('Syllabus'), active: pathname.startsWith(`${base}/syllabus`) }] : []),
     { to: `${base}/grades`, label: t('Grades'), active: pathname.startsWith(`${base}/grades`), fresh: fresh.feedback },
-    ...(tools ? [{ to: `${base}/tools`, label: t('Tools'), active: pathname.startsWith(`${base}/tools`) }] : []),
+    ...(tools ? [{ to: `${base}/tools`, label: t('Tools'), active: quizIn === 'tools' || pathname.startsWith(`${base}/tools`) }] : []),
   ] as Array<{ to: string; label: string; active: boolean; fresh?: number }>;
   return (
-    <TabBar aria-label={t('Course sections')}>
+    // Closer together on an upright tablet, so that more of them show (Grades is near the end).
+    <TabBar aria-label={t('Course sections')} className="md:max-lg:*:gap-0">
       {tabs.map((tab) => (
         <Link
           key={tab.to}
           to={tab.to}
           aria-current={tab.active ? 'page' : undefined}
-          className={tabClass(tab.active)}
+          className={`${tabClass(tab.active)} md:max-lg:px-1.5`}
         >
           {tab.label}
           {/* Something new since the student last opened this tab (see lib/seen.ts), or feedback not looked at yet (Grades). */}

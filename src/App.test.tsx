@@ -413,6 +413,16 @@ describe('communities', () => {
     expect(host.querySelector('a[href="https://school.test/courses/2"]')).not.toBeNull();
   }, 15_000);
 
+  it('a community on a wide screen: what is rarely used is in a menu, the rest are buttons', async () => {
+    await show('/communities/2');
+    await until('News', 'Extended opening hours');
+    const header = host.querySelector('main header')!;
+    expect(header.querySelector('a[href="/courses/2"]')!.textContent).toBe('Open the course');
+    expect(header.textContent).not.toMatch(/Hide from feed|Not a community/);
+    await act(async () => header.querySelector<HTMLElement>('button[aria-label="More actions"]')!.click());
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual(['Hide from feed', 'Not a community']);
+  }, 15_000);
+
   it('a community on a phone: its name with the way back, and what can be done with it in a menu', async () => {
     stubPhone();
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
@@ -425,7 +435,7 @@ describe('communities', () => {
     const more = host.querySelector<HTMLElement>('button[aria-label="More actions"]')!;
     const items = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
     await act(async () => more.click());
-    expect(items().map((i) => i.textContent)).toEqual(['Hide from feed', 'Not a community', 'Course view', 'Open in Canvas']);
+    expect(items().map((i) => i.textContent)).toEqual(['Hide from feed', 'Not a community', 'Open the course', 'Open in Canvas']);
     await act(async () => items()[3].click());
     expect(opened).toHaveBeenCalledWith('https://school.test/courses/2', '_blank', 'noopener,noreferrer');
     await act(async () => more.click());

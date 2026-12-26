@@ -4,7 +4,7 @@ import { useAssignments, useCalendarEvents, useCourse } from '../hooks/useCanvas
 import { usePhone } from '../hooks/usePhone';
 import { getLocale, t } from '../i18n';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
-import { daysText, eventTime, keyDate, summaryDays, summaryRange } from '../lib/calendar';
+import { dayText, daysText, eventTime, summaryDays, summaryRange } from '../lib/calendar';
 import { loadFailure } from '../lib/loadFailure';
 import { withClock } from '../lib/systemClock';
 import { Card, EmptyState, ErrorMessage, rowsClass, Spinner } from './ui';
@@ -23,11 +23,10 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
   const events = useCalendarEvents(ready ? [`course_${courseId}`] : [], range.start, range.end);
   const days = summaryDays(assignments.data ?? [], events.data ?? []);
   const failed = [assignments, events].filter((q) => loadFailure(q.error));
-  const locale = getLocale();
   const phone = usePhone();
   type Item = (typeof days)[number]['items'][number];
-  const dayText = (day: string | null) => (day ? keyDate(day).toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : t('No date'));
-  const several = (item?: Item) => (item?.event ? daysText(item.event) : null);
+  const dateText = (day: string | null) => (day ? dayText(day) : t('No date'));
+  const several = (item?: Item) => (item?.event ? daysText(item.event, false) : null);
   const timeText = (item: Item) => (item.event ? eventTime(item.event) : item.at ? t('Due {time}', { time: time(item.at) }) : '');
   const name = (item: Item): ReactNode =>
     item.assignment ? (
@@ -62,7 +61,7 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
             items.map((item) => (
               <li key={`${day}:${item.kind}:${item.id}`} className="py-2 text-sm">
                 {name(item)}
-                <span className="block pl-4 text-xs text-muted">{[several(item) ?? dayText(day), timeText(item)].filter(Boolean).join(' · ')}</span>
+                <span className="block pl-4 text-xs text-muted">{[several(item) ?? dateText(day), timeText(item)].filter(Boolean).join(' · ')}</span>
               </li>
             )),
           )}
@@ -80,9 +79,9 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
             {days.map(({ day, items }) =>
               items.map((item, i) => (
                 <tr key={`${day}:${item.kind}:${item.id}`} className={i === 0 ? 'border-t border-separator align-top' : 'align-top'}>
-                  <td className="py-1.5 pr-3 text-muted">
+                  <td className={`py-1.5 pr-3 text-muted ${several(item) ? '' : 'whitespace-nowrap'}`}>
                     {/* The day once, for all of its rows, but an event of several days gives its own. */}
-                    {several(item) ?? ((i === 0 || several(items[i - 1])) && dayText(day))}
+                    {several(item) ?? ((i === 0 || several(items[i - 1])) && dateText(day))}
                   </td>
                   <td className="py-1.5 pr-3">
                     {name(item)}

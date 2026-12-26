@@ -6,7 +6,7 @@ import { HtmlContent } from '../components/HtmlContent';
 import { CourseIconShape, UiIcon } from '../components/icons';
 import { Menu } from '../components/Menu';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass, stackClass, tapAreaClass, ErrorMessage, LoadError } from '../components/ui';
+import { Card, EmptyState, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, iconButtonClass, BackLink, pageTitleClass, stackClass, tapAreaClass, ErrorMessage, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
@@ -118,7 +118,8 @@ function Resources({ courseId, groups }: { courseId: number; groups: Group[] }) 
 }
 
 /** Something to do with the community: a button, or a link with `to` (a page here) or `href` (Canvas). */
-type Action = { label: string; disabled?: boolean } & ({ onClick: () => void } | { to: string } | { href: string });
+/** `rare`: in the … menu at every width, not a button of its own. */
+type Action = { label: string; disabled?: boolean; rare?: boolean } & ({ onClick: () => void } | { to: string } | { href: string });
 
 /**
  * Back, the community's banner in its color with its icon and name, then what can be done with it, as on a group's page. On
@@ -132,6 +133,36 @@ function Header({ courseId, name, actions }: { courseId: number; name: string; a
   const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const color = { backgroundColor: colorOf(courseId) };
 
+  /** The … button and its menu: everything on a phone, what is rarely used elsewhere. */
+  const more = (list: Action[], look: string) => (
+    <>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={!!menuAt}
+        aria-label={t('More actions')}
+        title={t('More actions')}
+        onClick={(e) => setMenuAt(e.currentTarget)}
+        className={look}
+      >
+        <UiIcon name="more" className="h-5 w-5" />
+      </button>
+      {menuAt && (
+        <Menu
+          at={menuAt}
+          label={t('More actions')}
+          items={list
+            .filter((a) => !a.disabled)
+            .map((a) => ({
+              label: a.label,
+              onClick: 'onClick' in a ? a.onClick : 'to' in a ? () => navigate(a.to) : () => void window.open(a.href, '_blank', 'noopener,noreferrer'),
+            }))}
+          onClose={() => setMenuAt(null)}
+        />
+      )}
+    </>
+  );
+
   if (phone)
     return (
       <header className="mb-4 flex items-start gap-1 rounded-xl px-4 py-3 text-white" style={color}>
@@ -139,30 +170,7 @@ function Header({ courseId, name, actions }: { courseId: number; name: string; a
           {t('Communities')}
         </BackLink>
         <h1 className={`min-w-0 flex-1 wrap-break-word ${pageTitleClass}`}>{name}</h1>
-        <button
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={!!menuAt}
-          aria-label={t('More actions')}
-          title={t('More actions')}
-          onClick={(e) => setMenuAt(e.currentTarget)}
-          className={`-my-0.5 -mr-2 inline-grid h-9 w-9 shrink-0 place-items-center rounded-md text-white hover:bg-white/20 ${tapAreaClass}`}
-        >
-          <UiIcon name="more" className="h-5 w-5" />
-        </button>
-        {menuAt && (
-          <Menu
-            at={menuAt}
-            label={t('More actions')}
-            items={actions
-              .filter((a) => !a.disabled)
-              .map((a) => ({
-                label: a.label,
-                onClick: 'onClick' in a ? a.onClick : 'to' in a ? () => navigate(a.to) : () => void window.open(a.href, '_blank', 'noopener,noreferrer'),
-              }))}
-            onClose={() => setMenuAt(null)}
-          />
-        )}
+        {more(actions, `-my-0.5 -mr-2 inline-grid h-9 w-9 shrink-0 place-items-center rounded-md text-white hover:bg-white/20 ${tapAreaClass}`)}
       </header>
     );
 
@@ -175,7 +183,7 @@ function Header({ courseId, name, actions }: { courseId: number; name: string; a
         <h1 className={`min-w-0 wrap-break-word ${pageTitleClass}`}>{name}</h1>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {actions.map((a) =>
+        {actions.filter((a) => !a.rare).map((a) =>
           'onClick' in a ? (
             <button key={a.label} type="button" onClick={a.onClick} disabled={a.disabled} className={buttonClass()}>
               {a.label}
@@ -188,6 +196,7 @@ function Header({ courseId, name, actions }: { courseId: number; name: string; a
             <OpenInCanvas key={a.label} href={a.href} button />
           ),
         )}
+        {more(actions.filter((a) => a.rare), iconButtonClass())}
       </div>
     </header>
   );
@@ -237,15 +246,16 @@ export function CommunityPage() {
 
   const actions: Action[] = [
     ...(canSync ? [{ label: t('Sync'), disabled: pull.running, onClick: () => pull.syncCommunities([{ id: courseId, name }]) }] : []),
-    { label: isHidden ? t('Show in feed') : t('Hide from feed'), onClick: () => setHidden(courseId, !isHidden) },
+    { label: isHidden ? t('Show in feed') : t('Hide from feed'), rare: true, onClick: () => setHidden(courseId, !isHidden) },
     {
       label: t('Not a community'),
+      rare: true,
       onClick: () => {
         setKind(courseId, 'class');
         navigate('/communities');
       },
     },
-    { label: t('Course view'), to: `/courses/${courseId}` },
+    { label: t('Open the course'), to: `/courses/${courseId}` },
     ...(baseUrl ? [{ label: t('Open in Canvas'), href: `${baseUrl}/courses/${courseId}` }] : []),
   ];
 

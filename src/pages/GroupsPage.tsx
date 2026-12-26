@@ -11,6 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
+import { usePhone } from '../hooks/usePhone';
 import { BackLink, BackRow, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass, stackClass, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
@@ -225,6 +226,7 @@ function GroupSections({ group }: { group: Group }) {
 }
 
 export function GroupPage() {
+  const phone = usePhone();
   const groupId = Number(useParams().groupId);
   const leave = useLeaveTo();
   // Just made, with invitations that did not go out (components/NewGroup.tsx).
@@ -263,7 +265,8 @@ export function GroupPage() {
                 </Link>
                 {group.data.course_id != null && (
                   <Link to={`/courses/${group.data.course_id}`} className={buttonClass()}>
-                    {t('Course')}
+                    {/* The short word on a phone keeps the buttons on one row. */}
+                    {phone ? t('Course') : t('Open the course')}
                   </Link>
                 )}
                 {baseUrl && (

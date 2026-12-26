@@ -526,7 +526,7 @@ export const es: Record<string, string> = {
   'No communities. Spaces you belong to besides your classes, like the library or student life, show up here.': 'No hay comunidades. Aquí aparecen los espacios a los que perteneces además de tus clases, como la biblioteca o la vida universitaria.',
   'Communities': 'Comunidades',
   'Activities': 'Actividades',
-  'Course view': 'Vista de curso',
+  'Open the course': 'Abrir el curso',
   'Hidden': 'Ocultas',
   'Hide from feed': 'Ocultar de las noticias',
   'Last post {date}': 'Última publicación: {date}',

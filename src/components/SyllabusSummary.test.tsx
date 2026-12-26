@@ -27,6 +27,7 @@ const { SyllabusSummary } = await import('./SyllabusSummary');
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
+  vi.setSystemTime(new Date(2026, 9, 5, 11));
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -36,6 +37,7 @@ afterEach(() => {
   host.remove();
   more = [];
   work = events = null;
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -48,6 +50,12 @@ describe('SyllabusSummary', () => {
     expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
     expect(rows[1].textContent).toContain('Midterm');
     expect(asked.at(-1)).toEqual(['course_1']);
+  });
+
+  it('gives the year of a date that is not in this one', () => {
+    vi.setSystemTime(new Date(2027, 0, 8));
+    act(() => root.render(<MemoryRouter><SyllabusSummary courseId={1} /></MemoryRouter>));
+    expect(host.querySelector('tbody td')!.textContent).toBe('Fri, Oct 2, 2026');
   });
 
   it('says when loading them failed, never that there are none, and asks for both again', () => {
@@ -74,8 +82,8 @@ describe('SyllabusSummary', () => {
     expect(host.querySelector('table')).toBeNull();
     const rows = [...host.querySelectorAll('li')].map((r) => r.textContent!);
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatch(/^Lab report.*Oct 2, 2026 · Due \d/);
-    expect(rows[1]).toMatch(/^Midterm.*Oct 5, 2026 · /);
+    expect(rows[0]).toMatch(/^Lab report.*Oct 2 · Due \d/);
+    expect(rows[1]).toMatch(/^Midterm.*Oct 5 · /);
     expect(host.querySelector('li a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
   });
 
@@ -92,10 +100,10 @@ describe('SyllabusSummary', () => {
       show();
       const rows = [...host.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent!));
       expect(rows.map((r) => r.slice(0, 2))).toEqual([
-        ['Fri, Oct 2, 2026', 'Lab report'],
-        ['Mon, Oct 5, 2026 – Wed, Oct 7, 2026', 'Field trip'],
-        ['Mon, Oct 5, 2026', 'Midterm'],
-        ['Fri, Oct 9, 2026', 'Open day'],
+        ['Fri, Oct 2', 'Lab report'],
+        ['Mon, Oct 5 – Wed, Oct 7', 'Field trip'],
+        ['Mon, Oct 5', 'Midterm'],
+        ['Fri, Oct 9', 'Open day'],
       ]);
       expect([rows[1][2], rows[3][2]]).toEqual(['All day', 'All day']);
     });
@@ -104,8 +112,8 @@ describe('SyllabusSummary', () => {
       stubPhone();
       show();
       const rows = [...host.querySelectorAll('li')].map((r) => r.textContent!);
-      expect(rows[1]).toBe('Field tripMon, Oct 5, 2026 – Wed, Oct 7, 2026 · All day');
-      expect(rows[3]).toBe('Open dayFri, Oct 9, 2026 · All day');
+      expect(rows[1]).toBe('Field tripMon, Oct 5 – Wed, Oct 7 · All day');
+      expect(rows[3]).toBe('Open dayFri, Oct 9 · All day');
     });
   });
 });

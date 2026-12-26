@@ -134,6 +134,13 @@ const uiShapes = {
     </>
   ),
   folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  /** Move to a folder. */
+  folderMove: (
+    <>
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+      <path d="M8 13h8M13 10l3 3-3 3" />
+    </>
+  ),
   upload: <path d="M12 15V3M7 8l5-5 5 5M5 21h14" />,
   download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
   pencil: (

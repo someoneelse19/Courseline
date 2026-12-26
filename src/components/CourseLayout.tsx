@@ -1,15 +1,17 @@
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { CourseTab } from '../api/types';
-import { Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { useCourse, useCourseSyllabus, useCourseTabs, useVisibleCourses } from '../hooks/useCanvasData';
 import { CourseSearch } from './CourseSearch';
+import { totalHidden } from '../lib/format';
 import { courseGradeText } from '../lib/letterGrades';
 import { CourseTabs } from './CourseTabs';
 import { CourseTitle } from './CourseTitle';
 import { courseTabTitle, useRecordVisit } from '../hooks/useRecordVisit';
 import { emptySyllabus } from '../lib/canvasTab';
 import { PullDown } from './PullDown';
-import { ErrorMessage, pageTitleClass, Spinner } from './ui';
+import { UiIcon } from './icons';
+import { ErrorMessage, pageTitleClass, Spinner, tapAreaClass } from './ui';
 import { usePhone } from '../hooks/usePhone';
 import { t } from '../i18n';
 
@@ -85,6 +87,10 @@ export function CourseLayout() {
       </>
     );
 
+  // The grade leads to the Grades tab, where it is explained; not where the teacher hides the total.
+  const gradesPath = totalHidden(course.data) ? undefined : `/courses/${courseId}/grades`;
+  const gradeLine = t('Current grade: {grade}', { grade: courseGradeText(course.data) });
+
   // `key`: turning the phone changes what is above the tab, not the tab itself, which may have something half written.
   const page = (
     <div key="page" style={{ '--course-header': `${headerHeight}px` } as CSSProperties}>
@@ -100,7 +106,7 @@ export function CourseLayout() {
   if (phone)
     return (
       <>
-        <CourseTitle key="title" name={course.data.name ?? ''} grade={courseGradeText(course.data)} />
+        <CourseTitle key="title" name={course.data.name ?? ''} grade={courseGradeText(course.data)} to={gradesPath} />
         <header key="tabs" ref={header} data-course-header="" className="sticky -top-4 z-20 -mx-4 -mt-4 mb-4 bg-page px-4 pt-1">
           <CourseTabs courseId={courseId} />
         </header>
@@ -121,7 +127,16 @@ export function CourseLayout() {
         <div className="mb-3 flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
             <h1 className={pageTitleClass}>{course.data.name}</h1>
-            <p className="mt-1 text-sm text-muted">{t('Current grade: {grade}', { grade: courseGradeText(course.data) })}</p>
+            <p className="mt-1 text-sm text-muted">
+              {gradesPath ? (
+                <Link to={gradesPath} className={`inline-flex items-center gap-0.5 hover:text-label hover:underline ${tapAreaClass}`}>
+                  {gradeLine}
+                  <UiIcon name="chevronRight" className="h-3.5 w-3.5 text-faint" />
+                </Link>
+              ) : (
+                gradeLine
+              )}
+            </p>
           </div>
           <CourseSearch courseId={courseId} />
         </div>

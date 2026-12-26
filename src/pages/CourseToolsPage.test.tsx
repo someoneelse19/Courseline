@@ -67,5 +67,8 @@ describe('CourseToolsPage: quizzes', () => {
     const el = await render();
     expect(el.querySelector('h2, h3')?.textContent).not.toBe('Quizzes');
     expect(el.textContent).not.toContain('Practice quiz');
+    // No tools: nothing about how tools open.
+    expect(el.textContent).toContain('This course has no tools');
+    expect(el.textContent).not.toContain('opens in a new tab');
   });
 });
