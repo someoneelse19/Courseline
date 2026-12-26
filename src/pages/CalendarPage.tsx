@@ -36,9 +36,11 @@ export function CalendarPage() {
   // From the page's first moment, and through an error: a swipe made before the week is there must not leave the page.
   useNoBrowserSwipe(!phone && params.get('view') === 'week');
 
-  if (courses.error) return <ErrorMessage error={courses.error} onRetry={courses.refetch} />;
+  // Layout gives the phone's calendar no padding (fullBleed); a card in its place has a page's.
+  const card = phone ? 'p-4' : undefined;
+  if (courses.error) return <div className={card}><ErrorMessage error={courses.error} onRetry={courses.refetch} /></div>;
   if (!courses.data) return <Spinner />;
-  if (courses.data.length === 0) return <NoCourses />;
+  if (courses.data.length === 0) return <div className={card}><NoCourses /></div>;
   return (
     // What is typed in a sheet or a popover drawn over the page comes through here too: React passes it up its own tree.
     <div className="contents" onInput={onInput}>

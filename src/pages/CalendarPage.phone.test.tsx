@@ -29,6 +29,7 @@ let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
 let where = '';
+let noCourses = false;
 let screen: ReturnType<typeof stubPhone>;
 function Where() {
   const { pathname, search } = useLocation();
@@ -38,6 +39,7 @@ function Where() {
 
 beforeEach(() => {
   localStorage.clear();
+  noCourses = false;
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('courseline.welcome', 'done');
   localStorage.setItem('theme', 'light');
@@ -45,7 +47,7 @@ beforeEach(() => {
   ({ calls } = installFetch((c) => {
     const p = path(c);
     if (p === '/api/v1/users/self/profile') return json({ id: 42, name: 'Sam Student', short_name: 'Sam' });
-    if (p === '/api/v1/courses') return json([{ id: 1, name: 'Biology', enrollments: [] }]);
+    if (p === '/api/v1/courses') return json(noCourses ? [] : [{ id: 1, name: 'Biology', enrollments: [] }]);
     if (p === '/api/v1/courses/1/assignments') return json([{ id: 5, course_id: 1, name: 'Lab report', due_at: at(23), points_possible: 10 }]);
     if (p === '/api/v1/appointment_groups') return json([]);
     if (p === '/api/v1/users/self/groups') return json([]);
@@ -117,6 +119,14 @@ const sheet = () => document.querySelector('[role=dialog]');
 const todayLabel = now.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric' });
 
 describe('the calendar on a phone', () => {
+  it('keeps the page’s padding around the link to choose courses', async () => {
+    noCourses = true;
+    await show('/calendar');
+    await until(() => text().includes('No courses to show.'), 'the card without courses');
+    const link = [...host.querySelectorAll('main a')].find((a) => a.textContent === 'Choose your courses')!;
+    expect(link.closest('.rounded-xl')!.parentElement!.className).toBe('p-4');
+  }, 15_000);
+
   it('goes from the month to a day, to an event, and back out', async () => {
     await show();
     await until(() => find(todayLabel)?.getAttribute('aria-label')?.includes('3 items'), 'today with its three items');

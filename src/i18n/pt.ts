@@ -1508,7 +1508,7 @@ export const pt: Record<string, string> = {
   'Open one for its pages, assignments, files and people. The ring is your current grade; click it to see how it adds up.': 'Abra um para ver páginas, tarefas, arquivos e pessoas. O anel é sua nota atual; clique nele para ver como ela é calculada.',
   'Choose your courses, their icons and colors, and how Courseline looks. This tour is there too, under General.': 'Escolha seus cursos, os ícones e as cores deles e a aparência do Courseline. Este tour também está lá, em Geral.',
   'Tour of Courseline': 'Tour pelo Courseline',
-  'End the tour': 'Encerrar o tour',
+  'End the tour': 'Encerrar',
 
   // Work from Canvas's planner (Calendar, All assignments)
   'Show work with no due date': 'Mostrar tarefas sem prazo',
