@@ -85,6 +85,7 @@ function CourseCard({ course: c, failing }: { course: Course; failing: Failing }
 
   // Not said of the last visit's copy while loading fails: something may be due since.
   const nothingDue = upcoming?.length === 0 && !groups.error && failing !== 'all';
+  const failed = token && !!groups.error && !failing; // one line, under the last visit's copy
   const quiet = failing === 'all' && !upcoming?.length; // the page says it
 
   // The whole card is the course's link (its name's link stretched over the card, after:inset-0); the ring, each
@@ -118,26 +119,19 @@ function CourseCard({ course: c, failing }: { course: Course; failing: Failing }
       {!(phone && nothingDue) && !quiet && (
         <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted max-md:sr-only">{t('Upcoming assignments')}</h3>
       )}
-      {quiet ? null : groups.error && !failing ? (
+      {quiet ? null : groups.error && !failing && !token ? (
         // The extension's message says what to do about it (open the page in Canvas, sync).
-        token ? (
-          <p className="text-sm text-muted max-md:mt-1" title={groups.error.message}>
-            {t('Couldn’t load its assignments.')}{' '}
-            <button type="button" onClick={groups.refetch} className={`${above} ${linkClass}`}>
-              {t('Try again')}
-            </button>
-          </p>
-        ) : (
-          <div className={`${above} max-md:mt-3`}>
-            <ErrorMessage error={groups.error} onRetry={groups.refetch} />
+        <div className={`${above} max-md:mt-3`}>
+          <ErrorMessage error={groups.error} onRetry={groups.refetch} />
+        </div>
+      ) : !upcoming ? (
+        !failed && (
+          <div className="max-md:mt-3">
+            <Spinner />
           </div>
         )
-      ) : !upcoming ? (
-        <div className="max-md:mt-3">
-          <Spinner />
-        </div>
-      ) : nothingDue ? (
-        !phone && <EmptyState>{t('Nothing due soon.')}</EmptyState>
+      ) : upcoming.length === 0 ? (
+        nothingDue && !phone && <EmptyState>{t('Nothing due soon.')}</EmptyState>
       ) : (
         <ul className="-mx-2 -mb-2 space-y-0.5 max-md:mt-2">
           {upcoming.slice(0, SHOWN).map((a) => (
@@ -162,6 +156,14 @@ function CourseCard({ course: c, failing }: { course: Course; failing: Failing }
             </li>
           )}
         </ul>
+      )}
+      {failed && (
+        <p className={`text-sm text-muted ${upcoming?.length ? 'mt-3' : 'max-md:mt-1'}`} title={groups.error!.message}>
+          {t('Couldn’t load its assignments.')}{' '}
+          <button type="button" onClick={groups.refetch} className={`${above} ${linkClass}`}>
+            {t('Try again')}
+          </button>
+        </p>
       )}
     </section>
   );

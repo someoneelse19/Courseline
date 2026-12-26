@@ -129,6 +129,15 @@ describe('the dashboard', () => {
     expect(page().textContent).not.toContain('Nothing due soon.');
   });
 
+  it('one course fails with work from the last visit: it stays, with the line under it', async () => {
+    Object.assign(answers, WORKS);
+    delete answers['/api/v1/courses/1/assignment_groups'];
+    kept.copies = (key) => (key === 'assignmentGroups:1' ? WORKS['/api/v1/courses/1/assignment_groups'] : undefined);
+    await show('/');
+    expect(page().textContent).toMatch(/Essay.*Couldn’t load its assignments\./);
+    expect(again()).toHaveLength(1);
+  });
+
   it('still down after Try again: the same message, never gone meanwhile', async () => {
     await show('/');
     act(() => again()[0].click());
@@ -137,6 +146,40 @@ describe('the dashboard', () => {
     await ready();
     expect(boxes()).toBe(1);
     expect(again()).toHaveLength(1);
+  });
+
+  it('one request never answers: the message comes after a few seconds, and Try again can be pressed again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    let answer = () => {};
+    installFetch((c) => {
+      if (path(c) === '/api/v1/courses/1/assignment_groups') return new Promise((done) => (answer = () => done(json(WORKS['/api/v1/courses/1/assignment_groups']))));
+      return path(c) in answers ? json(answers[path(c)]) : json({}, { status: 500 });
+    });
+    try {
+      await show('/').catch(() => {}); // it never settles
+      await later(3000);
+      expect(boxes()).toBe(1);
+      expect(again()).toHaveLength(1);
+      expect(page().textContent).not.toContain('Couldn’t load');
+      // Asked again, and it hangs again.
+      act(() => again()[0].click());
+      await later(1000);
+      expect(again()).toHaveLength(0);
+      await later(3000);
+      expect(boxes()).toBe(1);
+      expect(again()).toHaveLength(1);
+      act(() => again()[0].click());
+      await later(1000);
+      expect(again()).toHaveLength(0);
+      // It arrives after all: shown as usual, and the others say it themselves.
+      answer();
+      await later(100);
+      expect(page().textContent).toContain('Essay');
+      expect(page().textContent).toContain('Couldn’t load its assignments.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('one course fails: its card says so in a line, with its own Try again', async () => {
