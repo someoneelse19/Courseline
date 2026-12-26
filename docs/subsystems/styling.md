@@ -180,7 +180,10 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
   under 1024 px, which has no room for the time; `formatDay` is for days that have no time.
 - **Nothing here:** a page with nothing to show says so in a card (`EmptyCard`); inside a card that is already there, `EmptyState`.
 - **Something failed:** `ErrorMessage`; when it is all a page about one thing has to show, `LoadError`, with the way back above it. With `action` when it follows something the student did, so a screen reader says it at
-  once (`role="alert"`); without it for what fails while a page loads.
+  once (`role="alert"`); without it for what fails while a page loads. A list put together from several requests says
+  "nothing" only when none of them failed (`loadFailure` in `lib/loadFailure.ts`: not what Canvas refuses or hides, which is
+  just not there). The dashboard says it once when all it asks for fails for the same reason (`useDashboardFailure`), and
+  its cards then say nothing; a course's own failure is one line in its card.
 
 ## Dropdowns
 

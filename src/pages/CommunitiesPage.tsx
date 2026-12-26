@@ -107,6 +107,7 @@ export function CommunitiesPage() {
 
   const canSync = !API_ONLY && source === 'extension' && !!communities.data?.length;
   const syncAll = () => pull.syncCommunities(active.map((c) => ({ id: c.id, name: c.name ?? null })));
+  const newsFailed = news.data?.find((n) => n.error && !hidden.has(n.courseId))?.error;
   const unsynced = (news.data ?? []).filter((n) => n.posts === null && !hidden.has(n.courseId)).length;
 
   if (communities.error) return <ErrorMessage error={communities.error} onRetry={communities.refetch} />;
@@ -133,6 +134,8 @@ export function CommunitiesPage() {
           <Card title={t('Latest news')} className="lg:col-span-2">
             {!feed ? (
               <Spinner />
+            ) : feed.length === 0 && newsFailed ? (
+              <ErrorMessage error={newsFailed} onRetry={news.refetch} busy={news.loading} />
             ) : feed.length === 0 ? (
               <EmptyState>
                 {unsynced && canSync ? t('Nothing synced from your communities yet. Sync them to see their news here.') : t('Your communities have not posted anything yet.')}

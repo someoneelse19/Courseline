@@ -6,13 +6,14 @@ import { HtmlContent } from '../components/HtmlContent';
 import { CourseIconShape, UiIcon } from '../components/icons';
 import { Menu } from '../components/Menu';
 import { PullDown } from '../components/PullDown';
-import { Card, EmptyState, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass, stackClass, tapAreaClass, LoadError } from '../components/ui';
+import { Card, EmptyState, rowsClass, Spinner, FoldTitle, linkClass, EmptyCard, buttonClass, BackLink, pageTitleClass, stackClass, tapAreaClass, ErrorMessage, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePull } from '../context/PullContext';
 import { API_ONLY } from '../edition';
 import { useAssignments, useCommunityNews, useCourse, useCourseColors, useCourseFiles, useCourseIcons, useDiscussions, useModules, usePages } from '../hooks/useCanvasData';
 import { usePhone } from '../hooks/usePhone';
 import { useCourseKinds, useFreshOnOpen, useHiddenCommunities } from '../lib/communities';
+import { loadFailure } from '../lib/loadFailure';
 import { Topic } from './CourseAnnouncementsPage';
 import { UnitItems } from './CourseFilesPage';
 import { t } from '../i18n';
@@ -231,7 +232,8 @@ export function CommunityPage() {
   // Each part may be missing (the school hides a tab, or nothing was synced). Wait until all have answered.
   const settled = [pages, modules, discussions, assignments, news].every((q) => q.data !== undefined || q.error);
   const hasNews = !!news.data?.[0]?.posts;
-  const nothing = settled && !hasNews && groups.length === 0 && topics.length === 0 && !assignments.data?.length;
+  const failed = [...[pages, modules, discussions, assignments].filter((q) => loadFailure(q.error)), ...(news.data?.[0]?.error ? [{ ...news, error: news.data[0].error }] : [])];
+  const nothing = settled && !failed.length && !hasNews && groups.length === 0 && topics.length === 0 && !assignments.data?.length;
 
   const actions: Action[] = [
     ...(canSync ? [{ label: t('Sync'), disabled: pull.running, onClick: () => pull.syncCommunities([{ id: courseId, name }]) }] : []),
@@ -257,6 +259,8 @@ export function CommunityPage() {
         </EmptyCard>
       ) : (
         <div className={stackClass}>
+          {/* First: what did load comes after it, and may not be all there is. */}
+          {failed.length > 0 && <ErrorMessage error={failed[0].error!} onRetry={() => failed.forEach((q) => q.refetch())} busy={failed.some((q) => q.loading)} />}
           <News courseId={courseId} />
           {groups.length > 0 && <Resources courseId={courseId} groups={groups} />}
           {topics.length > 0 && (

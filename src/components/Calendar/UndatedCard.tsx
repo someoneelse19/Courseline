@@ -18,7 +18,8 @@ const NO_EVENTS: CalendarEvent[] = [];
  */
 export function UndatedCard({ courseIds, sources }: { courseIds: number[]; sources: CalendarSources }) {
   const token = useAuth().source === 'token';
-  const events = useUndatedEvents(sources.contexts).data ?? NO_EVENTS;
+  const undated = useUndatedEvents(sources.contexts);
+  const events = undated.data ?? NO_EVENTS;
   const [opened, setOpened] = useState(false);
   const asked = opened || !token;
   const { data, error, refetch } = useUndatedWork(courseIds, asked);
@@ -41,7 +42,8 @@ export function UndatedCard({ courseIds, sources }: { courseIds: number[]; sourc
             ))}
           </ul>
         )}
-        {error ? <ErrorMessage error={error} onRetry={refetch} /> : !data ? <Spinner /> : assignments.length > 0 ? <AssignmentList assignments={assignments} courseNames={sources.names} /> : !n && <EmptyState>{t('Nothing without a date.')}</EmptyState>}
+        {!error && undated.error && <ErrorMessage error={undated.error} onRetry={undated.refetch} />}
+        {error ? <ErrorMessage error={error} onRetry={refetch} /> : !data ? <Spinner /> : assignments.length > 0 ? <AssignmentList assignments={assignments} courseNames={sources.names} /> : !n && !undated.error && <EmptyState>{t('Nothing without a date.')}</EmptyState>}
       </div>
     </details>
   );

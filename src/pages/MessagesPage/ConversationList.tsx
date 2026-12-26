@@ -80,6 +80,7 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
   const closeOthers = (id?: Conversation['id']) => setSwiped((was) => (was && was.id !== id ? null : was));
   if (main.error) return <div className="p-4"><ErrorMessage error={main.error} onRetry={main.refetch} /></div>;
   if (!shown) return <Spinner />;
+  if (all && sent.error && !shown.length) return <div className="p-4"><ErrorMessage error={sent.error} onRetry={sent.refetch} /></div>;
   if (shown.length === 0) return <p className="p-4 text-sm text-muted">{choice.query.trim() || filter.length ? t('No conversations match.') : t('No messages.')}</p>;
   return (
     <ul

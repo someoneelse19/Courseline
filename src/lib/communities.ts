@@ -11,6 +11,8 @@ import { useSeenAll } from './seen';
 export interface CommunityNews {
   courseId: number;
   posts: DiscussionTopic[] | null;
+  /** Why there are none, when loading them failed. */
+  error?: Error;
 }
 
 export interface FeedItem {

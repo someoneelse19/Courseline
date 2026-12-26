@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { ActivityItem, ActivitySummary, Course } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { useActivity } from '../hooks/useCanvasData';
+import type { Failing } from '../hooks/useDashboardFailure';
 import { t } from '../i18n';
 import { activityRoute, activityTitle } from '../lib/dashboard';
 import { formatAgo } from '../lib/format';
@@ -28,18 +29,18 @@ function kindLabel(type: string): string {
 /**
  * The dashboard's Recent activity: Canvas's activity stream (announcements, discussions, messages, feedback…), newest
  * first, each opening in Courseline where it can, with the unread counts per kind on top. Token mode only; hidden
- * when Canvas refuses it.
+ * when Canvas refuses it, and with nothing to show while `failing` says `all`.
  */
-export function ActivityCard({ courses }: { courses: Course[] }) {
+export function ActivityCard({ courses, failing = null }: { courses: Course[]; failing?: Failing }) {
   const { source } = useAuth();
   const { stream, summary } = useActivity();
-  if (source !== 'token' || stream.data === null) return null;
+  if (source !== 'token' || stream.data === null || (failing === 'all' && !stream.data?.length)) return null;
   const names = new Map(courses.map((c) => [c.id, c.name ?? c.course_code ?? '']));
 
   return (
     <Card title={t('Recent activity')} className="mt-4 md:mt-6">
       {summary.data && <Summary summary={summary.data} />}
-      {stream.error ? (
+      {stream.error && !failing ? (
         <ErrorMessage error={stream.error} onRetry={stream.refetch} />
       ) : !stream.data ? (
         <Spinner />

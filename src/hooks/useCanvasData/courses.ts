@@ -9,6 +9,7 @@ import { useCourseStyles } from '../../context/CourseStyleContext';
 import { DEFAULT_COURSE_ICON, type CourseIconKey } from '../../lib/courseIcons';
 import { buildCourseColors, NEUTRAL_COURSE_COLOR } from '../../lib/courseColor';
 import type { Course } from '../../api/types';
+import { loadFailure } from '../../lib/loadFailure';
 import { markSeen, useSeenAll } from '../../lib/seen';
 import { useCourseKinds, type CommunityNews } from '../../lib/communities';
 import { useQuery } from '../useQuery';
@@ -95,8 +96,8 @@ export function useCommunityNews(courseIds: number[]) {
       courseIds.map(async (courseId): Promise<CommunityNews> => {
         try {
           return { courseId, posts: await store.ensure(`announcements:${courseId}`, () => api.getAnnouncements(courseId)) };
-        } catch {
-          return { courseId, posts: null };
+        } catch (err) {
+          return { courseId, posts: null, error: loadFailure(err as Error) };
         }
       }),
     ),

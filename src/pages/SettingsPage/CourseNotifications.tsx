@@ -37,7 +37,9 @@ export function CourseNotifications() {
   return (
     <Card title={t('Notifications by course')}>
       <p className="-mt-1 mb-3 text-sm text-muted">{t('A muted course sends you nothing, whatever you chose above.')}</p>
-      {enabled.error ? (
+      {courses.error && !courses.data ? (
+        <ErrorMessage error={courses.error} onRetry={courses.refetch} />
+      ) : enabled.error ? (
         <ErrorMessage error={enabled.error} onRetry={enabled.refetch} />
       ) : !enabled.data || !courses.data ? (
         <Spinner />
