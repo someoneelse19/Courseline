@@ -70,7 +70,8 @@
   `components/Segmented.tsx`, in a gray track. Pills (`pillClass`) only filter a list; underlined tabs (`TabBar`) are the
   parts of a page.
 - **Buttons that add something** are `components/AddButton.tsx`: blue as a page's main action, gray (`inCard`) in a card's
-  title row, round with only an icon on a phone. Two kinds side by side (My files' Upload files and New folder) keep words.
+  title row, round with only an icon on a phone. Two kinds of thing (My files' Upload files and New folder)
+  are two buttons with words, and on a phone one + with both in a menu (`menu`, `components/Menu.tsx`).
 - **"Open in Canvas"** is `components/OpenInCanvas.tsx`: a gray button in a page's title row (`button`), only its icon on a
   phone; a small link in a card. Blue only when Canvas is the only way to hand in ("Submit in Canvas").
 - **Tap sizes:** at least 36 px on a touch screen. An icon button (`iconButtonClass`) is that size whatever its `size`; buttons and

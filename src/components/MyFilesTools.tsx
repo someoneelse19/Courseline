@@ -1,12 +1,16 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { FileQuota, Folder } from '../api/types';
 import { useApi } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAllMyFolders } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { formatBytes } from '../lib/format';
 import { changedByMyFiles, moveTargets, quotaShare } from '../lib/myFiles';
 import { folderTrail } from './FolderRows';
+import { AddButton } from './AddButton';
 import { UiIcon } from './icons';
+import { Menu } from './Menu';
 import { Select } from './Select';
 import { ask, discardFirst } from './Question';
 import { actionsClass, buttonClass, ErrorMessage, fieldClass, iconButtonClass } from './ui';
@@ -34,8 +38,13 @@ export function StorageUsed({ quota }: { quota: FileQuota }) {
   );
 }
 
-/** Upload files into the open folder, one after another, and make a folder in it. */
-export function FolderTools({ folderId }: { folderId: number }) {
+/**
+ * Upload files into the open folder, one after another, and make a folder in it: two buttons, or on a phone one + with
+ * both in a menu, drawn in `slot` (a place in the page's title row).
+ */
+export function FolderTools({ folderId, slot }: { folderId: number; slot?: HTMLElement | null }) {
+  const phone = usePhone() && !!slot;
+  const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const api = useApi();
   const refresh = useRefreshMyFiles();
   const input = useRef<HTMLInputElement>(null);
@@ -83,18 +92,44 @@ export function FolderTools({ folderId }: { folderId: number }) {
     }
   };
 
+  const pickFiles = () => input.current?.click();
+  const nameFolder = () => discardFirst(naming && !!name, () => (setName(''), setError(null), setNamingIn(naming ? null : folderId)));
+  const quiet = phone && !progress && !naming && !failed.length; // nothing but the +, which is in the title row
+
   return (
-    <div className="space-y-2">
+    <div className={quiet ? 'hidden' : 'space-y-2'}>
+      {phone &&
+        createPortal(
+          <>
+            <AddButton label={t('Add')} menu={!!menuAt} disabled={!!progress || creating} onClick={(e) => setMenuAt(e.currentTarget)} />
+            {menuAt && (
+              <Menu
+                at={menuAt}
+                label={t('Add')}
+                items={[
+                  { label: t('Upload files'), icon: 'upload', onClick: pickFiles },
+                  { label: t('New folder'), icon: 'folder', onClick: nameFolder },
+                ]}
+                onClose={() => setMenuAt(null)}
+              />
+            )}
+          </>,
+          slot!,
+        )}
       <div className="flex flex-wrap items-center gap-2">
         <input ref={input} type="file" multiple className="hidden" onChange={(e) => void upload(e.target.files)} aria-label={t('Files to upload')} />
-        <button type="button" disabled={!!progress} onClick={() => input.current?.click()} className={buttonClass('primary', 'sm')}>
-          <UiIcon name="upload" />
-          {t('Upload files')}
-        </button>
-        <button type="button" disabled={!!progress || creating} onClick={() => discardFirst(naming && !!name, () => (setName(''), setError(null), setNamingIn(naming ? null : folderId)))} className={buttonClass('secondary', 'sm')}>
-          <UiIcon name="plus" />
-          {t('New folder')}
-        </button>
+        {!phone && (
+          <>
+            <button type="button" disabled={!!progress} onClick={pickFiles} className={buttonClass('primary', 'sm')}>
+              <UiIcon name="upload" />
+              {t('Upload files')}
+            </button>
+            <button type="button" disabled={!!progress || creating} onClick={nameFolder} className={buttonClass('secondary', 'sm')}>
+              <UiIcon name="plus" />
+              {t('New folder')}
+            </button>
+          </>
+        )}
         {progress && (
           <span role="status" className="text-xs text-muted">
             {t('Uploading {n} of {total}: {name}', { n: progress.done + 1, total: progress.total, name: progress.name })}

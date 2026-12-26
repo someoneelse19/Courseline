@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
@@ -22,6 +23,7 @@ export function MyFilesPage() {
   const token = source === 'token';
   const { data, error, refetch } = useMyFolder(folderId, token);
   const quota = useFileQuota(token);
+  const [slot, setSlot] = useState<HTMLElement | null>(null); // the phone's + goes there
   const trail = data ? folderTrail(data.folder) : [];
   const parent = data?.folder.parent_folder_id;
 
@@ -30,9 +32,10 @@ export function MyFilesPage() {
       {parent != null && <BackLink to={trail.length > 2 ? `/files?folder=${parent}` : '/files'}>{trail[trail.length - 2]}</BackLink>}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageTitle>{trail.length > 1 ? trail[trail.length - 1] : t('My files')}</PageTitle>
-        {baseUrl && token && (
-          <OpenInCanvas href={`${baseUrl}/files`} button />
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          <span ref={setSlot} className="empty:hidden" />
+          {baseUrl && token && <OpenInCanvas href={`${baseUrl}/files`} button />}
+        </div>
       </div>
       {!token ? (
         <EmptyCard>{t('My files need a Canvas access token.')}</EmptyCard>
@@ -43,9 +46,9 @@ export function MyFilesPage() {
       ) : (
         <div className={stackClass}>
           {trail.length > 2 && <p className="text-xs text-muted">{trail.join(' / ')}</p>}
-          <div className="space-y-3">
+          <div className="flex flex-col gap-3">
             {quota.data && <StorageUsed quota={quota.data} />}
-            {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} />}
+            {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} slot={slot} />}
           </div>
           {data.folders.length === 0 && data.files.length === 0 && <EmptyCard>{t('This folder is empty.')}</EmptyCard>}
           {data.folders.length > 0 && (
