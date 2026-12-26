@@ -29,7 +29,7 @@ import { SearchField } from '../components/SearchField';
 // "Units" are Canvas modules. Unit order and item order are the instructor's own
 // (module.position / item.position), so we keep them rather than re-sorting.
 // Files are matched to module items via item.content_id === file.id; files that
-// live in the Files area but aren't in any unit go in a final "Not in a unit" group.
+// live in the Files area but aren't in any unit go in a final "Not in a unit" group (a course without units: just its files).
 
 /** By unit, files only (the default) or everything; or the Files area's own folders (`?view=folders`). */
 type Mode = 'files' | 'all' | 'folders';
@@ -169,17 +169,25 @@ function FilesByUnit({
   const usedFileIds = new Set(moduleList.flatMap((m) => (m.items ?? []).filter((i) => i.type === 'File').map((i) => i.content_id)));
   const loose = (fileList ?? []).filter((f) => !usedFileIds.has(f.id) && (!q || f.display_name.toLowerCase().includes(q)));
   const hiddenUnits = moduleList.length - units.length;
+  // A course without units is just its files, in either view: no heading over them.
+  const noUnits = !unitsError && moduleList.length === 0;
+  const looseRows = (
+    <ul className="divide-y divide-separator px-4">
+      {loose.map((f) => (
+        <FileRow key={f.id} courseId={courseId} title={f.display_name} file={f} />
+      ))}
+    </ul>
+  );
 
   return (
     <>
       {unitsError && <div className="mb-3"><ErrorMessage error={unitsError} /></div>}
-      {!unitsError && moduleList.length === 0 && <EmptyCard className="mb-3">{t('This course doesn’t use units (modules), so there’s nothing to group by.')}</EmptyCard>}
       {notSynced && (
         <p className="mb-3 rounded-md bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           {t('The Files list has not been synced yet, so only files linked from units are shown. Open Files in Canvas, or press Sync now.')}
         </p>
       )}
-      {fileList === null && (
+      {fileList === null && !noUnits && (
         <p className="mb-3 rounded-md bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           {t('This course hides its Files area, so only files linked from units are shown (without size/date details).')}
         </p>
@@ -191,17 +199,17 @@ function FilesByUnit({
           <Unit key={module.id} module={module} modules={moduleList} items={items} courseId={courseId} fileById={fileById} />
         ))}
 
-        {mode === 'files' && loose.length > 0 && (
+        {noUnits && loose.length > 0 && <div className={cardClass}>{looseRows}</div>}
+        {noUnits && loose.length === 0 && !notSynced && (
+          <EmptyCard>{q ? t('Nothing matches.') : fileList === null ? t('This course hides its Files area.') : t('No files in this course.')}</EmptyCard>
+        )}
+        {!noUnits && mode === 'files' && loose.length > 0 && (
           <details open className={`group ${cardClass}`}>
             <FoldTitle className={foldTitle}>
               {t('Not in a unit')}
               <Count n={loose.length} />
             </FoldTitle>
-            <ul className="divide-y divide-separator px-4">
-              {loose.map((f) => (
-                <FileRow key={f.id} courseId={courseId} title={f.display_name} file={f} />
-              ))}
-            </ul>
+            {looseRows}
           </details>
         )}
         {moduleList.length > 0 && units.length === 0 && loose.length === 0 && <EmptyCard>{t('Nothing matches.')}</EmptyCard>}
@@ -286,7 +294,7 @@ function rowShell(icon: UiIconName | undefined, indent: number, body: ReactNode,
   return (
     <li className="relative flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: indent * 16 }}>
       <span className={iconClass}>{icon ? <UiIcon name={icon} /> : <span className="block h-4 w-4" />}</span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         {body}
         {meta && <span className="block text-xs text-muted">{meta}</span>}
       </span>
@@ -408,7 +416,7 @@ function PageItemRow({ item, courseId, pageUrl, indent, aside, onOpen }: { item:
       {files.map((file) => (
         <li key={file.id} className="relative flex items-center gap-3 py-2.5 text-sm" style={{ paddingLeft: (indent + 1) * 16 }}>
           <span className={fileIcon({ display_name: file.name }).className}><UiIcon name={fileIcon({ display_name: file.name }).name} /></span>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             <button type="button" onClick={() => openFile(file.url, file.name)} className={`text-left font-medium hover:underline ${rowLinkClass}`}>
               {file.name}
             </button>

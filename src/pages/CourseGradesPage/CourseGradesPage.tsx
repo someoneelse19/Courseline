@@ -10,7 +10,7 @@ import { Disclosure } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, usePeriodGrades } from '../../hooks/useCanvasData';
 import { useNewFeedbackKind } from '../../hooks/useReadState';
-import { assignmentTone, TONE_CLASSES } from '../../lib/assignmentState';
+import { assignmentTone, FADED_NAME, isDone, TONE_CLASSES } from '../../lib/assignmentState';
 import { startFeedbackRecord } from '../../lib/feedback';
 import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../../lib/grades';
 import { formatDifference, formatDue, formatGradeText, formatNumber, formatPercent, formatPoints } from '../../lib/format';
@@ -44,7 +44,7 @@ function rowStatus(a: Assignment | undefined, graded: boolean): { label: string;
   if (s?.excused) return { label: t('Excused'), className };
   if (graded) return { label: s?.late ? t('Graded · late') : t('Graded'), className };
   if (s?.missing) return { label: t('Missing'), className };
-  if (s?.workflow_state === 'submitted' || s?.workflow_state === 'pending_review') return { label: t('Awaiting grade'), className };
+  if (s?.workflow_state === 'submitted' || s?.workflow_state === 'pending_review') return { label: s.late ? t('Submitted (late)') : t('Submitted'), className };
   if (a?.due_at && new Date(a.due_at).getTime() < Date.now()) return { label: t('Past due'), className };
   return { label: t('To do'), className };
 }
@@ -367,7 +367,7 @@ export function CourseGradesPage() {
                                 <Disclosure open={isOpen} className="h-3.5 w-3.5" />
                               </button>}
                               {fresh && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
-                              <Link to={`/courses/${courseId}/assignments/${a.id}`} className="text-left font-medium hover:underline">
+                              <Link to={`/courses/${courseId}/assignments/${a.id}`} className={`text-left hover:underline ${isDone(a) ? FADED_NAME : 'font-medium'}`}>
                                 {i.name}
                               </Link>
                             </span>

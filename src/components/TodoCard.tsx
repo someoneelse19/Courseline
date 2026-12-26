@@ -62,6 +62,16 @@ export function TodoCard({ courses }: { courses: Course[] }) {
   );
 }
 
+/** The line under a title: the date, always whole, then the course, cut when there is no room for it. */
+function WhenAndWhere({ when, where }: { when: string | null; where?: string | null }) {
+  return (
+    <p className="flex text-xs text-muted">
+      {when && <span className="shrink-0 whitespace-pre">{where ? `${when} · ` : when}</span>}
+      {where && <span className="truncate">{where}</span>}
+    </p>
+  );
+}
+
 /** Missing work shown before "Show all". */
 const MISSING_SHORT = 5;
 
@@ -88,7 +98,7 @@ export function MissingWork({ courses }: { courses: Course[] }) {
                   {a.name}
                 </Link>
               </p>
-              <p className="truncate text-xs text-muted">{[nameOf.get(Number(a.course_id)), a.due_at ? t('Was due {date}', { date: formatDue(a.due_at) }) : null].filter(Boolean).join(' · ')}</p>
+              <WhenAndWhere when={a.due_at ? t('Was due {date}', { date: formatDue(a.due_at) }) : null} where={nameOf.get(Number(a.course_id))} />
             </div>
           </li>
         ))}
@@ -209,9 +219,7 @@ function TodoList({ items, courses, opener, onChange }: { items: PlannerItem[]; 
                     title
                   )}
                 </p>
-                <p className="truncate text-xs text-muted">
-                  {[item.plannable_type === 'planner_note' ? t('Note') : item.context_name, formatDue(item.plannable_date)].filter(Boolean).join(' · ')}
-                </p>
+                <WhenAndWhere when={formatDue(item.plannable_date)} where={item.plannable_type === 'planner_note' ? t('Note') : item.context_name} />
               </div>
               {item.plannable_type === 'planner_note' && (
                 <>

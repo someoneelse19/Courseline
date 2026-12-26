@@ -26,7 +26,7 @@ export function FileRows({ files, actions }: { files: CourseFile[]; actions?: (f
               <span className={kind.className}>
                 <UiIcon name={kind.name} />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {f.locked ? (
                   <span className="text-muted">
                     {f.display_name} <UiIcon name="lock" className="inline h-3.5 w-3.5 align-[-2px]" />

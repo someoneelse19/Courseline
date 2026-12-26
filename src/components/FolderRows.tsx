@@ -27,7 +27,7 @@ export function FolderRows({ folders, hrefFor, actions }: { folders: Folder[]; h
             {/* The part a tap opens, as tall as the row; the buttons, and a form of theirs under it, are outside. */}
             <span className="relative -my-2.5 flex min-w-0 flex-1 items-center self-stretch gap-3 py-2.5">
               <span className="text-muted">{navIcons.myFiles}</span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {f.locked_for_user ? (
                   <span className="text-muted">
                     {f.name} <UiIcon name="lock" className="inline h-3.5 w-3.5 align-[-2px]" />

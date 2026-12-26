@@ -45,7 +45,7 @@ function SubmittedRow({ courseId, item, assignment }: { courseId: number; item: 
       <span className={kind.className}>
         <UiIcon name={kind.name} />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
         <button type="button" onClick={() => openFile(file.url, file.display_name, file['content-type'])} className={`text-left font-medium hover:underline ${rowLinkClass}`}>
           {file.display_name}
         </button>

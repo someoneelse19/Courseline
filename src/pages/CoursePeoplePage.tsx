@@ -246,7 +246,8 @@ function PeopleList({ slot }: { slot?: HTMLElement | null }) {
                     if (!(e.target as Element).closest('a, button') && window.matchMedia?.('(pointer: coarse)').matches) setCard(p);
                   }}
                 >
-                  <td className="relative py-2 pr-3">
+                  {/* The cell takes the room there is, not the name's length, so a long name ends in "…". */}
+                  <td className="relative w-full max-w-0 py-2 pr-3 sm:min-w-48 lg:w-1/2">
                     <span className="flex items-center gap-2.5">
                       <PersonAvatar person={p} />
                       <span className="min-w-0">

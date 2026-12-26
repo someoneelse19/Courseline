@@ -85,7 +85,7 @@ export function AssignmentList({
                     <span aria-hidden className="max-md:hidden">·</span>
                   </>
                 )}
-                <span className="shrink-0">
+                <span className="md:shrink-0">
                   {isSubmittedUndated(a)
                     ? t('No due date · submitted {date}', { date: formatDay(a.submission!.submitted_at) })
                     : a.due_at || !(a.created_at ?? a.unlock_at)

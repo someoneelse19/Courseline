@@ -22,6 +22,10 @@ it('fades finished work, and only that, as the list by date does', () => {
   );
   const faded = [...host.querySelectorAll('li')].filter((li) => li.querySelector('a')!.classList.contains(FADED_NAME));
   expect(faded.map((li) => li.querySelector('a')!.textContent)).toEqual(['Lab', 'Early']); // also before it is due
+  // One word for work not handed in: in the sum, on the unit and on the row.
+  expect(host.textContent).toMatch(/^1 missing · \d+ days behind/);
+  expect(host.querySelector('summary')!.textContent).toMatch(/1 missing$/);
+  expect(host.textContent).not.toMatch(/\blate\b/);
   // The rest keep the heavier name, so gray is not the only difference.
   const heavy = [...host.querySelectorAll('li a')].filter((a) => a.classList.contains('font-medium'));
   expect(heavy.map((a) => a.textContent)).toEqual(['Essay']);

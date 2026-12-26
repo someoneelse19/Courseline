@@ -66,7 +66,11 @@ describe('To do: missing work', () => {
       ['Lab report', '/courses/1/assignments/7'],
       ['Essay', '/courses/2/assignments/8'],
     ]);
-    expect(section.textContent).toContain('Biology · Was due');
+    // The date first and whole; the course after it is the part that is cut.
+    const [when, where] = [...section.querySelectorAll('li')[0].querySelectorAll('p:last-child > span')];
+    expect(when.textContent).toMatch(/^Was due .+ · $/);
+    expect(when.classList.contains('shrink-0')).toBe(true);
+    expect([where.textContent, where.classList.contains('truncate')]).toEqual(['Biology', true]);
   });
 
   it('says nothing when nothing is missing', () => {
