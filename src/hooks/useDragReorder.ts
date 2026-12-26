@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 // touch). Put `listRef` on the list element; each row is a direct child marked `data-reorder-row`, and its handle gets
 // `handlers(i)`.
 // The drop line is shown from `rowState(i)`. Keyboard: Alt+ArrowUp / Alt+ArrowDown on the focused handle.
-// Dropping calls `onMove(from, to)`; the caller saves the order (CoursePagesPage's `move`).
+// Dropping calls `onMove(from, to)`; the caller saves the order (CoursePagesPage's and CoursesTab's `move`).
 
 /** The list with the item at `from` moved to index `to` (the item ends up at `to`). A new array; the input is not changed. */
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
@@ -41,6 +41,19 @@ function scrollParent(el: HTMLElement | null): HTMLElement {
   return (document.scrollingElement ?? document.documentElement) as HTMLElement;
 }
 
+/**
+ * Makes a change to the page (drawn at once) and scrolls so that `row` stays where it is on the screen, under the finger
+ * that is on it. Returns how far from there it still is, in px: at an end of the page it cannot all be scrolled.
+ */
+export function holdInPlace(row: HTMLElement | null | undefined, change: () => void): number {
+  const area = scrollParent(row ?? null);
+  const top = () => row?.getBoundingClientRect().top ?? 0;
+  const was = top();
+  flushSync(change);
+  area.scrollTop += top() - was;
+  return top() - was;
+}
+
 export interface ReorderHandlers {
   onPointerDown: (e: PointerEvent<HTMLElement>) => void;
   onPointerMove: (e: PointerEvent<HTMLElement>) => void;
@@ -69,6 +82,8 @@ interface Session {
   /** The scrolling area and where it was when the drag started. */
   area: HTMLElement | null;
   scroll: number;
+  /** How far `onStart` left the row from where it was picked up, in px. */
+  shift: number;
   /** Whether the pointer has been away from the top and the bottom edge: until then it scrolls that way only when moved nearer. */
   left: { top: boolean; bottom: boolean };
   /** The final index the row would land at (null: nothing would move). */
@@ -81,9 +96,10 @@ const LINE = 2;
 /**
  * The course's title and tabs stay over the start of the list (CourseLayout), and `cover` is a bar over its end: while
  * dragging, the list scrolls before the pointer is on one of them, and the row and the drop line stay between them.
- * `gap`: how far outside its row the caller draws the drop line, in px.
+ * `gap`: how far outside its row the caller draws the drop line, in px. `onStart`: a drag began, to close what is open in
+ * the list; the page then scrolls so that the row stays under the pointer.
  */
-export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void, { cover, gap = 0 }: { cover?: RefObject<HTMLElement>; gap?: number } = {}) {
+export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void, { cover, gap = 0, onStart }: { cover?: RefObject<HTMLElement>; gap?: number; onStart?: () => void } = {}) {
   const listRef = useRef<T>(null);
   const session = useRef<Session | null>(null);
   // Only what the screen draws: the row being dragged and the slot the drop line is at (null: no line).
@@ -124,7 +140,7 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
     const list = listRef.current?.getBoundingClientRect();
     const all = rows();
     const row = all[s.from]?.getBoundingClientRect();
-    const moved = lastY.current - s.startY + (s.area?.scrollTop ?? 0) - s.scroll;
+    const moved = lastY.current - s.startY + (s.area?.scrollTop ?? 0) - s.scroll - s.shift;
     const offset = list && row ? clamp(moved, Math.max(list.top, top) - row.top, Math.min(list.bottom, bottom) - row.bottom) : 0;
     const line = slot < all.length ? all[slot].getBoundingClientRect().top - gap : (all[slot - 1]?.getBoundingClientRect().bottom ?? 0) + gap - LINE;
     setView({ from: s.from, drop: s.to === null ? null : slot, offset, lineShift: clamp(line, top, bottom - LINE) - line });
@@ -160,7 +176,7 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
     onPointerDown: (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (!e.isPrimary) return; // a second finger does not take over the drag
-      session.current = { id: e.pointerId, from: i, startY: e.clientY, active: false, area: null, scroll: 0, left: { top: false, bottom: false }, to: null };
+      session.current = { id: e.pointerId, from: i, startY: e.clientY, active: false, area: null, scroll: 0, shift: 0, left: { top: false, bottom: false }, to: null };
       e.currentTarget.setPointerCapture?.(e.pointerId);
     },
     onPointerMove: (e) => {
@@ -170,6 +186,7 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
         if (Math.abs(e.clientY - s.startY) < DRAG_THRESHOLD) return;
         s.active = true;
         s.area = scrollParent(listRef.current);
+        if (onStart) s.shift = holdInPlace(rows()[s.from], onStart);
         s.scroll = s.area.scrollTop;
         leave(s, s.startY);
       }
@@ -183,7 +200,10 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
           if (!live?.active) return stopScroll();
           const { top, bottom } = shown(area);
           const y = lastY.current;
-          const step = edgeScroll(y, top, bottom);
+          // Only as far as the list goes: past its first or last row there is nowhere to drop.
+          const list = listRef.current!.getBoundingClientRect();
+          const speed = edgeScroll(y, top, bottom);
+          const step = clamp(speed, Math.min(0, list.top - top - EDGE), Math.max(0, list.bottom - bottom + EDGE));
           // A row picked up near an edge and pulled away from it does not scroll the page the other way first.
           if (step < 0 ? live.left.top || y < live.startY : step > 0 && (live.left.bottom || y > live.startY)) {
             area.scrollTop += step;

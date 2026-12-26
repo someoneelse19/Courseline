@@ -55,7 +55,7 @@ export function RegionCard() {
             />
             {here && here !== zone && (
               <button type="button" disabled={busy} onClick={() => void save({ time_zone: here })} className={`mt-2 max-md:shrink max-md:whitespace-normal max-md:text-left ${buttonClass('ghost', 'sm')}`}>
-                {t('Use this computer’s ({zone})', { zone: here.replace(/_/g, ' ') })}
+                {t('Use this device’s ({zone})', { zone: here.replace(/_/g, ' ') })}
               </button>
             )}
           </Field>

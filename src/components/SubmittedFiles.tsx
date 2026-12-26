@@ -9,7 +9,7 @@ import { fileIcon } from './Attachments';
 import { UiIcon } from './icons';
 import { cardClass, FailedLine, FoldTitle, Count, rowLinkClass } from './ui';
 
-/** The files the student handed in that `query` leaves, by file or assignment name; `nameOf`: the assignments' names. */
+/** The files the student handed in that `query` leaves, by file or assignment name; `nameOf`: the assignments' names; `pending`: not known yet. */
 export function useShownSubmitted(courseId: number, query: string) {
   const files = useSubmittedFiles(courseId);
   const assignments = useAssignments(courseId);
@@ -17,7 +17,7 @@ export function useShownSubmitted(courseId: number, query: string) {
   const q = query.trim().toLowerCase();
   const shown = (files.data ?? []).filter((f) => !q || f.file.display_name.toLowerCase().includes(q) || (nameOf.get(f.assignmentId) ?? '').toLowerCase().includes(q));
   const failed = files.data?.length ? undefined : loadFailure(files.error);
-  return { shown, nameOf, failed, retry: files.refetch };
+  return { shown, nameOf, pending: !files.data && !files.error, failed, retry: files.refetch };
 }
 
 /**

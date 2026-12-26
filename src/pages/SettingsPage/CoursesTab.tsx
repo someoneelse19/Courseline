@@ -1,9 +1,11 @@
 import { useEffect, useId, useState } from 'react';
-import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, MoveButtons, rowsClass, Spinner, linkClass } from '../../components/ui';
+import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, iconButtonClass, MoveButtons, rowsClass, Spinner, linkClass } from '../../components/ui';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
 import { NICKNAME_MAX, useCourseStyles } from '../../context/CourseStyleContext';
 import { useLeaving } from '../../context/TrailContext';
+import { holdInPlace, useDragReorder } from '../../hooks/useDragReorder';
+import { usePhone } from '../../hooks/usePhone';
 import { useCourseColors, useCourseIcons, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { COURSE_ICON_KEYS, COURSE_ICON_LABELS } from '../../lib/courseIcons';
 import { COURSE_COLORS } from '../../lib/courseColor';
@@ -135,32 +137,21 @@ export function CourseStylePicker() {
   const sync = useCanvasSync();
   const colorOf = useCourseColors();
   const iconOf = useCourseIcons();
+  const phone = usePhone();
   const [open, setOpen] = useState<number | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
-  // Where the dragged course would land: just before or just after this course (drawn as a line).
-  const [target, setTarget] = useState<{ id: number; after: boolean } | null>(null);
-
-  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
-  if (!data) return <Spinner />;
-
   // Puts one course at position `to` among the ones listed here; courses not selected keep their saved places after them.
   const place = (id: number, to: number) => {
-    const ids = data.map((c) => c.id).filter((x) => x !== id);
+    const ids = (data ?? []).map((c) => c.id).filter((x) => x !== id);
     ids.splice(Math.max(0, Math.min(to, ids.length)), 0, id);
     setOrder([...ids, ...(order ?? []).filter((x) => !ids.includes(x))]);
     sync.order(ids);
   };
-  const endDrag = () => {
-    setDragging(null);
-    setTarget(null);
-  };
-  const drop = () => {
-    if (dragging !== null && target && target.id !== dragging) {
-      const rest = data.map((c) => c.id).filter((x) => x !== dragging);
-      place(dragging, rest.indexOf(target.id) + (target.after ? 1 : 0));
-    }
-    endDrag();
-  };
+  const move = (from: number, to: number) => data && place(data[from].id, to);
+  const drag = useDragReorder<HTMLOListElement>(data?.length ?? 0, move, { gap: 2, onStart: () => setOpen(null) }); // the drop line is 2 px outside its row
+
+  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
+  if (!data) return <Spinner />;
+
   const swatch = (on: boolean) =>
     `h-7 w-7 rounded-full ring-offset-2 ring-offset-surface-2 ${on ? 'ring-2 ring-label' : 'hover:ring-2 hover:ring-faint'}`;
 
@@ -176,15 +167,18 @@ export function CourseStylePicker() {
       }
     >
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Drag a course or use its arrows to change the order. Click it for a nickname, a color or an icon.')}
+        {phone
+          ? t('Drag a course to change the order. Open it to move it with arrows, or for a nickname, a color or an icon.')
+          : t('Drag a course or use its arrows to change the order. Open it for a nickname, a color or an icon.')}
       </p>
       <CanvasSyncControls sync={sync} courseIds={data.map((c) => c.id)} />
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
-      <ol className="space-y-1">
+      <ol ref={drag.listRef} className="space-y-1 [overflow-anchor:none]">
         {data.map((c, i) => {
           const name = c.name ?? c.course_code ?? `Course ${c.id}`;
           const color = colorOf(c.id);
           const isOpen = open === c.id;
+          const { dragging, dropBefore, dropAfter, offset, lineShift } = drag.rowState(i);
           // The school's names often end with the course code already; then it is not repeated underneath. Nor is
           // Canvas's placeholder term.
           const term = c.term?.name && c.term.name !== 'Default Term' ? c.term.name : null;
@@ -192,41 +186,45 @@ export function CourseStylePicker() {
           const detail = c.original_name
             ? [c.original_name, term].filter(Boolean).join(' · ')
             : [c.course_code && !name.includes(c.course_code) ? c.course_code : null, term].filter(Boolean).join(' · ');
+          // On a phone the arrows are in what the pencil opens, so the row's width is the name's.
+          // A second tap finds the arrow where it was: the page moves with the row.
+          const step = (to: number) => (phone ? holdInPlace(drag.listRef.current?.children[i] as HTMLElement, () => place(c.id, to)) : place(c.id, to));
+          const arrows = (
+            <MoveButtons
+              name={name}
+              keepFocus={phone}
+              onUp={i === 0 ? undefined : () => step(i - 1)}
+              onDown={i === data.length - 1 ? undefined : () => step(i + 1)}
+            />
+          );
           return (
             <li
               key={c.id}
-              draggable
-              onDragStart={(e) => {
-                setDragging(c.id);
-                setOpen(null);
-                e.dataTransfer.effectAllowed = 'move';
-              }}
-              onDragOver={(e) => {
-                if (dragging === null) return;
-                e.preventDefault();
-                const box = e.currentTarget.getBoundingClientRect();
-                const after = e.clientY > box.top + box.height / 2;
-                if (target?.id !== c.id || target.after !== after) setTarget({ id: c.id, after });
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                drop();
-              }}
-              onDragEnd={endDrag}
-              className={`relative rounded-lg ${isOpen ? 'bg-surface-2' : ''} ${dragging === c.id ? 'opacity-40' : ''}`}
+              data-reorder-row=""
+              className={`relative rounded-lg ${isOpen ? 'bg-surface-2' : ''} ${dragging ? 'z-10' : ''}`}
             >
-              {target?.id === c.id && dragging !== c.id && (
-                <span aria-hidden className={`pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-accent-500 ${target.after ? '-bottom-0.5' : '-top-0.5'}`} />
+              {(dropBefore || dropAfter) && (
+                <span aria-hidden style={{ translate: `0 ${lineShift}px` }} className={`pointer-events-none absolute inset-x-2 z-20 h-0.5 rounded-full bg-accent-500 ${dropBefore ? '-top-0.5' : '-bottom-0.5'}`} />
               )}
-              <div className="group flex items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-1 hover:bg-fill">
-                <span aria-hidden title={t('Drag to reorder')} className="cursor-grab p-1 text-faint group-hover:text-muted active:cursor-grabbing">
-                  <UiIcon name="grip" />
-                </span>
+              {/* What follows the pointer is inside the row, which keeps its place (useDragReorder). */}
+              <div style={dragging ? { translate: `0 ${offset}px` } : undefined} className={`group flex items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-1 ${dragging ? 'bg-surface opacity-90 shadow-lg' : 'hover:bg-fill'}`}>
+                {data.length > 1 && (
+                  <button
+                    type="button"
+                    {...drag.handlers(i)}
+                    data-drag-handle=""
+                    aria-label={t('Drag {name} to reorder', { name })}
+                    title={t('Drag to reorder, or Alt+Arrow keys')}
+                    className={`${iconButtonClass('sm')} cursor-grab touch-none select-none [-webkit-touch-callout:none] active:cursor-grabbing pointer-coarse:-ml-3`}
+                  >
+                    <UiIcon name="grip" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? null : c.id)}
                   aria-expanded={isOpen}
-                  aria-label={t('Change the name, color and icon of {name}', { name })}
+                  aria-label={phone ? t('Change the order, name, color and icon of {name}', { name }) : t('Change the name, color and icon of {name}', { name })}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left"
                 >
                   <span style={{ color, backgroundColor: `${color}26` }} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg">
@@ -241,14 +239,16 @@ export function CourseStylePicker() {
                     className={`h-3.5 w-3.5 text-faint ${isOpen ? '' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100'}`}
                   />
                 </button>
-                <MoveButtons
-                  name={name}
-                  onUp={i === 0 ? undefined : () => place(c.id, i - 1)}
-                  onDown={i === data.length - 1 ? undefined : () => place(c.id, i + 1)}
-                />
+                {!phone && arrows}
               </div>
               {isOpen && (
                 <div className="space-y-3 px-3 pt-1 pb-3 sm:pl-14">
+                  {phone && data.length > 1 && (
+                    <div className="flex items-center justify-between text-xs font-medium text-muted">
+                      {t('Order')}
+                      {arrows}
+                    </div>
+                  )}
                   <NicknameField
                     nickname={styles[c.id]?.nickname ?? ''}
                     canvasName={c.original_name ?? name}

@@ -14,7 +14,7 @@ import { CourseFilesPage } from './CourseFilesPage';
 let units: Module[];
 let files: CourseFile[] | null | undefined;
 let error: Error | null;
-let submitted: object[];
+let submitted: object[] | undefined;
 vi.mock('../hooks/useCanvasData', () => ({
   useModules: () => ({ data: units, error: null, refetch: vi.fn() }),
   useCourseFiles: () => ({ data: files, error, refetch: vi.fn() }),
@@ -88,6 +88,26 @@ it('does not call the course empty under the files the student handed in', async
   expect(host.textContent).not.toContain('Nothing matches.');
   await search('zzz');
   expect(host.textContent).toContain('Nothing matches.');
+});
+
+it('says nothing of an empty course while the files the student handed in are loading', async () => {
+  files = [];
+  submitted = undefined;
+  await show();
+  expect(host.textContent).not.toContain('No files in this course.');
+});
+
+it('still says that units are hidden when only the files the student handed in show', async () => {
+  units = [{ id: 1, name: 'Week 1', position: 1, items: [{ id: 2, type: 'Assignment', title: 'Lab' }] } as unknown as Module];
+  files = [];
+  submitted = [{ file: { id: 5, display_name: 'Essay.docx', url: '' }, assignmentId: 1 }];
+  await show();
+  expect(host.textContent).toContain('1 unit hidden because it contains no files.');
+  // Or only files in no unit.
+  files = [{ id: 9, display_name: 'Syllabus.pdf', filename: 'Syllabus.pdf', url: '', size: 1024 } as CourseFile];
+  submitted = [];
+  await show();
+  expect(host.textContent).toContain('1 unit hidden because it contains no files.');
 });
 
 it('says when a search finds nothing', async () => {

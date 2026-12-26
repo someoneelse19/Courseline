@@ -104,14 +104,19 @@ export function pillClass(on: boolean): string {
 /** A small gray label beside a name ("dropped"), the same size as a small NewPill. */
 export const chipClass = 'inline-flex items-center rounded-full bg-fill px-2 py-0.5 text-[11px] text-muted';
 
-/** "Move up" and "Move down" for an item in a list the student orders (courses in Settings, sections of Pages). */
-export function MoveButtons({ name, onUp, onDown, size = 'md' }: { name: string; onUp?: () => void; onDown?: () => void; size?: 'sm' | 'md' }) {
+/**
+ * "Move up" and "Move down" for an item in a list the student orders (courses in Settings, sections of Pages).
+ * `keepFocus`: the arrow just used keeps the focus also where it can go no further (a disabled button would lose it).
+ */
+export function MoveButtons({ name, onUp, onDown, size = 'md', keepFocus }: { name: string; onUp?: () => void; onDown?: () => void; size?: 'sm' | 'md'; keepFocus?: boolean }) {
+  const off = (no: boolean) => (keepFocus ? { 'aria-disabled': no || undefined } : { disabled: no });
+  const look = `${iconButtonClass(size)} aria-disabled:pointer-events-none aria-disabled:opacity-30`;
   return (
     <span className="flex shrink-0 items-center">
-      <button type="button" className={iconButtonClass(size)} disabled={!onUp} onClick={onUp} aria-label={t('Move {name} up', { name })} title={t('Move up')}>
+      <button type="button" className={look} {...off(!onUp)} onClick={onUp} aria-label={t('Move {name} up', { name })} title={t('Move up')}>
         <UiIcon name="chevronUp" />
       </button>
-      <button type="button" className={iconButtonClass(size)} disabled={!onDown} onClick={onDown} aria-label={t('Move {name} down', { name })} title={t('Move down')}>
+      <button type="button" className={look} {...off(!onDown)} onClick={onDown} aria-label={t('Move {name} down', { name })} title={t('Move down')}>
         <UiIcon name="chevronDown" />
       </button>
     </span>
