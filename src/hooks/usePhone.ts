@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 const PHONE = '(max-width: 47.99rem)';
-const NARROW_THREAD = '(max-width: 59.99rem)';
+const NARROW_THREAD = '(max-width: 67.49rem)';
 const NARROW_LIST = '(min-width: 51.25rem) and (max-width: 59.99rem)';
 
 const media = (query: string) => (typeof window.matchMedia === 'function' ? window.matchMedia(query) : null);
@@ -27,8 +27,8 @@ export function useMedia(query: string): boolean {
 export const usePhone = (): boolean => useMedia(PHONE);
 
 /**
- * True where an open conversation in Messages has little room: on a phone, and on an upright tablet, alone or beside the
- * list. Narrower than `roomy:` (index.css), which is for what only looks different.
+ * True where an open conversation in Messages has little room: under 1080 px, on a phone, a tablet or in a narrow window.
+ * From there its name keeps 200 px beside six buttons of the size they have on a touch screen.
  */
 export const useNarrowThread = (): boolean => useMedia(NARROW_THREAD);
 

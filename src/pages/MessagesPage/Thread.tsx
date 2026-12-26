@@ -229,7 +229,7 @@ function ThreadActions({ conversation: c, onForward, onAddPeople }: { conversati
   const askDelete = async () => {
     if (await ask({ text: t('Delete this conversation? It goes from your messages only; the others keep it.'), action: t('Delete') })) void run('delete');
   };
-  // On a phone or an upright tablet, one button with the rest in a menu, so the conversation's name has the room.
+  // Under 1080 px, one button with the rest in a menu, so the conversation's name has the room.
   const narrow = useNarrowThread();
   const [menuAt, setMenuAt] = useState<HTMLElement | null>(null);
   const items: MenuItem[] = [

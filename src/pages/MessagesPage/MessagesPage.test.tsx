@@ -193,7 +193,7 @@ describe('Messages', () => {
     expect(arrow()!.getAttribute('aria-label')).toBe('Back to conversations');
   });
 
-  it('has the actions in one menu button until 960 px, and keeps a half-typed reply when a tablet is turned', async () => {
+  it('has the actions in one menu button until 1080 px, and keeps a half-typed reply when a tablet is turned', async () => {
     const tablet = stubWidth(819);
     await show('/messages/1');
     await until(() => !!button('More actions'), 'showed the thread');
@@ -203,9 +203,9 @@ describe('Messages', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'Half a reply');
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    for (const width of [819, 820, 959, 960, 1180, 820, 768]) {
+    for (const width of [819, 820, 959, 960, 1079, 1080, 1180, 820, 768]) {
       await tablet.resize(width);
-      expect([width, inHeader('More actions'), inHeader('Archive')]).toEqual([width, width < 960, width >= 960]);
+      expect([width, inHeader('More actions'), inHeader('Archive')]).toEqual([width, width < 1080, width >= 1080]);
       expect(host.querySelector<HTMLInputElement>('main [aria-label="Search messages"]')?.placeholder).toBe(width >= 820 && width < 960 ? 'Search' : 'Search messages');
       expect(host.querySelector('textarea')).toBe(box);
       expect(box.value).toBe('Half a reply');
