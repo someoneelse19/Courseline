@@ -1,5 +1,6 @@
 import type { Assignment, CalendarEvent, PlannerNote } from '../api/types';
 import type { DayItems } from '../hooks/useCalendarRange';
+import { isDone } from './assignmentState';
 import { courseCalendar, eventCalendar, NOTES_CALENDAR } from './calendarFilter';
 import { NEUTRAL_COURSE_COLOR } from './courseColor';
 
@@ -25,11 +26,11 @@ export type CalItem = Base & ({ kind: 'event'; event: CalendarEvent } | { kind: 
 const DAY = 24 * 60 * 60 * 1000;
 const ms = (iso: string | null | undefined): number | null => (iso ? new Date(iso).getTime() : null);
 
-/** Everything on the calendar as one list, without the hidden calendars. */
-export function calItems(items: DayItems, hidden: ReadonlySet<string> = new Set()): CalItem[] {
+/** Everything on the calendar as one list, without the hidden calendars and, unless `showDone`, the work handed in. */
+export function calItems(items: DayItems, hidden: ReadonlySet<string> = new Set(), showDone = true): CalItem[] {
   const out = new Map<string, CalItem>();
   const add = (day: string, item: CalItem) => {
-    if (hidden.has(item.calendar)) return;
+    if (hidden.has(item.calendar) || (!showDone && item.kind === 'work' && isDone(item.work))) return;
     const known = out.get(item.key);
     if (known) known.days.push(day);
     else out.set(item.key, item);

@@ -46,6 +46,12 @@ export function setHiddenCalendars(next: Iterable<string>): void {
   listeners.forEach((l) => l());
 }
 
+/** What Show all and Hide all make of the hidden calendars: with any of `codes` hidden all of them show, else none do. */
+export function showOrHideAll(codes: readonly string[], hidden: ReadonlySet<string>): { some: boolean; next: Set<string> } {
+  const some = codes.some((c) => hidden.has(c));
+  return { some, next: some ? new Set([...hidden].filter((c) => !codes.includes(c))) : new Set([...hidden, ...codes]) };
+}
+
 export function onHiddenCalendars(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

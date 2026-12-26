@@ -114,7 +114,8 @@ the page's own zoom is off there, so the bars keep their size.
 
 After the iPhone's: years, months and a day one inside another, edge to edge. The place is in the address, so Back goes
 out one step. Today is in the student's accent color, not the iPhone's red (the line at the time now stays red); how it,
-the day on screen and two days on screen are marked is in [styling](styling.md). It shares `useCalendarRange`, `lib/calendarLayout.ts` and `lib/calendarFilter.ts` with the desktop one.
+the day on screen and two days on screen are marked is in [styling](styling.md). It shares `useCalendarRange`, `lib/calendarLayout.ts`, `lib/calendarFilter.ts`, the
+search (`Calendar/useCalendarSearch.ts`) and whether submitted work shows (`options.ts`) with the desktop one. List and Two days are only here, Week only there.
 
 | File | What it is |
 | --- | --- |

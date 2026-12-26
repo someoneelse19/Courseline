@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo } from 'react';
 import { useCalendarRange, type CalendarSources } from '../../hooks/useCalendarRange';
-import { isDone } from '../../lib/assignmentState';
 import { calItems, type CalItem } from '../../lib/calendarLayout';
 import { itemsByDay, monthRange } from './model';
 
@@ -32,7 +31,7 @@ export function usePhoneCalendar(): PhoneCalendarValue {
 export function useItems(start: string, end: string) {
   const { sources, hidden, showDone } = usePhoneCalendar();
   const range = useCalendarRange(sources, start, end);
-  const list = useMemo(() => calItems(range.items, hidden).filter((i) => showDone || i.kind !== 'work' || !isDone(i.work)), [range.items, hidden, showDone]);
+  const list = useMemo(() => calItems(range.items, hidden, showDone), [range.items, hidden, showDone]);
   const byDay = useMemo(() => itemsByDay(list), [list]);
   return { ...range, list, byDay };
 }

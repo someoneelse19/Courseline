@@ -4,11 +4,11 @@ import type { CalendarSources } from '../../hooks/useCalendarRange';
 import { useHiddenCalendars } from '../../hooks/useHiddenCalendars';
 import { t } from '../../i18n';
 import { dateKey, keyDate } from '../../lib/calendar';
-import { courseCalendar, NOTES_CALENDAR } from '../../lib/calendarFilter';
+import { courseCalendar, NOTES_CALENDAR, showOrHideAll } from '../../lib/calendarFilter';
 import { NEUTRAL_COURSE_COLOR } from '../../lib/courseColor';
 import { CalendarFeedButton } from '../CalendarTools';
 import { UiIcon } from '../icons';
-import { iconButtonClass } from '../ui';
+import { buttonClass, iconButtonClass } from '../ui';
 import { MiniMonth } from './MiniMonth';
 import { dayLabel } from './pieces';
 
@@ -26,6 +26,8 @@ export function CalendarList({
   week,
   move,
   weekStart,
+  showDone,
+  onShowDone,
   onDay,
 }: {
   courses: Course[];
@@ -36,9 +38,14 @@ export function CalendarList({
   week: string | null;
   move: string;
   weekStart: number;
+  /** Whether work handed in shows. */
+  showDone: boolean;
+  onShowDone: (show: boolean) => void;
   onDay: (day: string) => void;
 }) {
   const [hidden, setHidden] = useHiddenCalendars();
+  const codes = [...courses.map((c) => courseCalendar(c.id)), ...(token ? [...sources.groups.map((g) => `group_${g.id}`), ...(sources.userId != null ? [`user_${sources.userId}`] : []), NOTES_CALENDAR] : [])];
+  const { some, next: allOrNone } = showOrHideAll(codes, hidden);
   const toggle = (code: string) => {
     const next = new Set(hidden);
     if (!next.delete(code)) next.add(code);
@@ -77,11 +84,16 @@ export function CalendarList({
         {group(t('Courses'), courses.map((c) => row(courseCalendar(c.id), sources.names.get(c.id) ?? '', sources.colorOf(c.id))))}
         {token && sources.groups.length > 0 && group(t('Groups'), sources.groups.map((g) => row(`group_${g.id}`, g.name, g.course_id != null ? sources.colorOf(g.course_id) : NEUTRAL_COURSE_COLOR)))}
         {token && group(t('Personal'), [sources.userId != null && row(`user_${sources.userId}`, t('My events'), NEUTRAL_COURSE_COLOR), row(NOTES_CALENDAR, t('Notes'), NEUTRAL_COURSE_COLOR)])}
-        {token && (
-          <div className="flex flex-wrap gap-2 px-2">
-            <CalendarFeedButton />
-          </div>
-        )}
+        <label className="flex cursor-pointer items-center gap-2 px-2 text-sm">
+          <input type="checkbox" checked={showDone} onChange={(e) => onShowDone(e.target.checked)} />
+          {t('Show submitted work')}
+        </label>
+        <div className="flex flex-wrap gap-2 px-2">
+          <button type="button" onClick={() => setHidden(allOrNone)} className={buttonClass('secondary', 'xs')}>
+            {some ? t('Show all') : t('Hide all')}
+          </button>
+          {token && <CalendarFeedButton />}
+        </div>
       </div>
       <div className="border-t border-separator p-3">
         <MiniMonth

@@ -1,4 +1,7 @@
+import { useState } from 'react';
+
 // How the student last had the phone calendar: kept on this device, and in the settings file (lib/settingsTransfer.ts).
+// Whether submitted work shows is the desktop calendar's too.
 
 export const MONTH_MODES = ['compact', 'details', 'list'] as const;
 export type MonthMode = (typeof MONTH_MODES)[number];
@@ -35,4 +38,14 @@ export function saveOptions(options: CalendarOptions): void {
   } catch {
     /* storage unavailable */
   }
+}
+
+/** Whether work handed in shows, on the desktop calendar; the same choice as the phone's. */
+export function useShowDone(): [boolean, (show: boolean) => void] {
+  const [done, setDone] = useState(() => loadOptions().done);
+  const change = (next: boolean) => {
+    saveOptions({ ...loadOptions(), done: next });
+    setDone(next);
+  };
+  return [done, change];
 }

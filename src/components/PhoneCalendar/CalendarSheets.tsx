@@ -2,7 +2,7 @@ import type { CalItem } from '../../lib/calendarLayout';
 import { useAppointmentGroups, useUndatedEvents, useUndatedWork } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
 import { ownBookings } from '../../lib/calendar';
-import { courseCalendar, eventCalendar, NOTES_CALENDAR } from '../../lib/calendarFilter';
+import { courseCalendar, eventCalendar, NOTES_CALENDAR, showOrHideAll } from '../../lib/calendarFilter';
 import { NEUTRAL_COURSE_COLOR } from '../../lib/courseColor';
 import { CalendarFeedButton, SignupSlotsCard } from '../CalendarTools';
 import { UiIcon } from '../icons';
@@ -22,7 +22,7 @@ export function CalendarsSheet({ token, onHidden, onShowDone, onClose }: { token
     ? [...(sources.userId != null ? [{ code: `user_${sources.userId}`, name: t('My events'), color: NEUTRAL_COURSE_COLOR }] : []), { code: NOTES_CALENDAR, name: t('Notes'), color: NEUTRAL_COURSE_COLOR }]
     : [];
   const all = [...courses, ...groups, ...personal];
-  const some = all.some((c) => hidden.has(c.code));
+  const { some, next: allOrNone } = showOrHideAll(all.map((c) => c.code), hidden);
   const toggle = (code: string) => {
     const next = new Set(hidden);
     if (!next.delete(code)) next.add(code);
@@ -50,7 +50,7 @@ export function CalendarsSheet({ token, onHidden, onShowDone, onClose }: { token
           <Switch checked={showDone} onChange={onShowDone} />
         </label>
       </RowGroup>
-      <button type="button" onClick={() => onHidden(some ? [...hidden].filter((c) => !all.some((x) => x.code === c)) : new Set([...hidden, ...all.map((c) => c.code)]))} className="mb-5 w-full rounded-xl bg-surface px-4 py-3 text-accent-600 active:bg-fill dark:text-accent-400">
+      <button type="button" onClick={() => onHidden(allOrNone)} className="mb-5 w-full rounded-xl bg-surface px-4 py-3 text-accent-600 active:bg-fill dark:text-accent-400">
         {some ? t('Show all') : t('Hide all')}
       </button>
       {token && <CalendarFeedButton />}

@@ -1,13 +1,16 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import type { Course } from '../api/types';
-import { CalendarList, ItemDetails, MonthView, NewItem, Popover, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
+import { CalendarList, ItemDetails, MonthView, NewItem, Popover, SearchResults, TimeGrid, UndatedCard, useTyped, YearView, type OpenItem } from '../components/Calendar';
 import { SignupSlotsCard } from '../components/CalendarTools';
 import { UiIcon } from '../components/icons';
 import { PhoneCalendar } from '../components/PhoneCalendar';
+import { useShowDone } from '../components/PhoneCalendar/options';
 import { NoCourses } from '../components/NoCourses';
+import { SearchField } from '../components/SearchField';
 import { buttonClass, cardClass, ErrorMessage, iconButtonClass, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { useKept } from '../context/TrailContext';
 import { useCalendarRange, useCalendarRefresh, useCalendarSources } from '../hooks/useCalendarRange';
 import { useVisibleCourses } from '../hooks/useCanvasData';
 import { useHiddenCalendars } from '../hooks/useHiddenCalendars';
@@ -82,13 +85,17 @@ function Calendar({ courses }: { courses: Course[] }) {
   const clicked = clickedDay(state, view, date, weekStart);
   const place = { date, clicked, today: todayKey, weekStart };
 
-  const [open, setOpen] = useState<{ key: string; at: DOMRect } | null>(null);
+  // `over`: opened during a search, so in a popover also where there is a side panel, and there it stays.
+  const [open, setOpen] = useState<{ key: string; at: DOMRect; over: boolean } | null>(null);
   const [adding, setAdding] = useState<{ day: string; time?: string; at: DOMRect } | null>(null);
   const cramped = useMedia(CRAMPED);
   const [docked, setDocked] = useState(calendarListShown);
   const [over, setOver] = useState(false); // cramped: it lies over the calendar, and starts closed on every visit
   const list = cramped ? over : docked;
   useEscape(() => setOver(false), cramped && over);
+  const [query, setQuery] = useKept('search', '');
+  const searching = !!query.trim();
+  useEscape(() => setQuery(''), searching);
 
   // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
   const panelBox = useRef<HTMLElement>(null);
@@ -112,7 +119,8 @@ function Calendar({ courses }: { courses: Course[] }) {
   const data = useCalendarRange(sources, range.start, range.end);
   const refresh = useCalendarRefresh();
   const [hidden] = useHiddenCalendars();
-  const items = useMemo(() => calItems(data.items, hidden), [data.items, hidden]);
+  const [showDone, setShowDone] = useShowDone();
+  const items = useMemo(() => calItems(data.items, hidden, showDone), [data.items, hidden, showDone]);
   const courseIds = useMemo(() => courses.map((c) => c.id), [courses]);
 
   const step = (n: number) => {
@@ -135,10 +143,24 @@ function Calendar({ courses }: { courses: Course[] }) {
 
   const shown = open ? items.find((i) => i.key === open.key) : undefined;
   const openItem: OpenItem = (item, rect) => {
-    leavePanel(() => setOpen((o) => (o?.key === item.key ? null : { key: item.key, at: rect })));
+    leavePanel(() => setOpen((o) => (o?.key === item.key ? null : { key: item.key, at: rect, over: searching })));
   };
+  /** One that a search found: the calendar goes to its day, and its details open beside the result. */
+  const openFound: OpenItem = (item, rect) =>
+    leavePanel(() => {
+      put(view === 'year' ? 'day' : view, item.days[0], item.days[0]);
+      setOpen({ key: item.key, at: rect, over: true });
+    });
   const add = token && sources.userId != null ? (day: string, rect: DOMRect, time?: string) => setAdding({ day, time, at: rect }) : () => undefined;
-  const beside = view === 'day' && wide();
+  const beside = view === 'day' && wide() && !searching && !open?.over;
+  /** The results take the side panel's place: what is open there closes first, asking about what is typed in it. */
+  const search = (text: string) => {
+    if (!open || !beside || !text.trim()) return setQuery(text);
+    leavePanel(() => {
+      setOpen(null);
+      setQuery(text);
+    });
+  };
   const details = shown && <ItemDetails item={shown} courses={courses} sources={sources} cancels={data.cancels} unread={data.unread} onClose={() => setOpen(null)} />;
 
   // The month's name bold and the rest lighter, in the language's own order.
@@ -150,12 +172,12 @@ function Calendar({ courses }: { courses: Course[] }) {
     <div className="space-y-6">
       <section ref={weekBox} aria-label={t('Calendar')} className={`${cardClass} relative isolate flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
         {list && (
-          // Over the calendar, it starts under the row with its button.
-          <div className={cramped ? 'absolute bottom-0 left-0 top-16 z-30 hidden rounded-tr-lg border-t border-separator bg-surface shadow-xl md:flex' : 'hidden md:flex'}>
-            <CalendarList courses={courses} sources={sources} token={token} shown={dateKey(at)} clicked={view === 'day' ? date : clicked} week={view === 'week' ? dateKey(weekOf(date, weekStart)[0]) : null} move={move} weekStart={weekStart} onDay={(day) => go(view, day, day)} />
+          // Over the calendar, it starts under the rows with its button and the search.
+          <div className={cramped ? 'absolute bottom-0 left-0 top-28 z-30 hidden rounded-tr-lg border-t border-separator bg-surface shadow-xl md:flex' : 'hidden md:flex'}>
+            <CalendarList courses={courses} sources={sources} token={token} shown={dateKey(at)} clicked={view === 'day' ? date : clicked} week={view === 'week' ? dateKey(weekOf(date, weekStart)[0]) : null} move={move} weekStart={weekStart} showDone={showDone} onShowDone={setShowDone} onDay={(day) => go(view, day, day)} />
           </div>
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="@container flex min-w-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center gap-2 p-3">
             <div className="flex flex-1 items-center gap-1">
               <span className="hidden md:block">
@@ -191,61 +213,70 @@ function Calendar({ courses }: { courses: Course[] }) {
                 { value: 'year', label: t('Year') },
               ]}
             />
-            <div className="hidden flex-1 md:block" />
-          </div>
-          <div className="flex items-center gap-1 px-4 pb-2">
-            <div className="mr-auto min-w-0">
-              <h1 className="truncate text-2xl font-bold tracking-tight first-letter:uppercase">
-                {title.map((p, i) => (
-                  <span key={i} className={p.type === 'year' && view !== 'year' ? 'font-normal' : ''}>
-                    {p.value}
-                  </span>
-                ))}
-              </h1>
-              {view === 'day' && <p className="text-sm text-muted first-letter:uppercase">{at.toLocaleDateString(getLocale(), { weekday: 'long' })}</p>}
+            {/* Beside the views where there is room, else under them: its words are never cut. */}
+            <div className="flex w-full justify-end @2xl:w-auto @2xl:flex-1">
+              <SearchField label={t('Search the calendar')} value={query} onChange={search} className="w-full @2xl:max-w-60" />
             </div>
-            {data.loading && (
-              <span role="status" aria-label={t('Loading…')} className="mr-1 h-4 w-4 animate-spin rounded-full border-2 border-muted border-t-transparent" />
-            )}
-            <button type="button" onClick={() => step(-1)} aria-label={before} title={before} className={iconButtonClass()}>
-              <UiIcon name="chevronLeft" />
-            </button>
-            <button type="button" onClick={() => go(view, todayKey)} className={buttonClass()}>
-              {t('Today')}
-            </button>
-            <button type="button" onClick={() => step(1)} aria-label={after} title={after} className={iconButtonClass()}>
-              <UiIcon name="chevronRight" />
-            </button>
           </div>
-          {data.eventsError && (
-            <div className="px-4 pb-3">
-              <ErrorMessage error={data.eventsError} onRetry={data.refetchEvents} />
-            </div>
-          )}
-          {view === 'month' && (
-            <MonthView days={monthGrid(year, month, weekStart)} month={month} items={items} clicked={clicked} openKey={shown?.key ?? null} onClick={(day) => put('month', date, day)} onOpen={openItem} onDay={(day) => go('day', day, day)} onNew={add} />
-          )}
-          {view === 'week' && (
-            // Two fingers sideways on a trackpad, anywhere on the calendar: the week before or after (useWeekSwipe).
-            <div className="flex min-h-0 flex-1 overflow-hidden">
-              <div ref={weekSlide} className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <TimeGrid days={weekOf(date, weekStart)} clicked={clicked} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day, day)} onNew={add} />
+          {/* The results lie over the calendar under the title's line, or stand beside both (SearchResults). */}
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] @3xl:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="col-start-1 row-start-1 flex items-center gap-1 px-4 pb-2">
+              <div className="mr-auto min-w-0">
+                <h1 className="truncate text-2xl font-bold tracking-tight first-letter:uppercase">
+                  {title.map((p, i) => (
+                    <span key={i} className={p.type === 'year' && view !== 'year' ? 'font-normal' : ''}>
+                      {p.value}
+                    </span>
+                  ))}
+                </h1>
+                {view === 'day' && <p className="text-sm text-muted first-letter:uppercase">{at.toLocaleDateString(getLocale(), { weekday: 'long' })}</p>}
               </div>
+              {data.loading && (
+                <span role="status" aria-label={t('Loading…')} className="mr-1 h-4 w-4 animate-spin rounded-full border-2 border-muted border-t-transparent" />
+              )}
+              <button type="button" onClick={() => step(-1)} aria-label={before} title={before} className={iconButtonClass()}>
+                <UiIcon name="chevronLeft" />
+              </button>
+              <button type="button" onClick={() => go(view, todayKey)} className={buttonClass()}>
+                {t('Today')}
+              </button>
+              <button type="button" onClick={() => step(1)} aria-label={after} title={after} className={iconButtonClass()}>
+                <UiIcon name="chevronRight" />
+              </button>
             </div>
-          )}
-          {view === 'day' && (
-            <div className="flex min-h-0 flex-1">
-              <TimeGrid days={[at]} items={items} openKey={shown?.key ?? null} onOpen={openItem} onNew={add} />
-              <aside ref={panelBox} aria-label={t('Details')} onInput={panel.onInput} className="hidden w-72 shrink-0 overflow-y-auto border-l border-t border-separator p-4 lg:block">
-                {beside && details ? details : <p className="grid h-full place-items-center text-sm text-muted">{t('No event selected')}</p>}
-              </aside>
+            <div className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col">
+              {data.eventsError && (
+                <div className="px-4 pb-3">
+                  <ErrorMessage error={data.eventsError} onRetry={data.refetchEvents} />
+                </div>
+              )}
+              {view === 'month' && (
+                <MonthView days={monthGrid(year, month, weekStart)} month={month} items={items} clicked={clicked} openKey={shown?.key ?? null} onClick={(day) => put('month', date, day)} onOpen={openItem} onDay={(day) => go('day', day, day)} onNew={add} />
+              )}
+              {view === 'week' && (
+                // Two fingers sideways on a trackpad, anywhere on the calendar: the week before or after (useWeekSwipe).
+                <div className="flex min-h-0 flex-1 overflow-hidden">
+                  <div ref={weekSlide} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                    <TimeGrid days={weekOf(date, weekStart)} clicked={clicked} items={items} openKey={shown?.key ?? null} onOpen={openItem} onDay={(day) => go('day', day, day)} onNew={add} />
+                  </div>
+                </div>
+              )}
+              {view === 'day' && (
+                <div className="flex min-h-0 flex-1">
+                  <TimeGrid days={[at]} items={items} openKey={shown?.key ?? null} onOpen={openItem} onNew={add} />
+                  <aside ref={panelBox} aria-label={t('Details')} onInput={panel.onInput} className={`hidden w-72 shrink-0 overflow-y-auto border-l border-t border-separator p-4 ${searching ? '' : 'lg:block'}`}>
+                    {beside && details ? details : <p className="grid h-full place-items-center text-sm text-muted">{t('No event selected')}</p>}
+                  </aside>
+                </div>
+              )}
+              {view === 'year' && (
+                <div className="flex min-h-0 flex-1 px-4 pb-4">
+                  <YearView year={year} weekStart={weekStart} onDay={(day) => go('day', day, day)} onMonth={(m) => go('month', year === new Date().getFullYear() && m === new Date().getMonth() ? todayKey : dateKey(new Date(year, m, 1)))} />
+                </div>
+              )}
             </div>
-          )}
-          {view === 'year' && (
-            <div className="flex min-h-0 flex-1 px-4 pb-4">
-              <YearView year={year} weekStart={weekStart} onDay={(day) => go('day', day, day)} onMonth={(m) => go('month', year === new Date().getFullYear() && m === new Date().getMonth() ? todayKey : dateKey(new Date(year, m, 1)))} />
-            </div>
-          )}
+            {searching && <SearchResults query={query} sources={sources} hidden={hidden} showDone={showDone} today={todayKey} openKey={open?.key ?? null} onOpen={openFound} />}
+          </div>
         </div>
       </section>
 

@@ -9,6 +9,7 @@ import { PullProvider } from '../context/PullContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { installFetch, json, type Call } from '../test/fakeFetch';
 import { choose, dropdown } from '../test/select';
+import { dateKey } from '../lib/calendar';
 import { forgetUnsent } from '../lib/unsent';
 import { answer, question } from '../test/question';
 
@@ -45,9 +46,12 @@ const personal: { id: number; title: string; start_at: string; end_at: string; c
 const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 /** Sheets to answer with instead of the usual one; the student's group in set 5. */
 let sheets: object[] | null = null;
+/** The course's assignments. */
+let work: object[] = [];
 let groupsInSet = false;
 /** Set: the course's work fails to load, or waits for `release`; the same for the courses. */
 let workFails = false;
+let eventsFail = false;
 let coursesWait: Promise<void> | null = null;
 const method = (c: Call) => c.init?.method ?? 'GET';
 const body = (c: Call) => JSON.parse(String(c.init?.body ?? '{}'));
@@ -69,11 +73,12 @@ beforeEach(() => {
     if (p === '/api/v1/courses' && coursesWait) return coursesWait.then(() => json([{ id: 1, name: 'Biology', enrollments: [] }]));
     if (p === '/api/v1/courses') return json([{ id: 1, name: 'Biology', enrollments: [] }]);
     if (workFails && (p === '/api/v1/courses/1/assignments' || p === '/api/v1/planner/items')) return json({ errors: [{ message: 'Broken' }] }, { status: 400 });
-    if (p === '/api/v1/courses/1/assignments') return json([]);
+    if (p === '/api/v1/courses/1/assignments') return json(work);
     if (p === '/api/v1/appointment_groups') return json(sheets ?? [sheet()]);
     if (p === '/api/v1/users/self/groups') return json([{ id: 7, name: 'Lab team', course_id: 1, context_type: 'Course', ...(groupsInSet ? { group_category_id: 5 } : {}) }]);
     if (p === '/api/v1/calendar_events' && method(c) === 'GET' && c.url.searchParams.get('undated') === 'true')
       return json(c.url.searchParams.getAll('context_codes[]').includes('group_7') ? [{ id: 400, title: 'Pick a project topic', start_at: null, end_at: null, context_code: 'group_7' }] : []);
+    if (p === '/api/v1/calendar_events' && method(c) === 'GET' && eventsFail) return json({ errors: [{ message: 'Broken' }] }, { status: 400 });
     if (p === '/api/v1/calendar_events' && method(c) === 'GET')
       return json([
         ...(c.url.searchParams.getAll('context_codes[]').includes('user_42') ? [personal] : []),
@@ -271,6 +276,118 @@ describe('a new event on a computer', () => {
     const grid = host.querySelector<HTMLElement>('[data-day][role=group]')!;
     await act(async () => void grid.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientY: 0 })));
     expect([at$('Starts'), at$('Ends')]).toEqual(['00:00', '01:00']);
+  }, 15_000);
+});
+
+describe('what the calendar on a computer shares with the phone’s', () => {
+  const results = () => host.querySelector('aside[aria-label="Search the calendar"]');
+  const found = () => [...results()!.querySelectorAll('[data-item]')].map((b) => b.getAttribute('data-item'));
+  const tick = (label: string) => act(async () => [...host.querySelectorAll('label')].find((l) => l.textContent === label)!.querySelector('input')!.click());
+  const lab = (id: number, name: string, done: boolean) => ({ id, name, course_id: 1, due_at: at(0, 20), submission_types: ['online_upload'], points_possible: 5, html_url: '', submission: { workflow_state: done ? 'submitted' : 'unsubmitted', submitted_at: done ? at(0, 9) : null } });
+  afterEach(() => {
+    work = [];
+    eventsFail = false;
+  });
+
+  it('finds by name or place, goes to the day and opens the details beside the result', async () => {
+    await show('/calendar?view=week&date=2020-01-15');
+    await until('January 2020');
+    expect(results()).toBeNull();
+    await type('Search the calendar', 'library');
+    await until('Study group');
+    expect(found()).toEqual(['e300']);
+    await act(async () => results()!.querySelector<HTMLElement>('[data-item]')!.click());
+    await until('Edit');
+    expect(popover()!.textContent).toContain('Library');
+    expect(host.querySelector(`[role=group][data-day="${dateKey(new Date())}"]`)!.textContent).toContain('Study group');
+    // Escape closes the details first, then the search.
+    const escape = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await escape();
+    expect([popover(), !!results()]).toEqual([null, true]);
+    await escape();
+    expect(results()).toBeNull();
+  }, 15_000);
+
+  it('says when nothing is found', async () => {
+    await show();
+    await until('Study group');
+    await type('Search the calendar', 'zebra');
+    await until('Nothing found for “zebra”.');
+  }, 15_000);
+
+  it('says that the events did not load, not that nothing was found', async () => {
+    eventsFail = true;
+    await show();
+    await until('Sign-up slots');
+    await type('Search the calendar', 'library');
+    for (let i = 0; i < 400 && !results()!.textContent!.includes('Broken'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(results()!.textContent).toContain('Broken');
+    expect(page()).not.toContain('Nothing found');
+  }, 15_000);
+
+  const searchField = () => host.querySelector<HTMLInputElement>('input[aria-label="Search the calendar"]')!;
+  const panel = () => host.querySelector('aside[aria-label="Details"]')!;
+
+  it('keeps the focus from the first letter on, with an item open in the day’s side panel', async () => {
+    await show('/calendar?view=day');
+    await until('Study group');
+    await openItem('Study group');
+    expect(panel().textContent).toContain('Library');
+    act(() => searchField().focus());
+    for (const text of ['l', 'li']) {
+      await type('Search the calendar', text);
+      expect([document.activeElement === searchField(), searchField().value, popover()]).toEqual([true, text, null]);
+    }
+  }, 15_000);
+
+  it('asks before a search takes the place of an event being edited in the side panel', async () => {
+    await show('/calendar?view=day');
+    await until('Study group');
+    await openItem('Study group');
+    await click('Edit');
+    await type('Event title', 'Half typed');
+    await type('Search the calendar', 'l');
+    await answer('Keep working');
+    expect([searchField().value, panel().querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value]).toEqual(['', 'Half typed']);
+    await type('Search the calendar', 'l');
+    await answer('Discard');
+    expect([searchField().value, document.querySelector('input[aria-label="Event title"]')]).toEqual(['l', null]);
+  }, 15_000);
+
+  it('leaves an event that is being edited where it is when the search is cleared', async () => {
+    await show('/calendar?view=day');
+    await until('Study group');
+    await type('Search the calendar', 'library');
+    for (let i = 0; i < 400 && !found().length; i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    await act(async () => results()!.querySelector<HTMLElement>('[data-item]')!.click());
+    await click('Edit');
+    await type('Event title', 'Half typed');
+    await type('Search the calendar', '');
+    expect(results()).toBeNull();
+    expect(popover()!.querySelector<HTMLInputElement>('input[aria-label="Event title"]')!.value).toBe('Half typed');
+  }, 15_000);
+
+  it('hides submitted work, on the calendar and in the search, as the phone would', async () => {
+    work = [lab(1, 'Lab one', true), lab(2, 'Lab two', false)];
+    await show('/calendar?view=day');
+    await until('Lab one', 'Lab two');
+    await tick('Show submitted work');
+    expect(host.textContent).not.toContain('Lab one');
+    await type('Search the calendar', 'biology lab');
+    for (let i = 0; i < 200 && !found().length; i++) await act(() => new Promise((r) => setTimeout(r, 10))); // it loads its own months
+    expect(found()).toEqual(['a2']);
+    expect(JSON.parse(localStorage.getItem('courseline.calendar.phone')!).done).toBe(false);
+  }, 15_000);
+
+  it('hides and shows all calendars at once', async () => {
+    await show();
+    await until('Study group');
+    await click('Hide all');
+    expect(host.querySelector('[data-item]')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('courseline.calendar.hidden')!)).toEqual(['course_1', 'group_7', 'notes', 'user_42']);
+    await click('Show all');
+    expect(host.querySelector('[data-item="e300"]')).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem('courseline.calendar.hidden')!)).toEqual([]);
   }, 15_000);
 });
 
