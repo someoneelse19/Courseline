@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { buttonClass, Card, EmptyState, ErrorMessage, fieldClass, iconButtonClass, MoveButtons, rowsClass, Spinner, linkClass } from '../../components/ui';
 import { useCourseFilter } from '../../context/CourseFilterContext';
 import { CourseIconShape } from '../../components/icons';
@@ -149,6 +149,22 @@ export function CourseStylePicker() {
   const move = (from: number, to: number) => data && place(data[from].id, to);
   const drag = useDragReorder<HTMLOListElement>(data?.length ?? 0, move, { gap: 2, onStart: () => setOpen(null) }); // the drop line is 2 px outside its row
 
+  // On a phone the page moves with a course its arrow moved, so a second tap finds the arrow where it was. Where the page
+  // cannot scroll that far, for a moment a tap in the same place counts as the same arrow, and no other reaches the list.
+  const [slip, setSlip] = useState<{ id: number; by: number } | null>(null);
+  const tap = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    if (!slip) return;
+    const timer = setTimeout(() => setSlip(null), 800);
+    return () => clearTimeout(timer);
+  }, [slip]);
+  const step = (id: number, by: number) => {
+    const to = (data ?? []).findIndex((c) => c.id === id) + by;
+    const row = drag.listRef.current?.children[to - by] as HTMLElement;
+    const off = !phone ? place(id, to) : holdInPlace(row, () => place(id, to));
+    if (slip || (off && Math.abs(off) > 1)) setSlip({ id, by });
+  };
+
   if (error) return <ErrorMessage error={error} onRetry={refetch} />;
   if (!data) return <Spinner />;
 
@@ -173,7 +189,15 @@ export function CourseStylePicker() {
       </p>
       <CanvasSyncControls sync={sync} courseIds={data.map((c) => c.id)} />
       {data.length === 0 && <EmptyState>{t('No courses selected. Tick some under “Choose your courses”.')}</EmptyState>}
-      <ol ref={drag.listRef} className="space-y-1 [overflow-anchor:none]">
+      <div
+        className="touch-manipulation"
+        onMouseDown={(e) => e.target === e.currentTarget && slip && e.preventDefault()} // the arrow keeps the focus
+        onClick={(e) => {
+          if (e.target !== e.currentTarget) tap.current = { x: e.clientX, y: e.clientY };
+          else if (slip && Math.hypot(e.clientX - tap.current.x, e.clientY - tap.current.y) < 24) step(slip.id, slip.by);
+        }}
+      >
+      <ol ref={drag.listRef} className={`space-y-1 [overflow-anchor:none] ${slip ? 'pointer-events-none' : ''}`}>
         {data.map((c, i) => {
           const name = c.name ?? c.course_code ?? `Course ${c.id}`;
           const color = colorOf(c.id);
@@ -187,14 +211,12 @@ export function CourseStylePicker() {
             ? [c.original_name, term].filter(Boolean).join(' · ')
             : [c.course_code && !name.includes(c.course_code) ? c.course_code : null, term].filter(Boolean).join(' · ');
           // On a phone the arrows are in what the pencil opens, so the row's width is the name's.
-          // A second tap finds the arrow where it was: the page moves with the row.
-          const step = (to: number) => (phone ? holdInPlace(drag.listRef.current?.children[i] as HTMLElement, () => place(c.id, to)) : place(c.id, to));
           const arrows = (
             <MoveButtons
               name={name}
               keepFocus={phone}
-              onUp={i === 0 ? undefined : () => step(i - 1)}
-              onDown={i === data.length - 1 ? undefined : () => step(i + 1)}
+              onUp={i === 0 ? undefined : () => step(c.id, -1)}
+              onDown={i === data.length - 1 ? undefined : () => step(c.id, 1)}
             />
           );
           return (
@@ -322,6 +344,7 @@ export function CourseStylePicker() {
           );
         })}
       </ol>
+      </div>
     </Card>
   );
 }
