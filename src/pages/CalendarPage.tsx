@@ -73,6 +73,9 @@ const wide = () => typeof matchMedia !== 'function' || matchMedia('(min-width: 6
 /** No room for the list of calendars beside a week: its days would be too narrow to read. */
 const CRAMPED = '(max-width: 59.99rem)';
 
+/** An upright tablet: the search is an icon in the top row until it is used, not a row of its own. */
+const TABLET = '(min-width: 48rem) and (max-width: 63.99rem)';
+
 function Calendar({ courses }: { courses: Course[] }) {
   const { source } = useAuth();
   const token = source === 'token';
@@ -97,7 +100,16 @@ function Calendar({ courses }: { courses: Course[] }) {
   useEscape(() => setOver(false), cramped && over);
   const [query, setQuery] = useKept('search', '');
   const searching = !!query.trim();
-  useEscape(() => setQuery(''), searching);
+  const tablet = useMedia(TABLET);
+  const [asking, setAsking] = useState(false); // the search field is in use
+  const showField = !tablet || asking || searching;
+  const searchBox = useRef<HTMLDivElement>(null);
+  const backToIcon = useRef(false);
+  useEscape(() => {
+    backToIcon.current = tablet && !!searchBox.current?.contains(document.activeElement);
+    setQuery('');
+    if (tablet) setAsking(false);
+  }, searching || (tablet && asking));
 
   // An event being edited in the day's side panel is not left without asking (the popover sees to its own).
   const panelBox = useRef<HTMLElement>(null);
@@ -174,14 +186,14 @@ function Calendar({ courses }: { courses: Course[] }) {
     <div className="space-y-6">
       <section ref={weekBox} aria-label={t('Calendar')} className={`${cardClass} relative isolate flex h-[calc(100dvh-6.5rem)] min-h-[34rem] overflow-hidden`}>
         {list && (
-          // Over the calendar, it starts under the rows with its button and the search.
-          <div className={cramped ? 'absolute bottom-0 left-0 top-28 z-30 hidden rounded-tr-lg border-t border-separator bg-surface shadow-xl md:flex' : 'hidden md:flex'}>
+          // Over the calendar, it starts under the row with its button and the search.
+          <div className={cramped ? 'absolute bottom-0 left-0 top-15 z-30 pointer-coarse:top-17 hidden rounded-tr-lg border-t border-separator bg-surface shadow-xl md:flex' : 'hidden md:flex'}>
             <CalendarList courses={courses} sources={sources} token={token} shown={dateKey(at)} clicked={view === 'day' ? date : clicked} week={view === 'week' ? dateKey(weekOf(date, weekStart)[0]) : null} move={move} weekStart={weekStart} showDone={showDone} onShowDone={setShowDone} onDay={(day) => go(view, day, day)} />
           </div>
         )}
         <div className="@container flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-center gap-2 p-3">
-            <div className="flex flex-1 items-center gap-1">
+          <div className={`flex items-center gap-2 p-3 ${tablet ? 'min-h-15 pointer-coarse:min-h-17' : 'flex-wrap'}`}>
+            <div className={`flex items-center gap-1 ${tablet && showField ? '' : 'flex-1'}`}>
               <span className="hidden md:block">
                 <button
                   type="button"
@@ -215,10 +227,29 @@ function Calendar({ courses }: { courses: Course[] }) {
                 { value: 'year', label: t('Year') },
               ]}
             />
-            {/* Beside the views where there is room, else under them: its words are never cut. */}
-            <div className="flex w-full justify-end @2xl:w-auto @2xl:flex-1">
-              <SearchField label={t('Search the calendar')} value={query} onChange={search} className="w-full @2xl:max-w-60" />
-            </div>
+            {/* Beside the views where there is room, else under them: its words are never cut. On a tablet, an icon that opens it. */}
+            {showField ? (
+              <div ref={searchBox} className={tablet ? 'flex min-w-0 flex-1 justify-end' : 'flex w-full justify-end @2xl:w-auto @2xl:flex-1'}>
+                <SearchField
+                  label={t('Search the calendar')}
+                  short={tablet ? t('Search') : undefined}
+                  value={query}
+                  onChange={search}
+                  autoFocus={asking}
+                  onFocus={() => setAsking(true)}
+                  onBlur={() => {
+                    if (searching) return;
+                    setQuery('');
+                    setAsking(false);
+                  }}
+                  className={tablet ? 'w-full max-w-60' : 'w-full @2xl:max-w-60'}
+                />
+              </div>
+            ) : (
+              <button type="button" autoFocus={backToIcon.current} aria-label={t('Search the calendar')} title={t('Search the calendar')} onClick={() => { backToIcon.current = false; setAsking(true); }} className={iconButtonClass()}>
+                <UiIcon name="search" />
+              </button>
+            )}
           </div>
           {/* The results lie over the calendar under the title's line, or stand beside both (SearchResults). */}
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] @3xl:grid-cols-[minmax(0,1fr)_auto]">

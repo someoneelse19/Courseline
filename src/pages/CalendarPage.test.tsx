@@ -12,6 +12,7 @@ import { choose, dropdown } from '../test/select';
 import { dateKey } from '../lib/calendar';
 import { forgetUnsent } from '../lib/unsent';
 import { answer, question } from '../test/question';
+import { stubWidth } from '../test/phoneScreen';
 
 // The calendar page against a fake Canvas: its views, the list of calendars, an item's details, personal events (add,
 // edit, delete), sign-up slots (reserve, cancel a booking) and the calendar feed button.
@@ -342,6 +343,28 @@ describe('what the calendar on a computer shares with the phone’s', () => {
 
   const searchField = () => host.querySelector<HTMLInputElement>('input[aria-label="Search the calendar"]')!;
   const panel = () => host.querySelector('aside[aria-label="Details"]')!;
+
+  it('on an upright tablet is an icon that opens the field, until it is empty and left, or Escape', async () => {
+    stubWidth(820);
+    const icon = () => host.querySelector<HTMLElement>('button[aria-label="Search the calendar"]');
+    const escape = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await show();
+    await until('Study group');
+    expect(searchField()).toBeNull();
+    await act(async () => icon()!.click());
+    expect([document.activeElement === searchField(), icon()]).toEqual([true, null]);
+    act(() => searchField().blur());
+    expect(searchField()).toBeNull();
+    await act(async () => icon()!.click());
+    await type('Search the calendar', 'library');
+    act(() => searchField().blur());
+    expect([searchField().value, !!results()]).toEqual(['library', true]); // a search in progress stays
+    act(() => searchField().focus());
+    await type('Search the calendar', '');
+    expect(document.activeElement).toBe(searchField()); // emptied, but still in use
+    await escape();
+    expect([searchField(), document.activeElement === icon()]).toEqual([null, true]);
+  }, 15_000);
 
   it('keeps the focus from the first letter on, with an item open in the day’s side panel', async () => {
     await show('/calendar?view=day');
