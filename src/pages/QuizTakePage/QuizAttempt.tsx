@@ -312,7 +312,7 @@ function QuestionCard({ q, number, flagged, onFlag, state, children }: { q: Quiz
               onClick={onFlag}
               aria-pressed={flagged}
               title={flagged ? t('Remove the flag') : t('Flag to come back to it')}
-              className={`${buttonClass('ghost', 'xs')} ${flagged ? 'text-amber-600 dark:text-amber-400' : ''}`}
+              className={`${buttonClass('ghost', 'xs')} ${flagged ? 'text-amber-700! dark:text-amber-400!' : ''}`}
             >
               <UiIcon name="flag" className="h-4 w-4" />
               {flagged ? t('Flagged') : t('Flag')}

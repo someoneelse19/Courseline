@@ -22,6 +22,13 @@ const FREQUENCY_LABELS: Record<NotificationFrequency, string> = {
 /** A column's name: the address, or "Push notifications" for a device (its address is a device token, not shown). */
 const channelLabel = (c: CommunicationChannel) => (c.type === 'push' ? t('Push notifications') : c.address);
 
+/** The table is long: with little room kept for it, the card below would jump off the screen when it comes. */
+const Waiting = () => (
+  <div className="grid min-h-[60vh] place-items-center">
+    <Spinner />
+  </div>
+);
+
 /**
  * How often Canvas sends the student each kind of notification, by email and push (Canvas's Notifications page). A
  * change is shown at once and sent to Canvas, then the table is read again; if Canvas refuses, the old choice comes
@@ -39,7 +46,7 @@ export function NotificationSettings() {
           <ErrorMessage error={channels.error} onRetry={channels.refetch} />
         )
       ) : !channels.data ? (
-        <Spinner />
+        <Waiting />
       ) : channels.data.length === 0 ? (
         <EmptyState>{t('No email address or push device in your Canvas account.')}</EmptyState>
       ) : (
@@ -66,7 +73,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
       <ErrorMessage error={prefs.error} onRetry={prefs.refetch} />
     );
   }
-  if (!prefs.data) return <Spinner />;
+  if (!prefs.data) return <Waiting />;
   const rows = notificationRows(prefs.data);
   if (!rows.length) return <EmptyState>{t('Canvas lists no notifications for your addresses.')}</EmptyState>;
 
@@ -97,17 +104,17 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
         </p>
       )}
       {/* On a phone each category is a block, with each address and its choice under it: columns would not fit. */}
-      {/* On an upright tablet the columns have set widths, so that two addresses fit whatever is chosen; more scroll sideways. */}
+      {/* On an upright tablet the choices have a set width, so that two addresses fit whatever is chosen, and the category the rest; more scroll sideways. */}
       <div className="md:overflow-x-auto">
-        <table style={{ '--needed': `${7 + channels.length * 9.5}rem` } as CSSProperties} className="w-full border-collapse text-sm max-md:block md:min-w-(--needed) md:max-lg:table-fixed">
+        <table style={{ '--needed': `${7 + channels.length * 10.5}rem` } as CSSProperties} className="w-full border-collapse text-sm max-md:block md:min-w-(--needed) md:max-lg:table-fixed">
           <caption className="sr-only">{t('Notifications')}</caption>
           <thead className="max-md:sr-only">
             <tr className="border-b border-separator text-left text-xs text-muted">
-              <th scope="col" className="py-2 pr-3 font-medium md:max-lg:w-28 md:max-lg:pr-2">
+              <th scope="col" className="py-2 pr-3 font-medium md:max-lg:pr-2">
                 {t('Category')}
               </th>
               {channels.map((c) => (
-                <th key={c.id} scope="col" className="max-w-[12rem] px-2 py-2 font-medium md:max-lg:px-1.5 md:max-lg:last:pr-0">
+                <th key={c.id} scope="col" className="max-w-[12rem] px-2 py-2 font-medium md:max-lg:w-42 md:max-lg:px-1.5 md:max-lg:last:pr-0">
                   <span className="block truncate" title={channelLabel(c)}>
                     {channelLabel(c)}
                   </span>
