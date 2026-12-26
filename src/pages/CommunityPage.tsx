@@ -76,8 +76,11 @@ type Group = { key: string; title: string; open: boolean } & ({ kind: 'page'; pa
 
 const matches = (text: string | undefined, needle: string) => !!text && text.toLocaleLowerCase().includes(needle);
 
-/** The community's home page, then its units and other pages, as one searchable list. `more`: some are still on their way. */
-function Resources({ courseId, groups, more }: { courseId: number; groups: Group[]; more: boolean }) {
+/**
+ * The community's home page, then its units and other pages, as one searchable list. `more`: some are still on their way.
+ * `count`: how many there are, as far as is known.
+ */
+function Resources({ courseId, groups, count, more }: { courseId: number; groups: Group[]; count: number; more: boolean }) {
   const files = useCourseFiles(courseId);
   const fileById = useMemo(() => new Map((files.data ?? []).map((f) => [f.id, f])), [files.data]);
   const [query, setQuery] = useKept('search', '');
@@ -98,12 +101,13 @@ function Resources({ courseId, groups, more }: { courseId: number; groups: Group
 
   return (
     <Card title={t('Resources')}>
-      {groups.length >= FILTER_FROM && (
+      {/* As soon as there are enough: coming later, it would push down the home page being read. */}
+      {count >= FILTER_FROM && (
         <PullDown>
           <SearchField label={t('Search resources')} value={query} onChange={setQuery} className="mb-3" />
         </PullDown>
       )}
-      {!groups.length ? null : shown.length === 0 ? (
+      {more && !shown.length ? null : shown.length === 0 ? (
         <EmptyState>{t('Nothing matches “{query}”.', { query: query.trim() })}</EmptyState>
       ) : (
         <div className={rowsClass(2)}>
@@ -123,7 +127,7 @@ function Resources({ courseId, groups, more }: { courseId: number; groups: Group
         </div>
       )}
       {/* Under the home page only a line, as tall as the row that comes there. */}
-      {more && (groups.length ? <p role="status" className="mt-2 border-t border-separator pt-2 text-sm text-muted">{t('Loading…')}</p> : <Spinner />)}
+      {more && (shown.length ? <p role="status" className="mt-2 border-t border-separator pt-2 text-sm text-muted">{t('Loading…')}</p> : <Spinner />)}
     </Card>
   );
 }
@@ -286,7 +290,7 @@ export function CommunityPage() {
           {/* First: what did load comes after it, and may not be all there is. */}
           {failed.length > 0 && <ErrorMessage error={failed[0].error!} onRetry={() => failed.forEach((q) => q.refetch())} busy={failed.some((q) => q.loading)} />}
           <News courseId={courseId} />
-          {(more || groups.length > 0) && <Resources courseId={courseId} groups={groups} more={more} />}
+          {(more || groups.length > 0) && <Resources courseId={courseId} groups={groups} count={more ? (pages.data?.length ?? 0) : groups.length} more={more} />}
           {loading(discussions) && <Waiting title={t('Discussions')} />}
           {topics.length > 0 && (
             <Card title={t('Discussions')}>

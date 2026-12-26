@@ -45,8 +45,9 @@ export function TodoCard({ courses, failing = null }: { courses: Course[]; faili
   const missing = useMissingSubmissions();
   const phone = usePhone();
   const [adding, setAdding] = useState(false);
-  // A note was added that the list has not shown yet: kept here, as the list may still be on its way.
-  const added = useRef(false);
+  // The note just added, until the list has it: what is on screen may be from before it, or still on its way. By its
+  // number, and only on a day of this week, so that nothing else ever opens the list.
+  const added = useRef<number | null>(null);
   // The button is gone while the form is open: when that closes, the one that comes back gets the focus the form had.
   const opener = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
@@ -78,7 +79,16 @@ export function TodoCard({ courses, failing = null }: { courses: Course[]; faili
         {ready && failed && <ErrorMessage error={failed.error!} onRetry={failed.refetch} />}
         {/* No "Nothing to do" under what failed. */}
         {!ready ? <Spinner /> : (failed || failing === 'all') && empty ? null : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} opener={opener} added={added} onChange={items.refetch} />}
-        <NewNote opener={phone ? undefined : opener} courses={courses} open={adding} onOpen={setAdding} onAdded={() => ((added.current = true), items.refetch())} />
+        <NewNote
+          opener={phone ? undefined : opener}
+          courses={courses}
+          open={adding}
+          onOpen={setAdding}
+          onAdded={(id, date) => {
+            if (upcomingTodo([{ plannable_date: date } as PlannerItem], startOfToday(), TODO_DAYS).length) added.current = id;
+            items.refetch();
+          }}
+        />
       </div>
     </Card>
   );
@@ -137,8 +147,8 @@ export function MissingWork({ courses }: { courses: Course[] }) {
   );
 }
 
-/** The week's list. `added`: a note was added that it has not shown yet. */
-function TodoList({ items, courses, opener, added, onChange }: { items: PlannerItem[]; courses: Course[]; opener: RefObject<HTMLButtonElement>; added: MutableRefObject<boolean>; onChange: () => void }) {
+/** The week's list. `added`: the number of the note just added, until it is in the list. */
+function TodoList({ items, courses, opener, added, onChange }: { items: PlannerItem[]; courses: Course[]; opener: RefObject<HTMLButtonElement>; added: MutableRefObject<number | null>; onChange: () => void }) {
   const api = useApi();
   const { baseUrl } = useAuth();
   const [editing, setEditing] = useState<string | null>(null);
@@ -153,11 +163,14 @@ function TodoList({ items, courses, opener, added, onChange }: { items: PlannerI
   const wasDone = (i: PlannerItem) => before[keyOf(i)] ?? isPlannerDone(i);
   const open = list.filter((i) => !wasDone(i));
   const shown = all ? [...open, ...list.filter(wasDone)] : open.slice(0, SHORT);
-  // A note just added, or put on another day, may be past the first few: with that many, the whole list opens, or it would look lost.
+  // A note put on another day may be past the first few: with that many, the whole list opens, or it would look lost.
   const showNote = () => void (open.length >= SHORT && setAll(true));
+  // One just added opens it when it has come and is past them.
   useEffect(() => {
-    if (added.current) showNote();
-    added.current = false;
+    const note = list.find((i) => i.plannable_type === 'planner_note' && Number(i.plannable_id) === added.current);
+    if (!note) return;
+    added.current = null;
+    if (!shown.includes(note)) setAll(true);
   });
 
   // Each note's pencil, by the note. It is gone while the note is being changed, and comes back with the focus.
@@ -295,7 +308,7 @@ function noteDay(item: PlannerItem): string {
 }
 
 /** "Add a note": a title, a day and, optionally, a course; saved to Canvas's planner. */
-function NewNote({ opener, courses, open, onOpen, onAdded }: { opener?: Ref<HTMLButtonElement>; courses: Course[]; open: boolean; onOpen: (open: boolean) => void; onAdded: () => void }) {
+function NewNote({ opener, courses, open, onOpen, onAdded }: { opener?: Ref<HTMLButtonElement>; courses: Course[]; open: boolean; onOpen: (open: boolean) => void; onAdded: (id: number, date: string) => void }) {
   if (!open)
     return (
       // On a phone, the + in the card's title row.
@@ -312,9 +325,9 @@ function NewNote({ opener, courses, open, onOpen, onAdded }: { opener?: Ref<HTML
         focus
         courses={courses}
         onCancel={() => onOpen(false)}
-        onAdded={() => {
+        onAdded={(id, date) => {
           onOpen(false);
-          onAdded();
+          onAdded(id, date);
         }}
       />
     </div>
@@ -328,7 +341,7 @@ interface NoteFields {
 }
 
 /** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. `focus`: its first field has it. `typed`: as in PersonalEventForm. */
-export function AddNoteForm({ focus, courses, day, onAdded, onCancel, typed }: { focus?: boolean; courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void; typed?: Typed<NoteFields> }) {
+export function AddNoteForm({ focus, courses, day, onAdded, onCancel, typed }: { focus?: boolean; courses: Course[]; day?: string; onAdded: (id: number, date: string) => void; onCancel: () => void; typed?: Typed<NoteFields> }) {
   const api = useApi();
   return (
     <NoteForm
@@ -340,8 +353,8 @@ export function AddNoteForm({ focus, courses, day, onAdded, onCancel, typed }: {
       onCancel={onCancel}
       typed={typed}
       onSubmit={async (note) => {
-        await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
-        onAdded();
+        const made = await api.createPlannerNote({ title: note.title, todo_date: note.todo_date, ...(note.course_id ? { course_id: note.course_id } : {}) });
+        onAdded(Number(made.id), note.todo_date);
       }}
     />
   );

@@ -9,7 +9,7 @@ import { dropdown } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const api = { updatePlannerNote: vi.fn(async () => ({})), deletePlannerNote: vi.fn(), setPlannerDone: vi.fn(), createPlannerNote: vi.fn(async () => ({})) };
+const api = { updatePlannerNote: vi.fn(async () => ({})), deletePlannerNote: vi.fn(), setPlannerDone: vi.fn(), createPlannerNote: vi.fn(async (): Promise<{ id?: number }> => ({ id: 55 })) };
 let missing: Assignment[] | undefined = [];
 let missingError: Error | undefined;
 let planner: PlannerItem[] | undefined = [];
@@ -143,6 +143,7 @@ describe('To do: the week', () => {
 
     act(() => button('Show less')!.click());
     expect(rows()).toHaveLength(5);
+    api.createPlannerNote.mockResolvedValueOnce({ id: 56 });
     await add();
     planner = [...week, note(55, 'Bring goggles'), note(56, 'Second')];
     show();
@@ -161,6 +162,50 @@ describe('To do: the week', () => {
     act(() => button('Show less')!.click());
     show();
     expect(rows()).toHaveLength(5); // once
+  });
+
+  describe('a note added while the list is from the last visit', () => {
+    const week = (n: number) => Array.from({ length: n }, (_, i) => work(i + 1, `W${i + 1}`));
+    const add = async (day?: string) => {
+      await act(async () => button('Add a note')!.click());
+      await act(async () => type(host.querySelector<HTMLInputElement>('input[aria-label="Note"]')!, 'Bring goggles'));
+      if (day) await act(async () => type(host.querySelector<HTMLInputElement>('input[type="date"]')!, day));
+      await act(async () => button('Add note')!.click());
+    };
+    const answers = (...items: PlannerItem[]) => {
+      planner = items;
+      show();
+    };
+
+    it('opens the whole list when the note comes, past the first five', async () => {
+      answers(...week(3));
+      await add();
+      answers(...week(7)); // asked for before the note
+      expect(rows()).toHaveLength(5);
+      answers(...week(7), note(55, 'Bring goggles'));
+      expect(rows()).toContain('Bring goggles');
+    });
+
+    it('leaves the list as it is when the note is among the first five', async () => {
+      answers(...week(3));
+      await add();
+      answers(note(55, 'Bring goggles'), ...week(7));
+      expect(rows()).toHaveLength(5);
+    });
+
+    it('does not open it later for a note that was refused, or for a day outside the week', async () => {
+      answers(...week(3));
+      api.createPlannerNote.mockRejectedValueOnce(new Error('Refused'));
+      await add();
+      await act(async () => button('Cancel')!.click());
+      await answer('Discard');
+      answers(...week(7), note(55, 'Another'));
+      expect(rows()).toHaveLength(5);
+
+      await add('2999-01-01');
+      answers(...week(7), note(55, 'Bring goggles')); // as if its day had come
+      expect(rows()).toHaveLength(5);
+    });
   });
 
   it('with all of it done, says that nothing is left', () => {

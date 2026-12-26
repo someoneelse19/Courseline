@@ -157,7 +157,7 @@ describe.each(Object.entries(forms))('%s', (_, form) => {
   it('left while it is being saved is there again only if that fails', async () => {
     for (const fails of [false, true]) {
       let end = () => {};
-      api[form.call].mockImplementation(() => new Promise<void>((yes, no) => (end = fails ? () => no(new Error('No')) : yes)));
+      api[form.call].mockImplementation(() => new Promise<{ id: number }>((yes, no) => (end = () => (fails ? no(new Error('No')) : yes({ id: 1 })))));
       await go(form.at);
       await type(title(), 'Mine');
       await press(form.save);

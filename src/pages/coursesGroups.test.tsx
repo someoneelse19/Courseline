@@ -154,6 +154,28 @@ describe('groups screens', () => {
     }
   }, 15_000);
 
+  it('has the search field as soon as the pages alone are enough for one, and says nothing matches only when all is there', async () => {
+    let send = (_: Response) => {};
+    held = { path: '/api/v1/courses/1/modules', answer: new Promise<Response>((r) => (send = r)) };
+    routes['/api/v1/courses/1/pages'] = ['Welcome', 'Rooms', 'Hours', 'Loans', 'Printers', 'Staff'].map((title, i) => ({ page_id: i + 1, url: title.toLowerCase(), title, body: `<p>${title}</p>`, front_page: i === 0 }));
+    try {
+      await show('/communities/1');
+      await until('Welcome');
+      const field = () => host.querySelector<HTMLInputElement>('input[aria-label="Search resources"]');
+      expect(field()).not.toBeNull();
+      expect(host.textContent).not.toContain('Printers'); // the units go above it
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field(), 'zzz');
+        field()!.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      expect(host.textContent).not.toContain('Nothing matches');
+      send(json([]));
+      await until('Nothing matches “zzz”.');
+    } finally {
+      delete routes['/api/v1/courses/1/pages'];
+    }
+  }, 15_000);
+
   it('leaves Groups out of the sidebar until the student is in a current group', async () => {
     const mine = routes['/api/v1/users/self/groups'];
     routes['/api/v1/users/self/groups'] = [{ id: 9, name: 'Old team', course_id: 2, context_type: 'Course', concluded: true }];
