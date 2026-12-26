@@ -20,11 +20,16 @@ const routes: Record<string, unknown> = {
   '/api/v1/courses': [{ id: 1, name: 'Biology', enrollments: [] }],
   '/api/v1/courses/1': { id: 1, name: 'Biology', enrollments: [] },
   '/api/v1/courses/1/discussion_topics': [post],
+  '/api/v1/folders/4': { id: 4, name: 'Notes', full_name: 'my files/Notes', parent_folder_id: 1 },
+  '/api/v1/folders/4/folders': [],
+  '/api/v1/folders/4/files': [],
   '/api/v1/groups/7': { id: 7, name: 'Lab team' },
   '/api/v1/groups/7/discussion_topics': [post],
   '/api/v1/groups/7/discussion_topics/92': post,
 };
 
+/** Canvas stops answering, but for what is sent to it. */
+let gone = false;
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
@@ -32,8 +37,11 @@ beforeEach(() => {
   sessionStorage.clear();
   localStorage.setItem('courseline.credentials', JSON.stringify({ baseUrl: 'https://school.test', token: 'T' }));
   localStorage.setItem('courseline.welcome', 'done');
+  gone = false;
   installFetch((c) => {
     const path = canvasPath(c.url);
+    if (c.init?.method === 'POST') return json({ id: 9 });
+    if (gone) return json({ errors: [{ message: 'Not now' }] }, { status: 500 });
     if (c.url.searchParams.get('only_announcements') === 'true') return json({ errors: [{ message: 'Not here' }] }, { status: 500 });
     return path in routes ? json(routes[path]) : json({ errors: [{ message: 'Not here' }] }, { status: 404 });
   });
@@ -101,5 +109,22 @@ describe('something Canvas does not give', () => {
     expect(links[0].textContent).toBe(label);
     const wrong = [...main.querySelectorAll('p')].find((p) => p.textContent === 'Something went wrong')!;
     expect(links[0].compareDocumentPosition(wrong) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }, 15_000);
+
+  it('a folder on screen that does not load again keeps its own way back, and no other', async () => {
+    const main = await show('/files?folder=4', 'This folder is empty.');
+    const button = (name: string) => [...main.querySelectorAll('button')].find((b) => b.textContent!.trim() === name)!;
+    await act(async () => button('New folder').click());
+    const input = main.querySelector<HTMLInputElement>('input[aria-label="Folder name"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Labs');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    gone = true;
+    await act(async () => button('Create').click()); // which loads the folder again
+    for (let i = 0; i < 400 && !main.textContent!.includes('Something went wrong'); i++) await act(() => new Promise((r) => setTimeout(r, 10)));
+    expect(main.textContent).toContain('Something went wrong');
+    expect(main.querySelector('h1')!.textContent).toBe('Notes');
+    expect([...main.querySelectorAll('a')].filter((a) => a.getAttribute('href') === '/files')).toHaveLength(1);
   }, 15_000);
 });

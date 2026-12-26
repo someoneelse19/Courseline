@@ -15,7 +15,8 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
   - In the page: the name of what is inside those (an assignment, a post, a folder, a group, a community), with its way
     back. The bar then says the part of the app (`barName` in `Header.tsx`), as it does while a page loads, and
     "Courseline" over Messages and the calendar, which have their own title just below. That is never an `<h1>`: a page has one.
-    The calendar's is the month, the day or the event; its year, list and search have one for screen readers only.
+    The calendar's is the month, the day or the event; its year, list and search, and an event
+    that is loading or gone, have one for screen readers only.
   - A course that is loading or failed is named as in the sidebar.
   - A page's main buttons, one or two, can go in the bar too (`BarAction`: New group; My files' + and Open in Canvas). Only buttons:
     turning the phone draws them anew, so a form they open stays in the page.

@@ -136,6 +136,7 @@ describe('the calendar on a phone', () => {
     ['day', 'list', 'Calendar'],
     ['year', '', 'Calendar'],
     ['search', '', 'Search the calendar'],
+    ['day&open=e999', '', 'Calendar'], // no longer on the calendar
   ])('has one title for the page: %s %s', async (view, day, title) => {
     if (day) localStorage.setItem('courseline.calendar.phone', JSON.stringify({ day }));
     await show(`/calendar?view=${view}&date=2020-10-06`);
