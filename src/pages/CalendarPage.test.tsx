@@ -165,6 +165,21 @@ describe('calendar sign-up slots', () => {
     await answer('Cancel');
     expect(calls.some((c) => path(c).endsWith('/reservations'))).toBe(false);
   }, 15_000);
+
+  it('gives all the days of a slot of several whole ones: in the list, when booked, and in the question', async () => {
+    const day = (offset: number, year?: 'numeric') => new Date(at(offset, 12)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year });
+    const days = (from: number, to: number) => `${day(from, 'numeric')} – ${day(to, 'numeric')}`;
+    const [open, booked] = sheet().appointments;
+    sheets = [{ ...sheet(), appointments: [{ ...open, start_at: at(1, 0), end_at: at(4, 0) }, { ...open, id: 3, start_at: at(6, 0), end_at: at(7, 0) }, { ...booked, start_at: at(8, 0), end_at: at(10, 0) }] }];
+    try {
+      await show();
+      await until(`${days(1, 3)} · All day`, `${day(6)} · All day`, `Booked: ${days(8, 9)} All day`);
+      await click('Reserve');
+      expect(await answer('Cancel')).toContain(`on ${days(1, 3)}, All day?`);
+    } finally {
+      sheets = null;
+    }
+  }, 15_000);
 });
 
 describe('calendar personal events', () => {
