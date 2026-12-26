@@ -168,8 +168,9 @@ function FilesByUnit({
 
   const usedFileIds = new Set(moduleList.flatMap((m) => (m.items ?? []).filter((i) => i.type === 'File').map((i) => i.content_id)));
   const loose = (fileList ?? []).filter((f) => !usedFileIds.has(f.id) && (!q || f.display_name.toLowerCase().includes(q)));
-  // The student's own files are above the rest: with some there, the list is not empty.
-  const submitted = useShownSubmitted(courseId, query).shown.length > 0;
+  // The student's own files are above the rest: with some there (or if they did not load), the list is not empty.
+  const own = useShownSubmitted(courseId, query);
+  const submitted = own.shown.length > 0 || !!own.failed;
   const hiddenUnits = moduleList.length - units.length;
   // A course without units is just its files, in either view: no heading over them.
   const noUnits = !unitsError && moduleList.length === 0;

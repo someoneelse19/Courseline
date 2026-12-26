@@ -79,6 +79,48 @@ describe('To do: missing work', () => {
   });
 });
 
+describe('To do: the week', () => {
+  const work = (id: number, name: string, done = false): PlannerItem => ({ plannable_id: id, plannable_type: 'assignment', plannable_date: tomorrowNoon(), plannable: { id, title: name }, course_id: 1, context_name: 'Biology', planner_override: done ? { id, marked_complete: true } : null }) as unknown as PlannerItem;
+  const rows = () => [...host.querySelectorAll('li p:first-child')].map((p) => p.textContent);
+  const button = (name: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === name);
+  const box = (name: string) => host.querySelector<HTMLInputElement>(`input[aria-label="Mark ${name} as done"], input[aria-label="Mark ${name} as not done"]`)!;
+
+  it('shows five not done; the rest, and then the done ones, under Show all', () => {
+    planner = [work(1, 'Done', true), ...[2, 3, 4, 5, 6, 7].map((n) => work(n, `W${n}`))];
+    show();
+    expect(rows()).toEqual(['W2', 'W3', 'W4', 'W5', 'W6']);
+    act(() => button('Show all (7)')!.click());
+    expect(rows()).toEqual(['W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'Done']);
+    act(() => button('Show less')!.click());
+    expect(rows()).toHaveLength(5);
+  });
+
+  it('what is ticked here stays in place, crossed out, also once Canvas has it, until the page is opened again', async () => {
+    planner = [work(1, 'One'), work(2, 'Two')];
+    show();
+    await act(async () => box('One').click());
+    planner = [work(1, 'One', true), work(2, 'Two')];
+    show();
+    expect(rows()).toEqual(['One', 'Two']);
+    expect(box('One').checked).toBe(true);
+    await act(async () => box('One').click()); // a wrong tap undone
+    expect(box('One').checked).toBe(false);
+    act(() => root.unmount());
+    root = createRoot(host);
+    show();
+    expect(rows()).toEqual(['Two']);
+    expect(button('Show all (2)')).toBeTruthy();
+  });
+
+  it('with all of it done, says that nothing is left', () => {
+    planner = [work(1, 'One', true)];
+    show();
+    expect(host.textContent).toContain('Nothing left to do this week.');
+    act(() => button('Show all (1)')!.click());
+    expect(rows()).toEqual(['One']);
+  });
+});
+
 describe('To do: notes', () => {
   it('changes a note’s title and day in Canvas', async () => {
     planner = [note()];

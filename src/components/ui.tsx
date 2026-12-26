@@ -286,6 +286,18 @@ export function Count({ n, alert }: { n: number; alert?: boolean }) {
   return <span className={`shrink-0 whitespace-pre font-normal tabular-nums ${alert ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}> · {n}</span>;
 }
 
+/** One part of a screen did not load, said in a plain line with Try again; the rest of it stays. */
+export function FailedLine({ error, onRetry, className = '', linkClassName = '', children }: { error?: Error; onRetry: () => void; className?: string; linkClassName?: string; children: ReactNode }) {
+  return (
+    <p className={`text-sm text-muted ${className}`} title={error?.message}>
+      {children}{' '}
+      <button type="button" onClick={onRetry} className={`${linkClassName} ${linkClass}`}>
+        {t('Try again')}
+      </button>
+    </p>
+  );
+}
+
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted">{children}</p>;
 }

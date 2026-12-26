@@ -206,6 +206,35 @@ describe('the dashboard', () => {
   });
 });
 
+describe('the grades', () => {
+  it('without the grading periods, a line by the grade says so, until they load', async () => {
+    Object.assign(answers, WORKS);
+    await show('/courses/1/grades');
+    const line = 'Couldn’t load the grading periods';
+    expect(page().textContent).toContain(line);
+    answers['/api/v1/courses/1/grading_periods'] = { grading_periods: [] };
+    await act(async () => again().find((b) => b.parentElement!.textContent!.includes(line))!.click());
+    await ready();
+    expect(page().textContent).not.toContain(line);
+  });
+
+  it('says nothing of them when Canvas refuses them', async () => {
+    Object.assign(answers, WORKS);
+    gone = '/api/v1/courses/1/grading_periods';
+    await show('/courses/1/grades');
+    expect(page().textContent).toContain('Current grade');
+    expect(page().textContent).not.toContain('grading periods');
+  });
+});
+
+describe('an assignment handed in', () => {
+  it('says when the files and comments of it did not load', async () => {
+    answers['/api/v1/courses/1/assignments/7'] = { ...essay, submission: { id: 1, workflow_state: 'submitted', submitted_at: '2026-10-01T10:00:00Z', attempt: 1 } };
+    await show('/courses/1/assignments/7');
+    expect(page().textContent).toContain('Couldn’t load all of your submission. Try again');
+  });
+});
+
 describe('a community', () => {
   const parts = ['pages', 'modules', 'assignments', 'discussion_topics', 'files'].map((p) => `/api/v1/courses/2/${p}`);
   it('says that it could not be loaded, once, and not that it has nothing', async () => {

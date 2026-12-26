@@ -2,15 +2,18 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CanvasApiError } from '../api/client';
 import type { SubmittedFile } from '../api/types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const openFile = vi.fn();
 let files: SubmittedFile[] = [];
+let error: Error | undefined;
+const refetch = vi.fn();
 vi.mock('../context/FileViewerContext', () => ({ useFileViewer: () => ({ openFile }) }));
 vi.mock('../hooks/useCanvasData', () => ({
-  useSubmittedFiles: () => ({ data: files }),
+  useSubmittedFiles: () => ({ data: error ? undefined : files, error, refetch }),
   useAssignments: () => ({ data: [{ id: 7, name: 'Lab report' }, { id: 8, name: 'Essay' }] }),
 }));
 const { SubmittedFiles } = await import('./SubmittedFiles');
@@ -47,6 +50,18 @@ describe('SubmittedFiles', () => {
     files = [];
     show();
     expect(host.innerHTML).toBe('');
+  });
+
+  it('says so when they did not load, with Try again; nothing when Canvas refuses them', () => {
+    error = new Error('Down');
+    show();
+    expect(host.textContent).toBe('Couldn’t load your submitted files. Try again');
+    act(() => host.querySelector('button')!.click());
+    expect(refetch).toHaveBeenCalledOnce();
+    error = new CanvasApiError('Refused', 403, 'forbidden');
+    show();
+    expect(host.innerHTML).toBe('');
+    error = undefined;
   });
 
   it('lists each file with its assignment and attempt, and opens it in the viewer', () => {
