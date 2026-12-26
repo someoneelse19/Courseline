@@ -51,7 +51,7 @@ export function AccentPicker() {
             className={`h-8 w-8 rounded-full ring-offset-2 ring-offset-surface ${current === p.hex ? 'ring-2 ring-label' : 'hover:ring-2 hover:ring-faint'}`}
           />
         ))}
-        <label className="ml-2 flex cursor-pointer items-center gap-2 text-sm">
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
           <input
             type="color"
             aria-label={t('Custom accent color')}

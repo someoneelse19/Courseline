@@ -154,7 +154,8 @@ export function SubmissionForm({ courseId, assignmentId, assignment, onSubmitted
 
   return (
     <Card title={resubmit ? t('Resubmit assignment') : t('Submit assignment')}>
-      <TabBar className="mb-4">
+      {/* Closer together than other tabs: the card is a narrow column on a computer. */}
+      <TabBar className="mb-4 [&_button]:px-2">
         {canUpload && (
           <button type="button" aria-pressed={activeTab === 'upload'} onClick={() => setTab('upload')} className={tabClass(activeTab === 'upload')}>
             <UiIcon name="upload" />

@@ -3,11 +3,21 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CanvasApiError } from '../../api/client';
 import { answer, question } from '../../test/question';
-import { ProfileField } from './SettingsAccount';
+import { AccountCards, ProfileField } from './SettingsAccount';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('../../context/AuthContext', () => ({ useApi: () => ({}), useAuth: () => ({ baseUrl: 'https://school.test', source: 'token' }) }));
+const account = { data: undefined, error: undefined as Error | undefined, refetch: () => {} };
+vi.mock('../../hooks/useCanvasData', () => ({ useCanvasAccount: () => account }));
+vi.mock('../../context/DataContext', () => ({ useQueryStore: () => ({}) }));
+// The tab's other cards.
+vi.mock('./ContactsCard', () => ({ ContactsCard: () => null }));
+vi.mock('./RegionCard', () => ({ RegionCard: () => null }));
+vi.mock('./InboxCard', () => ({ InboxCard: () => null }));
+vi.mock('./TokensCard', () => ({ TokensCard: () => null }));
+vi.mock('./SettingsHistory', () => ({ RecentHistory: () => null }));
+vi.mock('./CanvasLinks', () => ({ CanvasLinks: () => null }));
 
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
@@ -29,6 +39,17 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+});
+
+describe('the Canvas profile', () => {
+  it('has its card and title while it loads, and when it cannot be loaded', async () => {
+    const card = () => [host.querySelector('section h2')?.textContent, !!host.querySelector('section [role=status]'), !!button('Try again')];
+    await act(async () => root.render(<AccountCards />));
+    expect(card()).toEqual(['Canvas profile', true, false]);
+    account.error = new Error('No');
+    await act(async () => root.render(<AccountCards />));
+    expect(card()).toEqual(['Canvas profile', false, true]);
+  });
 });
 
 describe('ProfileField', () => {

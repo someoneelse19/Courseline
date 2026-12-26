@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { useIsDark } from '../../context/ThemeContext';
 import { ErrorMessage, Spinner } from '../ui';
 import { t } from '../../i18n';
 import { getFileExtension, getMonacoLanguage } from './fileTypes';
@@ -7,6 +8,7 @@ const Editor = lazy(() => import('@monaco-editor/react').then(m => ({ default: m
 
 export function CodeViewer({ fileUrl, fileName, zoom }: { fileUrl: string; fileName: string; zoom: number }) {
   const ext = getFileExtension(fileName);
+  const dark = useIsDark();
   const [code, setCode] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -38,7 +40,8 @@ export function CodeViewer({ fileUrl, fileName, zoom }: { fileUrl: string; fileN
           language={getMonacoLanguage(ext)}
           value={code}
           options={{ readOnly: true, minimap: { enabled: false }, scrollBeyondLastLine: false, fontSize: Math.round(14 * zoom) }}
-          theme="vs-dark"
+          theme={dark ? 'vs-dark' : 'light'}
+          loading={<Spinner />}
         />
       </div>
     </Suspense>

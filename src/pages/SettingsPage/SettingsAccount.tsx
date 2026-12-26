@@ -68,8 +68,19 @@ function CanvasProfile() {
   const store = useQueryStore();
   const [picking, setPicking] = useState(false);
 
-  if (error) return <ErrorMessage error={error} onRetry={refetch} />;
-  if (!data) return <Spinner />;
+  // Its title from the start, and about the room it will need, so that the cards below do not jump.
+  if (error || !data)
+    return (
+      <Card title={t('Canvas profile')} action={<OpenCanvasSettings />}>
+        {error ? (
+          <ErrorMessage error={error} onRetry={refetch} />
+        ) : (
+          <div className="grid min-h-72 place-items-center">
+            <Spinner />
+          </div>
+        )}
+      </Card>
+    );
 
   const save = async (change: CanvasProfileChange) => {
     await api.updateCanvasProfile(change);
