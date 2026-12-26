@@ -36,7 +36,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
 | `components/NewPageAndGroup.test.tsx` | A page made in a course and a group; a group made, then its invitations, and what shows when those fail. |
 | `components/MessageInput.test.tsx`, `lib/mentions.test.ts` | The @ list by keyboard and mouse, Enter picking a name; Shift+Enter sending and Enter a new line, also with the Shift an iPhone reports by itself; names with spaces, names inside links left alone; the shorter words of an empty box on the narrowest phones. |
-| `lib/pace.test.ts` | Work put in its unit (also by page links), work in none, days behind, what is next. |
+| `lib/pace.test.ts` | Work put in its unit (also by page links), work in none, days behind, what is next; work past its date but not marked missing does not count. |
 | `lib/plannerWork.test.ts`, `pages/plannerPages.test.tsx` | Planner items as assignments; All assignments and the Calendar reading the planner, falling back to each course's list where it is refused, scores added, undated work on request. |
 | `lib/accountSettings.test.ts`, `pages/SettingsPage/AccountSettings.test.tsx` | Contacts, time zone and language, signature and automatic reply, tokens: what is sent, the confirmation before deleting, and what shows when the school has one off. |
 | `components/ArrangedTopics.test.tsx` | No tools under four topics; searching as the student types, the orders (after the list on a phone), the note when nothing matches. |

@@ -54,7 +54,7 @@
 | `groups.ts` | `parseEmails` (the addresses typed to invite), `splitGroups(groups, activeCourseIds)`: current and past groups, each by name (the Groups page and the sidebar); `membershipChoice` (join, ask, switch, leave, full or nothing, from `join_level`) and `changedByMembership`. |
 | `avatar.ts` | `avatarPhoto(url, base)`: a person's photo address, or null for Canvas's placeholders ([Canvas quirks](../canvas-quirks.md)); a Gravatar one is asked for `d=404`. `initials(name)`. |
 | `plannerWork.ts` | `plannerWork`: Canvas's planner items as assignments (`PlannedAssignment`), and the courses it can't tell about; `stretches` (a long span asked for in parts), `workSpan`, `workContexts`. |
-| `pace.ts` | A course's work grouped by unit, with what is done, late and next, and the days behind. |
+| `pace.ts` | A course's work grouped by unit, with what is done, missing (only what Canvas marks missing) and next, and the days behind. |
 | `sendKey.ts` | `isSendKey`: Shift+Enter, the key that sends, only with a Shift key really held down (an iPhone reports Shift by itself before a capital) and no input method composing; `withSendKey`, the title of a Send button. |
 | `mentions.ts` | Naming someone in a reply: the "@…" at the caret, the name put in, and the HTML Canvas reads as a mention (`withMentions`). |
 | `accountSettings.ts` | Canvas account settings: its languages and time zones, which token is Courseline's, the automatic reply's dates. |

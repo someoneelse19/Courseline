@@ -24,8 +24,8 @@ export function CoursePace({ courseId, assignments }: { courseId: number; assign
       {modules.error && <ErrorMessage error={modules.error} onRetry={modules.refetch} />}
       <div>
         <p className="text-sm font-medium">
-          {pace.late
-            ? `${tn(pace.late, '1 missing', '{n} missing')} · ${tn(pace.daysBehind, '1 day behind', '{n} days behind')}`
+          {pace.missing
+            ? `${tn(pace.missing, '1 missing', '{n} missing')} · ${tn(pace.daysBehind, '1 day behind', '{n} days behind')}`
             : pace.done === pace.total
               ? t('All done')
               : t('On schedule')}
@@ -67,8 +67,8 @@ function Unit({ unit: u, courseId }: { unit: PaceUnit; courseId: number }) {
           <span className="block truncate text-sm font-semibold">{u.name}</span>
           <span className="block text-xs text-muted">{dates}</span>
         </span>
-        <span className={`shrink-0 text-xs ${u.late ? 'font-medium text-red-700 dark:text-red-400' : complete ? 'text-green-700 dark:text-green-400' : 'text-muted'}`}>
-          {u.late ? tn(u.late, '1 missing', '{n} missing') : tc('{done} of {total} done', 'assignments', { done: u.done, total: u.work.length })}
+        <span className={`shrink-0 text-xs ${u.missing ? 'font-medium text-red-700 dark:text-red-400' : complete ? 'text-green-700 dark:text-green-400' : 'text-muted'}`}>
+          {u.missing ? tn(u.missing, '1 missing', '{n} missing') : tc('{done} of {total} done', 'assignments', { done: u.done, total: u.work.length })}
         </span>
       </summary>
       <ul className="ml-6 mt-1">

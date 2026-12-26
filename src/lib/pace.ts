@@ -4,7 +4,6 @@
 
 import type { Assignment, Module, ModuleItem } from '../api/types';
 import { isDone, isMissing } from './assignmentState';
-import { isPast } from './format';
 
 export interface PaceUnit {
   /** The unit's id, or null for the work in no unit. */
@@ -12,7 +11,8 @@ export interface PaceUnit {
   name: string;
   work: Assignment[];
   done: number;
-  late: number;
+  /** Work Canvas marks missing, as its rows say; not work only past its date (on paper, say), whose rows say "Past due". */
+  missing: number;
   /** The first and last due dates in it (ISO), when any has one. */
   from: string | null;
   to: string | null;
@@ -22,15 +22,13 @@ export interface Pace {
   units: PaceUnit[];
   done: number;
   total: number;
-  late: number;
-  /** Whole days since the oldest work that is late was due; 0 when nothing is. */
+  /** As in PaceUnit. */
+  missing: number;
+  /** Whole days since the oldest missing work was due; 0 when none is missing. */
   daysBehind: number;
   /** The next work due and not done. */
   next: Assignment | null;
 }
-
-/** Past its due date and not handed in (whether or not Canvas has marked it missing yet). */
-export const isLate = (a: Assignment): boolean => !isDone(a) && (isMissing(a) || isPast(a.due_at));
 
 function workOf(item: ModuleItem, assignments: readonly Assignment[]): Assignment | undefined {
   const id = Number(item.content_id);
@@ -51,7 +49,7 @@ export function paceOf(modules: readonly Module[], assignments: readonly Assignm
   const placed = new Set<number>();
   const unit = (id: number | null, name: string, work: Assignment[]): PaceUnit => {
     const dates = work.flatMap((a) => (a.due_at ? [a.due_at] : [])).sort();
-    return { id, name, work, done: work.filter(isDone).length, late: work.filter(isLate).length, from: dates[0] ?? null, to: dates.at(-1) ?? null };
+    return { id, name, work, done: work.filter(isDone).length, missing: work.filter(isMissing).length, from: dates[0] ?? null, to: dates.at(-1) ?? null };
   };
   const units = [...modules]
     .sort((a, b) => a.position - b.position)
@@ -67,14 +65,15 @@ export function paceOf(modules: readonly Module[], assignments: readonly Assignm
     });
   const rest = assignments.filter((a) => !placed.has(a.id)).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9'));
   const all = [...units, unit(null, otherName, rest)].filter((u) => u.work.length > 0);
-  const late = assignments.filter(isLate).flatMap((a) => (a.due_at ? [Date.parse(a.due_at)] : []));
+  const missing = assignments.filter(isMissing);
+  const missed = missing.flatMap((a) => (a.due_at ? [Date.parse(a.due_at)] : []));
   const ahead = assignments.filter((a) => a.due_at && !isDone(a) && Date.parse(a.due_at) >= now).sort((a, b) => a.due_at!.localeCompare(b.due_at!));
   return {
     units: all,
     done: assignments.filter(isDone).length,
     total: assignments.length,
-    late: assignments.filter(isLate).length,
-    daysBehind: late.length ? Math.max(1, Math.floor((now - Math.min(...late)) / (24 * 3600e3))) : 0,
+    missing: missing.length,
+    daysBehind: missed.length ? Math.max(1, Math.floor((now - Math.min(...missed)) / (24 * 3600e3))) : 0,
     next: ahead[0] ?? null,
   };
 }
