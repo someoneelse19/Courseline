@@ -42,6 +42,7 @@ export function DetailView({ itemKey, day, back, onBack, onEdit }: { itemKey: st
           </button>
         )}
       </Bar>
+      {!item && <h1 className="sr-only">{t('Calendar')}</h1>}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[calc(1.5rem+var(--safe-bottom))]">
         {item ? <Details key={item.key} item={item} booked={booked} own={own} cancels={month.cancels} onGone={onBack} /> : month.loading || undated.loading ? <Spinner /> : <EmptyState>{t('This is no longer on the calendar.')}</EmptyState>}
       </div>
@@ -94,7 +95,7 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
 
   return (
     <>
-      <h2 className="text-2xl leading-tight font-bold">{item.title}</h2>
+      <h1 className="text-2xl leading-tight font-bold">{item.title}</h1>
       {where && <p className="mt-1 text-[15px] text-muted">{where}</p>}
       <p className="mt-3 mb-5 text-[15px]">
         {when(item).map((line) => (

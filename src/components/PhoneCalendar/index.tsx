@@ -236,6 +236,8 @@ function Views({
         </div>
       )}
 
+      {/* The other views have their title in sight. */}
+      {(view === 'year' || (view === 'day' && options.day === 'list')) && <h1 className="sr-only">{t('Calendar')}</h1>}
       {view === 'year' && <YearView area={yearArea} years={years} year={Number(date.slice(0, 4))} onMonth={(m) => go({ view: 'month', date: dayIn(m, today) }, 'push')} />}
       {view === 'month' && (
         <>

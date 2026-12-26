@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, BackRow, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
+import { BackLink, BackRow, buttonClass, Card, EmptyState, Spinner, EmptyCard, itemTitleClass, stackClass, LoadError } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -112,13 +112,15 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
   useRecordVisit(topic?.title, name);
   const canvasUrl = courseId !== undefined ? `${baseUrl ?? ''}/courses/${courseId}/discussion_topics/${topicId}` : `${baseUrl ?? ''}/groups/${(context as { groupId: number }).groupId}/discussion_topics/${topicId}`;
 
+  // Under a course the page's own title is the course's; in a group or a community it is this one.
+  const Title = courseId !== undefined && !community ? 'h2' : 'h1';
   const up = community ? { to: `/communities/${course}`, label: name ?? t('Communities') } : back;
 
   return (
     <>
-      {!topic && <BackLink to={up.to}>{up.label}</BackLink>}
+      {!topic && !query.error && <BackLink to={up.to}>{up.label}</BackLink>}
       {!topic && query.error ? (
-        <ErrorMessage error={query.error} onRetry={query.refetch} />
+        <LoadError {...up} error={query.error} onRetry={query.refetch} />
       ) : !topic && !query.data ? (
         <Spinner />
       ) : !topic ? (
@@ -131,7 +133,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
           <BackRow to={up.to} label={up.label}>
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3 md:mt-1">
               <div className="min-w-0">
-                <h2 className={itemTitleClass}>{topic.title}</h2>
+                <Title className={itemTitleClass}>{topic.title}</Title>
                 <p className="mt-1 text-sm text-muted">{[topic.author?.display_name, topic.posted_at ? formatDue(topic.posted_at) : null].filter(Boolean).join(' · ')}</p>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">

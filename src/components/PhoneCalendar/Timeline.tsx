@@ -177,9 +177,9 @@ export function DaysTimeline({ days, shown, scroll }: { days: string[]; shown: s
   );
   return (
     <div className="flex h-full w-full min-w-0 flex-col">
-      <h2 aria-live="polite" className="sr-only">
+      <h1 aria-live="polite" className="sr-only">
         {shown.map((d) => dayText(d, { weekday: 'long', month: 'long', day: 'numeric' })).join(', ')}
-      </h2>
+      </h1>
       <div aria-hidden className="flex shrink-0 border-b border-separator pb-2 text-center text-[15px] font-medium">
         <span className="w-12 shrink-0" />
         {strip('', (d) => dayText(d, { weekday: 'short', month: 'short', day: 'numeric' }))}

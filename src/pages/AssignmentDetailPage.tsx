@@ -10,7 +10,7 @@ import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackRow, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked, itemTitleClass, stackClass } from '../components/ui';
+import { BackRow, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ExternalLabel, Spinner, TabBlocked, itemTitleClass, stackClass, LoadError } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -78,7 +78,7 @@ export function AssignmentDetailPage() {
     history.data,
   );
 
-  if (assignment.error) return <ErrorMessage error={assignment.error} onRetry={assignment.refetch} />;
+  if (assignment.error) return <LoadError to={`/courses/${courseId}/assignments`} label={t('Assignments')} error={assignment.error} onRetry={assignment.refetch} />;
   if (!assignment.data) return <Spinner />;
   const a = assignment.data;
 
