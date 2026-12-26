@@ -122,8 +122,11 @@ in [Known gaps](docs/known-gaps.md).
 
 - **Your token can do almost everything you can do in Canvas:** read your grades and messages, submit work and write in
   your name. Make one only for Courseline, and never share it.
-- **It is saved encrypted in your browser** and deleted when you log out. That does not protect it from a harmful script
-  or browser extension running on the page, or from someone using your unlocked computer. Don't sign in on a shared one.
+- **On courseline.app it is kept encrypted in a cookie** that no script on the page can read. If you run Courseline
+  yourself, or your browser refuses that cookie, it is saved encrypted in your browser instead, where a script on the
+  page can get at it. Logging out deletes it; without a connection, the cookie goes as soon as there is one again.
+- **A harmful script or browser extension on the page can still act as you** while the page is open, or read the token as
+  you type it. So can someone using your unlocked computer. Don't sign in on a shared one.
 - **On courseline.app, everything between you and Canvas passes through a small server** (`api.courseline.app`, on
   Cloudflare): your token, and what you read, write, upload and download. It passes requests on to Canvas and is set up
   to keep no copy and no log. Whoever runs it could change it to read what passes through.
@@ -133,8 +136,8 @@ in [Known gaps](docs/known-gaps.md).
 - **No ads, analytics or tracking.** A crash report is sent only if you press the button, and you can read it first.
 
 The app's own [privacy page](https://courseline.app/privacy) says more. The known risks, including the ones still
-open, are in the [security model](docs/security.md). The biggest one is that the token is kept in the browser. Moving it
-out is the recommended next step, and it is not done yet.
+open, are in the [security model](docs/security.md). The biggest one is that a harmful script on
+the page could act as you in Canvas and, where the token is saved in the browser itself, take the token too.
 
 ## Run it yourself
 
