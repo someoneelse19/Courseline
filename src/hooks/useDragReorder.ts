@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 
 // Drag to reorder a list of rows, with Pointer Events (mouse, pen and touch alike; the HTML5 drag API does not work on
 // touch). Put `listRef` on the list element; each row is a direct child marked `data-reorder-row`, and its handle gets
@@ -28,6 +29,9 @@ export function edgeScroll(y: number, top: number, bottom: number): number {
   return 0;
 }
 
+/** As CSS `clamp`, `low` winning when they cross. */
+const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+
 /** The nearest ancestor that scrolls vertically (the page's <main>), else the document. */
 function scrollParent(el: HTMLElement | null): HTMLElement {
   for (let p = el?.parentElement; p; p = p.parentElement) {
@@ -53,6 +57,8 @@ export interface RowState {
   dropAfter: boolean;
   /** How far the row being dragged is from its place, in px, kept inside the list: for a row that follows the finger. */
   offset: number;
+  /** How far the drop line is drawn from its place, in px, so that no bar covers it. */
+  lineShift: number;
 }
 
 interface Session {
@@ -67,15 +73,19 @@ interface Session {
   to: number | null;
 }
 
+/** How thick the drop line is, in px. */
+const LINE = 2;
+
 /**
- * `seen`: from where to where the screen shows the list, when bars stay over its start or end. While dragging, the list
- * scrolls before the finger is on a bar, and the row and the drop line stay between them.
+ * The course's title and tabs stay over the start of the list (CourseLayout), and `cover` is a bar over its end: while
+ * dragging, the list scrolls before the pointer is on one of them, and the row and the drop line stay between them.
+ * `gap`: how far outside its row the caller draws the drop line, in px.
  */
-export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void, seen?: () => { top: number; bottom: number }) {
+export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: number, onMove: (from: number, to: number) => void, { cover, gap = 0 }: { cover?: RefObject<HTMLElement>; gap?: number } = {}) {
   const listRef = useRef<T>(null);
   const session = useRef<Session | null>(null);
   // Only what the screen draws: the row being dragged and the slot the drop line is at (null: no line).
-  const [view, setView] = useState<{ from: number; drop: number | null; offset: number } | null>(null);
+  const [view, setView] = useState<{ from: number; drop: number | null; offset: number; lineShift: number } | null>(null);
   // While dragging: the last pointer height and the frame loop that scrolls near the edges.
   const lastY = useRef(0);
   const frame = useRef(0);
@@ -87,33 +97,55 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
 
   const rows = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>(':scope > [data-reorder-row]') ?? []);
   // The slot whose top half the pointer is in, counting rows whose middle is above the pointer.
-  const slotAt = (at: number) => {
+  const slotAt = (y: number) => {
     const all = rows();
-    const { top, bottom } = shown();
-    const y = Math.min(Math.max(at, top), bottom);
     const i = all.findIndex((el) => {
       const r = el.getBoundingClientRect();
       return y < r.top + r.height / 2;
     });
-    const slot = i === -1 ? all.length : i;
-    // Half a row is under a bar: its drop line would be too, so the next one is taken.
-    const line = all[slot]?.getBoundingClientRect().top ?? all[slot - 1]?.getBoundingClientRect().bottom ?? 0;
-    return line < top ? slot + 1 : line > bottom ? slot - 1 : slot;
+    return i === -1 ? all.length : i;
   };
 
-  const shown = () => seen?.() ?? { top: -Infinity, bottom: Infinity };
+  // From where to where the screen shows the list.
+  const shown = (area: HTMLElement | null) => {
+    const box = area && area !== document.scrollingElement ? area.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    const header = listRef.current?.closest('main')?.querySelector('[data-course-header]')?.getBoundingClientRect().bottom ?? 0;
+    return { top: Math.max(0, box.top, header), bottom: Math.min(window.innerHeight, box.bottom, cover?.current?.getBoundingClientRect().top ?? Infinity) };
+  };
 
   // The drop line goes at the slot under the pointer; the row lands one place up when it moves down past its own slot.
   const place = (s: Session) => {
-    const { top, bottom } = shown();
-    const slot = slotAt(lastY.current);
+    const { top, bottom } = shown(s.area);
+    const slot = slotAt(clamp(lastY.current, top, bottom));
     const to = slot > s.from ? slot - 1 : slot;
     s.to = to === s.from ? null : to;
     const list = listRef.current?.getBoundingClientRect();
-    const row = rows()[s.from]?.getBoundingClientRect();
+    const all = rows();
+    const row = all[s.from]?.getBoundingClientRect();
     const moved = lastY.current - s.startY + (s.area?.scrollTop ?? 0) - s.scroll;
-    const offset = list && row ? Math.max(Math.max(list.top, top) - row.top, Math.min(Math.min(list.bottom, bottom) - row.bottom, moved)) : 0;
-    setView({ from: s.from, drop: s.to === null ? null : slot, offset });
+    const offset = list && row ? clamp(moved, Math.max(list.top, top) - row.top, Math.min(list.bottom, bottom) - row.bottom) : 0;
+    const line = slot < all.length ? all[slot].getBoundingClientRect().top - gap : (all[slot - 1]?.getBoundingClientRect().bottom ?? 0) + gap - LINE;
+    setView({ from: s.from, drop: s.to === null ? null : slot, offset, lineShift: clamp(line, top, bottom - LINE) - line });
+  };
+
+  // The page stays where it is when a row lands: Chrome would follow a neighbor of the row that moved, and leave that
+  // row out of sight. Only a row that would start under the title and tabs, or below the screen, is scrolled to.
+  const land = (s: Session, to: number) => {
+    const area = s.area!;
+    const row = rows()[s.from];
+    area.style.overflowAnchor = 'none';
+    onMove(s.from, to);
+    requestAnimationFrame(() => {
+      if (row?.isConnected) {
+        const { top, bottom } = shown(area);
+        const at = row.getBoundingClientRect().top;
+        if (at < top + gap) area.scrollTop -= top + gap - at;
+        else if (at > bottom - EDGE) area.scrollTop += at - (bottom - EDGE);
+      }
+      requestAnimationFrame(() => {
+        area.style.overflowAnchor = '';
+      });
+    });
   };
 
   const handlers = (i: number): ReorderHandlers => ({
@@ -139,12 +171,11 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
         const tick = () => {
           const live = session.current;
           if (!live?.active) return stopScroll();
-          const box = area === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : area.getBoundingClientRect();
-          const { top, bottom } = shown();
-          const step = edgeScroll(lastY.current, Math.max(0, box.top, top), Math.min(window.innerHeight, box.bottom, bottom));
+          const { top, bottom } = shown(area);
+          const step = edgeScroll(lastY.current, top, bottom);
           if (step) {
             area.scrollTop += step;
-            place(live); // the rows moved under the pointer
+            flushSync(() => place(live)); // the rows moved under the pointer; drawn with the scroll, not a frame after it
           }
           frame.current = requestAnimationFrame(tick);
         };
@@ -157,7 +188,7 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
       session.current = null;
       stopScroll();
       setView(null);
-      if (s.active && s.to !== null) onMove(s.from, s.to);
+      if (s.active && s.to !== null) land(s, s.to);
     },
     onPointerCancel: (e) => {
       if (session.current?.id !== e.pointerId) return;
@@ -182,6 +213,7 @@ export function useDragReorder<T extends HTMLElement = HTMLDivElement>(count: nu
     dropBefore: view?.drop === i,
     dropAfter: view?.drop === count && i === count - 1,
     offset: view?.from === i ? view.offset : 0,
+    lineShift: view?.lineShift ?? 0,
   });
 
   return { listRef, handlers, rowState };

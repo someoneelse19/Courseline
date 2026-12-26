@@ -95,7 +95,7 @@ export function CoursePagesPage() {
 
   // Up/down buttons, drag and Alt+arrow keys all end here: the new order of the sections is saved.
   const move = (from: number, to: number) => save({ ...prefs, order: moveItem(sections.map((s) => s.key), from, to) });
-  const drag = useDragReorder(sections.length, move);
+  const drag = useDragReorder(sections.length, move, { gap: 8 }); // SectionCard's DropLine is 8 px outside its card
 
   // Following a link to a page: expand it (it stays expanded, as if the student had opened it), then scroll to it and
   // mark it for a moment once it has drawn.
@@ -362,8 +362,8 @@ function SectionCard({
       data-reorder-row=""
       className={`relative scroll-mt-4 rounded-xl transition-shadow duration-500 ${highlight ? 'ring-2 ring-accent-500' : 'ring-0'} ${reorder?.state.dragging ? 'opacity-50' : ''}`}
     >
-    {reorder?.state.dropBefore && <DropLine className="-top-2" />}
-    {reorder?.state.dropAfter && <DropLine className="-bottom-2" />}
+    {reorder?.state.dropBefore && <DropLine className="-top-2" shift={reorder.state.lineShift} />}
+    {reorder?.state.dropAfter && <DropLine className="-bottom-2" shift={reorder.state.lineShift} />}
     <Card>
       <div className="flex items-center gap-2">
         {reorder && (
@@ -407,6 +407,6 @@ function SectionCard({
 }
 
 /** The line that shows where a dragged section will land. */
-function DropLine({ className }: { className: string }) {
-  return <div aria-hidden className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-accent-500 ${className}`} />;
+function DropLine({ className, shift }: { className: string; shift: number }) {
+  return <div aria-hidden style={{ translate: `0 ${shift}px` }} className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 rounded-full bg-accent-500 ${className}`} />;
 }
