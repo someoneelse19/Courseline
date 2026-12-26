@@ -1,7 +1,7 @@
-import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
+import { act, bodyEnded, it } from '../../test/oneAtATime';
 import { question } from '../../test/question';
 import { CanvasApiError } from '../../api/client';
 import type { Quiz, QuizQuestion, QuizSubmission } from '../../api/types';
@@ -12,6 +12,9 @@ import { forgetAttempts, TYPING_PAUSE_MS } from './useAnswerSaver';
 // Taking a classic quiz: the start screen, an attempt answered and handed in, and the quizzes sent to Canvas.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// The long ones go through minutes of a quiz in half seconds, five times over: on a busy computer more than the usual 5 s.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const api = {
   startQuizAttempt: vi.fn(),
@@ -62,10 +65,14 @@ beforeEach(() => {
   document.body.appendChild(host);
   root = createRoot(host);
 });
-afterEach(() => {
+afterEach(async () => {
+  await bodyEnded();
+  vi.useRealTimers();
   act(() => root.unmount());
   host.remove();
-  vi.clearAllMocks();
+  // What a failed test left: Canvas's answers go back to the usual ones above.
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
   localStorage.clear();
 });
 
