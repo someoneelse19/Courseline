@@ -134,10 +134,12 @@ describe('CoursePagesPage', () => {
 
     // Rows 50 px high, one under another; jsdom draws nothing.
     const rows = () => [...el.querySelectorAll('[data-reorder-row]')];
+    const bar = button('Done').parentElement!;
+    let barTop = 600;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       const i = rows().indexOf(this);
       // The page that scrolls is much taller than the list: near its end the drag would scroll it, a step with every frame.
-      const [top, height] = i >= 0 ? [i * 50, 50] : [0, this === document.documentElement ? 700 : 150];
+      const [top, height] = i >= 0 ? [i * 50, 50] : this === bar ? [barTop, 60] : [0, this === document.documentElement ? 700 : 150];
       return { top, height, bottom: top + height, left: 0, right: 300, width: 300, x: 0, y: top } as DOMRect;
     });
     const handle = el.querySelector('button[aria-label="Drag Unit 1 to reorder"]')!;
@@ -148,6 +150,20 @@ describe('CoursePagesPage', () => {
     await finger('pointerdown', 25, { pointerId: 2, isPrimary: false }); // a second finger changes nothing
     await finger('pointerup', 110);
     expect(JSON.parse(localStorage.getItem('courseline.pages.1')!).order).toEqual(['module:2', 'module:1', 'home']);
+
+    // Done's bar covers the list from 120 px down: the list scrolls while the finger is still above it, and the row stays above it.
+    barTop = 120;
+    const page = document.scrollingElement ?? document.documentElement;
+    const start = page.scrollTop;
+    const first = el.querySelector('button[aria-label="Drag Unit 2 to reorder"]')!;
+    const drag = (type: string, y: number) => act(async () => void first.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: y })));
+    await drag('pointerdown', 25);
+    await drag('pointermove', 160); // on Done
+    expect(rows()[0].querySelector<HTMLElement>('[style]')!.style.getPropertyValue('translate')).toBe('0 70px');
+    await drag('pointermove', 110); // just above it
+    await act(() => new Promise((done) => setTimeout(done, 60)));
+    expect(page.scrollTop).toBeGreaterThan(start);
+    await drag('pointercancel', 110);
     await act(async () => button('Done').click());
     expect(el.textContent).toContain('Welcome');
     expect(document.activeElement).toBe(button('Change the order'));

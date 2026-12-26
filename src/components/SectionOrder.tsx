@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useDragReorder } from '../hooks/useDragReorder';
 import { t } from '../i18n';
 import { UiIcon, type UiIconName } from './icons';
@@ -11,10 +12,11 @@ export interface SectionRow {
 
 /**
  * The Pages tab on a phone while its order is changed: only the sections' names, each with a handle to drag it by. The
- * row follows the finger and a line shows where it will land; the arrows do the same without dragging.
+ * row follows the finger and a line shows where it will land; the arrows do the same without dragging. `cover`: the bar
+ * that stays over the end of the list.
  */
-export function SectionOrder({ sections, onMove }: { sections: SectionRow[]; onMove: (from: number, to: number) => void }) {
-  const drag = useDragReorder<HTMLUListElement>(sections.length, onMove);
+export function SectionOrder({ sections, onMove, cover }: { sections: SectionRow[]; onMove: (from: number, to: number) => void; cover?: RefObject<HTMLElement> }) {
+  const drag = useDragReorder<HTMLUListElement>(sections.length, onMove, cover);
   return (
     <ul ref={drag.listRef} className={`divide-y divide-separator overflow-hidden ${cardClass}`}>
       {sections.map((s, i) => {

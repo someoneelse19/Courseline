@@ -118,6 +118,7 @@ export function CoursePagesPage() {
   // The button that starts it is under the cards, and Done takes its place: the list is shown from its top, and the
   // focus goes from one to the other.
   const top = useRef<HTMLDivElement>(null);
+  const doneBar = useRef<HTMLDivElement>(null);
   const orderButton = useRef<HTMLButtonElement>(null);
   const order = (on: boolean) => {
     flushSync(() => setOrdering(on));
@@ -269,9 +270,9 @@ export function CoursePagesPage() {
       )}
       {phone && ordering ? (
         <div ref={top}>
-          <SectionOrder sections={sections.map((s) => ({ key: s.key, title: s.title, icon: s.kind === 'module' ? 'folder' : 'fileText' }))} onMove={move} />
+          <SectionOrder sections={sections.map((s) => ({ key: s.key, title: s.title, icon: s.kind === 'module' ? 'folder' : 'fileText' }))} onMove={move} cover={doneBar} />
           {/* Always in sight, however long the list; the page's color hides the names that scroll under it, also in the page's padding below. */}
-          <div className="sticky bottom-0 z-20 -mx-4 bg-page px-4 pt-3 after:absolute after:inset-x-0 after:top-full after:h-[calc(1rem+var(--safe-bottom))] after:bg-page">
+          <div ref={doneBar} className="sticky bottom-0 z-20 -mx-4 bg-page px-4 pt-3 after:absolute after:-z-10 after:inset-x-0 after:top-full after:h-[calc(1rem+var(--safe-bottom))] after:bg-page">
             <button ref={orderButton} type="button" onClick={() => order(false)} className={`w-full min-h-11 ${buttonClass('primary', 'lg')}`}>
               {tc('Done', 'button')}
             </button>
