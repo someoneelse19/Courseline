@@ -19,6 +19,7 @@ export function SearchView({ query, onQuery, onClose }: { query: string; onQuery
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <h1 className="sr-only">{t('Search the calendar')}</h1>
       <div className="flex shrink-0 items-center gap-2 border-b border-separator px-3 py-2">
         <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full bg-fill px-3">
           <UiIcon name="search" className="h-4 w-4 text-muted" />

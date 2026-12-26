@@ -128,6 +128,21 @@ describe('the calendar on a phone', () => {
     expect(link.closest('.rounded-xl')!.parentElement!.className).toBe('p-4');
   }, 15_000);
 
+  it.each([
+    // Nothing scrolls here: the months stay at the first one, a whole number of years ago.
+    ['month', '', now.toLocaleDateString('en', { month: 'long' })],
+    ['day', 'timeline', new Date(2020, 9, 6).toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })],
+    ['day', 'multi', 'Tuesday, October 6, Wednesday, October 7'],
+    ['day', 'list', 'Calendar'],
+    ['year', '', 'Calendar'],
+    ['search', '', 'Search the calendar'],
+  ])('has one title for the page: %s %s', async (view, day, title) => {
+    if (day) localStorage.setItem('courseline.calendar.phone', JSON.stringify({ day }));
+    await show(`/calendar?view=${view}&date=2020-10-06`);
+    await until(() => host.querySelector('main h1'), 'a title');
+    expect([...host.querySelectorAll('h1')].map((h) => h.textContent)).toEqual([title]);
+  });
+
   it('goes from the month to a day, to an event, and back out', async () => {
     await show();
     await until(() => find(todayLabel)?.getAttribute('aria-label')?.includes('3 items'), 'today with its three items');
@@ -135,6 +150,8 @@ describe('the calendar on a phone', () => {
     expect(where).toBe(`/calendar?view=day&date=${today}`);
     await click('Study group');
     expect(where).toContain('open=e300');
+    await until(() => host.querySelector('main h1')?.textContent === 'Study group', 'the event’s name as the title');
+    expect(host.querySelectorAll('h1')).toHaveLength(1);
     await until(() => text().includes('Library') && find('Edit') && find('Delete'), 'the event with its actions');
     await click('Back');
     expect(where).toBe(`/calendar?view=day&date=${today}`);

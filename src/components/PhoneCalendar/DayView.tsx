@@ -18,9 +18,9 @@ export function DayView({ day, days: count, onDay }: { day: string; days: 1 | 2;
       <WeekStrip day={day} shown={from(day)} onDay={onDay} />
       {count === 1 ? (
         <>
-          <h2 aria-live="polite" className="border-b border-separator pb-2 text-center text-[15px] font-medium">
+          <h1 aria-live="polite" className="border-b border-separator pb-2 text-center text-[15px] font-medium">
             {dayText(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-          </h2>
+          </h1>
           <Pager key={count} className="min-h-0 flex-1" page={day} step={addDays} onPage={onDay} render={(page) => <Timeline days={[page]} scroll={scroll} />} />
         </>
       ) : (

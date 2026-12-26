@@ -94,7 +94,7 @@ function Details({ item, booked, own, cancels, onGone }: { item: CalItem; booked
 
   return (
     <>
-      <h2 className="text-2xl leading-tight font-bold">{item.title}</h2>
+      <h1 className="text-2xl leading-tight font-bold">{item.title}</h1>
       {where && <p className="mt-1 text-[15px] text-muted">{where}</p>}
       <p className="mt-3 mb-5 text-[15px]">
         {when(item).map((line) => (
