@@ -29,6 +29,9 @@ it('fades finished work, and only that, as the list by date does', () => {
   // The rest keep the heavier name, so gray is not the only difference.
   const heavy = [...host.querySelectorAll('li a')].filter((a) => a.classList.contains('font-medium'));
   expect(heavy.map((a) => a.textContent)).toEqual(['Essay']);
+  // Missing without a due date: no "0 days behind".
+  act(() => root.render(<MemoryRouter><CoursePace courseId={1} assignments={[{ ...work(5, 'Undated', { workflow_state: 'unsubmitted', missing: true }), due_at: null }]} /></MemoryRouter>));
+  expect(host.querySelector('p')!.textContent).toBe('1 missing');
   // Past its date but not marked missing by Canvas: the row says so, and the unit how much is done.
   act(() => root.render(<MemoryRouter><CoursePace courseId={1} assignments={[work(4, 'On paper', { workflow_state: 'unsubmitted' })]} /></MemoryRouter>));
   expect(host.querySelector('li')!.textContent).toContain('Past due');

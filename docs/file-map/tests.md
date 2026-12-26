@@ -9,7 +9,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/FileViewer/previews.test.tsx` | Which files get which preview; text shown as text; Markdown through HtmlContent; a notebook's run numbers, code and outputs; an unreadable notebook; video and audio, and a format that cannot play; HTML and XML never kept as a type the browser shows as a page. |
 | `lib/markdown.test.ts` | Markdown drawn; math kept from Markdown (no emphasis in `x_1 + y_1`) and handed on; prices and code keep their dollars. |
 | `lib/notebook.test.ts` | nbformat 4 cells and every output kind (streams, HTML, pictures, errors without colors); nbformat 3; not a notebook. |
-| `pages/CourseFilesPage.test.tsx` | The Files tab in a course without units: just the files, no heading, in either view; none, a hidden Files area, a search without matches, and the extension's own notice. |
+| `pages/CourseFilesPage.test.tsx` | The Files tab in a course without units: just the files, no heading, in either view; none, a hidden Files area, a search without matches, files the student handed in, and the extension's own notice. |
 | `components/CourseFolders.test.tsx` | A course's root folder with folders opening in place and hidden files left out; the path and the link up inside a folder; the search; a hidden Files area; no token. |
 | `components/MyFilesTools.test.tsx` | The storage bar; uploads one by one with a failure named; a new folder; rename, move (no folder inside itself), delete with a warning; on a phone, one + with both actions; a refusal keeps the form, and Cancel takes its error away. |
 | `lib/myFiles.test.ts` | The share used; where a file and a folder can move; what a change refreshes. |

@@ -25,7 +25,8 @@ export function CoursePace({ courseId, assignments }: { courseId: number; assign
       <div>
         <p className="text-sm font-medium">
           {pace.missing
-            ? `${tn(pace.missing, '1 missing', '{n} missing')} · ${tn(pace.daysBehind, '1 day behind', '{n} days behind')}`
+            ? // Missing work with no due date has no days to count.
+              [tn(pace.missing, '1 missing', '{n} missing'), pace.daysBehind > 0 && tn(pace.daysBehind, '1 day behind', '{n} days behind')].filter(Boolean).join(' · ')
             : pace.done === pace.total
               ? t('All done')
               : t('On schedule')}

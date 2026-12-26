@@ -171,8 +171,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
   community also keeps a banner in its color, around its icon and title (on a phone, around the way back, the title and a "…" menu with its actions).
 - **Rows:** posts are `Topic` and people have `PersonAvatar` and `MessagePersonLink` wherever they are listed (a course, a
   group, a community). A post's preview is cut by `previewText`, at a word. Finished work is
-  faded in the assignment lists and the calendar, from the moment it is handed in (`isDone`); the Syllabus tab's summary and
-  the Grades table mark it with a dot or a label instead. In the assignment lists (by date and by unit) its name is as gray as its date
+  faded in the assignment lists and the calendar, from the moment it is handed in (`isDone`); the Syllabus tab's summary
+  marks it with a dot instead. In the assignment lists (by date and by unit) and the Grades table its name is as gray as its date
   (`FADED_NAME`) and lighter than the rest's medium weight, not the row at half opacity, which makes the date
   unreadable. The phone calendar's rows do the same for work handed in and for a past day (`ItemRow`); only the items
   in the calendars' month and week grids fade by opacity, on a computer only once their due date has passed (`isFaded`).

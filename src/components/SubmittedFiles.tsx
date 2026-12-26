@@ -8,17 +8,23 @@ import { fileIcon } from './Attachments';
 import { UiIcon } from './icons';
 import { cardClass, FoldTitle, Count, rowLinkClass } from './ui';
 
+/** The files the student handed in that `query` leaves, by file or assignment name; `nameOf`: the assignments' names. */
+export function useShownSubmitted(courseId: number, query: string) {
+  const files = useSubmittedFiles(courseId);
+  const assignments = useAssignments(courseId);
+  const nameOf = new Map((assignments.data ?? []).map((a) => [Number(a.id), a.name]));
+  const q = query.trim().toLowerCase();
+  const shown = (files.data ?? []).filter((f) => !q || f.file.display_name.toLowerCase().includes(q) || (nameOf.get(f.assignmentId) ?? '').toLowerCase().includes(q));
+  return { shown, nameOf };
+}
+
 /**
  * A course's Files tab: "Your submitted files", what the student handed in to its assignments (every attempt, newest
  * first), each with its assignment. Token mode only; nothing while none are known. `query` narrows by file name or
  * assignment name, as the tab's search box does for the rest.
  */
 export function SubmittedFiles({ courseId, query }: { courseId: number; query: string }) {
-  const files = useSubmittedFiles(courseId);
-  const assignments = useAssignments(courseId);
-  const nameOf = new Map((assignments.data ?? []).map((a) => [Number(a.id), a.name]));
-  const q = query.trim().toLowerCase();
-  const shown = (files.data ?? []).filter((f) => !q || f.file.display_name.toLowerCase().includes(q) || (nameOf.get(f.assignmentId) ?? '').toLowerCase().includes(q));
+  const { shown, nameOf } = useShownSubmitted(courseId, query);
   if (!shown.length) return null;
   return (
     <details className={`group ${cardClass}`}>

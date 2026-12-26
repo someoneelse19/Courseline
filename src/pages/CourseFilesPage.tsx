@@ -10,7 +10,7 @@ import { Select } from '../components/Select';
 import { cardClass, ErrorMessage, Spinner, FoldTitle, Count, EmptyCard, rowLinkClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { CutNote } from '../components/CutNote';
-import { SubmittedFiles } from '../components/SubmittedFiles';
+import { SubmittedFiles, useShownSubmitted } from '../components/SubmittedFiles';
 import { useCourseFiles, useModules, usePage } from '../hooks/useCanvasData';
 import { useFileViewer } from '../context/FileViewerContext';
 import { formatBytes, formatDay } from '../lib/format';
@@ -168,6 +168,8 @@ function FilesByUnit({
 
   const usedFileIds = new Set(moduleList.flatMap((m) => (m.items ?? []).filter((i) => i.type === 'File').map((i) => i.content_id)));
   const loose = (fileList ?? []).filter((f) => !usedFileIds.has(f.id) && (!q || f.display_name.toLowerCase().includes(q)));
+  // The student's own files are above the rest: with some there, the list is not empty.
+  const submitted = useShownSubmitted(courseId, query).shown.length > 0;
   const hiddenUnits = moduleList.length - units.length;
   // A course without units is just its files, in either view: no heading over them.
   const noUnits = !unitsError && moduleList.length === 0;
@@ -200,9 +202,8 @@ function FilesByUnit({
         ))}
 
         {noUnits && loose.length > 0 && <div className={cardClass}>{looseRows}</div>}
-        {noUnits && loose.length === 0 && !notSynced && (
-          <EmptyCard>{q ? t('Nothing matches.') : fileList === null ? t('This course hides its Files area.') : t('No files in this course.')}</EmptyCard>
-        )}
+        {noUnits && loose.length === 0 && !notSynced && !q && fileList === null && <EmptyCard>{t('This course hides its Files area.')}</EmptyCard>}
+        {noUnits && loose.length === 0 && !notSynced && !submitted && (q || fileList !== null) && <EmptyCard>{q ? t('Nothing matches.') : t('No files in this course.')}</EmptyCard>}
         {!noUnits && mode === 'files' && loose.length > 0 && (
           <details open className={`group ${cardClass}`}>
             <FoldTitle className={foldTitle}>
@@ -212,7 +213,7 @@ function FilesByUnit({
             {looseRows}
           </details>
         )}
-        {moduleList.length > 0 && units.length === 0 && loose.length === 0 && <EmptyCard>{t('Nothing matches.')}</EmptyCard>}
+        {moduleList.length > 0 && units.length === 0 && loose.length === 0 && !submitted && <EmptyCard>{t('Nothing matches.')}</EmptyCard>}
         <CutNote list={fileList} canvasUrl={baseUrl ? `${baseUrl}/courses/${courseId}/files` : null} />
       </div>
 

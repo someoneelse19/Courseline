@@ -14,15 +14,17 @@ import { CourseFilesPage } from './CourseFilesPage';
 let units: Module[];
 let files: CourseFile[] | null | undefined;
 let error: Error | null;
+let submitted: object[];
 vi.mock('../hooks/useCanvasData', () => ({
   useModules: () => ({ data: units, error: null, refetch: vi.fn() }),
   useCourseFiles: () => ({ data: files, error, refetch: vi.fn() }),
+  useSubmittedFiles: () => ({ data: submitted }),
+  useAssignments: () => ({ data: [] }),
   usePage: () => ({}),
   useRefreshModules: () => vi.fn(),
 }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ source: 'token', baseUrl: 'https://school.test' }), useApi: () => ({}) }));
 vi.mock('../context/FileViewerContext', () => ({ useFileViewer: () => ({ openFile: vi.fn() }) }));
-vi.mock('../components/SubmittedFiles', () => ({ SubmittedFiles: () => null }));
 vi.mock('../components/EpubDownload', () => ({ EpubDownload: () => null }));
 
 let host: HTMLElement;
@@ -32,6 +34,7 @@ beforeEach(() => {
   units = [];
   files = [{ id: 9, display_name: 'Syllabus.pdf', filename: 'Syllabus.pdf', url: '', size: 1024 } as CourseFile];
   error = null;
+  submitted = [];
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -51,6 +54,13 @@ const show = (query = '') =>
     ),
   );
 
+const search = (text: string) =>
+  act(async () => {
+    const field = host.querySelector('input')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, text);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
 it.each(['', '?view=all'])('is just the files, with no heading and no explanation (%s)', async (view) => {
   await show(view);
   expect(host.textContent).toContain('Syllabus.pdf');
@@ -68,13 +78,21 @@ it('says when there are none, or when the course hides them', async () => {
   expect(host.textContent).not.toContain('No files in this course.');
 });
 
+it('does not call the course empty under the files the student handed in', async () => {
+  files = [];
+  submitted = [{ file: { id: 5, display_name: 'Essay.docx', url: '' }, assignmentId: 1 }];
+  await show();
+  expect(host.textContent).toContain('Your submitted files');
+  expect(host.textContent).not.toContain('No files in this course.');
+  await search('essay');
+  expect(host.textContent).not.toContain('Nothing matches.');
+  await search('zzz');
+  expect(host.textContent).toContain('Nothing matches.');
+});
+
 it('says when a search finds nothing', async () => {
   await show();
-  const field = host.querySelector('input')!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, 'zzz');
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await search('zzz');
   expect(host.textContent).toContain('Nothing matches.');
   expect(host.textContent).not.toContain('Syllabus.pdf');
 });
