@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubPhone } from '../test/phoneScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -26,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 
 describe('SyllabusSummary', () => {
@@ -37,5 +39,16 @@ describe('SyllabusSummary', () => {
     expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
     expect(rows[1].textContent).toContain('Midterm');
     expect(asked.at(-1)).toEqual(['course_1']);
+  });
+
+  it('lists them on a phone, each with its date and time under its name', () => {
+    stubPhone();
+    act(() => root.render(<MemoryRouter><SyllabusSummary courseId={1} /></MemoryRouter>));
+    expect(host.querySelector('table')).toBeNull();
+    const rows = [...host.querySelectorAll('li')].map((r) => r.textContent!);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatch(/^Lab report.*Oct 2, 2026 · Due \d/);
+    expect(rows[1]).toMatch(/^Midterm.*Oct 5, 2026 · /);
+    expect(host.querySelector('li a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
   });
 });
