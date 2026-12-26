@@ -29,7 +29,8 @@ function handFocus(button: HTMLElement | null | undefined) {
 
 /**
  * The dashboard's To do: past-due work not handed in (Missing), then Canvas's planner for the next week (assignments,
- * quizzes, discussions, pages, the student's notes), each with a checkbox that marks it done in Canvas; notes can be
+ * quizzes, discussions, pages, the student's notes), the first few not done until "Show all", which ends with the done
+ * ones; each with a checkbox that marks it done in Canvas; notes can be
  * changed or deleted, and a form adds one: from the end of the card, or on a phone from a + in its title's line, with the
  * form right under it. Token mode only; hidden when the school has no planner, and with nothing to show while `failing`
  * says `all` (not while a note is being written).
@@ -77,8 +78,8 @@ function WhenAndWhere({ when, where }: { when: string | null; where?: string | n
   );
 }
 
-/** Missing work shown before "Show all". */
-const MISSING_SHORT = 5;
+/** Rows shown before "Show all", of the missing work and of the rest. */
+const SHORT = 5;
 
 /** Past-due work the student has not handed in, in the courses shown, oldest due first. Nothing when there is none. */
 export function MissingWork({ courses }: { courses: Course[] }) {
@@ -87,7 +88,7 @@ export function MissingWork({ courses }: { courses: Course[] }) {
   const nameOf = new Map(courses.map((c) => [Number(c.id), c.name ?? c.course_code ?? '']));
   const list = (missing.data ?? []).filter((a) => nameOf.has(Number(a.course_id))).sort((a, b) => String(a.due_at ?? '').localeCompare(String(b.due_at ?? '')));
   if (!list.length) return null;
-  const shown = all ? list : list.slice(0, MISSING_SHORT);
+  const shown = all ? list : list.slice(0, SHORT);
   return (
     <section aria-label={tc('Missing', 'many')} className="mb-4">
       <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
@@ -96,7 +97,10 @@ export function MissingWork({ courses }: { courses: Course[] }) {
       <ul className="-mx-2 space-y-0.5">
         {shown.map((a) => (
           <li key={String(a.id)} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-fill">
-            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-red-600" />
+            {/* As wide as a checkbox, so the names line up with the rest. */}
+            <span aria-hidden className="flex w-4 shrink-0 justify-center">
+              <span className="h-2 w-2 rounded-full bg-red-600" />
+            </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">
                 <Link to={`/courses/${a.course_id}/assignments/${a.id}`} className="hover:underline">
@@ -108,7 +112,7 @@ export function MissingWork({ courses }: { courses: Course[] }) {
           </li>
         ))}
       </ul>
-      {list.length > MISSING_SHORT && (
+      {list.length > SHORT && (
         <button type="button" onClick={() => setAll(!all)} className={`mt-1 ${ghostEndClass}`}>
           {all ? t('Show less') : t('Show all ({n})', { n: list.length })}
         </button>
@@ -124,8 +128,14 @@ function TodoList({ items, courses, opener, onChange }: { items: PlannerItem[]; 
   // Ticks the student just made, shown at once while Canvas saves them.
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState<Error | null>(null);
-  const shown = upcomingTodo(items, startOfToday(), TODO_DAYS);
+  // Whether each thing ticked or unticked here was done before that: it keeps its place, so a wrong tap can be undone.
+  const [before, setBefore] = useState<Record<string, boolean>>({});
+  const [all, setAll] = useKept('todo', false);
   const keyOf = (i: PlannerItem) => `${i.plannable_type}:${i.plannable_id}`;
+  const list = upcomingTodo(items, startOfToday(), TODO_DAYS);
+  const wasDone = (i: PlannerItem) => before[keyOf(i)] ?? isPlannerDone(i);
+  const open = list.filter((i) => !wasDone(i));
+  const shown = all ? [...open, ...list.filter(wasDone)] : open.slice(0, SHORT);
 
   // Each note's pencil, by the note. It is gone while the note is being changed, and comes back with the focus.
   const pencils = useRef(new Map<string, HTMLButtonElement>()).current;
@@ -150,9 +160,10 @@ function TodoList({ items, courses, opener, onChange }: { items: PlannerItem[]; 
     handFocus(next ? pencils.get(next) : opener.current);
   }, [items, pencils, opener]);
 
-  if (shown.length === 0) return <EmptyState>{t('Nothing to do this week.')}</EmptyState>;
+  if (list.length === 0) return <EmptyState>{t('Nothing to do this week.')}</EmptyState>;
 
   const toggle = async (item: PlannerItem, done: boolean) => {
+    setBefore((m) => ({ [keyOf(item)]: isPlannerDone(item), ...m }));
     setTicked((m) => ({ ...m, [keyOf(item)]: done }));
     setFailed(null);
     try {
@@ -178,6 +189,7 @@ function TodoList({ items, courses, opener, onChange }: { items: PlannerItem[]; 
   return (
     <>
       {failed && <ErrorMessage action error={failed} />}
+      {!shown.length && <EmptyState>{t('Nothing left to do this week.')}</EmptyState>}
       <ul className="-mx-2 space-y-0.5">
         {shown.map((item) => {
           const done = ticked[keyOf(item)] ?? isPlannerDone(item);
@@ -238,6 +250,11 @@ function TodoList({ items, courses, opener, onChange }: { items: PlannerItem[]; 
           );
         })}
       </ul>
+      {(all ? open.length > SHORT || list.length > open.length : list.length > shown.length) && (
+        <button type="button" onClick={() => setAll(!all)} className={`mt-1 ${ghostEndClass}`}>
+          {all ? t('Show less') : t('Show all ({n})', { n: list.length })}
+        </button>
+      )}
     </>
   );
 }

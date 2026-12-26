@@ -40,7 +40,7 @@ export function AssignmentList({
   assignments: Assignment[];
   /** When given, each row shows its course name (for lists spanning several courses). */
   courseNames?: ReadonlyMap<number, string>;
-  /** Missing work at the top (the Pending tab of All assignments). */
+  /** Missing work at the top (a course's list, and the Pending tab of All assignments). */
   missingFirst?: boolean;
   /** What an empty list says (default "No assignments."). */
   empty?: string;

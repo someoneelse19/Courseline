@@ -53,6 +53,9 @@ export const es: Record<string, string> = {
   'Courses': 'Cursos',
   'Couldn’t load courses.': 'No se pudieron cargar los cursos.',
   'Couldn’t load its assignments.': 'No se pudieron cargar sus tareas.',
+  'Couldn’t load the grading periods, so this may not be your grade for the current one.': 'No se pudieron cargar los periodos de calificación, así que puede que esta no sea tu calificación del periodo actual.',
+  'Couldn’t load your submitted files.': 'No se pudieron cargar tus archivos entregados.',
+  'Couldn’t load all of your submission.': 'No se pudo cargar toda tu entrega.',
   'None selected.': 'Ninguno seleccionado.',
   'Welcome, {name}': 'Bienvenido/a, {name}',
   'Welcome': 'Bienvenido/a',
@@ -828,6 +831,7 @@ export const es: Record<string, string> = {
   // --- calendar-dashboard ---
   'All day': 'Todo el día',
   'Personal': 'Personal',
+  'Nothing left to do this week.': 'No te queda nada que hacer esta semana.',
   'Nothing to do this week.': 'Nada que hacer esta semana.',
   'Mark {name} as done': 'Marcar {name} como hecho',
   'Mark {name} as not done': 'Marcar {name} como no hecho',

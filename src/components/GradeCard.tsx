@@ -183,6 +183,7 @@ export function CourseGradeCard({
   periods,
   scheme,
   action,
+  children,
 }: {
   course: Course;
   groups: AssignmentGroup[] | undefined;
@@ -194,6 +195,8 @@ export function CourseGradeCard({
   scheme?: GradingSchemeRow[] | null;
   /** On the title's line: the grading period, on a phone. */
   action?: ReactNode;
+  /** Under the title: what to know before reading the grade. */
+  children?: ReactNode;
 }) {
   const weighted = !!course.apply_assignment_group_weights;
   const numbers = useMemo(() => {
@@ -261,6 +264,7 @@ export function CourseGradeCard({
         {/* A dropdown is taller than the title: some of that goes into the card's padding. A narrow phone breaks the title, not the dropdown's words. */}
         {action && <div className="-my-1.5 max-w-3/5 shrink-0">{action}</div>}
       </div>
+      {children}
       {/* Grades area: a total the teacher hides is not shown, nor worked out here (nor the class figures built on it). */}
       {course.hide_final_grades ? <p className="text-sm text-muted">{t('Your teacher hides the course total. Your scores on each assignment are below.')}</p> : body}
     </section>

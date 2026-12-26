@@ -10,6 +10,7 @@ import { usePhone } from '../hooks/usePhone';
 import { MiniRing, ScoreRing, StatsTrack } from './GradeCard';
 import { ToolCard } from './ToolCard';
 import { htmlText, shorten } from '../lib/html';
+import { loadFailure } from '../lib/loadFailure';
 import { Attachments } from './Attachments';
 import { MediaComment } from './MediaComment';
 import { Composer, useAttachments } from './Composer';
@@ -17,7 +18,7 @@ import { HtmlContent } from './HtmlContent';
 import { Overlay, OverlayPanel } from './Overlay';
 import { Select } from './Select';
 import { TypedBack } from './TypedBack';
-import { Card, EmptyState, ErrorMessage, ExternalLabel, NewPill, Spinner, linkClass } from './ui';
+import { Card, EmptyState, ErrorMessage, ExternalLabel, FailedLine, NewPill, Spinner, linkClass } from './ui';
 import { usePeerReviewTasks } from '../hooks/useCanvasData';
 import { attemptSubmission, canvasHref, peerReviewPagePath, peerReviewPath, peerReviewStatus, similarityReports, similarityStatus, submittedAttempts, type PeerReviewStatus, type Similarity } from '../lib/submissionInfo';
 import { t } from '../i18n';
@@ -71,6 +72,12 @@ export function SubmissionCard({
         <div className="space-y-3 text-sm">
           {sub && <SubmissionMarks courseId={Number(a.course_id)} sub={sub} />}
           <SubmissionView sub={sub} points={a.points_possible} stats={a.score_statistics} newGrade={newGrade} />
+          {/* The assignment's own copy of it, without the files and comments. */}
+          {!submission.data && loadFailure(submission.error) && (
+            <FailedLine error={submission.error} onRetry={submission.refetch}>
+              {t('Couldn’t load all of your submission.')}
+            </FailedLine>
+          )}
           {children}
         </div>
       )}

@@ -3,10 +3,11 @@ import type { SubmittedFile } from '../api/types';
 import { useFileViewer } from '../context/FileViewerContext';
 import { useAssignments, useSubmittedFiles } from '../hooks/useCanvasData';
 import { formatBytes, formatDay } from '../lib/format';
+import { loadFailure } from '../lib/loadFailure';
 import { t } from '../i18n';
 import { fileIcon } from './Attachments';
 import { UiIcon } from './icons';
-import { cardClass, FoldTitle, Count, rowLinkClass } from './ui';
+import { cardClass, FailedLine, FoldTitle, Count, rowLinkClass } from './ui';
 
 /** The files the student handed in that `query` leaves, by file or assignment name; `nameOf`: the assignments' names. */
 export function useShownSubmitted(courseId: number, query: string) {
@@ -15,16 +16,24 @@ export function useShownSubmitted(courseId: number, query: string) {
   const nameOf = new Map((assignments.data ?? []).map((a) => [Number(a.id), a.name]));
   const q = query.trim().toLowerCase();
   const shown = (files.data ?? []).filter((f) => !q || f.file.display_name.toLowerCase().includes(q) || (nameOf.get(f.assignmentId) ?? '').toLowerCase().includes(q));
-  return { shown, nameOf };
+  const failed = files.data?.length ? undefined : loadFailure(files.error);
+  return { shown, nameOf, failed, retry: files.refetch };
 }
 
 /**
  * A course's Files tab: "Your submitted files", what the student handed in to its assignments (every attempt, newest
- * first), each with its assignment. Token mode only; nothing while none are known. `query` narrows by file name or
+ * first), each with its assignment. Token mode only; nothing while none are known, a line when they
+ * did not load. `query` narrows by file name or
  * assignment name, as the tab's search box does for the rest.
  */
 export function SubmittedFiles({ courseId, query }: { courseId: number; query: string }) {
-  const { shown, nameOf } = useShownSubmitted(courseId, query);
+  const { shown, nameOf, failed, retry } = useShownSubmitted(courseId, query);
+  if (failed)
+    return (
+      <FailedLine error={failed} onRetry={retry}>
+        {t('Couldn’t load your submitted files.')}
+      </FailedLine>
+    );
   if (!shown.length) return null;
   return (
     <details className={`group ${cardClass}`}>

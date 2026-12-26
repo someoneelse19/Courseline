@@ -41,7 +41,7 @@ export function CourseDetailPage() {
       ) : byUnit ? (
         <CoursePace courseId={courseId} assignments={assignments.data} />
       ) : (
-        <AssignmentList assignments={assignments.data} />
+        <AssignmentList assignments={assignments.data} missingFirst />
       )}
     </Card>
   );

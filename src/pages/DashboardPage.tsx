@@ -6,7 +6,7 @@ import { UiIcon } from '../components/icons';
 import { TodoCard } from '../components/TodoCard';
 import { ActivityCard } from '../components/ActivityCard';
 import { NoCourses } from '../components/NoCourses';
-import { cardClass, EmptyState, ErrorMessage, linkClass, PageTitle, Spinner } from '../components/ui';
+import { cardClass, EmptyState, ErrorMessage, FailedLine, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
 import { useDashboardFailure, type Failing } from '../hooks/useDashboardFailure';
@@ -158,12 +158,9 @@ function CourseCard({ course: c, failing }: { course: Course; failing: Failing }
         </ul>
       )}
       {failed && (
-        <p className={`text-sm text-muted ${upcoming?.length ? 'mt-3' : 'max-md:mt-1'}`} title={groups.error!.message}>
-          {t('Couldn’t load its assignments.')}{' '}
-          <button type="button" onClick={groups.refetch} className={`${above} ${linkClass}`}>
-            {t('Try again')}
-          </button>
-        </p>
+        <FailedLine error={groups.error} onRetry={groups.refetch} className={upcoming?.length ? 'mt-3' : 'max-md:mt-1'} linkClassName={above}>
+          {t('Couldn’t load its assignments.')}
+        </FailedLine>
       )}
     </section>
   );

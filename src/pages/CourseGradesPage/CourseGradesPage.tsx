@@ -5,13 +5,14 @@ import type { Assignment } from '../../api/types';
 import { CourseGradeCard } from '../../components/GradeCard';
 import type { TrendDatum } from '../../components/GradeTrendChart';
 import { Select } from '../../components/Select';
-import { BackLink, buttonClass, Card, chipClass, EmptyState, ErrorMessage, Spinner, fieldClass, stackClass } from '../../components/ui';
+import { BackLink, buttonClass, Card, chipClass, EmptyState, ErrorMessage, FailedLine, Spinner, fieldClass, stackClass } from '../../components/ui';
 import { Disclosure } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, usePeriodGrades } from '../../hooks/useCanvasData';
 import { useNewFeedbackKind } from '../../hooks/useReadState';
 import { assignmentTone, FADED_NAME, isDone, TONE_CLASSES } from '../../lib/assignmentState';
 import { startFeedbackRecord } from '../../lib/feedback';
+import { loadFailure } from '../../lib/loadFailure';
 import { computeGrade, defaultPeriod, gradeTrend, groupShares, periodsAreWeighted, periodWeighting, toModel } from '../../lib/grades';
 import { formatDifference, formatDue, formatGradeText, formatNumber, formatPercent, formatPoints } from '../../lib/format';
 import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLettersOnly, schemeFor, submissionLetter } from '../../lib/letterGrades';
@@ -57,7 +58,8 @@ export function CourseGradesPage() {
   // refusal means none, as in extension mode).
   const enrollment = course.data?.enrollments?.find((e) => e.type === 'student');
   const periodsQ = useGradingPeriods(courseId, enrollment?.has_grading_periods === false);
-  const periods = periodsQ.error ? [] : (periodsQ.data ?? []);
+  const periods = (periodsQ.error && !loadFailure(periodsQ.error) ? null : periodsQ.data) ?? [];
+  const periodsFailed = !periodsQ.data && loadFailure(periodsQ.error);
   const allPeriodsAllowed = enrollment?.totals_for_all_grading_periods_option !== false;
   const [chosenPeriod, setChosenPeriod] = useState<number | 'all' | null>(null);
   const firstPeriod = defaultPeriod(periods, enrollment?.current_grading_period_id);
@@ -243,7 +245,13 @@ export function CourseGradesPage() {
   const unread = model.items.some((i) => isUnread(i.id));
   const trendCard = <TrendCard data={trend} totalHidden={totalHidden} lettersOnly={lettersOnly} />;
   const statusCard = <WorkStatusCard counts={counts} />;
-  const gradeCard = <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} action={phone && picker} />;
+  const gradeCard = <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} action={phone && picker}>
+      {periodsFailed && (
+        <FailedLine error={periodsFailed} onRetry={periodsQ.refetch} className="mb-3">
+          {t('Couldn’t load the grading periods, so this may not be your grade for the current one.')}
+        </FailedLine>
+      )}
+    </CourseGradeCard>;
   // Assignments + what-if
   const assignmentsCard = (
       <Card
@@ -472,7 +480,8 @@ export function CourseGradesPage() {
       {/* The grade over time, with the headline numbers beside it */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {trendCard}
-        <div className="flex flex-col gap-6">
+        {/* Beside the chart, or side by side under it. */}
+        <div className="grid grid-cols-1 gap-6 md:max-lg:grid-cols-2 lg:content-start">
           {gradeCard}
           {statusCard}
         </div>
