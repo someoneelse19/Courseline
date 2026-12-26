@@ -9,6 +9,7 @@ import { setLanguage } from '../i18n';
 import { TOKEN_EXPIRY_KEY } from '../lib/tokenExpiry';
 import { json } from '../test/fakeFetch';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
+import { settled, watchRequests } from '../test/settled';
 import { AuthProvider, useAuth } from './AuthContext';
 import { LanguageProvider } from './LanguageContext';
 import { PullProvider } from './PullContext';
@@ -18,7 +19,7 @@ import { ThemeProvider } from './ThemeContext';
 // and a fake Canvas (test/hostedProxy.ts).
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 }); // settle() says first what is still waiting
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const KEY = 'courseline.credentials';
 const ENDING = 'courseline.session-end';
@@ -47,15 +48,9 @@ function Probe() {
   );
 }
 
-/** Until no tab is waiting any more, and what follows from that is done; fails, with what the tabs say, if that never comes. */
-async function settle() {
-  const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-  await pause(40);
-  const waiting = () => /loading|Signing in/.test(document.body.textContent ?? '');
-  for (let i = 0; i < 400 && waiting(); i++) await pause(20);
-  if (waiting()) throw new Error(`Still waiting. The tabs say: ${[...document.body.children].map((tab) => tab.textContent).join(' / ')}`);
-  await pause(20);
-}
+const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+/** Until no tab is waiting any more, and no request is on its way. */
+const settle = () => settled(pause, () => [...document.body.children].map((tab) => tab.textContent ?? '').filter((said) => /loading|Signing in/.test(said)));
 
 /** One tab. Tabs share the storage and the cookie, as in a browser. */
 async function tab() {
@@ -102,6 +97,7 @@ beforeEach(() => {
     const me = token === SAM ? { id: 1, name: 'Sam' } : { id: 2, name: 'Ana' };
     return /\/users\/self(\/profile)?$/.test(url.pathname) ? json(me) : json([]);
   });
+  watchRequests();
 });
 afterEach(() => {
   for (const close of mounted) close();
@@ -444,8 +440,7 @@ describe('a sign-in that does not come about leaves the one before it alone', ()
       return init?.method === 'POST' ? new Promise((_, no) => (giveUp = no)) : res;
     });
     await act(async () => auth.login(SCHOOL, ANA));
-    await new Promise((r) => setTimeout(r, 50));
-    expect(h.jar.size).toBe(2);
+    await vi.waitFor(() => expect(h.jar.size).toBe(2), 10_000);
     t.close();
     // A new page has a chain of its own; here the old one still waits for its answer.
     vi.resetModules();

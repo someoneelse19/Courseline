@@ -5,12 +5,13 @@ import { saveTokenExpiry, TOKEN_EXPIRY_KEY } from '../lib/tokenExpiry';
 import { forgetCookieKey, open, seal, setKeyStore, type SealedCredentials } from '../lib/tokenVault';
 import { json } from '../test/fakeFetch';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
+import { settled, watchRequests } from '../test/settled';
 import { AuthProvider, useAuth } from './AuthContext';
 
 // Several tabs on courseline.app when Canvas refuses the token of one of them: only that sign-in ends.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 }); // settle() says first what is still waiting
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 const KEY = 'courseline.credentials';
 const SAM = '1234~SAMSECRETSECRET';
@@ -22,14 +23,8 @@ let revoked: string[];
 let mounted: (() => void)[];
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-/** Until no tab is loading any more; fails, with what the tabs say, if that never comes. */
-async function settle() {
-  await pause(40);
-  const waiting = () => /loading/.test(document.body.textContent ?? '');
-  for (let i = 0; i < 400 && waiting(); i++) await pause(20);
-  if (waiting()) throw new Error(`Still waiting. The tabs say: ${[...document.body.children].map((tab) => tab.textContent).join(' / ')}`);
-  await pause(20);
-}
+/** Until no tab is waiting any more, and no request is on its way. */
+const settle = () => settled(pause, () => [...document.body.children].map((tab) => tab.textContent ?? '').filter((said) => /loading/.test(said)));
 
 async function tab() {
   const el = document.createElement('div');
@@ -67,6 +62,7 @@ beforeEach(() => {
     if (!token || ![SAM, ANA].includes(token) || revoked.includes(token)) return json({ errors: [{ message: 'Invalid access token.' }] }, { status: 401 });
     return /\/users\/self(\/profile)?$/.test(url.pathname) ? json(token === SAM ? { id: 1, name: 'Sam' } : { id: 2, name: 'Ana' }) : json([]);
   });
+  watchRequests();
 });
 afterEach(() => {
   for (const close of mounted) close();

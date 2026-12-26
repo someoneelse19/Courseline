@@ -6,6 +6,7 @@ import App from '../App';
 import { fakeCanvasAnswer, lab, routes, syllabus } from '../test/fakeCanvas';
 import { json } from '../test/fakeFetch';
 import { act, bodyEnded, it } from '../test/oneAtATime';
+import { settled, watchRequests } from '../test/settled';
 import { choose, dropdown } from '../test/select';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
 import { forgetCookieKey, setKeyStore } from '../lib/tokenVault';
@@ -39,20 +40,7 @@ const essayTypes: string[] = [];
 let refuse: number | null; // Canvas's own answer to a write
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-let asking = new Set<{ path: string }>(); // requests on their way; each test its own, as one may still have some when the next begins
-/** Until nothing is loading or on its way any more, seen twice in a row: how long that takes depends on the computer. Fails, with what it waits for, if that never comes. */
-const settle = async () => {
-  await pause(40);
-  const loading = () => [...[...asking].map((r) => r.path), ...[...el.querySelectorAll('.animate-spin, .animate-pulse')].map((s) => `a spinner (${s.getAttribute('aria-label') ?? s.className})`)];
-  let left: string[] = [];
-  for (let i = 0, quiet = 0; i < 400; i++) {
-    left = loading();
-    quiet = left.length ? 0 : quiet + 1;
-    await pause(20);
-    if (quiet === 2) return;
-  }
-  throw new Error(`Still loading: ${left.join(', ') || 'on and off'}. The page says: ${el.textContent}`);
-};
+const settle = () => settled(pause, () => [...el.querySelectorAll('.animate-spin, .animate-pulse')].map((s) => `a spinner (${s.getAttribute('aria-label') ?? s.className})`));
 /** What `find` gives, once it is there: a screen's code may still be loading, which nothing on the page shows. */
 const until = async <T,>(find: () => T | null | undefined, what: string): Promise<T> => {
   for (let i = 0; i < 500; i++) {
@@ -170,17 +158,7 @@ beforeEach(async () => {
     const body = more[url.pathname] ?? fakeCanvasAnswer(url);
     return body === undefined ? json([]) : json(body);
   });
-  const proxied = globalThis.fetch;
-  const mine = (asking = new Set());
-  vi.stubGlobal('fetch', async (...of: Parameters<typeof fetch>) => {
-    const request = { path: `${of[1]?.method ?? 'GET'} ${new URL(of[0] instanceof Request ? of[0].url : String(of[0]), location.href).pathname}` };
-    mine.add(request);
-    try {
-      return await proxied(...of);
-    } finally {
-      mine.delete(request);
-    }
-  });
+  watchRequests();
   h.env = { TOKEN_KEY: testKey(7) };
   await otherTab.signsIn(SAM);
 });
