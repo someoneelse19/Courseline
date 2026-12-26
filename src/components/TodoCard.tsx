@@ -27,6 +27,9 @@ function handFocus(button: HTMLElement | null | undefined) {
   if (document.activeElement === document.body) button?.focus({ preventScroll: true });
 }
 
+/** How long (ms) the missing work or the week waits for the other. */
+const PATIENCE = 2000;
+
 /**
  * The dashboard's To do: past-due work not handed in (Missing), then Canvas's planner for the next week (assignments,
  * quizzes, discussions, pages, the student's notes), the first few not done until "Show all", which ends with the done
@@ -51,6 +54,17 @@ export function TodoCard({ courses, failing = null }: { courses: Course[]; faili
     opened.current = adding;
   }, [adding]);
 
+  // Shown once, when the missing work and the week have both come (or failed): one after the other would push down what is
+  // below twice. One that does not answer holds the other back for PATIENCE at most.
+  const come = [items, missing].filter((q) => q.data !== undefined || q.error).length;
+  const [ready, setReady] = useState(come === 2);
+  if (come === 2 && !ready) setReady(true);
+  useEffect(() => {
+    if (ready || come === 0) return;
+    const timer = setTimeout(() => setReady(true), PATIENCE);
+    return () => clearTimeout(timer);
+  }, [ready, come]);
+
   if (source !== 'token' || items.data === null) return null;
   // An empty copy from the last visit is not "Nothing to do" while loading fails.
   const empty = !items.data || upcomingTodo(items.data, startOfToday(), TODO_DAYS).length === 0;
@@ -59,10 +73,10 @@ export function TodoCard({ courses, failing = null }: { courses: Course[]; faili
   return (
     <Card title={t('To do')} action={phone && !adding && <AddButton label={t('Add a note')} inCard onClick={() => setAdding(true)} buttonRef={opener} />} className="mb-4 md:mb-6">
       <div className="flex flex-col">
-        <MissingWork courses={courses} />
-        {failed && <ErrorMessage error={failed.error!} onRetry={failed.refetch} />}
+        {ready && <MissingWork courses={courses} />}
+        {ready && failed && <ErrorMessage error={failed.error!} onRetry={failed.refetch} />}
         {/* No "Nothing to do" under what failed. */}
-        {(failed || failing === 'all') && empty ? null : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} opener={opener} added={added} onChange={items.refetch} />}
+        {!ready ? <Spinner /> : (failed || failing === 'all') && empty ? null : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} opener={opener} added={added} onChange={items.refetch} />}
         <NewNote opener={phone ? undefined : opener} courses={courses} open={adding} onOpen={setAdding} onAdded={() => (setAdded((n) => n + 1), items.refetch())} />
       </div>
     </Card>

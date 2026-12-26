@@ -1,5 +1,6 @@
 // Pure helpers for the assignment page (gaps/assignments): what a submission's fields mean for the student.
 import type { Assignment, PeerReviewTask, Reviewee, SimilarityReport, Submission, SubmissionAttempt } from '../api/types';
+import { TONE_CLASSES } from './assignmentState';
 
 /** A graded discussion's page in Courseline (replying there is the submission); undefined for any other assignment. */
 export function gradedDiscussionPath(courseId: number, a: Pick<Assignment, 'submission_types' | 'discussion_topic'>): string | undefined {
@@ -54,6 +55,8 @@ export function taskFor<T extends Pick<PeerReviewTask, 'userId' | 'anonymousId'>
 }
 
 export type PeerReviewStatus = 'done' | 'todo' | 'waiting';
+/** Its label's colors: those of all other work. */
+export const PEER_REVIEW_CLASSES: Record<PeerReviewStatus, string> = { done: TONE_CLASSES.done, todo: TONE_CLASSES.todo, waiting: 'bg-fill text-muted' };
 
 /** Done once the review is completed; waiting while the classmate has handed in nothing; else to do. */
 export function peerReviewStatus(task: Pick<PeerReviewTask, 'workflowState' | 'available'>): PeerReviewStatus {

@@ -54,12 +54,12 @@ function RingFill({ center, r, width, share, color }: { center: number; r: numbe
 }
 
 /** A value inside a ring filled to `share` (1 = full; more goes round again), with whatever goes beside it. `column`: it is in
- * the narrow right column of Grades, where just over 1024 px a smaller ring leaves room for a long word. */
+ * a narrow column of Grades. Just over 1024 px a smaller ring leaves room for a long word; on a tablet, in half the width, it goes under the ring. */
 export function ScoreRing({ share, value, unit, column, children }: { share: number; value: string; unit?: string; column?: boolean; children?: ReactNode }) {
   const r = 52;
   const big = value.length > 4 ? 'text-2xl' : 'text-3xl';
   return (
-    <div className={`flex items-center gap-5 ${column ? 'lg:max-[1100px]:gap-2' : ''}`}>
+    <div className={`flex items-center gap-5 ${column ? 'md:max-lg:flex-col md:max-lg:items-start md:max-lg:gap-3 lg:max-[1100px]:gap-2' : ''}`}>
       <div className={`relative h-32 w-32 shrink-0 ${column ? 'lg:max-[1100px]:h-29 lg:max-[1100px]:w-29' : ''}`}>
         <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle cx="60" cy="60" r={r} fill="none" strokeWidth="8" className="stroke-fill-strong" />

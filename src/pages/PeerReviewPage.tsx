@@ -12,19 +12,13 @@ import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
 import { formatDue } from '../lib/format';
-import { canvasHref, parseRevieweeKey, peerReviewPath, peerReviewStatus, revieweeKey, taskFor, type PeerReviewStatus } from '../lib/submissionInfo';
+import { canvasHref, parseRevieweeKey, PEER_REVIEW_CLASSES, peerReviewPath, peerReviewStatus, revieweeKey, taskFor, type PeerReviewStatus } from '../lib/submissionInfo';
 import { t } from '../i18n';
 import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // One peer review (/courses/:courseId/assignments/:assignmentId/peer-reviews/:reviewee): a classmate's work, the rubric
 // to fill in for it (when the assignment has one) and the comments to them. Token mode: the extension cannot write.
 // The reviewee is "user-<id>", or "anonymous-<id>" when the reviews are anonymous (lib/submissionInfo.ts).
-
-const statusClass: Record<PeerReviewStatus, string> = {
-  done: 'bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300',
-  todo: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-  waiting: 'bg-fill text-muted',
-};
 
 export function PeerReviewPage() {
   const params = useParams();
@@ -62,7 +56,7 @@ export function PeerReviewPage() {
         <div className={`mb-4 flex flex-wrap items-start justify-between gap-3 md:mt-1 ${status ? '' : 'max-md:flex-nowrap'}`}>
           <h2 className={itemTitleClass}>{t('Peer review: {name}', { name })}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            {status && <span className={`rounded-full px-3 py-1 text-sm font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>}
+            {status && <span className={`rounded-full px-3 py-1 text-sm font-medium ${PEER_REVIEW_CLASSES[status]}`}>{statusLabel[status]}</span>}
             <OpenInCanvas href={inCanvas} button />
           </div>
         </div>
