@@ -64,6 +64,8 @@ const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let calls: Call[];
+/** A request that is answered when the test says so. */
+let held: { path: string; answer: Promise<Response> } | null = null;
 
 beforeEach(() => {
   localStorage.clear();
@@ -71,6 +73,7 @@ beforeEach(() => {
   localStorage.setItem('courseline.welcome', 'done'); // past the first run
   localStorage.setItem('theme', 'light');
   ({ calls } = installFetch((c) => {
+    if (path(c) === held?.path) return held.answer;
     if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'invited_or_pending') return json([{ id: 3, name: 'Chemistry', term: { name: 'Spring' } }]);
     if (path(c) === '/api/v1/courses' && c.url.searchParams.get('enrollment_state') === 'completed') return json([{ id: 2, name: 'Old Physics' }]);
     if (path(c) === '/api/v1/users/self/enrollments') return json([{ id: 900, course_id: 3, enrollment_state: 'invited' }]);
@@ -86,6 +89,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  held = null;
   vi.unstubAllGlobals();
 });
 
@@ -119,6 +123,18 @@ describe('groups screens', () => {
     await show('/groups');
     await until('Lab team', 'Biology · 3 members');
     expect([...host.querySelectorAll('a')].some((a) => a.getAttribute('href') === '/groups')).toBe(true);
+  }, 15_000);
+
+  it('keeps the place of a section that is still loading, and shows none that the menu leaves out', async () => {
+    let send = (_: Response) => {};
+    held = { path: '/api/v1/groups/7/discussion_topics', answer: new Promise<Response>((r) => (send = r)) };
+    await show('/groups/7');
+    await until('Plan.pdf', 'Ana Pérez');
+    const titles = () => [...host.querySelectorAll('main h2, main h3')].map((h) => h.textContent).filter((x) => ['Announcements', 'Discussions', 'Pages', 'Files', 'People'].includes(x!));
+    expect(titles()).toEqual(['Announcements', 'Files', 'People']);
+    send(json(routes['/api/v1/groups/7/discussion_topics']));
+    await until('Meet Tuesday');
+    expect(titles()).toEqual(['Announcements', 'Files', 'People']);
   }, 15_000);
 
   it('leaves Groups out of the sidebar until the student is in a current group', async () => {

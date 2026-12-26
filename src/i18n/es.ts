@@ -1058,7 +1058,7 @@ export const es: Record<string, string> = {
   '{n} partly right': '{n} parcialmente correctas',
   '{n} not graded yet': '{n} sin calificar aún',
   'Question results': 'Resultados por pregunta',
-  '...view question by question': '...ver pregunta por pregunta',
+  'View question by question': 'Ver pregunta por pregunta',
   'Question {n}': 'Pregunta {n}',
   'Your answer:': 'Tu respuesta:',
   'Correct answer:': 'Respuesta correcta:',

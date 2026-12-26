@@ -36,6 +36,11 @@ describe('quiz results on the submission card', () => {
     expect(quizTally({ ...result, questions: [{ number: 1, outcome: 'unknown' }] })).toBe('');
   });
 
+  it('keeps its line while it loads', async () => {
+    await act(async () => root.render(<QuizResultsSummary result="loading" />));
+    expect(host.textContent).toBe('Question resultsLoading…');
+  });
+
   it('shows the tally, then every question with your answer and the right one in an overlay', async () => {
     await act(async () => root.render(<QuizResultsSummary result={result} />));
     expect(host.textContent).toContain('1 of 3 right');
