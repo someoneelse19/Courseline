@@ -1,8 +1,10 @@
-// The sign-in saved on this computer: a session on the hosted proxy, a sealed token, or one from .env.
+// The sign-in saved on this computer: a session on the hosted proxy, a sealed token, or one from .env. And the keys for
+// what is kept between visits, which go with it.
 
+import { keepsData } from '../lib/savedData';
 import { saveUserId } from '../lib/savedUser';
-import { open, parseStored, type Credentials, type SealedCredentials } from '../lib/tokenVault';
-import { hostedProxy, rawSaved, savedSession, STORAGE_KEY, type SessionCredentials } from './hostedSignIn';
+import { forgetCookieKey, makeKeys, open, parseStored, type Credentials, type SealedCredentials } from '../lib/tokenVault';
+import { hostedProxy, rawSaved, savedSession, sealInTurn, STORAGE_KEY, type SessionCredentials } from './hostedSignIn';
 
 /** What signs the requests: the token itself, or a session whose token the hosted proxy keeps. */
 export type SignIn = Credentials | SessionCredentials;
@@ -57,4 +59,27 @@ export function forgetSaved() {
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * Makes the keys that seal what is kept between visits (lib/savedData.ts), where a session signs the requests: a token
+ * saved here has made them itself. Not when the setting is off, or once this session is no longer the one saved.
+ */
+export async function keysForCopies(): Promise<void> {
+  const mine = savedSession()?.session;
+  if (!mine || !hostedProxy() || !keepsData()) return;
+  const still = () => savedSession()?.session === mine && keepsData();
+  await sealInTurn(() => makeKeys(still)).catch(() => undefined); // storage blocked: nothing is kept
+}
+
+/**
+ * Deletes the cookie key when no sign-in is saved any more, so what was sealed with it stays closed. Again in turn: another
+ * tab that was just making keys may not have seen the log out.
+ */
+export function forgetUnusedKey(): void {
+  const forget = () => {
+    if (!readSaved().sealed && !savedSession()) forgetCookieKey();
+  };
+  forget();
+  void sealInTurn(async () => forget()).catch(() => undefined);
 }

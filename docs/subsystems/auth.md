@@ -82,6 +82,14 @@ of the new student is shown.
 replaced only by the last one, so nobody is signed out by it, and it may hold up the start for 8 s at most
 (`MOVE_LIMIT`). The vault's two keys stay: what Canvas sent is kept under them too (`lib/savedData.ts`).
 
+**The keys for the copies.** A session seals no token here, so nothing else would make those two keys. `keysForCopies`
+(`context/savedSignIn.ts`) makes what is missing each time a session has worked, at a sign-in or a page load, and when
+**Faster start** is turned on; never while it is off. It has the turn that sealing a token takes (`sealInTurn`), and looks
+right before writing the cookie whether that session is still the saved one. `sealText` and `openText` make no key and do
+not renew the cookie, so a save that comes late cannot bring one back. Logging out deletes the cookie key at once and
+again in turn (`forgetUnusedKey`), for a tab that was just making one; the next sign-in gets a new one. A page saves copies only
+while its own student is the one signed in (`courseline.user`), as another tab may have signed in someone else.
+
 **The session's number** is made by the app and is not a secret. Each session has a cookie of its own,
 `__Host-courseline-<number>`, so a tab signed in as one student never reads as another, a new sign-in does not replace the
 one before it until it has worked, and a late sign-out does not end the sign-in after it.

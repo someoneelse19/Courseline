@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isCut, withMore } from '../api/cutList';
 import { QueryStore } from '../context/DataContext';
 import { decode, deleteSavedData, encode, isKept, openSavedData, setKeepsData, setRecordStore, type RecordStore, type SavedRecord } from './savedData';
+import { saveUserId } from './savedUser';
 import { forgetCookieKey, seal, setKeyStore } from './tokenVault';
 
 /** The records in memory (the browser keeps them in IndexedDB). */
@@ -30,6 +31,7 @@ beforeEach(async () => {
   let key: CryptoKey | undefined;
   setKeyStore({ get: async () => key, put: async (k) => void (key = k) });
   await seal({ baseUrl: 'https://school.test', token: 'T' }); // signed in: the keys exist
+  saveUserId(42);
   kept = memoryRecords();
   setRecordStore(kept.store);
 });

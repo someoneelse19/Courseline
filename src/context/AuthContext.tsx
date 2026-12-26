@@ -11,13 +11,13 @@ import { forgetTabs } from '../lib/courseTabs';
 import { draftOwner } from '../lib/editorHtml';
 import { saveUserId } from '../lib/savedUser';
 import { saveTokenExpiry } from '../lib/tokenExpiry';
-import { forgetCookieKey, open, outdated, seal, vaultAvailable, type Credentials } from '../lib/tokenVault';
+import { open, outdated, seal, vaultAvailable, type Credentials } from '../lib/tokenVault';
 import { forgetTrail } from '../lib/trail';
 import { forgetUnsent } from '../lib/unsent';
 import { beginSession, finishEndings, hostedProxy, markEnded, noteRefused, noteSignOut, rawSaved, refusedElsewhere, savedSession, sealInTurn, SignedOutMeanwhile, signOutCheck, STORAGE_KEY, tendSession, tokenHint, type SessionCredentials } from './hostedSignIn';
 import type { AuthStatus, AuthValue, Tried } from './authValue';
 import { sameStudentSince, useSignInElsewhere, useSignOutElsewhere } from './otherTab';
-import { forgetSaved, isSaved, nothingSaved, readSaved, sessionOf, type SignIn } from './savedSignIn';
+import { forgetSaved, forgetUnusedKey, isSaved, keysForCopies, nothingSaved, readSaved, sessionOf, type SignIn } from './savedSignIn';
 
 // ⚠️ SECURITY. On courseline.app the token goes to the hosted proxy as soon as Canvas has taken it, and is from then on
 // only in a cookie no script can read (hostedSignIn.ts); a script can still act as the student while the page is open.
@@ -168,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     endSessions(mine, mineOnly ? null : other);
     if (!mineOnly || other === mine) forgetSaved();
     if (!mineOnly || nothingSaved()) saveTokenExpiry(null); // the reminder belongs to the token
-    if (!readSaved().sealed) forgetCookieKey(); // else another tab's token is sealed with it
+    forgetUnusedKey(); // not when another tab has saved a sign-in, which needs it
     void deleteSavedData();
     forgetTrail();
     // Signing out of extension mode means "let me use a token": remember it so the form shows.
@@ -290,7 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     forgetSaved();
     saveTokenExpiry(null);
-    forgetCookieKey();
+    forgetUnusedKey();
     void deleteSavedData();
     forgetUnsent(null);
     setUnsealing(false);
@@ -446,6 +446,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? createExtensionApi(snapshot)
         : null;
   }, [first, refusedHere, sessionGone, sessionSince, snapshot, extensionActive]);
+
+  // A session seals no token here, so the keys for what is kept between visits are made once it has worked.
+  const session = sessionOf(creds);
+  useEffect(() => {
+    if (session && status === 'authenticated') void keysForCopies();
+  }, [session, status]);
 
   const apiRef = useRef(api);
   apiRef.current = api;

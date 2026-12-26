@@ -134,16 +134,19 @@ export function forgetCookieKey(): void {
 const b64url = (bytes: Uint8Array) => toB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const fromB64url = (s: string) => fromB64(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
 
-/** The cookie key: made on first use (32 random bytes), its expiry renewed each time it is used. */
-async function cookieKey(create: boolean): Promise<CryptoKey> {
+/**
+ * The cookie key. `make`: 32 random bytes where there is none, else its expiry renewed; `renew`: only that; `read`: the
+ * cookie is not touched, so a log out in another tab at the same moment cannot be undone.
+ */
+async function cookieKey(how: 'make' | 'renew' | 'read'): Promise<CryptoKey> {
   let secret = readCookie();
   if (!secret) {
-    if (!create) throw new Error('no cookie key');
+    if (how !== 'make') throw new Error('no cookie key');
     secret = b64url(crypto.getRandomValues(new Uint8Array(32)));
   }
   const raw = fromB64url(secret);
   if (raw.length !== 32) throw new Error('bad cookie key');
-  writeCookie(secret);
+  if (how !== 'read') writeCookie(secret);
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
@@ -172,7 +175,7 @@ const dec = new TextDecoder();
 const gcm = (iv: Uint8Array, baseUrl: string) => ({ name: 'AES-GCM', iv, additionalData: enc.encode(baseUrl) });
 
 export async function seal(creds: Credentials): Promise<SealedCredentials> {
-  const [outer, inner] = await Promise.all([getKey(true), cookieKey(true)]);
+  const [outer, inner] = await Promise.all([getKey(true), cookieKey('make')]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const iv2 = crypto.getRandomValues(new Uint8Array(12));
   const once = await crypto.subtle.encrypt(gcm(iv2, creds.baseUrl), inner, enc.encode(creds.token));
@@ -193,12 +196,22 @@ export async function open(sealed: SealedCredentials): Promise<Credentials | nul
     let data = await crypto.subtle.decrypt(gcm(fromB64(sealed.iv), sealed.baseUrl), outer, fromB64(sealed.token));
     if (sealed.v === 2) {
       if (!sealed.iv2) return null;
-      data = await crypto.subtle.decrypt(gcm(fromB64(sealed.iv2), sealed.baseUrl), await cookieKey(false), data);
+      data = await crypto.subtle.decrypt(gcm(fromB64(sealed.iv2), sealed.baseUrl), await cookieKey('renew'), data);
     }
     return { baseUrl: normalizeBaseUrl(sealed.baseUrl), token: dec.decode(data) };
   } catch {
     return null;
   }
+}
+
+/**
+ * Makes the keys that are missing, for a sign-in that seals no token (a session on the hosted proxy), and renews the
+ * cookie. `still` is asked right before the cookie is written, with nothing waited for in between.
+ */
+export async function makeKeys(still: () => boolean): Promise<void> {
+  if (!vaultAvailable()) return;
+  await getKey(false).catch(() => getKey(true)); // one being looked for already may be about to say there is none
+  if (still()) await cookieKey('make');
 }
 
 /** Any text, sealed as the token is (both keys), kept as bytes: lib/savedData.ts. */
@@ -209,11 +222,11 @@ export interface SealedText {
 }
 
 /**
- * Seals `text` under the keys the token was sealed with. `context` is the additional data: it opens only with the same.
+ * Seals `text` under the two keys. `context` is the additional data: it opens only with the same.
  * Never makes a key (it rejects without one), so a save that comes late cannot bring back a key that signing out deleted.
  */
 export async function sealText(text: string, context: string): Promise<SealedText> {
-  const [outer, inner] = await Promise.all([getKey(false), cookieKey(false)]);
+  const [outer, inner] = await Promise.all([getKey(false), cookieKey('read')]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const iv2 = crypto.getRandomValues(new Uint8Array(12));
   const once = await crypto.subtle.encrypt(gcm(iv2, context), inner, enc.encode(text));
@@ -222,7 +235,7 @@ export async function sealText(text: string, context: string): Promise<SealedTex
 
 /** The text back; rejects when a key is gone or the value was changed. */
 export async function openText(sealed: SealedText, context: string): Promise<string> {
-  const [outer, inner] = await Promise.all([getKey(false), cookieKey(false)]);
+  const [outer, inner] = await Promise.all([getKey(false), cookieKey('read')]);
   const once = await crypto.subtle.decrypt(gcm(sealed.iv, context), outer, sealed.data);
   return dec.decode(await crypto.subtle.decrypt(gcm(sealed.iv2, context), inner, once));
 }

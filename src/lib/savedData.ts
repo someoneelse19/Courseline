@@ -1,9 +1,10 @@
 import { isCut, withMore } from '../api/cutList';
+import { savedUserId } from './savedUser';
 import { openText, sealText, vaultAvailable, type SealedText } from './tokenVault';
 
 // What Canvas sent, kept for the next visit, so a reload shows the last copy at once while the new one loads
 // (context/DataContext.tsx). Token mode only. In IndexedDB, each entry sealed with the token's two keys
-// (lib/tokenVault.ts) and deleted on sign-out, after a week, or when the setting is turned off (Settings → General).
+// (lib/tokenVault.ts; a session on the hosted proxy has them made for this, context/savedSignIn.ts) and deleted on sign-out, after a week, or when the setting is turned off (Settings → General).
 // Each entry is read when a screen first asks for it, so starting up never waits for this.
 
 /**
@@ -193,7 +194,8 @@ export function openSavedData(owner: string): SavedData | null {
     const entries = [...waiting];
     const since = waitingSince;
     waiting.clear();
-    const still = () => generation === since && keepsData();
+    // Another tab can have logged out, or signed in as someone else: this student's data is not kept after that.
+    const still = () => generation === since && keepsData() && owner.endsWith(`~${savedUserId()}`);
     if (!entries.length || !still()) return;
     const savedAt = Date.now();
     try {

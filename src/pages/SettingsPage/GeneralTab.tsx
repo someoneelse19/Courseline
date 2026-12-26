@@ -5,6 +5,7 @@ import { useLeave } from '../../context/LeaveContext';
 import { Select } from '../../components/Select';
 import { buttonClass, Card, rowsClass } from '../../components/ui';
 import { getLocale, t, LANGUAGES } from '../../i18n';
+import { keysForCopies } from '../../context/savedSignIn';
 import { keepsData, setKeepsData } from '../../lib/savedData';
 import { setSidebarChoice, useSidebarChoices, type SidebarEntry } from '../../lib/sidebarEntries';
 import { clockIsGuessed, loadClockChoice, saveClockChoice, withClock, type ClockChoice } from '../../lib/systemClock';
@@ -131,6 +132,7 @@ export function KeepData() {
           onChange={(to) => {
             setKeepsData(to);
             setOn(to);
+            void keysForCopies(); // none were made while it was off
           }}
         />
       </label>
