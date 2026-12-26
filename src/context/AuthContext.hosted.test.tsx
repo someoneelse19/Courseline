@@ -18,6 +18,7 @@ import { ThemeProvider } from './ThemeContext';
 // and a fake Canvas (test/hostedProxy.ts).
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 }); // settle() says first what is still waiting
 
 const KEY = 'courseline.credentials';
 const ENDING = 'courseline.session-end';
@@ -46,11 +47,13 @@ function Probe() {
   );
 }
 
-/** Until no tab is waiting any more, and what follows from that is done. */
+/** Until no tab is waiting any more, and what follows from that is done; fails, with what the tabs say, if that never comes. */
 async function settle() {
   const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
   await pause(40);
-  for (let i = 0; i < 100 && /loading|Signing in/.test(document.body.textContent ?? ''); i++) await pause(20);
+  const waiting = () => /loading|Signing in/.test(document.body.textContent ?? '');
+  for (let i = 0; i < 400 && waiting(); i++) await pause(20);
+  if (waiting()) throw new Error(`Still waiting. The tabs say: ${[...document.body.children].map((tab) => tab.textContent).join(' / ')}`);
   await pause(20);
 }
 

@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from './AuthContext';
 // Several tabs on courseline.app when Canvas refuses the token of one of them: only that sign-in ends.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 }); // settle() says first what is still waiting
 
 const KEY = 'courseline.credentials';
 const SAM = '1234~SAMSECRETSECRET';
@@ -21,9 +22,12 @@ let revoked: string[];
 let mounted: (() => void)[];
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+/** Until no tab is loading any more; fails, with what the tabs say, if that never comes. */
 async function settle() {
   await pause(40);
-  for (let i = 0; i < 100 && /loading/.test(document.body.textContent ?? ''); i++) await pause(20);
+  const waiting = () => /loading/.test(document.body.textContent ?? '');
+  for (let i = 0; i < 400 && waiting(); i++) await pause(20);
+  if (waiting()) throw new Error(`Still waiting. The tabs say: ${[...document.body.children].map((tab) => tab.textContent).join(' / ')}`);
   await pause(20);
 }
 
