@@ -141,16 +141,37 @@ export function RemoveButton({ label, onClick, disabled, onAccent }: { label: st
 
 /**
  * Back to the screen the student came from (context/TrailContext.tsx): a chevron and that screen's name, above the
- * title. `to` and `children`: the list this screen belongs to, for when it was opened directly.
+ * title. `to` and `children`: the list this screen belongs to, for when it was opened directly. Beside a title, use `BackRow`.
  */
-export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+export function BackLink({ to, children, arrow }: { to: string; children: ReactNode; arrow?: 'item' | 'page' }) {
   const back = useBack(to);
+  // after: a tap 36 px high, mostly above it, so that the title below keeps its own; on a phone, 44 px.
+  const tap = "pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-bottom-1 pointer-coarse:after:-top-3 pointer-coarse:after:content-['']";
+  // As high as the first line of the title beside it, to stand in its middle.
+  const alone = arrow
+    ? `max-md:-ml-2 max-md:h-[1lh] max-md:w-8 max-md:shrink-0 max-md:justify-center max-md:pointer-coarse:after:-bottom-2.5 max-md:pointer-coarse:after:-left-2 max-md:pointer-coarse:after:-right-1 ${arrow === 'page' ? 'max-md:text-2xl' : 'max-md:text-lg max-md:leading-tight'}`
+    : 'max-md:pointer-coarse:after:-bottom-3';
   return (
-    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-bottom-1 pointer-coarse:after:-top-3 pointer-coarse:after:content-[''] ${linkClass}`}>
-      {/* after: a tap 36 px high, mostly above it, so that the title below keeps its own. */}
-      <UiIcon name="chevronLeft" />
-      {back.label ?? children}
+    <Link to={back.to} onClick={back.onClick} className={`relative -ml-1 inline-flex items-center gap-0.5 text-sm ${tap} ${alone} ${linkClass}`}>
+      <UiIcon name="chevronLeft" className={arrow ? 'h-4 w-4 max-md:h-6 max-md:w-6' : 'h-4 w-4'} />
+      <span className={arrow && 'max-md:sr-only'}>{back.label ?? children}</span>
     </Link>
+  );
+}
+
+/**
+ * The way back and the title row (`children`) of one thing inside a page. On a computer the link is above the title; on a
+ * phone it is only an arrow at the start of the title's line, and the place's name is for a screen reader. `size`: 'page'
+ * beside a title in `pageTitleClass`. The same elements either way, so nothing in the row starts anew when a phone is turned.
+ */
+export function BackRow({ to, label, size = 'item', children }: { to: string; label: ReactNode; size?: 'item' | 'page'; children: ReactNode }) {
+  return (
+    <div className="max-md:flex max-md:items-start max-md:gap-1">
+      <BackLink to={to} arrow={size}>
+        {label}
+      </BackLink>
+      <div className="max-md:min-w-0 max-md:flex-1">{children}</div>
+    </div>
   );
 }
 

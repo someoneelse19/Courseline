@@ -19,6 +19,9 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
   - A page's main buttons, one or two, can go in the bar too (`BarAction`: New group; My files' + and Open in Canvas). Only buttons:
     turning the phone draws them anew, so a form they open stays in the page.
   - A course's tabs start right under the bar, where they stick.
+- **The way back is an arrow on the title's line** (`BackRow`), named for a screen reader by where it goes: the screen the
+  student came from, as everywhere. It can be tapped 44 px high and wide. With no title to stand beside (loading, an
+  error, a Grades screen) `BackLink` keeps its words.
 - **Icons for actions**, with the name in `aria-label` and `title`. A conversation's actions are in one "…" menu.
   Settings' "Open in Canvas" is only its icon, so the card's title keeps the row.
 - **All assignments** gives each row's course a line of its own: beside the date it was cut to a few letters.

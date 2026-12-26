@@ -4,7 +4,7 @@ import { question } from '../test/question';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserRouter, useLocation, useNavigate, type NavigateFunction } from 'react-router-dom';
-import { BackLink } from '../components/ui';
+import { BackLink, BackRow } from '../components/ui';
 import { TrailProvider, useKept, useLeaveTo, useUp } from './TrailContext';
 
 // With the browser's own history (BrowserRouter), as in the app: going back waits for the browser to say it moved.
@@ -49,13 +49,13 @@ afterEach(() => {
   host.remove();
   history.replaceState(null, '', '/');
 });
-const render = (at: string) => {
+const render = (at: string, screen = <Screen />) => {
   history.replaceState(null, '', at);
   return act(async () =>
     root.render(
       <BrowserRouter>
         <TrailProvider>
-          <Screen />
+          {screen}
         </TrailProvider>
       </BrowserRouter>,
     ),
@@ -110,6 +110,25 @@ describe('BackLink', () => {
     expect(link().textContent).toBe('Grades');
     await moving(() => link().click());
     expect(where).toBe('/courses/1/grades');
+  });
+});
+
+describe('BackRow', () => {
+  function Titled() {
+    go = useNavigate();
+    where = useLocation().pathname;
+    return (
+      <BackRow to="/groups" label="Groups">
+        <h2>Lab team</h2>
+      </BackRow>
+    );
+  }
+  it('goes where a BackLink goes, and says so, beside the title', async () => {
+    await render('/calendar', <Titled />);
+    await act(async () => go('/groups/4'));
+    expect([link().textContent, link().parentElement!.querySelector('h2')!.textContent]).toEqual(['Calendar', 'Lab team']);
+    await moving(() => link().click());
+    expect(where).toBe('/calendar');
   });
 });
 

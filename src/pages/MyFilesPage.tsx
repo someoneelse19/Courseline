@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackLink, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass } from '../components/ui';
+import { BackRow, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { BarAction } from '../context/BarContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
@@ -36,12 +36,22 @@ export function MyFilesPage() {
 
   return (
     <>
-      {parent != null && <BackLink to={trail.length > 2 ? `/files?folder=${parent}` : '/files'}>{trail[trail.length - 2]}</BackLink>}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        {/* A phone's top bar has the title of the page itself, and its buttons; a folder's stay with its way back. */}
-        {trail.length > 1 ? <h1 className={`mb-4 min-w-0 wrap-break-word ${pageTitleClass}`}>{trail[trail.length - 1]}</h1> : <PageTitle>{t('My files')}</PageTitle>}
-        <div className="flex shrink-0 items-center gap-2">{trail.length > 1 ? buttons : <BarAction>{buttons}</BarAction>}</div>
-      </div>
+      {/* A phone's top bar has the title of the page itself, and its buttons; a folder's stay with its way back. */}
+      {trail.length > 1 ? (
+        <BackRow to={trail.length > 2 ? `/files?folder=${parent}` : '/files'} label={trail[trail.length - 2]} size="page">
+          <div className="flex items-start justify-between gap-3 md:flex-wrap">
+            <h1 className={`mb-4 min-w-0 wrap-break-word ${pageTitleClass}`}>{trail[trail.length - 1]}</h1>
+            <div className="flex shrink-0 items-center gap-2">{buttons}</div>
+          </div>
+        </BackRow>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <PageTitle>{t('My files')}</PageTitle>
+          <div className="flex shrink-0 items-center gap-2 empty:hidden">
+            <BarAction>{buttons}</BarAction>
+          </div>
+        </div>
+      )}
       {!token ? (
         <EmptyCard>{t('My files need a Canvas access token.')}</EmptyCard>
       ) : error ? (

@@ -7,7 +7,7 @@ import { Attachments } from '../components/Attachments';
 import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
+import { BackLink, BackRow, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -57,14 +57,16 @@ export function PeerReviewPage() {
 
   return (
     <>
-      <BackLink to={back}>{a.name}</BackLink>
-      <div className="mb-4 mt-1 flex flex-wrap items-start justify-between gap-3">
-        <h2 className={itemTitleClass}>{t('Peer review: {name}', { name })}</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {status && <span className={`rounded-full px-3 py-1 text-sm font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>}
-          <OpenInCanvas href={inCanvas} button />
+      <BackRow to={back} label={a.name}>
+        {/* With no status beside it, the button alone stays on a phone's title line. */}
+        <div className={`mb-4 flex flex-wrap items-start justify-between gap-3 md:mt-1 ${status ? '' : 'max-md:flex-nowrap'}`}>
+          <h2 className={itemTitleClass}>{t('Peer review: {name}', { name })}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {status && <span className={`rounded-full px-3 py-1 text-sm font-medium ${statusClass[status]}`}>{statusLabel[status]}</span>}
+            <OpenInCanvas href={inCanvas} button />
+          </div>
         </div>
-      </div>
+      </BackRow>
 
       {!token ? (
         <Card>

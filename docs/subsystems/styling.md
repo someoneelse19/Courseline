@@ -14,7 +14,7 @@
   interface; the only `neutral-*` left are paper renderings that stay light in both themes. The UI is deliberately
   color-neutral so the accent is the only brand color.
 - **Controls come from `components/ui.tsx`** (`buttonClass`, `iconButtonClass`, `fieldClass`, `tabClass`, `pillClass`,
-  `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
+  `cardClass`, `MoveButtons`, `RemoveButton`, `BackLink`, `BackRow`, `ExternalLabel`, `NewPill`) and icons from `components/icons.tsx`,
   so the same action looks the same on every screen. Secondary buttons are a gray fill, not an outline; text fields and
   dropdowns keep an outline (`border-control`).
 - **A box to write to someone is `Composer`** (`components/Composer.tsx`): attach, the text (Shift+Enter sends, Enter is a new line) and Send, whether
@@ -163,7 +163,7 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
 - **Titles:** a page, course, group or community has `pageTitleClass` (`PageTitle`); one thing inside it (an assignment, a
   discussion, a quiz, a page) has `itemTitleClass`. Messages' title is smaller on a phone, where it shares a row with buttons.
   On a phone the first kind is in the top bar, a course's too ([phones](phones.md)).
-- **The top of a page:** Back above the title, then the title, then its actions as gray buttons (`buttonClass()`). A
+- **The top of a page:** Back above the title (`BackRow`; on a phone an arrow at the start of the title's line), then the title, then its actions as gray buttons (`buttonClass()`). A
   community also keeps a banner in its color, around its icon and title.
 - **Rows:** posts are `Topic` and people have `PersonAvatar` and `MessagePersonLink` wherever they are listed (a course, a
   group, a community). A post's preview is cut by `previewText`, at a word. Finished work is faded in every list (`isFaded`).

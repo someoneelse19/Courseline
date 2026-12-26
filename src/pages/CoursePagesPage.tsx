@@ -8,7 +8,7 @@ import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { SectionOrder } from '../components/SectionOrder';
-import { BackLink, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard, itemTitleClass } from '../components/ui';
+import { BackRow, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard, itemTitleClass } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -221,14 +221,15 @@ export function CoursePagesPage() {
   if (open)
     return (
       <>
-        <BackLink to={`/courses/${courseId}`}>{t('Pages')}</BackLink>
-        <div className="mb-3 mt-1 flex items-start gap-2">
-          <h2 className={`flex-1 ${itemTitleClass}`}>{open.title}</h2>
-          {open.kind === 'module' && <ModuleBadge module={open.module} />}
-          {open.html_url && (
-            <OpenInCanvas href={open.html_url} button />
-          )}
-        </div>
+        <BackRow to={`/courses/${courseId}`} label={t('Pages')}>
+          <div className="mb-3 flex items-start gap-2 md:mt-1">
+            <h2 className={`flex-1 ${itemTitleClass}`}>{open.title}</h2>
+            {open.kind === 'module' && <ModuleBadge module={open.module} />}
+            {open.html_url && (
+              <OpenInCanvas href={open.html_url} button />
+            )}
+          </div>
+        </BackRow>
         <Card>{contentOf(open)}</Card>
       </>
     );
