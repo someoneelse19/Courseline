@@ -20,10 +20,11 @@ const groups = [
   { id: 90, name: 'Labs', position: 1, group_weight: 0, rules: {}, assignments: [work(1, 'Lab one', { workflow_state: 'graded', score: 8 }), work(2, 'Lab two', { workflow_state: 'unsubmitted', missing: true })] },
 ] as unknown as AssignmentGroup[];
 let periods: { id: number; title: string }[] = [];
+let noWork = false;
 const query = <T,>(d: T) => ({ data: d, error: null, refetch: vi.fn(), isLoading: false });
 vi.mock('../../hooks/useCanvasData', () => ({
   useCourse: () => query(course),
-  useAssignmentGroups: () => query(groups),
+  useAssignmentGroups: () => query(noWork ? [] : groups),
   useGradingPeriods: () => query(periods),
   usePeriodGrades: () => query(null),
   useGradingStandard: () => query(null),
@@ -51,6 +52,7 @@ const show = () =>
 beforeEach(async () => {
   sessionStorage.clear();
   periods = [];
+  noWork = false;
   screen = stubPhone();
   el = document.createElement('div');
   document.body.append(el);
@@ -105,6 +107,15 @@ describe('CourseGradesPage on a phone', () => {
     expect(el.textContent).not.toContain('Grading period'); // its name, not words beside it
     expect(link('Grades')!.parentElement!.parentElement!.contains(picker)).toBe(true);
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent)).toContain('Score');
+  });
+
+  it('keeps the grading period on the title’s line in a period with no graded assignments', async () => {
+    periods = [{ id: 1, title: 'First term' }];
+    noWork = true;
+    await show();
+    expect(headings()).toEqual(['Current grade']);
+    expect(el.querySelector('h2')!.parentElement!.contains(dropdown('Grading period')!)).toBe(true);
+    expect(el.textContent).toContain('No graded assignments');
   });
 
   it('shows everything at once when the phone is turned, and the same screen when it is turned back', async () => {

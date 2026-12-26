@@ -49,7 +49,6 @@ export function CourseFilesPage() {
   const courseId = Number(useParams().courseId);
   const modules = useModules(courseId);
   const files = useCourseFiles(courseId);
-  const { baseUrl } = useAuth();
   // The view and the open folder live in the address, so a folder can be linked to and Back goes up again.
   const [params, setParams] = useSearchParams();
   const mode: Mode = MODES.find((m) => m === params.get('view')) ?? 'files';
@@ -57,7 +56,10 @@ export function CourseFilesPage() {
   const folderId = mode === 'folders' && Number.isInteger(rawFolder) && rawFolder > 0 ? rawFolder : null;
   const phone = usePhone();
   const picker = useRef<HTMLDivElement>(null);
+  // Once the view is changed, its dropdown stays (with the focus) while what the new view needs is still loading.
+  const changed = useRef(false);
   const setMode = (m: Mode) => {
+    changed.current = true;
     if (phone) picker.current?.closest('main')?.scrollTo?.(0, 0); // it is under the files there
     setParams(
       (p) => {
@@ -97,26 +99,61 @@ export function CourseFilesPage() {
       {view}
     </div>
   );
-  // The folder view needs neither the units nor the file list.
-  if (mode === 'folders')
-    return (
-      <>
-        {controls}
-        <CourseFolders courseId={courseId} folderId={folderId} query={query} />
-        {viewUnder}
-        <EpubDownload courseId={courseId} />
-      </>
-    );
-
   // Extension mode: units the extension cannot see, or a Files list not synced yet, still leave the rest to show.
   const unitsHidden = modules.error instanceof CanvasApiError && modules.error.kind === 'hidden';
   const filesNotSynced = files.error instanceof CanvasApiError && files.error.kind === 'not_found';
-  if (modules.error && !unitsHidden) return <ErrorMessage error={modules.error} onRetry={modules.refetch} />;
-  if (files.error && !filesNotSynced) return <ErrorMessage error={files.error} onRetry={files.refetch} />;
-  if ((!modules.data && !unitsHidden) || (files.data === undefined && !filesNotSynced)) return <Spinner />;
-  const moduleList = modules.data ?? [];
-  const fileList = filesNotSynced ? [] : files.data;
+  let notReady: ReactNode = null;
+  if (modules.error && !unitsHidden) notReady = <ErrorMessage error={modules.error} onRetry={modules.refetch} />;
+  else if (files.error && !filesNotSynced) notReady = <ErrorMessage error={files.error} onRetry={files.refetch} />;
+  else if ((!modules.data && !unitsHidden) || (files.data === undefined && !filesNotSynced)) notReady = <Spinner />;
+  // The folder view needs neither the units nor the file list.
+  if (notReady && mode !== 'folders' && !(phone && changed.current)) return notReady;
 
+  // One layout for every view: the dropdown under it is the same one after a change, so it keeps the focus.
+  return (
+    <>
+      {controls}
+      {mode === 'folders' ? (
+        <CourseFolders courseId={courseId} folderId={folderId} query={query} />
+      ) : (
+        notReady ?? (
+          <FilesByUnit
+            courseId={courseId}
+            mode={mode}
+            query={query}
+            modules={modules.data ?? []}
+            files={filesNotSynced ? [] : files.data}
+            unitsError={unitsHidden ? modules.error : undefined}
+            notSynced={filesNotSynced}
+          />
+        )
+      )}
+      {viewUnder}
+      <EpubDownload courseId={courseId} />
+    </>
+  );
+}
+
+/** The files, or everything, unit by unit, then the files in no unit. `files`: null when the course hides its Files area. */
+function FilesByUnit({
+  courseId,
+  mode,
+  query,
+  modules: moduleList,
+  files: fileList,
+  unitsError,
+  notSynced,
+}: {
+  courseId: number;
+  mode: Mode;
+  query: string;
+  modules: Module[];
+  files: CourseFile[] | null | undefined;
+  /** Extension mode: why the units are not here. */
+  unitsError?: Error | null;
+  notSynced: boolean;
+}) {
+  const { baseUrl } = useAuth();
   const fileById = new Map((fileList ?? []).map((f) => [f.id, f]));
   const q = query.trim().toLowerCase();
   const wanted = (item: ModuleItem) => {
@@ -135,11 +172,9 @@ export function CourseFilesPage() {
 
   return (
     <>
-      {controls}
-
-      {unitsHidden && modules.error && <div className="mb-3"><ErrorMessage error={modules.error} /></div>}
-      {!unitsHidden && moduleList.length === 0 && <EmptyCard className="mb-3">{t('This course doesn’t use units (modules), so there’s nothing to group by.')}</EmptyCard>}
-      {filesNotSynced && (
+      {unitsError && <div className="mb-3"><ErrorMessage error={unitsError} /></div>}
+      {!unitsError && moduleList.length === 0 && <EmptyCard className="mb-3">{t('This course doesn’t use units (modules), so there’s nothing to group by.')}</EmptyCard>}
+      {notSynced && (
         <p className="mb-3 rounded-md bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           {t('The Files list has not been synced yet, so only files linked from units are shown. Open Files in Canvas, or press Sync now.')}
         </p>
@@ -180,8 +215,6 @@ export function CourseFilesPage() {
             : t('{n} units hidden because they contain no files. Switch to “{choice}” to see them.', { n: hiddenUnits, choice: t('Everything in each unit') })}
         </p>
       )}
-      {viewUnder}
-      <EpubDownload courseId={courseId} />
     </>
   );
 }

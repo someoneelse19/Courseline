@@ -169,13 +169,22 @@ export function CourseGradesPage() {
 
   if (groupsQ.error) return <ErrorMessage error={groupsQ.error} onRetry={groupsQ.refetch} />;
   if (!model || !real || !shares || !course.data) return <Spinner />;
-  if (model.items.length === 0)
+  if (model.items.length === 0) {
+    const empty = <EmptyState>{periodId != null ? t('No graded assignments in this grading period yet.') : t('No graded assignments in this course yet.')}</EmptyState>;
+    // On a phone the period stays where the grade card has it (GradeCard.tsx), on the title's line.
+    if (phone && picker && !view)
+      return (
+        <Card title={t('Current grade')} action={<div className="-my-1.5 max-w-3/5 shrink-0">{picker}</div>}>
+          {empty}
+        </Card>
+      );
     return (
       <div className={stackClass}>
         {top}
-        <EmptyState>{periodId != null ? t('No graded assignments in this grading period yet.') : t('No graded assignments in this course yet.')}</EmptyState>
+        {empty}
       </div>
     );
+  }
 
   const kind = (id: number): Exclude<Filter, 'all'> => {
     const item = model.items.find((i) => i.id === id)!;

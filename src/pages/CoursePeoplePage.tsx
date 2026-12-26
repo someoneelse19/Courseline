@@ -13,7 +13,7 @@ import { t, tc, tn } from '../i18n';
 import { CourseGroups } from '../components/CourseGroups';
 import { PersonCard } from '../components/PersonCard';
 import { PersonAvatar } from '../components/PersonAvatar';
-import { usePhone } from '../hooks/usePhone';
+import { usePhone, useSmallPhone } from '../hooks/usePhone';
 import { useSettled } from '../hooks/useSettled';
 import { useKept } from '../context/TrailContext';
 import { SearchField } from '../components/SearchField';
@@ -91,6 +91,7 @@ function PeopleList({ slot }: { slot?: HTMLElement | null }) {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
   const phone = usePhone();
+  const small = useSmallPhone();
   const [query, setQuery] = useKept('search', '');
   const [role, setRole] = useKept<Role | null>('role', null);
   const [limit, setLimit] = useKept('limit', ROWS_PAGE);
@@ -172,7 +173,8 @@ function PeopleList({ slot }: { slot?: HTMLElement | null }) {
             onChange={(r) => setRole(r === 'everyone' ? null : r)}
             options={[
               { value: 'everyone' as const, label: `${t('Everyone')} · ${plus(rows.length)}` },
-              ...ROLES.filter((r) => counts.has(r)).map((r) => ({ value: r, label: `${roleGroup(r)} · ${r === 'student' ? plus(counts.get(r)!) : counts.get(r)!}` })),
+              // On the narrowest phones the button has no room for a role's number: it stays in the list.
+              ...ROLES.filter((r) => counts.has(r)).map((r) => ({ value: r, label: `${roleGroup(r)} · ${r === 'student' ? plus(counts.get(r)!) : counts.get(r)!}`, short: small ? roleGroup(r) : undefined })),
             ]}
           />,
           slot,

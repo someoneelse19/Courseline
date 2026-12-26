@@ -198,6 +198,7 @@ describe('People tab on a phone', () => {
     expect(roles.textContent).toBe('Everyone · 2');
     expect(main.querySelector('[role=group]')!.parentElement!.contains(roles)).toBe(true);
     await choose(roles, 'Teachers · 1');
+    expect(roles.textContent).toBe('Teachers'); // its number has no room on the narrowest phones
     expect(main.querySelectorAll('tbody tr')).toHaveLength(1);
     await act(async () => [...main.querySelectorAll('button')].find((b) => b.textContent === 'Groups')!.click());
     await until('2 groups', 'Lab team');
@@ -341,6 +342,15 @@ describe('the Files tab', () => {
       expect(isAfter(menu, [...host.querySelectorAll('p')].find((p) => p.textContent!.startsWith('1 unit hidden'))!)).toBe(phone);
       await choose(menu, 'Everything in each unit');
       await until('A site');
+      if (!phone) return;
+      // The keyboard's focus stays on the dropdown, into the folders and back.
+      await choose(menu, 'Folders');
+      expect(host.textContent).not.toContain('A site');
+      expect(document.activeElement).toBe(menu);
+      await choose(menu, 'Files only');
+      await until('1 unit hidden');
+      expect(document.activeElement).toBe(menu);
+      expect(menu.isConnected).toBe(true);
     } finally {
       for (const key of Object.keys(mine)) delete routes[key];
     }
