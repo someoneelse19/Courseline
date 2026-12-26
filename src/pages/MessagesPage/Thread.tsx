@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import type { Conversation, ConversationMessage, MessageAttachment } from '../../api/types';
 import { Attachments } from '../../components/Attachments';
 import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
@@ -16,9 +15,10 @@ import { t } from '../../i18n';
 import { inTurn, useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
 import { useNarrowThread } from '../../hooks/usePhone';
+import { BackArrow } from './BackArrow';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
-import { useBack, useLeaveTo, useUnsaved } from '../../context/TrailContext';
+import { useLeaveTo, useUnsaved } from '../../context/TrailContext';
 import { Menu, type MenuItem } from '../../components/Menu';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
@@ -67,9 +67,11 @@ function MessageAttachments({ list, mine }: { list: MessageAttachment[]; mine: b
   );
 }
 
+const headerClass = 'flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2';
+const nameClass = 'truncate text-lg font-semibold leading-tight max-md:text-base';
+
 export function Thread({ id }: { id: number }) {
   const { data, error, refetch } = useConversation(id);
-  const back = useBack('/messages');
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
   const draft = useUnsaved<MessageDraft>(`message ${id}`, NO_MESSAGE);
@@ -129,7 +131,20 @@ export function Thread({ id }: { id: number }) {
     };
   }, [loaded, pane]);
 
-  if (error) return <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>;
+  if (error) {
+    const listed = inbox.data?.find((c) => Number(c.id) === id); // its name, where the list has it
+    const name = listed ? chatName(listed, otherPeople(listed, meId, user?.name)) : t('Conversation');
+    return (
+      <>
+        <header className={headerClass}>
+          <BackArrow />
+          {listed && <Avatar name={name} contextCode={listed.context_code} />}
+          <h2 className={`min-w-0 flex-1 ${nameClass}`}>{name}</h2>
+        </header>
+        <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>
+      </>
+    );
+  }
   if (!data) return <Spinner />;
   const people = otherPeople(data, meId, user?.name);
   const authorOf = (m: ConversationMessage) => byId.get(Number(m.author_id)) ?? m.author_name ?? (Number(m.author_id) === meId ? user?.name : null) ?? t('Unknown author');
@@ -138,14 +153,12 @@ export function Thread({ id }: { id: number }) {
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2">
-        <Link to={back.to} onClick={back.onClick} className={`-ml-2 panes:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
-          <UiIcon name="chevronLeft" className="h-5 w-5" />
-        </Link>
+      <header className={headerClass}>
+        <BackArrow />
         <Avatar name={chatName(data, people)} contextCode={data.context_code} />
         {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold leading-tight max-md:text-base">{chatName(data, people)}</h2>
+          <h2 className={nameClass}>{chatName(data, people)}</h2>
           <p className="truncate text-xs text-muted">
             {peopleLabel(people)}
             {data.context_name ? ` · ${data.context_name}` : ''}

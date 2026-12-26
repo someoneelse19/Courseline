@@ -176,8 +176,10 @@ describe('Messages', () => {
     expect(inboxPages().slice(before)).toEqual([1]); // after the last change only
   }, 15_000);
 
+  const arrow = () => host.querySelector<HTMLAnchorElement>('main header a.panes\\:hidden');
+  const row = (n: number) => host.querySelector<HTMLElement>(`main li a[href="/messages/${n}"]`);
+
   it("has an arrow back to the screen the thread was opened from, and to the list when it was opened directly", async () => {
-    const arrow = () => host.querySelector('main header a.panes\\:hidden');
     sessionStorage.setItem('courseline.trail', JSON.stringify({ steps: [{ key: 'k', path: '/calendar' }, { key: 'default', path: '/messages/1' }], at: 1 }));
     await show('/messages/1');
     await until(() => !!arrow(), 'showed the arrow');
@@ -192,6 +194,38 @@ describe('Messages', () => {
     expect(arrow()!.getAttribute('href')).toBe('/messages');
     expect(arrow()!.getAttribute('aria-label')).toBe('Back to conversations');
   });
+
+  it('goes back to the list past the conversations opened one after another beside it', async () => {
+    await show('/messages');
+    for (const n of [2, 1]) {
+      await until(() => !!row(n), 'showed the list');
+      await act(async () => row(n)!.click());
+      await until(() => host.querySelector('main header h2')?.textContent === `Subject ${n}`, 'opened it');
+    }
+    expect([arrow()!.getAttribute('href'), arrow()!.getAttribute('aria-label')]).toEqual(['/messages', 'Back to conversations']);
+    await act(async () => arrow()!.click());
+    await until(says('Choose a conversation'), 'went back to the list');
+  }, 15_000);
+
+  it('goes to the list, not a conversation, when the first one was opened from another screen', async () => {
+    const steps = ['/calendar', '/messages/2', '/messages/new', '/messages/1'].map((path, i) => ({ key: i === 3 ? 'default' : `k${i}`, path }));
+    sessionStorage.setItem('courseline.trail', JSON.stringify({ steps, at: 3 }));
+    await show('/messages/1');
+    await until(() => !!arrow(), 'showed the arrow');
+    expect(arrow()!.getAttribute('href')).toBe('/messages');
+    await act(async () => arrow()!.click());
+    await until(says('Choose a conversation'), 'opened the list');
+  }, 15_000);
+
+  it('has its header with the way back when it cannot be loaded, named as in the list', async () => {
+    await show('/messages/3'); // in the list; Canvas has no answer for it
+    await until(() => !!button('Try again'), 'said it failed');
+    await until(() => host.querySelector('main header h2')?.textContent === 'Subject 3', 'named it');
+    expect(arrow()!.getAttribute('href')).toBe('/messages');
+    await act(async () => arrow()!.click());
+    await until(says('Choose a conversation'), 'went back to the list');
+    expect(button('Try again')).toBeUndefined();
+  }, 15_000);
 
   it('has the actions in one menu button until 1080 px, and keeps a half-typed reply when a tablet is turned', async () => {
     const tablet = stubWidth(809);

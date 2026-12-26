@@ -6,7 +6,8 @@ and [risk 17](../security.md#risk-register)).
 
 - **One pane or two.** From 810 px (`panes:`, `--breakpoint-panes` in `index.css`), the width of the narrowest full-size
   iPad upright (10.2"), the list is beside the conversation. Under it, on a phone or an iPad mini upright, only one of
-  them shows, with an arrow back to the list: with the sidebar, a third column would leave neither enough room. Both
+  them shows, with an arrow back to the list (`BackArrow.tsx`; also when a
+  conversation cannot be loaded): with the sidebar, a third column would leave neither enough room. Both
   stay in the page and CSS hides one, so what is typed stays when a tablet is turned. From 810 to 960 px
   (`panes:max-roomy:`) the list is 240 px wide instead of 320, **New message** is the round icon (the words would cover
   the title) and the filter button is shorter, so the search keeps its room; its placeholder is only "Search" there

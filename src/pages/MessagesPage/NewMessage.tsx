@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Composer, useAttachments } from '../../components/Composer';
 import { TypedBack } from '../../components/TypedBack';
-import { UiIcon } from '../../components/icons';
-import { iconButtonClass, fieldClass } from '../../components/ui';
+import { fieldClass } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { SignatureNote } from '../../components/SignatureNote';
 import { useMyGroups, useSignature } from '../../hooks/useCanvasData';
 import { composeTarget, withSignature } from '../../lib/messages';
 import { t } from '../../i18n';
+import { BackArrow } from './BackArrow';
 import { useMailRefresh } from './mailActions';
 import { CourseSelect, RecipientPicker } from './RecipientPicker';
-import { useBack, useOnScreen, useUnsaved } from '../../context/TrailContext';
+import { useOnScreen, useUnsaved } from '../../context/TrailContext';
 
 // Messages: starting a new message (course, recipients, subject, text). With a token, a group the student is in can
 // be written to as a whole (`?group=<id>` picks one, from its page).
@@ -20,7 +20,6 @@ export function NewMessage({ search }: { search: string }) {
   const api = useApi();
   const navigate = useNavigate();
   const onScreen = useOnScreen();
-  const back = useBack('/messages');
   const refresh = useMailRefresh();
   const { source } = useAuth();
   const target = useMemo(() => composeTarget(search), [search]);
@@ -74,9 +73,7 @@ export function NewMessage({ search }: { search: string }) {
       className="flex min-h-0 flex-1 flex-col"
     >
       <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3">
-        <Link to={back.to} onClick={back.onClick} className={`-ml-2 panes:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
-          <UiIcon name="chevronLeft" className="h-5 w-5" />
-        </Link>
+        <BackArrow />
         <h2 className="text-sm font-semibold">{t('New message')}</h2>
       </header>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
