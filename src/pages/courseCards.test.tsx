@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, Course } from '../api/types';
+import { DataProvider } from '../context/DataContext';
 import { stubPhone } from '../test/phoneScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -39,7 +40,7 @@ afterEach(() => {
   host.remove();
   vi.unstubAllGlobals();
 });
-const show = (what: React.ReactElement) => act(async () => root.render(<MemoryRouter>{what}</MemoryRouter>));
+const show = (what: React.ReactElement) => act(async () => root.render(<DataProvider><MemoryRouter>{what}</MemoryRouter></DataProvider>));
 
 describe("the dashboard's cards", () => {
   /** A course's card, from its name's link. */

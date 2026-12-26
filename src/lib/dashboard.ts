@@ -1,5 +1,12 @@
 // To Do (planner) and Recent activity: where each item leads in Courseline, and whether it is done. Pure logic.
 import type { ActivityItem, PlannerItem } from '../api/types';
+import { dateKey } from './calendar';
+
+/** Days the dashboard's To do card looks ahead. */
+export const TODO_DAYS = 7;
+
+/** The days whose planner items the To do card asks for, from `now`'s. */
+export const todoSpan = (now: Date) => ({ start: dateKey(now), end: dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + TODO_DAYS + 1)) });
 
 /** The item's title, whatever kind of plannable it is. */
 export function plannerTitle(item: PlannerItem): string {

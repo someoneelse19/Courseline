@@ -52,6 +52,7 @@ export const es: Record<string, string> = {
   'Settings': 'Configuración',
   'Courses': 'Cursos',
   'Couldn’t load courses.': 'No se pudieron cargar los cursos.',
+  'Couldn’t load its assignments.': 'No se pudieron cargar sus tareas.',
   'None selected.': 'Ninguno seleccionado.',
   'Welcome, {name}': 'Bienvenido/a, {name}',
   'Welcome': 'Bienvenido/a',

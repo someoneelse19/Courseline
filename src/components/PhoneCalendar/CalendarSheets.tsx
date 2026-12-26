@@ -79,7 +79,8 @@ export function InboxSheet({ token, onChange, onClose }: { token: boolean; onCha
         {undated.map((i) => (
           <ItemRow key={i.key} item={i} />
         ))}
-        {work.error ? <ErrorMessage error={work.error} onRetry={work.refetch} /> : !work.data ? <Spinner /> : !undated.length && <p className="px-4 py-6 text-center text-muted">{t('Nothing without a date.')}</p>}
+        {!work.error && events.error && <ErrorMessage error={events.error} onRetry={events.refetch} />}
+        {work.error ? <ErrorMessage error={work.error} onRetry={work.refetch} /> : !work.data ? <Spinner /> : !undated.length && !events.error && <p className="px-4 py-6 text-center text-muted">{t('Nothing without a date.')}</p>}
       </RowGroup>
     </Sheet>
   );

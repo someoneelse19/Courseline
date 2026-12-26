@@ -5,8 +5,9 @@ import { usePhone } from '../hooks/usePhone';
 import { getLocale, t } from '../i18n';
 import { assignmentTone, TONE_CLASSES } from '../lib/assignmentState';
 import { daysText, eventTime, keyDate, summaryDays, summaryRange } from '../lib/calendar';
+import { loadFailure } from '../lib/loadFailure';
 import { withClock } from '../lib/systemClock';
-import { Card, EmptyState, rowsClass, Spinner } from './ui';
+import { Card, EmptyState, ErrorMessage, rowsClass, Spinner } from './ui';
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' }));
 
@@ -21,6 +22,7 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
   const ready = assignments.data !== undefined || assignments.error !== undefined;
   const events = useCalendarEvents(ready ? [`course_${courseId}`] : [], range.start, range.end);
   const days = summaryDays(assignments.data ?? [], events.data ?? []);
+  const failed = [assignments, events].filter((q) => loadFailure(q.error));
   const locale = getLocale();
   const phone = usePhone();
   type Item = (typeof days)[number]['items'][number];
@@ -44,10 +46,16 @@ export function SyllabusSummary({ courseId }: { courseId: number }) {
 
   return (
     <Card title={t('Course summary')}>
+      {/* Over the dates that did load, or the summary would look whole. */}
+      {failed.length > 0 && (
+        <div className={days.length ? 'mb-3' : undefined}>
+          <ErrorMessage error={failed[0].error!} onRetry={() => failed.forEach((q) => q.refetch())} />
+        </div>
+      )}
       {!ready || (events.loading && !events.data) ? (
         <Spinner />
       ) : days.length === 0 ? (
-        <EmptyState>{t('No dates in this course yet.')}</EmptyState>
+        !failed.length && <EmptyState>{t('No dates in this course yet.')}</EmptyState>
       ) : phone ? (
         <ul className={rowsClass(2)}>
           {days.map(({ day, items }) =>

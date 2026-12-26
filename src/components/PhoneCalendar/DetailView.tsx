@@ -6,6 +6,7 @@ import { t } from '../../i18n';
 import { inSeries, isOwnPersonalEvent, daysText, lastWholeDay } from '../../lib/calendar';
 import { eventCalendar } from '../../lib/calendarFilter';
 import type { CalItem } from '../../lib/calendarLayout';
+import { loadFailure } from '../../lib/loadFailure';
 import { askRemoveEvent, askRemoveNote } from '../Calendar/askRemove';
 import { HtmlContent } from '../HtmlContent';
 import { UiIcon } from '../icons';
@@ -44,7 +45,7 @@ export function DetailView({ itemKey, day, back, onBack, onEdit }: { itemKey: st
       </Bar>
       {!item && <h1 className="sr-only">{t('Calendar')}</h1>}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-[calc(1.5rem+var(--safe-bottom))]">
-        {item ? <Details key={item.key} item={item} booked={booked} own={own} cancels={month.cancels} onGone={onBack} /> : month.loading || undated.loading ? <Spinner /> : <EmptyState>{t('This is no longer on the calendar.')}</EmptyState>}
+        {item ? <Details key={item.key} item={item} booked={booked} own={own} cancels={month.cancels} onGone={onBack} /> : month.loading || undated.loading ? <Spinner /> : month.error ? <ErrorMessage error={month.error} onRetry={month.refetch} /> : month.eventsError ? <ErrorMessage error={month.eventsError} onRetry={month.refetchEvents} /> : loadFailure(undated.error) ? <ErrorMessage error={undated.error!} onRetry={undated.refetch} /> : <EmptyState>{t('This is no longer on the calendar.')}</EmptyState>}
       </div>
     </div>
   );

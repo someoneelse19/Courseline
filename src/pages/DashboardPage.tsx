@@ -6,9 +6,10 @@ import { UiIcon } from '../components/icons';
 import { TodoCard } from '../components/TodoCard';
 import { ActivityCard } from '../components/ActivityCard';
 import { NoCourses } from '../components/NoCourses';
-import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
+import { cardClass, EmptyState, ErrorMessage, linkClass, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
+import { useDashboardFailure, type Failing } from '../hooks/useDashboardFailure';
 import { usePhone } from '../hooks/usePhone';
 import { upcomingOf } from '../lib/assignmentState';
 import { formatDue, getGrade, totalHidden } from '../lib/format';
@@ -39,21 +40,35 @@ export function DashboardPage() {
       ) : courses.data.length === 0 ? (
         <NoCourses />
       ) : (
-        <>
-          <TodoCard courses={courses.data} />
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
-            {courses.data.map((c) => (
-              <CourseCard key={c.id} course={c} />
-            ))}
-          </div>
-          <ActivityCard courses={courses.data} />
-        </>
+        <Cards courses={courses.data} />
       )}
     </>
   );
 }
 
-function CourseCard({ course: c }: { course: Course }) {
+/** The cards. When everything in them fails for the same reason, that is said once, above them. */
+function Cards({ courses }: { courses: Course[] }) {
+  const { failing, error, busy, retry } = useDashboardFailure(courses.map((c) => c.id));
+  return (
+    <>
+      {error && (
+        <div className="mb-4 md:mb-6">
+          <ErrorMessage error={error} onRetry={retry} busy={busy} />
+        </div>
+      )}
+      <TodoCard courses={courses} failing={failing} />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+        {courses.map((c) => (
+          <CourseCard key={c.id} course={c} failing={failing} />
+        ))}
+      </div>
+      <ActivityCard courses={courses} failing={failing} />
+    </>
+  );
+}
+
+function CourseCard({ course: c, failing }: { course: Course; failing: Failing }) {
+  const token = useAuth().source === 'token';
   const phone = usePhone();
   const colorOf = useCourseColors();
   const groups = useAssignmentGroups(c.id);
@@ -68,7 +83,10 @@ function CourseCard({ course: c }: { course: Course }) {
   const ring = totalHidden(c) ? null : <MiniRing score={score} letter={letter} color={colorOf(c.id)} large />;
   const name = c.name ?? c.course_code ?? `Course ${c.id}`;
 
-  const nothingDue = upcoming?.length === 0;
+  // Not said of the last visit's copy while loading fails: something may be due since.
+  const nothingDue = upcoming?.length === 0 && !groups.error && failing !== 'all';
+  const failed = token && !!groups.error && !failing; // one line, under the last visit's copy
+  const quiet = failing === 'all' && !upcoming?.length; // the page says it
 
   // The whole card is the course's link (its name's link stretched over the card, after:inset-0); the ring, each
   // assignment and "+N more" sit above it (relative z-10) as links of their own, each with its own hover.
@@ -98,19 +116,22 @@ function CourseCard({ course: c }: { course: Course }) {
         <UiIcon name="chevronRight" className="-mx-1 h-4 w-4 shrink-0 text-faint md:hidden" />
       </div>
 
-      {!(phone && nothingDue) && (
+      {!(phone && nothingDue) && !quiet && (
         <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted max-md:sr-only">{t('Upcoming assignments')}</h3>
       )}
-      {groups.error ? (
+      {quiet ? null : groups.error && !failing && !token ? (
+        // The extension's message says what to do about it (open the page in Canvas, sync).
         <div className={`${above} max-md:mt-3`}>
           <ErrorMessage error={groups.error} onRetry={groups.refetch} />
         </div>
       ) : !upcoming ? (
-        <div className="max-md:mt-3">
-          <Spinner />
-        </div>
-      ) : nothingDue ? (
-        !phone && <EmptyState>{t('Nothing due soon.')}</EmptyState>
+        !failed && (
+          <div className="max-md:mt-3">
+            <Spinner />
+          </div>
+        )
+      ) : upcoming.length === 0 ? (
+        nothingDue && !phone && <EmptyState>{t('Nothing due soon.')}</EmptyState>
       ) : (
         <ul className="-mx-2 -mb-2 space-y-0.5 max-md:mt-2">
           {upcoming.slice(0, SHOWN).map((a) => (
@@ -135,6 +156,14 @@ function CourseCard({ course: c }: { course: Course }) {
             </li>
           )}
         </ul>
+      )}
+      {failed && (
+        <p className={`text-sm text-muted ${upcoming?.length ? 'mt-3' : 'max-md:mt-1'}`} title={groups.error!.message}>
+          {t('Couldn’t load its assignments.')}{' '}
+          <button type="button" onClick={groups.refetch} className={`${above} ${linkClass}`}>
+            {t('Try again')}
+          </button>
+        </p>
       )}
     </section>
   );

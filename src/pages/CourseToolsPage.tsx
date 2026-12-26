@@ -10,6 +10,7 @@ import { useAssignments, useCollaborations, useConferences, useCourseQuizzes, us
 import { TONE_CLASSES } from '../lib/assignmentState';
 import { conferenceState, externalTools, isAttendanceTool, isQuiz, unmappedTabs } from '../lib/canvasTab';
 import { formatDue, formatPoints } from '../lib/format';
+import { loadFailure } from '../lib/loadFailure';
 import { quizTakePath } from '../lib/quizTaking';
 import { t } from '../i18n';
 import { useKept } from '../context/TrailContext';
@@ -188,6 +189,7 @@ export function CourseToolsPage() {
 
   return (
     <div className={stackClass}>
+      {loadFailure(assignments.error) && <Card title={t('Quizzes')}><ErrorMessage error={assignments.error!} onRetry={assignments.refetch} /></Card>}
       {(quizzes.length > 0 || practice.length > 0 || !assignments.data) && !assignments.error && (
         <Card title={t('Quizzes')}>{assignments.data ? <Quizzes courseId={courseId} list={quizzes} practice={practice} /> : <Spinner />}</Card>
       )}

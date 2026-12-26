@@ -7,14 +7,18 @@ import { stubPhone } from '../test/phoneScreen';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const asked: string[][] = [];
+/** Other answers for the course's work and its events, instead of the usual ones. */
+let work: object | null = null;
+let events: object | null = null;
 /** Events besides the midterm. */
 let more: object[] = [];
 const midnight = (day: number) => new Date(2026, 9, day).toISOString();
 vi.mock('../hooks/useCanvasData', () => ({
   useCourse: () => ({ data: { id: 1, name: 'Biology', start_at: '2026-09-01T00:00:00Z', end_at: '2026-12-20T00:00:00Z' } }),
-  useAssignments: () => ({ data: [{ id: 7, name: 'Lab report', course_id: 1, due_at: new Date(2026, 9, 2, 23, 59).toISOString() }] }),
+  useAssignments: () => work ?? ({ data: [{ id: 7, name: 'Lab report', course_id: 1, due_at: new Date(2026, 9, 2, 23, 59).toISOString() }] }),
   useCalendarEvents: (codes: string[]) => {
     asked.push(codes);
+    if (events) return events;
     return { data: codes.length ? [{ id: 10, title: 'Midterm', start_at: new Date(2026, 9, 5, 10).toISOString(), end_at: new Date(2026, 9, 5, 12).toISOString(), context_code: 'course_1' }, ...more] : [], loading: false };
   },
 }));
@@ -31,6 +35,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   more = [];
+  work = events = null;
   vi.unstubAllGlobals();
 });
 
@@ -43,6 +48,24 @@ describe('SyllabusSummary', () => {
     expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/courses/1/assignments/7');
     expect(rows[1].textContent).toContain('Midterm');
     expect(asked.at(-1)).toEqual(['course_1']);
+  });
+
+  it('says when loading them failed, never that there are none, and asks for both again', () => {
+    const again = vi.fn();
+    work = { data: undefined, error: new Error('Canvas had a server error.'), refetch: again };
+    events = { data: undefined, error: new Error('Canvas had a server error.'), refetch: again };
+    act(() => root.render(<MemoryRouter><SyllabusSummary courseId={1} /></MemoryRouter>));
+    expect(host.textContent).toContain('Canvas had a server error.');
+    expect(host.textContent).not.toContain('No dates');
+    act(() => host.querySelector('button')!.click());
+    expect(again).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the dates that did load under what failed', () => {
+    events = { data: undefined, error: new Error('Canvas had a server error.'), refetch: vi.fn() };
+    act(() => root.render(<MemoryRouter><SyllabusSummary courseId={1} /></MemoryRouter>));
+    expect(host.textContent).toContain('Canvas had a server error.');
+    expect(host.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
   it('lists them on a phone, each with its date and time under its name', () => {

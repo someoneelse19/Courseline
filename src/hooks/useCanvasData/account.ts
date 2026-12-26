@@ -3,6 +3,7 @@ import { useApi, useAuth } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
 import { useQuery } from '../useQuery';
 import { htmlText } from '../../lib/html';
+import { loadFailure } from '../../lib/loadFailure';
 import { searchCourseContent, smartSearchResult, type CourseSearchResult } from '../../lib/courseSearch';
 
 // --- account-search: Canvas profile, notification preferences, ePortfolios, course search (token mode) ---
@@ -89,7 +90,8 @@ export function useCourseSearch(courseId: number, query: string) {
     } catch {
       // Smart Search is a beta feature most schools leave off: search locally instead.
     }
-    const quiet = <T,>(p: Promise<T>) => p.catch(() => null);
+    let failed: Error | undefined;
+    const quiet = <T,>(p: Promise<T>) => p.catch((err) => ((failed ??= loadFailure(err)), null));
     const [syllabus, pages, assignments, announcements, discussions, files] = await Promise.all([
       quiet(store.ensure(`syllabus:${courseId}`, () => api.getCourseSyllabus(courseId))),
       quiet(store.ensure(`pages:${courseId}`, () => api.getPages(courseId, () => store.ensure(`modules:${courseId}`, () => api.getModules(courseId))))),
@@ -99,6 +101,8 @@ export function useCourseSearch(courseId: number, query: string) {
       quiet(store.ensure(`files:${courseId}`, () => api.getCourseFiles(courseId))),
     ]);
     const content = { syllabus: syllabus?.syllabus_body, pages, assignments, announcements, discussions, files };
-    return { via: 'local', results: searchCourseContent(courseId, q, content, htmlText) };
+    const results = searchCourseContent(courseId, q, content, htmlText);
+    if (!results.length && failed) throw failed; // it may be in what did not load
+    return { via: 'local', results };
   });
 }
