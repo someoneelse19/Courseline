@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { CourseFile, Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
-import { NewPage } from '../components/NewPage';
+import { AddButton } from '../components/AddButton';
+import { NewPageForm } from '../components/NewPage';
 import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { LinkedAssignments } from '../components/LinkedAssignments';
 import { CanvasApiError } from '../api/client';
 import { SectionOrder } from '../components/SectionOrder';
-import { BackRow, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard, itemTitleClass } from '../components/ui';
+import { BackRow, buttonClass, Card, EmptyState, ErrorMessage, iconButtonClass, linkClass, MoveButtons, Spinner, Count, EmptyCard, itemTitleClass } from '../components/ui';
 import { Disclosure, UiIcon } from '../components/icons';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
@@ -19,7 +21,7 @@ import { mayHavePaths } from '../lib/masteryPaths';
 import { moveItem, useDragReorder, type ReorderHandlers, type RowState } from '../hooks/useDragReorder';
 import { UnitItems } from './CourseFilesPage';
 import { ModuleBadge, ModuleNote } from '../components/ModuleProgress';
-import { t } from '../i18n';
+import { t, tc } from '../i18n';
 import { OpenInCanvas } from '../components/OpenInCanvas';
 
 // The "Pages" tab: a course's content however the teacher built it. Units (modules) and
@@ -112,6 +114,16 @@ export function CoursePagesPage() {
   // the phone is turned: a page may be being edited in it.
   const phone = usePhone();
   const [ordering, setOrdering] = useState(false); // on a phone: only the names, to drag into another order
+  const [writing, setWriting] = useState(false); // a new page; its form stays when the phone is turned
+  // The button that starts it is under the cards, and Done takes its place: the list is shown from its top, and the
+  // focus goes from one to the other.
+  const top = useRef<HTMLDivElement>(null);
+  const orderButton = useRef<HTMLButtonElement>(null);
+  const order = (on: boolean) => {
+    flushSync(() => setOrdering(on));
+    if (on) top.current?.closest('main')?.scrollTo?.(0, 0);
+    orderButton.current?.focus({ preventScroll: true });
+  };
   const [params, setParams] = useSearchParams();
   const openKey = params.get('open');
   const showPage = useCallback(
@@ -250,19 +262,21 @@ export function CoursePagesPage() {
           <ErrorMessage error={partError} onRetry={partRetry} />
         </div>
       )}
-      {/* One row of tools over the sections: on a phone also the order, so neither has a row to itself. */}
-      {(writable || (phone && sections.length > 1)) && (
-        <div className="mb-4 flex justify-end gap-2">
-          {phone && sections.length > 1 && (
-            <button type="button" aria-pressed={ordering} aria-label={t('Change the order')} title={t('Change the order')} onClick={() => setOrdering(!ordering)} className={`${iconButtonClass()} ${ordering ? 'bg-fill text-label' : ''}`}>
-              <UiIcon name={ordering ? 'check' : 'grip'} />
-            </button>
-          )}
-          {writable && !ordering && <NewPage where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} />}
+      {!phone && writable && (
+        <div className="mb-4 flex justify-end">
+          <AddButton label={t('New page')} onClick={() => setWriting(true)} />
         </div>
       )}
       {phone && ordering ? (
-        <SectionOrder sections={sections.map((s) => ({ key: s.key, title: s.title, icon: s.kind === 'module' ? 'folder' : 'fileText' }))} onMove={move} />
+        <div ref={top}>
+          <SectionOrder sections={sections.map((s) => ({ key: s.key, title: s.title, icon: s.kind === 'module' ? 'folder' : 'fileText' }))} onMove={move} />
+          {/* Always in sight, however long the list; the page's color hides the names that scroll under it, also in the page's padding below. */}
+          <div className="sticky bottom-0 z-20 -mx-4 bg-page px-4 pt-3 after:absolute after:inset-x-0 after:top-full after:h-[calc(1rem+var(--safe-bottom))] after:bg-page">
+            <button ref={orderButton} type="button" onClick={() => order(false)} className={`w-full min-h-11 ${buttonClass('primary', 'lg')}`}>
+              {tc('Done', 'button')}
+            </button>
+          </div>
+        </div>
       ) : (
       <div ref={drag.listRef} className="space-y-4">
         {sections.map((s, i) => (
@@ -287,6 +301,24 @@ export function CoursePagesPage() {
       </div>
       )}
       <CutNote list={pages.data} />
+      {/* A phone's cards start right under the tabs: what changes the list comes after it. */}
+      {phone && !ordering && (sections.length > 1 || writable) && (
+        <div className="-mx-2.5 mt-4 flex flex-wrap justify-center">
+          {sections.length > 1 && (
+            <button ref={orderButton} type="button" onClick={() => order(true)} className={`min-h-11 ${buttonClass('ghost')}`}>
+              <UiIcon name="grip" className="h-4 w-4" />
+              {t('Change the order')}
+            </button>
+          )}
+          {writable && (
+            <button type="button" onClick={() => setWriting(true)} className={`min-h-11 ${buttonClass('ghost')}`}>
+              <UiIcon name="plus" className="h-4 w-4" />
+              {t('New page')}
+            </button>
+          )}
+        </div>
+      )}
+      {writing && <NewPageForm where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} onClose={() => setWriting(false)} />}
     </>
   );
 }

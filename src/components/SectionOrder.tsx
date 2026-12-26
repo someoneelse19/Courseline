@@ -25,7 +25,9 @@ export function SectionOrder({ sections, onMove }: { sections: SectionRow[]; onM
             {/* What moves is inside the row, which keeps its place: the drop line is worked out from where the rows are. */}
             <div style={dragging ? { translate: `0 ${offset}px` } : undefined} className={`flex items-center gap-2 bg-surface pl-4 ${dragging ? 'opacity-90 shadow-lg' : ''}`}>
               <UiIcon name={s.icon} className="h-5 w-5 shrink-0 text-accent-600 dark:text-accent-400" />
-              <span className="line-clamp-2 min-w-0 flex-1 py-3 font-medium">{s.title}</span>
+              <span className="min-w-0 flex-1 py-3 font-medium">
+                <span className="line-clamp-2">{s.title}</span>
+              </span>
               <MoveButtons name={s.title} onUp={i > 0 ? () => onMove(i, i - 1) : undefined} onDown={i < sections.length - 1 ? () => onMove(i, i + 1) : undefined} />
               <button
                 type="button"

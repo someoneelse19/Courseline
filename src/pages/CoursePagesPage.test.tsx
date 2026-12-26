@@ -122,11 +122,15 @@ describe('CoursePagesPage', () => {
     data.pages = { data: [{ title: 'Home', url: 'home', page_id: 1, body: '<p>Welcome</p>' } as Page] };
     data.modules = { data: [unit({}), unit({ id: 2, name: 'Unit 2' })] };
     const el = await render();
+    const button = (label: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === label)!;
+    // Nothing stands over the first card: what changes the list comes after it.
+    expect([...el.querySelectorAll('button')].map((b) => b.textContent).slice(-1)).toEqual(['Change the order']);
     expect([...el.querySelectorAll('[aria-expanded]')].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true', 'true']);
     expect(el.textContent).toContain('Welcome');
     expect(el.querySelector('[data-drag-handle]')).toBeNull();
-    await act(async () => el.querySelector<HTMLButtonElement>('button[aria-label="Change the order"]')!.click());
+    await act(async () => button('Change the order').click());
     expect(el.textContent).not.toContain('Welcome');
+    expect(document.activeElement).toBe(button('Done'));
 
     // Rows 50 px high, one under another; jsdom draws nothing.
     const rows = () => [...el.querySelectorAll('[data-reorder-row]')];
@@ -144,6 +148,23 @@ describe('CoursePagesPage', () => {
     await finger('pointerdown', 25, { pointerId: 2, isPrimary: false }); // a second finger changes nothing
     await finger('pointerup', 110);
     expect(JSON.parse(localStorage.getItem('courseline.pages.1')!).order).toEqual(['module:2', 'module:1', 'home']);
+    await act(async () => button('Done').click());
+    expect(el.textContent).toContain('Welcome');
+    expect(document.activeElement).toBe(button('Change the order'));
+  });
+
+  it('writes a new page from under the cards on a phone, and keeps the form when it is turned', async () => {
+    const screen = stubPhone();
+    data.pages = { data: [{ title: 'Home', url: 'home', page_id: 1, body: '<p>Welcome</p>', editing_roles: 'teachers,students' } as Page] };
+    data.modules = { data: [] };
+    const el = await render();
+    const button = (label: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === label);
+    expect(button('Change the order')).toBeUndefined(); // one page has no order
+    await act(async () => button('New page')!.click());
+    const form = button('Create page');
+    expect(form).toBeDefined();
+    await screen.turn(true);
+    expect(button('Create page')).toBe(form);
   });
 
   it('on a phone, an editor open on one page is gone after Back to another, so its text cannot be saved there', async () => {
