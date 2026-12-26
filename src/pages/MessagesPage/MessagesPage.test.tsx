@@ -52,11 +52,12 @@ let gone = false; // conversation 3 was deleted
 let refuse = false; // ...or Canvas will not delete it
 let unread: number; // this conversation is
 let endRead: ((r: Response) => void) | null; // ends the request that marks it read
+let endLoad: (() => void) | null; // conversation 4 arrives
 
 beforeEach(() => {
   gone = refuse = false;
   unread = 0;
-  endRead = null;
+  endRead = endLoad = null;
   Element.prototype.scrollIntoView = () => {}; // jsdom has none; the thread scrolls to its newest message
   localStorage.clear();
   sessionStorage.clear();
@@ -89,6 +90,7 @@ beforeEach(() => {
     if (p === '/api/v1/conversations/3' && c.init?.method === 'DELETE') return refuse ? json({ message: 'no' }, { status: 500 }) : ((gone = true), json({}));
     if (c.init?.method === 'PUT' && String(c.init.body).includes('"read"')) return new Promise<Response>((end) => (endRead = end));
     if (p === '/api/v1/conversations/1' && c.init?.method === 'PUT') return json({ ...conversation(1), starred: true });
+    if (p === '/api/v1/conversations/4') return new Promise<Response>((end) => (endLoad = () => end(json({ ...conversation(4), messages: [{ id: 904, author_id: 5, body: 'Here at last', created_at: '2026-12-10T09:00:00Z' }] }))));
     if (p === '/api/v1/conversations/1')
       return json({ ...conversation(1), messages: [{ id: 900, author_id: 5, body: 'See you in the lab', created_at: '2026-12-13T09:00:00Z', attachments: [] }] });
     return undefined;
@@ -225,6 +227,24 @@ describe('Messages', () => {
     await act(async () => arrow()!.click());
     await until(says('Choose a conversation'), 'went back to the list');
     expect(button('Try again')).toBeUndefined();
+  }, 15_000);
+
+  it('has its header with the way back while it loads, the same as once it is there', async () => {
+    await show('/messages/4');
+    const words = () => host.querySelector('main header h2')?.parentElement?.textContent;
+    await until(() => !!endLoad && words() === 'Subject 4Ana Pérez', 'named it');
+    expect(arrow()!.getAttribute('href')).toBe('/messages');
+    const header = arrow()!.closest('header');
+    await act(async () => endLoad!());
+    await until(says('Here at last'), 'showed the conversation');
+    expect([words(), arrow()!.closest('header') === header]).toEqual(['Subject 4Ana Pérez', true]);
+  }, 15_000);
+
+  it('names no one in the header of a conversation the list does not have', async () => {
+    await show('/messages/999');
+    const words = () => host.querySelector('main header h2')?.parentElement?.textContent;
+    await until(() => !!button('Try again') && !!row(1), 'said it failed');
+    expect(words()).toBe('Conversation\u00a0');
   }, 15_000);
 
   it('has the actions in one menu button until 1080 px, and keeps a half-typed reply when a tablet is turned', async () => {
