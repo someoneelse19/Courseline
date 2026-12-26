@@ -19,6 +19,8 @@ import { answer, question } from '../test/question';
 const now = new Date();
 const today = dateKey(now);
 const at = (hour: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour).toISOString();
+/** In October 2020, away from the others. */
+const midnight = (day: number) => new Date(2020, 9, day).toISOString();
 const path = (c: Call) => c.url.pathname.replace(/^\/canvas-proxy/, '');
 const method = (c: Call) => c.init?.method ?? 'GET';
 
@@ -53,6 +55,8 @@ beforeEach(() => {
           : [
               { id: 300, title: 'Study group', start_at: at(12), end_at: at(13), context_code: 'user_42', location_name: 'Library' },
               { id: 301, title: 'Lecture', start_at: at(9), end_at: at(10), context_code: 'course_1' },
+              { id: 303, title: 'Field trip', start_at: midnight(5), end_at: midnight(8), context_code: 'course_1' },
+              { id: 304, title: 'Open day', start_at: midnight(5), end_at: midnight(6), context_code: 'course_1' },
             ],
       );
     if (p === '/api/v1/calendar_events' && method(c) === 'POST') return json({ id: 302, ...JSON.parse(String(c.init?.body)).calendar_event });
@@ -125,6 +129,17 @@ describe('the calendar on a phone', () => {
     expect(where).toBe('/calendar');
     await click(String(now.getFullYear()));
     expect(where).toContain('view=year');
+  }, 20_000);
+
+  it.each([
+    ['e303', 'Field trip', 'Mon, Oct 5, 2020 – Wed, Oct 7, 2020'],
+    ['e304', 'Open day', 'Monday, October 5, 2020'],
+  ])('gives the days of an event that lasts whole days, not midnights (%s)', async (key, title, days) => {
+    await show(`/calendar?view=day&date=2020-10-05&open=${key}`);
+    await until(() => text().includes(title) && text().includes('2020'), 'its details');
+    expect(text()).toContain(days);
+    expect(text()).toContain('All day');
+    expect(text()).not.toContain('12:00');
   }, 20_000);
 
   it('opens an assignment on its own screen', async () => {
