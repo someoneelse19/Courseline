@@ -1,7 +1,7 @@
 // Settings → Notifications: Canvas's notification preferences as a table, one row per category (with a line on when
 // Canvas sends it) and one column per channel: each email address and the push devices. Each cell is a frequency.
 // Email only was offered before; push is the same endpoint, so both are read and changed the same way.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { CommunicationChannel, NotificationFrequency } from '../../api/types';
 import { useApi } from '../../context/AuthContext';
 import { useQueryStore } from '../../context/DataContext';
@@ -83,7 +83,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
     }
   };
 
-  const cellClass = 'align-top max-md:block max-md:py-1 md:px-2 md:py-2';
+  const cellClass = 'align-top max-md:block max-md:py-1 md:px-2 md:py-2 md:max-lg:px-1.5 md:max-lg:last:pr-0';
   const address = (c: (typeof channels)[number]) => (
     <span aria-hidden className="mb-0.5 block truncate text-xs text-muted md:hidden">
       {channelLabel(c)}
@@ -97,16 +97,17 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
         </p>
       )}
       {/* On a phone each category is a block, with each address and its choice under it: columns would not fit. */}
+      {/* On an upright tablet the columns have set widths, so that two addresses fit whatever is chosen; more scroll sideways. */}
       <div className="md:overflow-x-auto">
-        <table className="w-full border-collapse text-sm max-md:block md:min-w-[30rem]">
+        <table style={{ '--needed': `${7 + channels.length * 9.5}rem` } as CSSProperties} className="w-full border-collapse text-sm max-md:block md:min-w-(--needed) md:max-lg:table-fixed">
           <caption className="sr-only">{t('Notifications')}</caption>
           <thead className="max-md:sr-only">
             <tr className="border-b border-separator text-left text-xs text-muted">
-              <th scope="col" className="py-2 pr-3 font-medium">
+              <th scope="col" className="py-2 pr-3 font-medium md:max-lg:w-28 md:max-lg:pr-2">
                 {t('Category')}
               </th>
               {channels.map((c) => (
-                <th key={c.id} scope="col" className="max-w-[12rem] px-2 py-2 font-medium">
+                <th key={c.id} scope="col" className="max-w-[12rem] px-2 py-2 font-medium md:max-lg:px-1.5 md:max-lg:last:pr-0">
                   <span className="block truncate" title={channelLabel(c)}>
                     {channelLabel(c)}
                   </span>
@@ -119,7 +120,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
               const name = t(categoryLabel(row.key));
               return (
                 <tr key={row.key} className="max-md:block max-md:py-2">
-                  <th scope="row" className="py-2 text-left align-top font-normal max-md:block md:max-w-[16rem] md:pr-3">
+                  <th scope="row" className="py-2 text-left align-top font-normal max-md:block md:max-w-[16rem] md:pr-3 md:max-lg:pr-2 md:max-lg:break-words">
                     <span className="block">{name}</span>
                     {row.explanation && <span className="block text-xs text-muted">{t(row.explanation)}</span>}
                   </th>
@@ -142,7 +143,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                           label={t('How often to send {category} to {channel}', { category: name, channel: channelLabel(c) })}
                           title={name}
                           size="sm"
-                          className="w-full min-w-[8.5rem]"
+                          className="w-full min-w-[8.5rem] md:max-lg:pointer-coarse:text-sm!"
                           value={frequency}
                           onChange={(f) => void change(c, row.key, f as NotificationFrequency)}
                           options={[...(frequency === 'mixed' ? [{ value: 'mixed', label: t('Mixed'), disabled: true }] : []), ...FREQUENCIES.map((f) => ({ value: f, label: t(FREQUENCY_LABELS[f]) }))]}

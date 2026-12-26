@@ -69,12 +69,16 @@ export function Topic({ where, to, topic, fresh = false, context }: { where: Top
             <Disclosure />
           </span>
           <span className="min-w-0 flex-1">
-            <Link to={to} className="font-medium hover:underline">{topic.title}</Link>
-            {fresh && <NewPill small className="ml-2 align-middle">{t('New')}</NewPill>}
-            <span className="ml-2 text-xs text-muted">
-              {meta}
+            {/* One line of text, which an upright tablet has no room for: there, as on a phone, what is new stands at the end
+                of the title's line and the date is under it. */}
+            <span className="max-lg:flex max-lg:flex-wrap max-lg:items-start max-lg:gap-x-2">
+              <span className="max-lg:min-w-0 max-lg:grow max-lg:basis-40">
+                <Link to={to} className="font-medium hover:underline">{topic.title}</Link>
+              </span>
+              {fresh && <NewPill small className="align-middle max-lg:mt-0.5 lg:ml-2">{t('New')}</NewPill>}
+              <span className="text-xs text-muted max-lg:order-last max-lg:basis-full lg:ml-2">{meta}</span>
+              {unread > 0 && <NewPill small className="align-middle max-lg:mt-0.5 lg:ml-2">{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
             </span>
-            {unread > 0 && <NewPill small className="ml-2 align-middle">{tn(unread, '{n} new reply', '{n} new replies')}</NewPill>}
             {preview && <p className="mt-0.5 line-clamp-2 text-sm text-muted group-open:hidden">{preview}</p>}
           </span>
         </summary>

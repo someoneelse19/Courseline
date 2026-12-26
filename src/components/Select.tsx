@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { foldName } from '../lib/messages';
 import { UiIcon } from './icons';
 import { Sheet } from './Sheet';
-import { Count, fieldClass } from './ui';
+import { Count, fieldClass, touchFieldClass } from './ui';
 import { SearchField } from './SearchField';
 import { FloatingLayer, Tick } from './Menu';
 
@@ -115,7 +115,7 @@ export function Select<T extends Value>({
         onClick={() => (open ? close() : show())}
         onKeyDown={keys}
         className={`inline-flex min-w-0 max-w-full items-center justify-between gap-1.5 text-left font-normal text-label disabled:cursor-not-allowed disabled:opacity-50 ${
-          inRow ? 'rounded-md bg-fill px-2 py-1 text-base active:bg-fill-strong' : `${fieldClass} ${SIZE[size]} enabled:hover:tint pointer-coarse:min-h-11 pointer-coarse:text-base`
+          inRow ? 'rounded-md bg-fill px-2 py-1 text-base active:bg-fill-strong' : `${fieldClass} ${SIZE[size]} enabled:hover:tint ${touchFieldClass}`
         } ${className}`}
       >
         <span className="flex min-w-0">

@@ -78,7 +78,7 @@
   `relative` too, to keep its own taps. In a table the first cell is the `relative` one (Safari ignores it on a `tr`),
   and the row's `onClick` opens it from the others (`CoursePeoplePage.tsx`).
 - **A search field** is `components/SearchField.tsx`: a magnifier, and "Search" and what is searched, without dots. With
-  its results in a panel under it, `SearchBox`.
+  its results in a panel under it, `SearchBox`. On a touch screen it is 44 px high, as a dropdown is (`touchFieldClass`).
 - **Links** in text or a card, and small buttons that read as one ("Show more"), are `linkClass`: accent 600, underlined on
   hover, in no other shade. A name that opens its page keeps the text's color and underlines on hover; a link in a status box
   or a message bubble takes that box's color, always underlined.
@@ -92,6 +92,15 @@
   columns on a phone: the grades and people tables move the status and the role under the name below `sm`. The grades
   table does so again from `md` to `lg`, where the sidebar leaves it little room, with the due date too.
   `npm run visual -- --phone` lists what is wider than a 320 or 390 px phone and any field under 16 px.
+- **A tablet is a computer with less width, not a big phone.** Its version is closer to the desktop one than to the
+  phone's: keep the desktop layout and adapt it only for touch (bigger controls, nothing that shows only on hover) and for
+  less width. With the sidebar open a page has about 480 px at 768 and 736 px at 1024, so look at both, in Spanish too.
+  - *Two columns* are `columnsClass` and `mainColumnClass` (`ui.tsx`): thirds from `xl`; from `lg` to `xl` the narrow one is
+    20rem, as a third is too little for a form or a reply box. Below `lg`, one column.
+  - *What shows on hover* always shows on touch (`pointer-coarse:opacity-100`), as the pencil in Settings, Courses.
+  - *A post's row* below `lg` has what is new at the end of the title's line and the date under it: one line has no room.
+  - *Turned, or in split view*, what floats is placed again: the calendar's `Popover` does it on `resize` and stays inside
+    the window, with its text and focus.
 - What a phone does its own way (screens, files, the keyboard, the calendar) is in [Phones](phones.md).
 - **Scroll areas keep their scroll:** `index.css` gives every vertically scrolling element (`overflow-auto`,
   `overflow-y-auto`, `overflow-y-scroll`) and every `textarea` `overscroll-behavior-y: contain`, so reaching the end of

@@ -8,7 +8,8 @@ import { useTyped } from './useTyped';
 const GAP = 8;
 
 /**
- * A small panel beside `at` (what was clicked): to its right, else its left, else over it, and always inside the window.
+ * A small panel beside `at` (what was clicked): to its right, else its left, else over it, and always inside the window,
+ * also after the window changes size (a tablet turned): `at` is then where the button was, perhaps outside the window.
  * Closes on Escape, or a press outside it, and gives the focus back to where it was. Once something is typed in a form
  * in it, a press outside does nothing, and Escape asks first.
  */
@@ -21,16 +22,21 @@ export function Popover({ at, label, onClose, children }: { at: DOMRect; label: 
     if (!el) return;
     const put = () => {
       const { offsetWidth: w, offsetHeight: h } = el;
-      const left = at.right + GAP + w <= innerWidth - GAP ? at.right + GAP : at.left - GAP - w >= GAP ? at.left - GAP - w : Math.max(GAP, Math.min(at.left + at.width / 2 - w / 2, innerWidth - w - GAP));
+      const beside = at.right + GAP + w <= innerWidth - GAP ? at.right + GAP : at.left - GAP - w >= GAP ? at.left - GAP - w : at.left + at.width / 2 - w / 2;
+      const left = Math.max(GAP, Math.min(beside, innerWidth - w - GAP));
       const top = Math.max(GAP, Math.min(at.top - 12, innerHeight - h - GAP));
       // It grows from what was clicked.
       setPlace({ left, top, transformOrigin: `${Math.max(0, Math.min(at.left + at.width / 2 - left, w))}px ${at.top + at.height / 2 - top}px` });
     };
     put();
-    if (typeof ResizeObserver === 'undefined') return;
-    const sizes = new ResizeObserver(put); // the form that replaces the details is taller
-    sizes.observe(el);
-    return () => sizes.disconnect();
+    addEventListener('resize', put);
+    // The form that replaces the details is taller.
+    const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(put);
+    sizes?.observe(el);
+    return () => {
+      removeEventListener('resize', put);
+      sizes?.disconnect();
+    };
   }, [at]);
 
   const { onInput, typed, leave } = useTyped(ref);

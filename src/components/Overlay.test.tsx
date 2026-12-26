@@ -144,6 +144,45 @@ it('waits behind a file opened from it with its text kept, out of reach of Escap
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+it('a popover stays inside the window when a tablet is turned, with its text and the focus', async () => {
+  const size = (width: number, height: number) => {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('innerHeight', height);
+  };
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(320);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
+  try {
+    size(1180, 820);
+    await render(
+      <Popover at={new DOMRect(1100, 700, 36, 36)} label="New event" onClose={() => {}}>
+        <input />
+      </Popover>,
+    );
+    const box = dialog('New event')!;
+    const input = box.querySelector('input')!;
+    input.value = 'Study group';
+    input.focus();
+    const place = () => [parseFloat(box.style.left), parseFloat(box.style.top)];
+    expect(place()).toEqual([1100 - 8 - 320, 820 - 400 - 8]);
+    // Upright: the button was further right than the window now reaches.
+    size(820, 1180);
+    await act(async () => void window.dispatchEvent(new Event('resize')));
+    expect(place()).toEqual([820 - 320 - 8, 700 - 12]);
+    // Split view, then back.
+    size(590, 820);
+    await act(async () => void window.dispatchEvent(new Event('resize')));
+    expect(place()).toEqual([590 - 320 - 8, 820 - 400 - 8]);
+    size(1180, 820);
+    await act(async () => void window.dispatchEvent(new Event('resize')));
+    expect(place()).toEqual([1100 - 8 - 320, 820 - 400 - 8]);
+    expect(input.value).toBe('Study group');
+    expect(document.activeElement).toBe(input);
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
 it('a popover takes the focus once it can be seen, as a browser gives none to what is hidden, and gives it back', async () => {
   const at = { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 } as DOMRect;
   const page = (open: boolean) => (
