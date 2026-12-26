@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course, PlannerItem } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -34,14 +34,22 @@ export function TodoCard({ courses }: { courses: Course[] }) {
   const items = usePlannerItems(start, end);
   const phone = usePhone();
   const [adding, setAdding] = useState(false);
+  // The button is gone while the form is open: when that closes, the one that comes back gets the focus the form had.
+  // Never a field, which would open the phone's keyboard again; nor when the student is somewhere else by then.
+  const opener = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!adding && opened.current && document.activeElement === document.body) opener.current?.focus({ preventScroll: true });
+    opened.current = adding;
+  }, [adding]);
 
   if (source !== 'token' || items.data === null) return null;
   return (
-    <Card title={t('To do')} action={phone && !adding && <AddButton label={t('Add a note')} inCard onClick={() => setAdding(true)} />} className="mb-4 md:mb-6">
+    <Card title={t('To do')} action={phone && !adding && <AddButton label={t('Add a note')} inCard onClick={() => setAdding(true)} buttonRef={opener} />} className="mb-4 md:mb-6">
       <div className="flex flex-col">
         <MissingWork courses={courses} />
         {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} onChange={items.refetch} />}
-        <NewNote courses={courses} open={adding} onOpen={setAdding} onAdded={items.refetch} />
+        <NewNote opener={phone ? undefined : opener} courses={courses} open={adding} onOpen={setAdding} onAdded={items.refetch} />
       </div>
     </Card>
   );
@@ -199,12 +207,12 @@ function noteDay(item: PlannerItem): string {
 }
 
 /** "Add a note": a title, a day and, optionally, a course; saved to Canvas's planner. */
-function NewNote({ courses, open, onOpen, onAdded }: { courses: Course[]; open: boolean; onOpen: (open: boolean) => void; onAdded: () => void }) {
+function NewNote({ opener, courses, open, onOpen, onAdded }: { opener?: Ref<HTMLButtonElement>; courses: Course[]; open: boolean; onOpen: (open: boolean) => void; onAdded: () => void }) {
   if (!open)
     return (
       // On a phone, the + in the card's title row.
       <div className="max-md:hidden">
-        <button type="button" onClick={() => onOpen(true)} className={`mt-3 ${ghostEndClass}`}>
+        <button ref={opener} type="button" onClick={() => onOpen(true)} className={`mt-3 ${ghostEndClass}`}>
           {t('Add a note')}
         </button>
       </div>
@@ -213,6 +221,7 @@ function NewNote({ courses, open, onOpen, onAdded }: { courses: Course[]; open: 
     // First on a phone, under the + that opened it; the same form if the phone is turned.
     <div className="mt-3 max-md:order-first max-md:mb-3 max-md:mt-0 rounded-lg bg-surface-2 p-3">
       <AddNoteForm
+        focus
         courses={courses}
         onCancel={() => onOpen(false)}
         onAdded={() => {
@@ -230,11 +239,12 @@ interface NoteFields {
   course: string;
 }
 
-/** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. `typed`: as in PersonalEventForm. */
-export function AddNoteForm({ courses, day, onAdded, onCancel, typed }: { courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void; typed?: Typed<NoteFields> }) {
+/** The form for a new To Do note, on `day` ("YYYY-MM-DD") or today. `focus`: its first field has it. `typed`: as in PersonalEventForm. */
+export function AddNoteForm({ focus, courses, day, onAdded, onCancel, typed }: { focus?: boolean; courses: Course[]; day?: string; onAdded: () => void; onCancel: () => void; typed?: Typed<NoteFields> }) {
   const api = useApi();
   return (
     <NoteForm
+      focus={focus}
       courses={courses}
       keepAs={`new note ${day ?? dateKey(new Date())}`}
       initial={{ title: '', date: day ?? dateKey(new Date()), course: '' }}
@@ -270,6 +280,7 @@ export function EditNoteForm({ courses, note, onSaved, onCancel }: { courses: Co
 
 /** A note's title, day and course, to add or to change one. `onSubmit` throwing keeps the form, with the error. */
 function NoteForm({
+  focus,
   courses,
   keepAs,
   changedNote,
@@ -279,6 +290,7 @@ function NoteForm({
   onCancel,
   typed: given,
 }: {
+  focus?: boolean;
   courses: Course[];
   /** As in RichTextOverlay. */
   keepAs: string;
@@ -314,7 +326,7 @@ function NoteForm({
     <form data-typed={typed.typed || undefined} {...(busy && { inert: '' })} onSubmit={submit} onReset={typed.forget} className="space-y-3">
       <TypedBack back={typed.back} failed={typed.failed} restart={() => (typed.restart(), setFailed(null))} changed={changedNote} day={!changedNote && date !== initial.date ? date : undefined} />
       <div className="flex flex-wrap gap-2">
-        <input value={title} onChange={(e) => typed.change({ title: e.target.value })} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
+        <input autoFocus={focus} value={title} onChange={(e) => typed.change({ title: e.target.value })} placeholder={t('Note')} aria-label={t('Note')} required className={`${fieldClass} min-w-40 flex-1 px-2 py-1.5`} />
         <input type="date" value={date} onChange={(e) => typed.change({ date: e.target.value })} aria-label={t('Day')} required className={`${fieldClass} px-2 py-1.5`} />
         <Select label={t('Course')} value={course} onChange={(course) => typed.change({ course })} options={[{ value: '', label: t('No course') }, ...courses.map((c) => ({ value: String(c.id), label: c.name ?? c.course_code ?? '' }))]} />
       </div>

@@ -44,7 +44,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/SubmissionMarks.test.tsx` | A plain submission shows and asks nothing; a redo request, a named school status and a sticker; an unnamed status; sticker emoji. |
 | `components/CoursePace.test.tsx` | Assignments by unit: finished work is faded, as in the list by date. |
 | `components/Teammates.test.tsx` | A group assignment's group: the others with Message links, graded per student or as a group, nothing for a group of one. |
-| `components/TodoCard.test.tsx` | The To do card: missing work in the courses shown, oldest first, with links; none, no section; a note changed in Canvas (and the form kept, with the error, when refused); on a phone, the + in the title row and its form. |
+| `components/TodoCard.test.tsx` | The To do card: missing work in the courses shown, oldest first, with links; none, no section; a note changed in Canvas (and the form kept, with the error, when refused); on a phone, the + in the title row and its form; the focus goes to the first field, and back to the button after Cancel or saving. |
 | `pages/courseCards.test.tsx` | A course's card on the dashboard and in Courses, on a phone and wider: nothing due under the name, the grade beside the code, a hidden total. |
 | `components/TokenExpiry.test.tsx` | The expiry banner: nothing before the last week or without a day, the warning with its link, dismissing, expired, not in extension mode; changing the day in Settings moves the banner. |
 | `components/SyllabusSummary.test.tsx` | The Syllabus tab's course summary: work due (linking into Courseline) and the course's events, by date, those of several whole days with all their days; a list on a phone. |

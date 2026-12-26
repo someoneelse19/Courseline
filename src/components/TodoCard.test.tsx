@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Assignment, Course, PlannerItem } from '../api/types';
+import { answer } from '../test/question';
 import { stubPhone } from '../test/phoneScreen';
 import { dropdown } from '../test/select';
 
@@ -97,6 +98,60 @@ describe('To do: notes', () => {
     await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click());
     expect(host.querySelector('input[aria-label="Note"]')).not.toBeNull();
     expect(host.textContent).toContain('Refused');
+  });
+});
+
+describe('To do: the focus when a note is added', () => {
+  const field = () => host.querySelector<HTMLInputElement>('input[aria-label="Note"]');
+  const button = (name: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === name || b.title === name)!;
+  const press = (name: string) => act(async () => button(name).click());
+  const write = (text: string) => act(async () => type(field()!, text));
+
+  // The + of a phone is in the title's row; there the other button is hidden.
+  describe.each([['a computer', () => {}, 'div.max-md\\:hidden > button'], ['a phone', () => void stubPhone(), 'h2 + button']])('on %s', (_, screen, opener) => {
+    beforeEach(() => {
+      screen();
+      show();
+      act(() => host.querySelector<HTMLButtonElement>(opener)!.click());
+      expect(document.activeElement).toBe(field());
+    });
+    const back = () => expect([field(), document.activeElement]).toEqual([null, host.querySelector(opener)]);
+
+    it('goes from the first field back to the button after Cancel', async () => {
+      await press('Cancel');
+      back();
+    });
+
+    it('after Cancel and its question', async () => {
+      await write('Buy goggles');
+      await press('Cancel');
+      await answer('Discard');
+      back();
+    });
+
+    it('and after saving', async () => {
+      await write('Buy goggles');
+      await press('Add note');
+      expect(api.createPlannerNote).toHaveBeenCalledOnce();
+      back();
+    });
+
+    it('stays where the student went while the note was being saved', async () => {
+      let done = () => {};
+      api.createPlannerNote.mockImplementationOnce(() => new Promise((r) => (done = () => r({}))));
+      const elsewhere = document.body.appendChild(document.createElement('input'));
+      await write('Buy goggles');
+      await press('Add note');
+      elsewhere.focus();
+      await act(async () => done());
+      expect([field(), document.activeElement]).toEqual([null, elsewhere]);
+      elsewhere.remove();
+    });
+  });
+
+  it('is not taken when the dashboard opens', () => {
+    show();
+    expect(document.activeElement).toBe(document.body);
   });
 });
 
