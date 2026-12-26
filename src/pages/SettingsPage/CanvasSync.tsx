@@ -77,7 +77,7 @@ export function CanvasSyncControls({ sync, courseIds }: { sync: ReturnType<typeo
       <label className="flex cursor-pointer items-center gap-3 text-sm">
         <span className="min-w-0 flex-1">
           <span className="font-medium">{t('Keep in step with Canvas')}</span>
-          <span className="block text-xs text-muted">{t('Nicknames (under 60 characters), colors and the order change in Canvas too, so its own pages and app show them.')}</span>
+          <span className="block text-xs text-muted">{t('Nicknames (under 60 characters), colors and the order change in Canvas too.')}</span>
         </span>
         <Switch checked={sync.on} onChange={sync.setOn} />
       </label>

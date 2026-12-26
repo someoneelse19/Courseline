@@ -37,7 +37,7 @@ export function RegionCard() {
   const here = computerTimeZone();
   return (
     <Card title={t('Canvas time zone and language')} action={<OpenCanvasSettings />}>
-      <p className="-mt-1 mb-3 text-sm text-muted">{t('What Canvas uses on its own pages and in its emails. Courseline keeps its own language, in General.')}</p>
+      <p className="-mt-1 mb-3 text-sm text-muted">{t('For Canvas’s own pages and emails. Courseline’s language is in General.')}</p>
       {error ? (
         <ErrorMessage error={error} onRetry={refetch} />
       ) : !data ? (

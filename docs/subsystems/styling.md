@@ -55,6 +55,8 @@
   wrapper that is there only for buttons is not drawn when it has none: its margin alone would make one edge deeper.
   `Spinner` is centred in the space it fills, with the same room above and below it (`py-6`), so the box it is in
   needs nothing more around it.
+- **An explanation under a card's title** says what the student needs to choose, in one or two short sentences: not what the controls
+  already show, nor that a setting is kept in this browser (Settings, General, Export says it once for all). One kept in Canvas says so.
 - **Checkboxes and switches:** `index.css` draws every checkbox and radio button (16 px, the accent color), so give one no
   size or color of its own; at most `mt-0.5` beside text of several lines. A setting that is on or off and changes at once
   is `components/Switch.tsx`, at the right end of its row, and so is on/off in a phone's sheet. What is part of a form, or

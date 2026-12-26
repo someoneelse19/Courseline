@@ -19,7 +19,7 @@ export function LanguagePicker() {
   return (
     <Card title={t('Language')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Saved in this browser. Defaults to your browser’s language.')}
+        {t('Your browser’s language, unless you choose another.')}
       </p>
       <Select label={t('Language')} value={language} onChange={setLanguage} options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} />
     </Card>
@@ -65,7 +65,7 @@ export function ClockSettings() {
         {t('Times look like this: {time}', { time: new Date().toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' })) })}
       </p>
       {clockIsGuessed() && (
-        <p className="mt-1 text-sm text-muted">{t('This browser does not tell Courseline which clock your device uses, so this goes by your time zone and region. If it is wrong, pick one above.')}</p>
+        <p className="mt-1 text-sm text-muted">{t('This browser does not say which clock your device uses, so this is a guess from your region. If it is wrong, pick one above.')}</p>
       )}
     </Card>
   );
@@ -97,7 +97,7 @@ export function SidebarEntries() {
   return (
     <Card title={t('Sidebar')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Choose which items show in the sidebar. A hidden item still opens if you go to its page.')}
+        {t('Choose what the sidebar shows. A hidden page still opens.')}
       </p>
       <div className="-my-2">
         {row(null, t('Dashboard'), t('Always shown.'))}
@@ -123,7 +123,7 @@ export function KeepData() {
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{t('Keep a copy of your courses in this browser')}</span>
           <span className="block text-sm text-muted">
-            {t('Screens open with what they showed last time while the latest loads. The copy is encrypted, never holds your messages, and is deleted after a week or when you log out.')}
+            {t('Screens open with what they last showed. The copy is encrypted, never holds messages, and is deleted after a week or when you log out.')}
           </span>
         </span>
         <Switch
@@ -144,7 +144,7 @@ export function TrustedSites() {
   return (
     <Card title={t('Leaving Courseline')}>
       <p className="-mt-1 mb-3 text-sm text-muted">
-        {t('Before a link takes you to another site, Canvas included, Courseline asks first. These sites open without asking:')}
+        {t('Courseline asks before a link opens another site, Canvas included. These open without asking:')}
       </p>
       {trusted.length === 0 ? (
         <p className="text-sm text-faint">{t('None yet. Tick “Don’t ask again” when Courseline asks to add one.')}</p>
@@ -170,7 +170,7 @@ export function GettingStarted() {
   if (source !== 'token') return null; // as at the first run
   return (
     <Card title={t('Getting started')}>
-      <p className="-mt-1 mb-3 text-sm text-muted">{t('See the tour again, or go through the first setup: your courses, their icons and colors, and how Courseline looks.')}</p>
+      <p className="-mt-1 mb-3 text-sm text-muted">{t('See the tour or the first setup again.')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => openWelcome('tour')} className={buttonClass()}>
           {t('Show me around')}

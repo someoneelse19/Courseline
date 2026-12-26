@@ -36,7 +36,7 @@ export function CourseNotifications() {
   const list = (courses.data ?? []).filter((c) => enabled.data?.[c.id] !== undefined);
   return (
     <Card title={t('Notifications by course')}>
-      <p className="-mt-1 mb-3 text-sm text-muted">{t('A muted course sends you no notifications at all, whatever the settings above say.')}</p>
+      <p className="-mt-1 mb-3 text-sm text-muted">{t('A muted course sends you nothing, whatever you chose above.')}</p>
       {enabled.error ? (
         <ErrorMessage error={enabled.error} onRetry={enabled.refetch} />
       ) : !enabled.data || !courses.data ? (
