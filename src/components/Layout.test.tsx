@@ -151,10 +151,36 @@ describe("a phone's top bar", () => {
   it('says the part of the app where a page has no title there', async () => {
     stubPhone();
     await show();
-    await click(aside().querySelector<HTMLElement>('a[href="/messages"]')!);
+    await click(aside().querySelector<HTMLElement>('a[href="/calendar"]')!);
     await wait(() => !titles().some(([name]) => name === 'Dashboard'));
     expect(bar().textContent).toContain('Courseline');
     expect(bar().querySelector('h1')).toBeNull();
+  });
+
+  it('has the title of Messages and its two buttons over the list, and only says "Messages" over what is opened from it', async () => {
+    const phone = stubPhone();
+    await show();
+    await click(aside().querySelector<HTMLElement>('a[href="/messages"]')!);
+    await wait(() => titles().some(([name]) => name === 'Messages'));
+    const compose = () => bar().querySelector<HTMLElement>('a[href="/messages/new"]');
+    const filter = () => bar().querySelector('button[title="Filter"]');
+    expect([titles(), !!compose(), !!filter()]).toEqual([[['Messages', true]], true, true]);
+    await phone.turn(true);
+    expect([titles(), !!compose(), !!filter()]).toEqual([[['Messages', false]], false, false]);
+    await phone.turn(false);
+    await click(compose()!);
+    await wait(() => titles().some(([name]) => name === 'New message'));
+    expect([titles(), !!compose(), !!filter()]).toEqual([[['New message', false]], false, false]);
+    expect(bar().textContent).toMatch(/^Messages/);
+  });
+
+  it('has no Log out: that is at the end of the menu, and in the bar of a wider screen', async () => {
+    const phone = stubPhone();
+    await show();
+    const places = () => [...host.querySelectorAll('button[title="Log out"]')].map((b) => (bar().contains(b) ? 'bar' : [...aside().querySelectorAll('a, button')].at(-1) === b ? 'end of the menu' : 'elsewhere'));
+    expect(places()).toEqual(['end of the menu']);
+    await phone.turn(true);
+    expect(places()).toEqual(['bar']);
   });
 });
 

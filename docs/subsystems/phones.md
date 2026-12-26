@@ -13,14 +13,16 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
   - In the bar: the title of a page the sidebar opens (`PageTitle`), and a course's name and grade (`CourseTitle`: a long
     name is cut, never the grade). The page still draws its title, inside `BarTitle`, so it comes and goes with it.
   - In the page: the name of what is inside those (an assignment, a post, a folder, a group, a community), with its way
-    back. The bar then says the part of the app (`barName` in `Header.tsx`), as it does while a page loads, and
-    "Courseline" over Messages and the calendar, which have their own title just below. That is never an `<h1>`: a page has one.
+    back, and an open conversation. The bar then says the part of the app (`barName` in `Header.tsx`), as it does while a
+    page loads, and "Courseline" over the calendar, which has its own title just below. That is never an `<h1>`: a page has one.
     The calendar's is the month, the day or the event; its year, list and search, and an event
     that is loading or gone, have one for screen readers only.
   - A course that is loading or failed is named as in the sidebar.
-  - A page's main buttons, one or two, can go in the bar too (`BarAction`: New group; My files' + and Open in Canvas). Only buttons:
+  - A page's main buttons, one or two, can go in the bar too (`BarAction`: New group; My files' + and Open in Canvas; the filter and New
+    message of Messages, while its list is shown). Only buttons:
     turning the phone draws them anew, so a form they open stays in the page.
   - A course's tabs start right under the bar, where they stick.
+  - **Log out** is not in the bar but at the end of the menu, under Settings, and always asks first (`LogoutButton`).
 - **The way back is an arrow on the title's line** (`BackRow`), named for a screen reader by where it goes: the screen the
   student came from, as everywhere. It can be tapped 44 px high and wide. With no title to stand beside (loading, an
   error, a Grades screen) `BackLink` keeps its words.

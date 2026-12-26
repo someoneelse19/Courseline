@@ -8,7 +8,7 @@ import { ErrorMessage, Spinner, linkClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { conversationsKey, useConversations, useLoadOlderConversations, useCourseColors, useCourses, useVisibleCourses } from '../../hooks/useCanvasData';
 import { useNarrowList, usePhone } from '../../hooks/usePhone';
-import { chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
+import { chatFaces, chatName, mergeFolders, listTime, otherPeople, peopleLabel, splitQuote, correspondents, MAIL_VIEWS, mailFilter, searchConversations, type MailView } from '../../lib/messages';
 import { t } from '../../i18n';
 import { ListFilter } from './ListFilter';
 import type { RowSide } from '../../lib/swipeMotion';
@@ -26,7 +26,7 @@ export interface ListChoice {
   query: string;
 }
 
-/** The filter menu (folders, course, person): beside the search box, or in the title row on a phone. */
+/** The filter menu (folders, course, person): beside the search box, or in the top bar on a phone. */
 export function ListFilterMenu({ choice, onChoice }: { choice: ListChoice; onChoice: (c: ListChoice) => void }) {
   const { source, user } = useAuth();
   const meId = user ? Number(user.id) : null;
@@ -111,14 +111,14 @@ export function ConversationList({ openId, choice }: { openId: number | null; ch
               className={`${rowClass} ${active ? 'bg-accent-50 dark:bg-accent-950' : 'hover:bg-fill'}`}
             >
               {unread && <UnreadDot />}
-              <Avatar name={chatName(c, people)} contextCode={c.context_code} />
+              <Avatar name={chatFaces(people)} contextCode={c.context_code} />
               <span className="min-w-0 flex-1">
-                {/* Named like a group chat: the subject, with who it is with underneath. */}
+                {/* Named like a group chat: the subject, with who it is with underneath; with no subject, only who. */}
                 <span className="flex items-baseline justify-between gap-2">
                   <span className={`truncate text-sm ${unread ? 'font-semibold' : 'font-medium'}`}>{chatName(c, people)}</span>
                   <span className="shrink-0 text-xs text-muted">{listTime(c.last_message_at)}</span>
                 </span>
-                <span className={`block truncate text-xs ${unread ? 'font-semibold text-label' : 'text-muted'}`}>{peopleLabel(people)}</span>
+                {c.subject?.trim() && <span className={`block truncate text-xs ${unread ? 'font-semibold text-label' : 'text-muted'}`}>{peopleLabel(people)}</span>}
                 <span className="flex items-center gap-2">
                   <span className="truncate text-xs text-muted">{splitQuote(c.last_message ?? '').text}</span>
                   {c.starred && <span title={t('Starred')} className="ml-auto shrink-0 text-amber-500"><UiIcon name="star" className="h-3 w-3 fill-current" /></span>}

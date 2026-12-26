@@ -12,11 +12,11 @@ import { ViewportReadout } from './ViewportReadout';
 
 /**
  * What the bar of a phone says while the page has no title in it: the part of the app it is in (a page still loading, a
- * group or a community, whose own name is in the page). Messages and the calendar have their titles right under the bar.
+ * group or a community, whose own name is in the page; a conversation). The calendar has its title right under the bar.
  */
 function barName(pathname: string): string {
   const area = pathname.split('/')[1];
-  const name = area && area !== 'messages' && area !== 'calendar' ? placeName(`/${area}`, pathname) : null;
+  const name = area && area !== 'calendar' ? placeName(`/${area}`, pathname) : null;
   return !name || name === t('Back') ? 'Courseline' : name;
 }
 
@@ -58,11 +58,8 @@ export function Header({ menuOpen, menuButton, onMenu }: { menuOpen: boolean; me
       {readout && <ViewportReadout />}
       <div ref={bar?.setAction} className="flex shrink-0 items-center gap-2 empty:hidden" />
       <span className="hidden text-sm text-muted sm:inline">{user?.short_name ?? user?.name}</span>
-      {/* On a phone, only its icon. */}
-      <LogoutButton className={`${buttonClass('secondary', 'sm')} max-md:h-8 max-md:w-8 max-md:bg-transparent max-md:p-0 max-md:text-muted`}>
-        <UiIcon name="logOut" className="h-5 w-5 md:hidden" />
-        <span className="max-md:sr-only">{t('Log out')}</span>
-      </LogoutButton>
+      {/* On a phone at the bottom of the menu (Sidebar.tsx). */}
+      {!phone && <LogoutButton className={buttonClass('secondary', 'sm')} />}
     </header>
   );
 }

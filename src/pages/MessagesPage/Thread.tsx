@@ -10,7 +10,7 @@ import { TypedBack } from '../../components/TypedBack';
 import { buttonClass, ErrorMessage, iconButtonClass, Spinner } from '../../components/ui';
 import { useApi, useAuth } from '../../context/AuthContext';
 import { useConversation, useConversations, useSignature } from '../../hooks/useCanvasData';
-import { chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, withSignature, type QuotedMessage, type ConversationAction } from '../../lib/messages';
+import { chatFaces, chatName, linkify, listTime, otherPeople, peopleLabel, splitQuote, threadDays, withQuote, withSignature, type QuotedMessage, type ConversationAction } from '../../lib/messages';
 import { t } from '../../i18n';
 import { inTurn, useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
@@ -70,22 +70,20 @@ function MessageAttachments({ list, mine }: { list: MessageAttachment[]; mine: b
 
 /**
  * The top of the pane: the way back, and the conversation's name (its subject), as in a group chat, with who and which
- * course below. While it loads, and when it cannot be loaded, `conversation` is the list's copy, or undefined where the
+ * course below (only the course when it has no subject: who is then its name). While it loads, and when it cannot be loaded, `conversation` is the list's copy, or undefined where the
  * list has none: everything keeps its place, so nothing jumps when the conversation arrives. `children`: its actions.
  */
 function ThreadHeader({ conversation: c, meId, children }: { conversation: Conversation | undefined; meId: number | null; children: ReactNode }) {
   const { user } = useAuth();
   const people = c ? otherPeople(c, meId, user?.name) : [];
+  const below = c ? [c.subject?.trim() && peopleLabel(people), c.context_name].filter(Boolean).join(' · ') : '\u00a0';
   return (
     <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2">
       <BackArrow />
-      {c ? <Avatar name={chatName(c, people)} contextCode={c.context_code} /> : <span aria-hidden className="h-9 w-9 shrink-0 rounded-full bg-fill-strong" />}
+      {c ? <Avatar name={chatFaces(people)} contextCode={c.context_code} /> : <span aria-hidden className="h-9 w-9 shrink-0 rounded-full bg-fill-strong" />}
       <div className="min-w-0 flex-1">
         <PaneTitle className="truncate text-lg font-semibold leading-tight max-md:text-base">{c ? chatName(c, people) : t('Conversation')}</PaneTitle>
-        <p className="truncate text-xs text-muted">
-          {c ? peopleLabel(people) : '\u00a0'}
-          {c?.context_name ? ` · ${c.context_name}` : ''}
-        </p>
+        {below && <p className="truncate text-xs text-muted">{below}</p>}
       </div>
       {children}
     </header>

@@ -47,6 +47,7 @@ export const pt: Record<string, string> = {
   'Grades': 'Notas',
   'Toggle menu': 'Mostrar ou ocultar o menu',
   'Log out': 'Sair',
+  'Log out of Courseline?': 'Sair do Courseline?',
   'Dashboard': 'Painel',
   'All assignments': 'Todas as tarefas',
   'Settings': 'Configurações',
