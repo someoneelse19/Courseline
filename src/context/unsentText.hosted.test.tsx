@@ -6,6 +6,7 @@ import App from '../App';
 import { fakeCanvasAnswer, lab, routes, syllabus } from '../test/fakeCanvas';
 import { json } from '../test/fakeFetch';
 import { act, bodyEnded, it } from '../test/oneAtATime';
+import { settled, watchRequests } from '../test/settled';
 import { choose, dropdown } from '../test/select';
 import { installHosted, PROXY, SCHOOL, testKey, type Hosted } from '../test/hostedProxy';
 import { forgetCookieKey, setKeyStore } from '../lib/tokenVault';
@@ -39,15 +40,7 @@ const essayTypes: string[] = [];
 let refuse: number | null; // Canvas's own answer to a write
 
 const pause = (ms: number) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
-let asking = { now: 0 }; // requests on their way; each test its own, as one may still have some when the next begins
-/** Until nothing is loading or on its way any more, seen twice in a row: how long that takes depends on the computer. */
-const settle = async () => {
-  await pause(40);
-  for (let i = 0, quiet = 0; i < 400 && quiet < 2; i++) {
-    quiet = asking.now || el.querySelector('.animate-spin, .animate-pulse') ? 0 : quiet + 1;
-    await pause(20);
-  }
-};
+const settle = () => settled(pause, () => [...el.querySelectorAll('.animate-spin, .animate-pulse')].map((s) => `a spinner (${s.getAttribute('aria-label') ?? s.className})`));
 /** What `find` gives, once it is there: a screen's code may still be loading, which nothing on the page shows. */
 const until = async <T,>(find: () => T | null | undefined, what: string): Promise<T> => {
   for (let i = 0; i < 500; i++) {
@@ -165,16 +158,7 @@ beforeEach(async () => {
     const body = more[url.pathname] ?? fakeCanvasAnswer(url);
     return body === undefined ? json([]) : json(body);
   });
-  const proxied = globalThis.fetch;
-  const mine = (asking = { now: 0 });
-  vi.stubGlobal('fetch', async (...of: Parameters<typeof fetch>) => {
-    mine.now++;
-    try {
-      return await proxied(...of);
-    } finally {
-      mine.now--;
-    }
-  });
+  watchRequests();
   h.env = { TOKEN_KEY: testKey(7) };
   await otherTab.signsIn(SAM);
 });
@@ -246,7 +230,6 @@ describe.each(each)('%s', (_name, place) => {
     expect(text() + [...document.querySelectorAll('textarea')].map((b) => b.value).join()).not.toContain(TEXT);
     expect(writes()).toEqual([]);
     await otherTab.logsOut();
-    if (button('Refresh')) await press('Refresh');
     if (!atForm()) await press('Log out');
     await signIn(SAM);
     expect(place.there()).toBe(TEXT);
@@ -527,7 +510,8 @@ describe('a request', () => {
     await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Send')!.click());
     await otherTab.logsOut();
     await otherTab.signsIn(ANA);
-    if (button('Refresh')) await press('Refresh');
+    await press('Mark as unread'); // asks Canvas, and so finds out
+    expect(text()).toContain('Another student signed in in another tab');
     await act(async () => wake());
     await settle();
     expect(writes()).toEqual([]);

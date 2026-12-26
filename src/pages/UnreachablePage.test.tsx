@@ -71,10 +71,22 @@ afterEach(() => {
   forgetCookieKey();
 });
 
+const realTimeout = setTimeout; // the tests replace it
 /** In small steps: React draws, and sets its next timers, at the end of each. */
 const wait = async (ms: number) => {
   for (let left = ms; left > 0; left -= 250) await act(async () => void (await vi.advanceTimersByTimeAsync(Math.min(left, 250))));
   await act(() => new Promise((r) => setImmediate(r))); // the browser's cryptography is not on the fake clock
+};
+/** Until `test` holds: how long an answer takes to be read depends on the computer. The clock of the tests hardly moves. */
+const until = async (test: () => boolean, what: string) => {
+  for (let i = 0; i < 300; i++) {
+    if (test()) return;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+      await new Promise((r) => realTimeout(r, 10));
+    });
+  }
+  throw new Error(`Never: ${what}. The page says: ${host.textContent}`);
 };
 const open = async (first: Answer, at = '/courses') => {
   answer = first;
@@ -106,6 +118,7 @@ const lookAgain = () => act(async () => void document.dispatchEvent(new Event('v
 const here = () => host.textContent!.includes('You are still signed in');
 const form = () => !!host.querySelector('input[type=password]');
 const inApp = () => !!host.querySelector('nav');
+const rejected = () => !!host.querySelector('[role=alert]')?.textContent?.includes('Canvas rejected the token');
 const type = (el: HTMLInputElement, value: string) =>
   act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
@@ -201,8 +214,7 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     await press('Try again');
     answer = 'ok';
     await act(async () => late[0](json(routes[PROFILE])));
-    await wait(20);
-    expect(inApp()).toBe(true);
+    await until(inApp, 'the app');
     expect(address).toBe('/courses');
     await wait(20_000);
     expect(inApp()).toBe(true); // the other try's limit says nothing any more
@@ -240,8 +252,7 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     await type(token, 'New');
     token.focus();
     await act(async () => late[0](answers.expired() as Response));
-    await wait(20);
-    expect(host.querySelector('[role=alert]')!.textContent).toContain('Canvas rejected the token');
+    await until(rejected, 'the form with the reason');
     expect([url.isConnected, url.value, token.value, document.activeElement]).toEqual([true, 'https://other.test', 'New', token]);
     expect(button('Back')).toBeUndefined(); // no saved token to go back to
     answer = 'ok';
@@ -253,9 +264,8 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     await open('hangs');
     await wait(16_000);
     await act(async () => late[0](answers.expired() as Response));
-    await wait(20);
+    await until(rejected, 'the form with the reason');
     expect(form()).toBe(true);
-    expect(host.querySelector('[role=alert]')!.textContent).toContain('Canvas rejected the token');
   });
 
   it('a typed token that gets no answer: the form with the error after the same time', async () => {
@@ -271,8 +281,7 @@ describe('opening the app when Canvas cannot be asked about the saved token', ()
     expect(host.querySelector('[role=alert]')!.textContent).toContain('Could not reach Canvas');
     answer = 'ok';
     await act(async () => late[0](json(routes[PROFILE])));
-    await wait(20);
-    expect(inApp()).toBe(true);
+    await until(inApp, 'the app');
   });
 
   it('waits a minute after the rate limit', async () => {
