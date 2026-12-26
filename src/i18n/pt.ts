@@ -56,7 +56,7 @@ export const pt: Record<string, string> = {
   'Welcome, {name}': 'Olá, {name}',
   'Welcome': 'Olá',
   'Upcoming assignments': 'Próximas tarefas',
-  'Nothing due soon.': 'Nada para entregar em breve.',
+  'Nothing due soon.': 'Nada a entregar em breve.',
   'View all': 'Ver todos',
   'No courses to show.': 'Não há cursos para mostrar.',
   'Canvas address': 'Endereço do Canvas',

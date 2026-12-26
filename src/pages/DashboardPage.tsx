@@ -2,12 +2,14 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course } from '../api/types';
 import { MiniRing } from '../components/GradeCard';
+import { UiIcon } from '../components/icons';
 import { TodoCard } from '../components/TodoCard';
 import { ActivityCard } from '../components/ActivityCard';
 import { NoCourses } from '../components/NoCourses';
 import { cardClass, EmptyState, ErrorMessage, PageTitle, Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAssignmentGroups, useCourseColors, useVisibleCourses } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { upcomingOf } from '../lib/assignmentState';
 import { formatDue, getGrade, totalHidden } from '../lib/format';
 import { courseLetter, lettersOnly } from '../lib/letterGrades';
@@ -15,7 +17,8 @@ import { t } from '../i18n';
 
 // The dashboard: one card per chosen course, two to a row. Each has the course's grade ring (in its color, leading to
 // its Grades screen) and name on top, and its next assignments below (each leading to the assignment); a click
-// anywhere else on the card leads to the course. Kept plain on purpose:
+// anywhere else on the card leads to the course. On a phone the list has no heading, and a course with nothing due says so
+// under its name, in one short card. Kept plain on purpose:
 // the full grade card, with the class's statistics, is on each course's Grades screen.
 
 /** How many upcoming assignments a card lists before "+N more". */
@@ -50,6 +53,7 @@ export function DashboardPage() {
 }
 
 function CourseCard({ course: c }: { course: Course }) {
+  const phone = usePhone();
   const colorOf = useCourseColors();
   const groups = useAssignmentGroups(c.id);
   // From the course's assignment groups: the request the Grades screen shares, and one that works in courses whose
@@ -62,6 +66,8 @@ function CourseCard({ course: c }: { course: Course }) {
   const hasGrade = letter === undefined ? score != null : !!letter;
   const ring = totalHidden(c) ? null : <MiniRing score={score} letter={letter} color={colorOf(c.id)} large />;
   const name = c.name ?? c.course_code ?? `Course ${c.id}`;
+
+  const nothingDue = upcoming?.length === 0;
 
   // The whole card is the course's link (its name's link stretched over the card, after:inset-0); the ring, each
   // assignment and "+N more" sit above it (relative z-10) as links of their own, each with its own hover.
@@ -80,24 +86,30 @@ function CourseCard({ course: c }: { course: Course }) {
         ) : (
           ring
         )}
-        <h2 className="min-w-0 text-lg font-semibold">
-          <Link to={`/courses/${c.id}`} title={name} className="block truncate after:absolute after:inset-0 after:rounded-xl">
-            {name}
-          </Link>
-        </h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold">
+            <Link to={`/courses/${c.id}`} title={name} className="block truncate after:absolute after:inset-0 after:rounded-xl">
+              {name}
+            </Link>
+          </h2>
+          {phone && nothingDue && <EmptyState>{t('Nothing due soon.')}</EmptyState>}
+        </div>
+        <UiIcon name="chevronRight" className="-mx-1 h-4 w-4 shrink-0 text-faint md:hidden" />
       </div>
 
-      <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">{t('Upcoming assignments')}</h3>
+      <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted max-md:sr-only">{t('Upcoming assignments')}</h3>
       {groups.error ? (
-        <div className={above}>
+        <div className={`${above} max-md:mt-3`}>
           <ErrorMessage error={groups.error} onRetry={groups.refetch} />
         </div>
       ) : !upcoming ? (
-        <Spinner />
-      ) : upcoming.length === 0 ? (
-        <EmptyState>{t('Nothing due soon.')}</EmptyState>
+        <div className="max-md:mt-3">
+          <Spinner />
+        </div>
+      ) : nothingDue ? (
+        !phone && <EmptyState>{t('Nothing due soon.')}</EmptyState>
       ) : (
-        <ul className="-mx-2 -mb-2 space-y-0.5">
+        <ul className="-mx-2 -mb-2 space-y-0.5 max-md:mt-2">
           {upcoming.slice(0, SHOWN).map((a) => (
             <li key={a.id}>
               <Link
