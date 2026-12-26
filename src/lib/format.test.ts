@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Course } from '../api/types';
 import { setLanguage } from '../i18n';
-import { courseIdFromContext, formatAgoShort, formatBytes, formatDifference, formatGrade, formatGradeText, formatNumber, formatPercent, formatPoints, getGrade, totalHidden } from './format';
+import { courseIdFromContext, formatAgoShort, formatBytes, formatDay, formatDays, formatDifference, formatGrade, formatGradeText, formatNumber, formatPercent, formatPoints, getGrade, totalHidden } from './format';
 
 const course = (enrollments: Course['enrollments']): Course => ({ id: 1, name: 'C', enrollments });
 
@@ -69,5 +69,20 @@ describe('the decimal mark', () => {
   it.each(['es', 'pt'] as const)('is a comma in %s, with the same decimals and no thousands separator', (language) => {
     setLanguage(language);
     expect(shown()).toEqual(['1234,5', '85,0', '70,0%', '—', '−0,5', '7,2', '8', '70,0 MB', '92,4% (A-)', '85,5%', 'B.']);
+  });
+});
+
+describe('days', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it('have their year only when it is not this one, or when asked for', () => {
+    vi.useFakeTimers({ now: new Date(2026, 9, 5) });
+    expect(formatDay('2026-09-20T12:00:00Z')).toBe('Sep 20');
+    expect(formatDay('2025-09-20T12:00:00Z')).toBe('Sep 20, 2025');
+    expect(formatDay('2026-09-20T12:00:00Z', true)).toBe('Sep 20, 2026');
+    expect(formatDay(null)).toBe('');
+    expect(formatDays('2026-09-20T12:00:00Z', '2026-10-13T12:00:00Z')).toBe('Sep 20 – Oct 13');
+    expect(formatDays('2026-09-20T12:00:00Z', '2027-01-13T12:00:00Z')).toBe('Sep 20, 2026 – Jan 13, 2027');
+    expect(formatDays('2026-09-20T12:00:00Z', '2026-09-20T18:00:00Z')).toBe('Sep 20');
   });
 });

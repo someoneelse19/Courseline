@@ -77,7 +77,7 @@ export function Timeline({ days, scroll }: { days: string[]; scroll: SharedScrol
   return (
     <div className="flex h-full flex-col">
       <div className="flex max-h-[34%] shrink-0 overflow-y-auto border-b border-separator [&:not(:has(button))]:hidden">
-        <span className="w-12 shrink-0 py-1.5 pr-1.5 text-right text-[10px] leading-tight text-muted">{t('all day')}</span>
+        <span className="w-12 shrink-0 py-1.5 pr-1.5 pl-2 text-right text-[10px] leading-tight text-muted">{t('all day')}</span>
         <div className={`grid min-w-0 flex-1 ${columns} divide-x divide-separator`}>
           {days.map((d) => (
             <AllDay key={d} day={d} />
@@ -185,7 +185,7 @@ export function DaysTimeline({ days, shown, scroll }: { days: string[]; shown: s
         {strip('', (d) => dayText(d, { weekday: 'short', month: 'short', day: 'numeric' }))}
       </div>
       <div className="flex max-h-[34%] shrink-0 overflow-y-auto border-b border-separator [&:not(:has(button))]:hidden">
-        <span className="w-12 shrink-0 py-1.5 pr-1.5 text-right text-[10px] leading-tight text-muted">{t('all day')}</span>
+        <span className="w-12 shrink-0 py-1.5 pr-1.5 pl-2 text-right text-[10px] leading-tight text-muted">{t('all day')}</span>
         {strip('items-stretch', (d) => <AllDay day={d} />)}
       </div>
       <div ref={area} className="relative min-h-0 flex-1 overflow-y-auto [touch-action:pan-y]">

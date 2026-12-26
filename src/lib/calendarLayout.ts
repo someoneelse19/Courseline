@@ -66,13 +66,16 @@ export interface Placed {
   /** Its first and last day are in this week (a bar has a round end there). */
   starts: boolean;
   ends: boolean;
+  /** Its name takes two lines: this one and the next. */
+  tall?: boolean;
 }
 
 /**
  * One week's items on lines, for days with room for `lines` of them: a bar keeps one line across its days, and the rest
- * fill the free lines of their day. A day with more than fit keeps its last line for "`more[i]` more".
+ * fill the free lines of their day. A day with more than fit keeps its last line for "`more[i]` more". In a day with
+ * lines to spare, a name that is `long` takes two, from the top down; no item gives up its place for it.
  */
-export function weekLines(items: readonly CalItem[], week: readonly string[], lines: number): { placed: Placed[]; more: number[] } {
+export function weekLines(items: readonly CalItem[], week: readonly string[], lines: number, long: (item: CalItem) => boolean = () => false): { placed: Placed[]; more: number[] } {
   const taken: Set<number>[] = week.map(() => new Set());
   const all: Placed[] = [];
   const place = (item: CalItem, from: number, to: number) => {
@@ -95,7 +98,23 @@ export function weekLines(items: readonly CalItem[], week: readonly string[], li
   const over = taken.map((day) => Math.max(-1, ...day) >= lines);
   const cut = (p: Placed) => p.line >= lines || (p.line === lines - 1 && over.slice(p.from, p.to + 1).some(Boolean));
   const more = week.map((_, i) => all.filter((p) => cut(p) && p.from <= i && i <= p.to).length);
-  return { placed: all.filter((p) => !cut(p)), more };
+  const placed = all.filter((p) => !cut(p));
+  week.forEach((_, i) => {
+    if (more[i]) return;
+    const day = placed.filter((p) => p.from <= i && i <= p.to);
+    const bars = new Set(day.filter((p) => p.item.bar).map((p) => p.line));
+    const names = day.filter((p) => !p.item.bar).sort((a, b) => a.line - b.line);
+    let spare = lines - bars.size - names.length;
+    let line = 0;
+    for (const p of names) {
+      while (bars.has(line)) line++;
+      p.line = line;
+      p.tall = spare > 0 && line + 1 < lines && !bars.has(line + 1) && long(p.item);
+      if (p.tall) spare--;
+      line += p.tall ? 2 : 1;
+    }
+  });
+  return { placed, more };
 }
 
 export interface Block {

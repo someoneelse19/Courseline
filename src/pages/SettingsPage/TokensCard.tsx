@@ -73,8 +73,8 @@ function TokenRow({ token: k, inUse, sure, onDeleted }: { token: CanvasToken; in
           <p className="text-xs text-muted">
             {[
               k.purpose?.trim() ? k.visible_token : null,
-              k.expires_at ? (expired ? t('Expired {date}', { date: formatDay(k.expires_at) }) : t('Expires {date}', { date: formatDay(k.expires_at) })) : t('Never expires'),
-              k.last_used_at ? t('Last used {date}', { date: formatDay(k.last_used_at) }) : t('Never used'),
+              k.expires_at ? (expired ? t('Expired {date}', { date: formatDay(k.expires_at, true) }) : t('Expires {date}', { date: formatDay(k.expires_at, true) })) : t('Never expires'),
+              k.last_used_at ? t('Last used {date}', { date: formatDay(k.last_used_at, true) }) : t('Never used'),
             ]
               .filter(Boolean)
               .join(' · ')}

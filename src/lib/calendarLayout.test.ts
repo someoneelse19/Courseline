@@ -66,6 +66,32 @@ describe('weekLines', () => {
   });
 });
 
+describe('a long name in a month', () => {
+  const day = (items: ReturnType<typeof calItems>, n: number) => {
+    const { placed, more } = weekLines(items, week, n, (i) => i.title.startsWith('Long'));
+    return { more: more[1], placed: placed.map((p) => `${p.item.title}:${p.line}${p.tall ? '+' : ''}`).sort() };
+  };
+  const three = () => [event('Long A', at(6, 8), at(6, 9)), event('B', at(6, 9), at(6, 10)), event('Long C', at(6, 10), at(6, 11))];
+
+  it('takes two lines only with lines to spare, from the top down', () => {
+    expect(day(calItems(data(three())), 5)).toEqual({ more: 0, placed: ['B:2', 'Long A:0+', 'Long C:3+'] });
+    expect(day(calItems(data(three())), 4)).toEqual({ more: 0, placed: ['B:2', 'Long A:0+', 'Long C:3'] });
+    expect(day(calItems(data(three())), 3)).toEqual({ more: 0, placed: ['B:1', 'Long A:0', 'Long C:2'] });
+    expect(day(calItems(data(three())), 2)).toEqual({ more: 2, placed: ['Long A:0'] });
+  });
+
+  it('leaves a bar where it is', () => {
+    expect(day(calItems(data([event('Trip', at(6), at(9)), ...three()])), 9).placed).toEqual(['B:3', 'Long A:1+', 'Long C:4+', 'Trip:0']);
+    // A gap of one line above a bar is not enough for two.
+    const under = [event('First', at(5), at(7)), event('Second', at(5), at(8)), event('Long A', at(7, 8), at(7, 9))];
+    const { placed } = weekLines(calItems(data(under)), week, 9, (i) => i.title.startsWith('Long'));
+    const bars = placed.filter((p) => p.item.bar && p.from <= 2 && p.to >= 2).map((p) => p.line);
+    const name = placed.find((p) => p.item.title === 'Long A')!;
+    expect(bars).not.toContain(name.line);
+    if (name.tall) expect(bars).not.toContain(name.line + 1);
+  });
+});
+
 describe('dayBlocks', () => {
   const blocks = (events: CalendarEvent[], day: number) => dayBlocks(calItems(data(events)), key(day)).map((b) => [b.item.title, b.top, b.bottom, `${b.column}/${b.columns}`]);
 

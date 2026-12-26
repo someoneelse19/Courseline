@@ -3,31 +3,35 @@ import { t } from '../../i18n';
 import { dateKey } from '../../lib/calendar';
 import { weekLines, type CalItem } from '../../lib/calendarLayout';
 import { dayMark } from './dayMark';
-import { Bar, dayLabel, Line, type OpenItem } from './pieces';
+import { Bar, dayLabel, Line, lineIsCut, type OpenItem } from './pieces';
 
 /** The height of one line of a day, with its gap, and of the row the day's number is in (px). */
 const LINE = 20;
 const TOP = 28;
 
-/** How many lines fit in a week, from the height the month has. */
+/** How many lines fit in a week, from the height the month has, and how wide a day's line is (0: not known). */
 function useLines(weeks: number) {
   const ref = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState(4);
+  const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const measure = () => setLines(Math.max(1, Math.floor((el.clientHeight / weeks - TOP - 2) / LINE)));
+    const measure = () => {
+      setLines(Math.max(1, Math.floor((el.clientHeight / weeks - TOP - 2) / LINE)));
+      setWidth(el.clientWidth / 7 - 7);
+    };
     const sizes = new ResizeObserver(measure);
     sizes.observe(el);
     measure();
     return () => sizes.disconnect();
   }, [weeks]);
-  return { ref, lines };
+  return { ref, lines, width };
 }
 
 /**
- * A month in weeks, filling the height it is given. A day shows what fits, then "3 more", which opens the day, as does
- * its number. A click marks a day (`onClick`); a double click on it starts an event.
+ * A month in weeks, filling the height it is given. A day shows what fits, a long name on two lines where
+ * there is room to spare, then "3 more", which opens the day, as does its number. A click marks a day (`onClick`); a double click on it starts an event.
  */
 export function MonthView({
   days,
@@ -53,7 +57,7 @@ export function MonthView({
   onNew: (day: string, at: DOMRect) => void;
 }) {
   const weeks = Array.from({ length: days.length / 7 }, (_, i) => days.slice(i * 7, i * 7 + 7));
-  const { ref, lines } = useLines(weeks.length);
+  const { ref, lines, width } = useLines(weeks.length);
   const today = dateKey(new Date());
   const weekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
   return (
@@ -68,7 +72,7 @@ export function MonthView({
       <div ref={ref} className="flex min-h-0 flex-1 flex-col">
         {weeks.map((week) => {
           const keys = week.map(dateKey);
-          const { placed, more } = weekLines(items, keys, lines);
+          const { placed, more } = weekLines(items, keys, lines, (item) => lineIsCut(item, width));
           return (
             <div key={keys[0]} className="relative grid min-h-0 flex-1 grid-cols-7 border-b border-separator last:border-b-0">
               {week.map((d, i) => {
@@ -104,10 +108,10 @@ export function MonthView({
                 {placed.map((p) => (
                   <div
                     key={p.item.key}
-                    className={`pointer-events-auto absolute h-[18px] ${p.item.bar ? '' : week[p.from].getMonth() !== month ? 'opacity-50' : ''}`}
+                    className={`pointer-events-auto absolute ${p.tall ? 'h-[38px]' : 'h-[18px]'} ${p.item.bar ? '' : week[p.from].getMonth() !== month ? 'opacity-50' : ''}`}
                     style={{ top: p.line * LINE, left: `calc(${(p.from / 7) * 100}% + ${p.starts ? 3 : 0}px)`, right: `calc(${((6 - p.to) / 7) * 100}% + ${p.ends ? 4 : 1}px)` }}
                   >
-                    {p.item.bar ? <Bar item={p.item} starts={p.starts} ends={p.ends} open={openKey === p.item.key} onOpen={onOpen} /> : <Line item={p.item} open={openKey === p.item.key} onOpen={onOpen} />}
+                    {p.item.bar ? <Bar item={p.item} starts={p.starts} ends={p.ends} open={openKey === p.item.key} onOpen={onOpen} /> : <Line item={p.item} tall={p.tall} open={openKey === p.item.key} onOpen={onOpen} />}
                   </div>
                 ))}
                 {more.map(

@@ -1,12 +1,17 @@
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Assignment } from '../api/types';
+import { useAuth } from '../context/AuthContext';
 import { useModules } from '../hooks/useCanvasData';
+import { useNewFeedbackKind, type NewFeedbackKind } from '../hooks/useReadState';
 import { FADED_NAME, isDone } from '../lib/assignmentState';
-import { formatDay, formatDue } from '../lib/format';
+import { startFeedbackRecord } from '../lib/feedback';
+import { formatDays, formatDue } from '../lib/format';
 import { paceOf, type PaceUnit } from '../lib/pace';
 import { t, tc, tn } from '../i18n';
 import { assignmentStatus } from './AssignmentList';
 import { Disclosure } from './icons';
+import { NewLabels } from './NewLabels';
 import { EmptyState, ErrorMessage, Spinner } from './ui';
 
 /**
@@ -15,6 +20,11 @@ import { EmptyState, ErrorMessage, Spinner } from './ui';
  */
 export function CoursePace({ courseId, assignments }: { courseId: number; assignments: Assignment[] }) {
   const modules = useModules(courseId);
+  const { user } = useAuth();
+  const courseIds = useMemo(() => [courseId], [courseId]);
+  const kindOf = useNewFeedbackKind(user?.id, courseIds);
+  // As the list by date does: what is graded at the first visit is not "new".
+  useEffect(() => startFeedbackRecord(courseIds), [courseIds]);
   // A course that hides its units still has dates: everything is then in one group.
   if (!modules.data && !modules.error) return <Spinner />;
   const pace = paceOf(modules.data ?? [], assignments, modules.data?.length ? t('Not in a unit') : t('All work'));
@@ -50,22 +60,33 @@ export function CoursePace({ courseId, assignments }: { courseId: number; assign
       </div>
       <div className="-mb-3 divide-y divide-separator border-t border-separator">
         {pace.units.map((u) => (
-          <Unit key={u.id ?? 'other'} unit={u} courseId={courseId} />
+          <Unit key={u.id ?? 'other'} unit={u} courseId={courseId} kindOf={kindOf} />
         ))}
       </div>
     </div>
   );
 }
 
-function Unit({ unit: u, courseId }: { unit: PaceUnit; courseId: number }) {
+/** The dot of something new, as in the list by date. */
+const NEW_DOT = 'h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400';
+
+function Unit({ unit: u, courseId, kindOf }: { unit: PaceUnit; courseId: number; kindOf: (a: Assignment) => NewFeedbackKind | null }) {
   const complete = u.done === u.work.length;
-  const dates = !u.from ? t('No due dates') : formatDay(u.from) === formatDay(u.to) ? formatDay(u.from) : `${formatDay(u.from)} – ${formatDay(u.to)}`;
+  const dates = !u.from ? t('No due dates') : formatDays(u.from, u.to);
   return (
     <details open={!complete} className="group py-2">
       <summary className="flex cursor-pointer list-none items-center gap-2 py-1 [&::-webkit-details-marker]:hidden">
         <Disclosure />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{u.name}</span>
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <span className="truncate">{u.name}</span>
+            {/* A finished unit is closed, and that is where new grades are. */}
+            {u.work.some(kindOf) && (
+              <span className={NEW_DOT} title={t('New feedback')}>
+                <span className="sr-only">{t('New feedback')}</span>
+              </span>
+            )}
+          </span>
           <span className="block text-xs text-muted">{dates}</span>
         </span>
         <span className={`shrink-0 text-xs ${u.missing ? 'font-medium text-red-700 dark:text-red-400' : complete ? 'text-green-700 dark:text-green-400' : 'text-muted'}`}>
@@ -75,13 +96,18 @@ function Unit({ unit: u, courseId }: { unit: PaceUnit; courseId: number }) {
       <ul className="ml-6 mt-1">
         {u.work.map((a) => {
           const st = assignmentStatus(a);
+          const kind = kindOf(a);
           return (
             <li key={a.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
               <div className="min-w-0">
-                <Link to={`/courses/${courseId}/assignments/${a.id}`} className={`block truncate hover:underline ${isDone(a) ? FADED_NAME : 'font-medium'}`}>
-                  {a.name}
+                <Link to={`/courses/${courseId}/assignments/${a.id}`} className={`flex items-center gap-2 hover:underline ${isDone(a) ? FADED_NAME : 'font-medium'}`}>
+                  {kind && <span aria-hidden className={NEW_DOT} />}
+                  <span className="truncate">{a.name}</span>
                 </Link>
-                <p className="text-xs text-muted">{formatDue(a.due_at)}</p>
+                <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted">
+                  {formatDue(a.due_at)}
+                  {kind && <NewLabels courseId={courseId} assignment={a} kind={kind} />}
+                </p>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${st.className}`}>{st.label}</span>
             </li>

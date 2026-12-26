@@ -19,7 +19,8 @@ import { fillScoresFromLetters, letterFor, letterMidpoint, lettersOnly as isLett
 import { t, tc } from '../../i18n';
 import { GradeFilter, type Filter, type FilterOption } from './GradeFilter';
 import { GradeLinks, gradesView } from './GradeLinks';
-import { GradeRowDetails, NewLabels } from './GradeRowDetails';
+import { NewLabels } from '../../components/NewLabels';
+import { GradeRowDetails } from './GradeRowDetails';
 import { PeriodPicker } from './PeriodPicker';
 import { ScoreInput } from '../../components/ScoreInput';
 import { TrendCard, WorkStatusCard } from './SummaryCards';

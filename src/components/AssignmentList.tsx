@@ -4,10 +4,11 @@ import type { Assignment } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { useCourseColors } from '../hooks/useCanvasData';
 import { startFeedbackRecord } from '../lib/feedback';
-import { useUnreadFeedback } from '../hooks/useReadState';
+import { useNewFeedbackKind, type NewFeedbackKind } from '../hooks/useReadState';
 import { assignmentTone, FADED_NAME, isDone, isSubmittedUndated, sortAssignments, TONE_CLASSES } from '../lib/assignmentState';
 import { formatDay, formatDue, formatPoints, isPast } from '../lib/format';
-import { EmptyState, NewPill, rowsClass } from './ui';
+import { NewLabels } from './NewLabels';
+import { EmptyState, rowsClass } from './ui';
 import { t } from '../i18n';
 
 /** The badge for an assignment. Its color is the same scheme as the calendar (lib/assignmentState.ts). */
@@ -28,6 +29,8 @@ export function assignmentStatus(a: Assignment): { label: string; className: str
 }
 
 const NO_COURSES: number[] = [];
+/** The planner says that something is new, not what. */
+const SOMETHING_NEW: NewFeedbackKind = { grade: false, comments: true };
 
 /** Sorted by relevance (see sortAssignments): upcoming soonest first, then past most recent first, undated last. */
 export function AssignmentList({
@@ -53,8 +56,8 @@ export function AssignmentList({
   // what is graded already is not "new".
   const courseKey = [...new Set(assignments.map((a) => a.course_id))].join(',');
   const courseIds = useMemo(() => (courseKey ? courseKey.split(',').map(Number) : []), [courseKey]);
-  const asked = useUnreadFeedback(user?.id, known ? NO_COURSES : courseIds);
-  const unread = known ?? asked;
+  const asked = useNewFeedbackKind(user?.id, known ? NO_COURSES : courseIds);
+  const kindOf = known ? (a: Assignment) => (known(a) ? SOMETHING_NEW : null) : asked;
   useEffect(() => {
     if (courseIds.length) startFeedbackRecord(courseIds);
   }, [courseIds]);
@@ -66,12 +69,12 @@ export function AssignmentList({
     <ul className={rowsClass(3)}>
       {sorted.map((a) => {
         const st = assignmentStatus(a);
-        const isUnread = unread(a);
+        const kind = kindOf(a);
         return (
           <li key={a.id} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <Link to={`/courses/${a.course_id}/assignments/${a.id}`} className={`flex items-center gap-2 hover:underline ${isDone(a) ? FADED_NAME : 'font-medium'}`}>
-                {isUnread && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
+                {kind && <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent-600 dark:bg-accent-400" />}
                 <span className="truncate">{a.name}</span>
               </Link>
               {/* On a phone the course has a line of its own: beside the date it would be cut to a few letters. */}
@@ -92,7 +95,7 @@ export function AssignmentList({
                       ? formatDue(a.due_at)
                       : t('No due date · posted {date}', { date: formatDay(a.created_at ?? a.unlock_at) })}
                 </span>
-                {isUnread && <NewPill small dot={false}>{t('New feedback')}</NewPill>}
+                {kind && <NewLabels courseId={a.course_id} assignment={a} kind={kind} />}
               </p>
             </div>
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${st.className}`}>{st.label}</span>

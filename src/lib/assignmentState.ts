@@ -45,6 +45,14 @@ export const TONE_CLASSES: Record<Tone, string> = {
   done: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
 };
 
+/** The same states as a small dot, where the pale background of a label could not be seen. */
+export const TONE_DOTS: Record<Tone, string> = {
+  missing: 'bg-red-600 dark:bg-red-500',
+  closed: 'bg-red-900 dark:bg-red-300',
+  todo: 'bg-sky-600 dark:bg-sky-400',
+  done: 'bg-green-600 dark:bg-green-500',
+};
+
 /** Finished work with no due date: it is placed (and shown) by when it was handed in. */
 export const isSubmittedUndated = (a: Assignment): boolean => !a.due_at && isDone(a) && !!a.submission?.submitted_at;
 

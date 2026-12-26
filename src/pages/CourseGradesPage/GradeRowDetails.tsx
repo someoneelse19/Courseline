@@ -1,36 +1,13 @@
-// A row of the Grades page opened: the submission and its feedback in a box of limited height, and the labels that
-// say what is new on a row.
+// A row of the Grades page opened: the submission and its feedback in a box of limited height.
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { Assignment } from '../../api/types';
 import { FeedbackCard, SubmissionCard } from '../../components/AssignmentFeedback';
-import { NewPill } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useMySubmission } from '../../hooks/useCanvasData';
-import { resolveNewGrade, useOpenFeedback, type NewFeedbackKind } from '../../hooks/useReadState';
+import { useOpenFeedback } from '../../hooks/useReadState';
 import { t } from '../../i18n';
-
-/** "New grade", "New feedback" (comments) or both, beside an assignment's name. */
-export function NewLabels({ courseId, assignment, kind }: { courseId: number; assignment: Assignment; kind: NewFeedbackKind }) {
-  return (
-    <span className="inline-flex gap-1">
-      {kind.grade === undefined && kind.canvas ? (
-        <ResolvedGradeLabel courseId={courseId} assignmentId={assignment.id} canvas={kind.canvas} />
-      ) : (
-        kind.grade && <NewPill small dot={false}>{t('New grade')}</NewPill>
-      )}
-      {kind.comments && <NewPill small dot={false}>{t('New feedback')}</NewPill>}
-    </span>
-  );
-}
-
-/** Graded and with unread comments: whether the grade is new too takes the comments' times (one request, cached for the row's panel). */
-function ResolvedGradeLabel({ courseId, assignmentId, canvas }: { courseId: number; assignmentId: number; canvas: NonNullable<NewFeedbackKind['canvas']> }) {
-  const { user } = useAuth();
-  const full = useMySubmission(courseId, assignmentId);
-  return resolveNewGrade(full.data, user?.id, canvas) ? <NewPill small dot={false}>{t('New grade')}</NewPill> : null;
-}
 
 /** The height of the band at the foot of an opened row (h-16). */
 const BAND_PX = 64;
