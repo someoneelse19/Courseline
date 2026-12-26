@@ -118,7 +118,8 @@ export function Tour({ onMenu }: { onMenu: (open: boolean) => void }) {
           <button type="button" onClick={closeWelcome} className={buttonClass('ghost', 'sm')}>
             {last ? t('Finish') : t('End the tour')}
           </button>
-          <span className="flex gap-2">
+          {/* `ml-auto`: at the right too when the last step's longer button puts them on a line of their own. */}
+          <span className="ml-auto flex gap-2">
             {at > 0 && (
               <button type="button" onClick={() => setAt(at - 1)} className={buttonClass('secondary', 'sm')}>
                 {t('Back')}
