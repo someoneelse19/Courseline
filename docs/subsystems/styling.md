@@ -164,7 +164,8 @@ What opens over the page moves in, and out the same way. `index.css` has the onl
   group, a community). A post's preview is cut by `previewText`, at a word. Finished work is
   faded wherever it is listed (`isFaded`). In the assignment lists (by date and by unit) its name is as gray as its date
   (`FADED_NAME`) and lighter than the rest's medium weight, not the row at half opacity, which makes the date
-  unreadable. Both calendars still fade it by opacity.
+  unreadable. The phone calendar's rows do the same for work handed in and for a past day (`ItemRow`); only the items
+  in the calendars' month and week grids fade by opacity.
 - **Dates:** when something is due is `formatDue` (day and time) everywhere, but for the Grades table on a window
   under 1024 px, which has no room for the time; `formatDay` is for days that have no time.
 - **Nothing here:** a page with nothing to show says so in a card (`EmptyCard`); inside a card that is already there, `EmptyState`.
