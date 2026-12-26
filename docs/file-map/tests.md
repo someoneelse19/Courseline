@@ -10,7 +10,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `lib/markdown.test.ts` | Markdown drawn; math kept from Markdown (no emphasis in `x_1 + y_1`) and handed on; prices and code keep their dollars. |
 | `lib/notebook.test.ts` | nbformat 4 cells and every output kind (streams, HTML, pictures, errors without colors); nbformat 3; not a notebook. |
 | `components/CourseFolders.test.tsx` | A course's root folder with folders opening in place and hidden files left out; the path and the link up inside a folder; the search; a hidden Files area; no token. |
-| `components/MyFilesTools.test.tsx` | The storage bar; uploads one by one with a failure named; a new folder; rename, move (no folder inside itself), delete with a warning; a refusal keeps the form, and Cancel takes its error away. |
+| `components/MyFilesTools.test.tsx` | The storage bar; uploads one by one with a failure named; a new folder; rename, move (no folder inside itself), delete with a warning; on a phone, one + with both actions; a refusal keeps the form, and Cancel takes its error away. |
 | `lib/myFiles.test.ts` | The share used; where a file and a folder can move; what a change refreshes. |
 | `components/PageTools.test.tsx` | Nothing on a page only teachers edit; saving only the body, then the refresh; the versions, reading one, restoring an older one. |
 | `lib/pageEditing.test.ts` | Who may edit in a course and a group; a locked page; what an edit refreshes. |
@@ -34,7 +34,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/GroupTools.test.tsx` | Joining a self sign-up group and the refresh; asking to join; leaving only after a confirm; nothing in a teacher's group; a refusal; group uploads one by one with a failure named; a group's new discussion opening on the group's address. |
 | `lib/groups.test.ts` | Who may join, switch, ask, leave, or finds a group full; what a membership change refreshes. |
 | `components/NewPageAndGroup.test.tsx` | A page made in a course and a group; a group made, then its invitations, and what shows when those fail. |
-| `components/MessageInput.test.tsx`, `lib/mentions.test.ts` | The @ list by keyboard and mouse, Enter picking a name; Shift+Enter sending and Enter a new line, also with the Shift an iPhone reports by itself; names with spaces, names inside links left alone. |
+| `components/MessageInput.test.tsx`, `lib/mentions.test.ts` | The @ list by keyboard and mouse, Enter picking a name; Shift+Enter sending and Enter a new line, also with the Shift an iPhone reports by itself; names with spaces, names inside links left alone; the shorter words of an empty box on the narrowest phones. |
 | `lib/pace.test.ts` | Work put in its unit (also by page links), work in none, days behind, what is next. |
 | `lib/plannerWork.test.ts`, `pages/plannerPages.test.tsx` | Planner items as assignments; All assignments and the Calendar reading the planner, falling back to each course's list where it is refused, scores added, undated work on request. |
 | `lib/accountSettings.test.ts`, `pages/SettingsPage/AccountSettings.test.tsx` | Contacts, time zone and language, signature and automatic reply, tokens: what is sent, the confirmation before deleting, and what shows when the school has one off. |
@@ -44,9 +44,10 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/SubmissionMarks.test.tsx` | A plain submission shows and asks nothing; a redo request, a named school status and a sticker; an unnamed status; sticker emoji. |
 | `components/CoursePace.test.tsx` | Assignments by unit: finished work is faded, as in the list by date. |
 | `components/Teammates.test.tsx` | A group assignment's group: the others with Message links, graded per student or as a group, nothing for a group of one. |
-| `components/TodoCard.test.tsx` | The To do card: missing work in the courses shown, oldest first, with links; none, no section; a note changed in Canvas (and the form kept, with the error, when refused). |
+| `components/TodoCard.test.tsx` | The To do card: missing work in the courses shown, oldest first, with links; none, no section; a note changed in Canvas (and the form kept, with the error, when refused); on a phone, the + in the title row and its form. |
+| `pages/courseCards.test.tsx` | A course's card on the dashboard and in Courses, on a phone and wider: nothing due under the name, the grade beside the code, a hidden total. |
 | `components/TokenExpiry.test.tsx` | The expiry banner: nothing before the last week or without a day, the warning with its link, dismissing, expired, not in extension mode; changing the day in Settings moves the banner. |
-| `components/SyllabusSummary.test.tsx` | The Syllabus tab's course summary: work due (linking into Courseline) and the course's events, by date. |
+| `components/SyllabusSummary.test.tsx` | The Syllabus tab's course summary: work due (linking into Courseline) and the course's events, by date; a list on a phone. |
 | `components/SubmittedFiles.test.tsx` | The Files tab's submitted files: nothing when there are none, each file with its assignment link and attempt, opening in the viewer, and the search. |
 | `components/CutNote.test.tsx` | Nothing under a whole list; under a cut one, the note and a safe link to Canvas. |
 | `components/Overlay.test.tsx` | The overlay: drawn in `<body>`, the focus taken and given back, one layer closed per Escape (popover, overlay, sheet, a dropdown's list), a press in it not one outside the popover under it, a popover placed again inside the window when that changes size, hidden with its text kept while a file opened from it is on screen. |

@@ -97,7 +97,9 @@ function CourseCard({ course: c }: { course: Course }) {
         <UiIcon name="chevronRight" className="-mx-1 h-4 w-4 shrink-0 text-faint md:hidden" />
       </div>
 
-      <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted max-md:sr-only">{t('Upcoming assignments')}</h3>
+      {!(phone && nothingDue) && (
+        <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wide text-muted max-md:sr-only">{t('Upcoming assignments')}</h3>
+      )}
       {groups.error ? (
         <div className={`${above} max-md:mt-3`}>
           <ErrorMessage error={groups.error} onRetry={groups.refetch} />
