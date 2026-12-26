@@ -106,7 +106,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
       {/* On a phone each category is a block, with each address and its choice under it: columns would not fit. */}
       {/* On an upright tablet the choices have a set width, so that two addresses fit whatever is chosen, and the category the rest; more scroll sideways. */}
       <div className="md:overflow-x-auto">
-        <table style={{ '--needed': `${7 + channels.length * 10.5}rem` } as CSSProperties} className="w-full border-collapse text-sm max-md:block md:min-w-(--needed) md:max-lg:table-fixed">
+        <table style={{ '--needed': `${6 + channels.length * 10.75}rem` } as CSSProperties} className="w-full border-collapse text-sm max-md:block md:min-w-(--needed) md:max-lg:table-fixed">
           <caption className="sr-only">{t('Notifications')}</caption>
           <thead className="max-md:sr-only">
             <tr className="border-b border-separator text-left text-xs text-muted">
@@ -114,7 +114,7 @@ function NotificationTable({ channels }: { channels: CommunicationChannel[] }) {
                 {t('Category')}
               </th>
               {channels.map((c) => (
-                <th key={c.id} scope="col" className="max-w-[12rem] px-2 py-2 font-medium md:max-lg:w-42 md:max-lg:px-1.5 md:max-lg:last:pr-0">
+                <th key={c.id} scope="col" className="max-w-[12rem] px-2 py-2 font-medium md:max-lg:w-43 md:max-lg:px-1.5 md:max-lg:last:pr-0">
                   <span className="block truncate" title={channelLabel(c)}>
                     {channelLabel(c)}
                   </span>
