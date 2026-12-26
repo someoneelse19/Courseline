@@ -112,6 +112,41 @@ describe('To do: the week', () => {
     expect(button('Show all (2)')).toBeTruthy();
   });
 
+  it('a note added or moved past the first five opens the whole list; with room for it, the list stays', async () => {
+    const write = async () => {
+      const field = host.querySelector<HTMLInputElement>('input[aria-label="Note"]')!;
+      await act(async () => type(field, 'Bring goggles'));
+    };
+    const week = [1, 2, 3, 4, 5].map((n) => work(n, `W${n}`));
+    const add = async () => {
+      await act(async () => button('Add a note')!.click());
+      await write();
+      await act(async () => button('Add note')!.click());
+    };
+    planner = [...week.slice(1), work(9, 'Done', true)];
+    show();
+    await add();
+    planner = [...week.slice(1), note(55, 'Bring goggles'), work(9, 'Done', true)];
+    show();
+    expect(rows()).toEqual(['W2', 'W3', 'W4', 'W5', 'Bring goggles']);
+
+    planner = [...week.slice(0, 4), note(55, 'Bring goggles'), work(5, 'W5')];
+    show();
+    expect(rows()).not.toContain('W5');
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Edit note Bring goggles"]')!.click());
+    await act(async () => button('Save')!.click());
+    planner = [...week, note(55, 'Bring goggles')];
+    show();
+    expect(rows()).toContain('Bring goggles');
+
+    act(() => button('Show less')!.click());
+    expect(rows()).toHaveLength(5);
+    await add();
+    planner = [...week, note(55, 'Bring goggles'), note(56, 'Second')];
+    show();
+    expect(rows()).toContain('Second');
+  });
+
   it('with all of it done, says that nothing is left', () => {
     planner = [work(1, 'One', true)];
     show();

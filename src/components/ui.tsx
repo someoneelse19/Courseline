@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CanvasApiError } from '../api/client';
 import { BarTitle } from '../context/BarContext';
@@ -291,12 +291,24 @@ export function Count({ n, alert }: { n: number; alert?: boolean }) {
   return <span className={`shrink-0 whitespace-pre font-normal tabular-nums ${alert ? 'text-red-600 dark:text-red-400' : 'text-muted'}`}> · {n}</span>;
 }
 
-/** One part of a screen did not load, said in a plain line with Try again; the rest of it stays. */
+/** One part of a screen did not load, said in a plain line with Try again; the rest of it stays. The line goes while
+ * that loads: a keyboard's focus goes from its button to the card around it (or the page), not back to the top. */
 export function FailedLine({ error, onRetry, className = '', linkClassName = '', children }: { error?: Error; onRetry: () => void; className?: string; linkClassName?: string; children: ReactNode }) {
+  const retry = (e: MouseEvent<HTMLButtonElement>) => {
+    const around = e.currentTarget.closest<HTMLElement>('section, main');
+    if (around && document.activeElement === e.currentTarget) {
+      if (!around.hasAttribute('tabindex')) {
+        around.tabIndex = -1;
+        around.addEventListener('blur', () => around.removeAttribute('tabindex'), { once: true });
+      }
+      around.focus({ preventScroll: true });
+    }
+    onRetry();
+  };
   return (
     <p className={`text-sm text-muted ${className}`} title={error?.message}>
       {children}{' '}
-      <button type="button" onClick={onRetry} className={`${linkClassName} ${linkClass}`}>
+      <button type="button" onClick={retry} className={`${linkClassName} ${linkClass}`}>
         {t('Try again')}
       </button>
     </p>

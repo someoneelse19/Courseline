@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { QueryResult } from '../hooks/useQuery';
 import type { Assignment, PeerReviewTask, Submission, SubmissionComment } from '../api/types';
 import { FeedbackCard, PeerReviewsCard, SubmissionCard, SubmissionView } from './AssignmentFeedback';
 import { choose, dropdown, optionsOf } from '../test/select';
@@ -128,11 +129,16 @@ describe('SubmissionCard attempt switcher', () => {
 });
 
 describe('FeedbackCard', () => {
+  /** The full submission, loaded, with these comments. */
+  const loaded = (submission_comments: SubmissionComment[], refetch = vi.fn()) => {
+    const sub = { id: 1, submission_comments } as unknown as Submission;
+    return { sub, submission: { data: sub, loading: false, error: undefined, refetch } as unknown as QueryResult<Submission> };
+  };
   const renderFeedback = (comments: SubmissionComment[], onSent = vi.fn()) =>
     act(async () =>
       root.render(
         <MemoryRouter>
-          <FeedbackCard courseId={1} assignmentId={5} comments={comments} newCommentIds={new Set()} readOnly={false} onSent={onSent} />
+          <FeedbackCard courseId={1} assignmentId={5} {...loaded(comments, onSent)} newCommentIds={new Set()} readOnly={false} />
         </MemoryRouter>,
       ),
     );
@@ -213,7 +219,7 @@ describe('FeedbackCard', () => {
       await act(async () =>
         root.render(
           <MemoryRouter>
-            <FeedbackCard key={String(individually) + untick} courseId={1} assignmentId={5} comments={[]} newCommentIds={new Set()} readOnly={false} groupAssignment={{ individually }} onSent={vi.fn()} />
+            <FeedbackCard key={String(individually) + untick} courseId={1} assignmentId={5} {...loaded([])} newCommentIds={new Set()} readOnly={false} groupAssignment={{ individually }} />
           </MemoryRouter>,
         ),
       );

@@ -95,10 +95,10 @@ export function GradeRowDetails({ courseId, assignment: a }: { courseId: number;
           <FeedbackCard
             courseId={courseId}
             assignmentId={a.id}
-            comments={sub?.submission_comments ?? []}
+            submission={submission}
+            sub={sub}
             newCommentIds={newCommentIds}
             readOnly={source === 'extension'}
-            onSent={submission.refetch}
           />
         </div>
         {/* Hover darkens the band in both themes. */}

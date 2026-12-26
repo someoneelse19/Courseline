@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SubmissionMarks } from './SubmissionMarks';
-import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt, SubmissionComment } from '../api/types';
+import type { Assignment, ScoreStatistics, Submission, SubmissionAttempt } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useUnsaved } from '../context/TrailContext';
 import type { QueryResult } from '../hooks/useQuery';
@@ -109,28 +109,40 @@ function AttemptSwitcher({ attempts, value, onChange }: { attempts: SubmissionAt
 export function FeedbackCard({
   courseId,
   assignmentId,
-  comments,
+  submission,
+  sub,
   newCommentIds,
   readOnly,
   groupAssignment,
-  onSent,
 }: {
   courseId: number;
   assignmentId: number;
-  comments: SubmissionComment[];
+  /** The full submission, as loading: only it has the comments. */
+  submission: QueryResult<Submission>;
+  /** As in SubmissionCard. */
+  sub: Submission | undefined;
   newCommentIds: ReadonlySet<number>;
   /** No reply box (the extension cannot write to Canvas). */
   readOnly: boolean;
   /** A group assignment: a reply can go to the whole group (on by default when it is graded as a group). */
   groupAssignment?: { individually: boolean };
-  onSent: () => void;
 }) {
   const { user, baseUrl } = useAuth();
+  // Undefined: not known, so never "No messages yet".
+  const comments = sub?.submission_comments ?? (submission.data ? [] : undefined);
   // Where Canvas shows this submission and its comments (a recording plays there).
   const submissionInCanvas = user ? canvasHref(baseUrl, `/courses/${courseId}/assignments/${assignmentId}/submissions/${user.id}`) : undefined;
   return (
     <Card title={newCommentIds.size > 0 ? `${t('Feedback')} · ${t('{n} new', { n: newCommentIds.size })}` : t('Feedback')}>
-      {comments.length === 0 ? (
+      {!comments ? (
+        submission.error ? (
+          <FailedLine error={submission.error} onRetry={submission.refetch}>
+            {t('Couldn’t load the feedback.')}
+          </FailedLine>
+        ) : (
+          <Spinner />
+        )
+      ) : comments.length === 0 ? (
         <EmptyState>{t('No messages yet.')}</EmptyState>
       ) : (
         <ul className="space-y-3">
@@ -154,7 +166,7 @@ export function FeedbackCard({
           ))}
         </ul>
       )}
-      {!readOnly && <ReplyBox courseId={courseId} assignmentId={assignmentId} group={groupAssignment} onSent={onSent} />}
+      {!readOnly && <ReplyBox courseId={courseId} assignmentId={assignmentId} group={groupAssignment} onSent={submission.refetch} />}
     </Card>
   );
 }
