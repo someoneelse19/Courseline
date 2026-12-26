@@ -69,15 +69,20 @@ const plain = (e: MouseEvent) => !(e.defaultPrevented || e.button !== 0 || e.met
  * Where Back goes: the screen the student came from, the same step as the browser's back button. `fallback` is for a
  * screen opened directly (a link from outside, a new tab), where there is nothing to go back to. `label` is null when
  * that is `fallback` itself, which the caller has a name for. Put `to` and `onClick` on a <Link>: a plain click goes
- * back in history, and opening it in a new tab still works.
+ * back in history, and opening it in a new tab still works. `over`: screens shown beside `fallback`, one after another
+ * (Messages' conversations); coming from one of those, Back goes past them all, to `fallback`.
  */
-export function useBack(fallback: string): { to: string; label: string | null; onClick?: (e: MouseEvent) => void } {
+export function useBack(fallback: string, over?: (path: string) => boolean): { to: string; label: string | null; onClick?: (e: MouseEvent) => void } {
   const trail = useContext(TrailContext)?.trail;
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   // Steps within the same address (a file opened over it, a part of the page) are passed over.
   let at = (trail?.at ?? 0) - 1;
   while (at >= 0 && trail!.steps[at].path === pathname + search) at--;
+  if (at >= 0 && over?.(trail!.steps[at].path)) {
+    while (at >= 0 && over(trail!.steps[at].path)) at--;
+    if (trail!.steps[at]?.path !== fallback) at = -1; // it was not opened from there: a link to it then
+  }
   if (!trail || at < 0) return { to: fallback, label: null };
   const before = trail.steps[at].path;
   const n = trail.at - at;

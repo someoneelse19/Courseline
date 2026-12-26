@@ -49,6 +49,8 @@ key and the address of each entry, in sessionStorage, the newest 50). Beside a t
 an arrow alone on a phone. For a back button of another shape, use
 `useBack(fallback)` and put its `to` and `onClick` on a `<Link>`. Choices on a screen (a tab, a view) replace the address,
 so Back never steps through them, and steps with the same address as this screen are passed over.
+In Messages, conversations opened one after another beside the list are passed over too (`over`, `MessagesPage/BackArrow.tsx`):
+the arrow goes to the list. The browser's own Back goes through them one by one.
 
 - **The home-screen app, closed and opened again.** iOS may empty sessionStorage and the browser's history while it opens
   the same address. So there (`display-mode: standalone`) the trail is also in localStorage, for a day, and `resume`

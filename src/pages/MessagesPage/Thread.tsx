@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Conversation, ConversationMessage, MessageAttachment } from '../../api/types';
 import { Attachments } from '../../components/Attachments';
 import { ChatBubbles, Quote, ReplyAction } from '../../components/ChatBubbles';
@@ -16,9 +15,10 @@ import { t } from '../../i18n';
 import { inTurn, useMailRefresh, useConversationAction, useActionShown } from './mailActions';
 import { useDeleteWithUndo } from './undoDelete';
 import { useNarrowThread } from '../../hooks/usePhone';
+import { BackArrow } from './BackArrow';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
-import { useBack, useLeaveTo, useUnsaved } from '../../context/TrailContext';
+import { useLeaveTo, useUnsaved } from '../../context/TrailContext';
 import { Menu, type MenuItem } from '../../components/Menu';
 
 // Messages: one conversation as a thread of bubbles (with any messages forwarded in it), its actions and the reply box.
@@ -67,9 +67,45 @@ function MessageAttachments({ list, mine }: { list: MessageAttachment[]; mine: b
   );
 }
 
+/**
+ * The top of the pane: the way back, and the conversation's name (its subject), as in a group chat, with who and which
+ * course below. While it loads, and when it cannot be loaded, `conversation` is the list's copy, or undefined where the
+ * list has none: everything keeps its place, so nothing jumps when the conversation arrives. `children`: its actions.
+ */
+function ThreadHeader({ conversation: c, meId, children }: { conversation: Conversation | undefined; meId: number | null; children: ReactNode }) {
+  const { user } = useAuth();
+  const people = c ? otherPeople(c, meId, user?.name) : [];
+  return (
+    <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2">
+      <BackArrow />
+      {c ? <Avatar name={chatName(c, people)} contextCode={c.context_code} /> : <span aria-hidden className="h-9 w-9 shrink-0 rounded-full bg-fill-strong" />}
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-lg font-semibold leading-tight max-md:text-base">{c ? chatName(c, people) : t('Conversation')}</h2>
+        <p className="truncate text-xs text-muted">
+          {c ? peopleLabel(people) : '\u00a0'}
+          {c?.context_name ? ` · ${c.context_name}` : ''}
+        </p>
+      </div>
+      {children}
+    </header>
+  );
+}
+
+/** The room ThreadActions will take, while the conversation loads: its name is then cut in the same place. */
+function ActionsRoom({ conversation: c }: { conversation: Conversation | undefined }) {
+  const narrow = useNarrowThread();
+  const buttons = narrow ? 1 : c?.private === false ? 6 : 5;
+  return (
+    <div aria-hidden className="flex shrink-0 gap-0.5">
+      {Array.from({ length: buttons }, (_, i) => (
+        <span key={i} className={iconButtonClass(narrow ? 'md' : 'sm')} />
+      ))}
+    </div>
+  );
+}
+
 export function Thread({ id }: { id: number }) {
   const { data, error, refetch } = useConversation(id);
-  const back = useBack('/messages');
   const { user } = useAuth();
   const meId = user ? Number(user.id) : null;
   const draft = useUnsaved<MessageDraft>(`message ${id}`, NO_MESSAGE);
@@ -129,30 +165,23 @@ export function Thread({ id }: { id: number }) {
     };
   }, [loaded, pane]);
 
-  if (error) return <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div>;
-  if (!data) return <Spinner />;
-  const people = otherPeople(data, meId, user?.name);
+  const listed = inbox.data?.find((c) => Number(c.id) === id);
+  if (error || !data)
+    return (
+      <>
+        <ThreadHeader conversation={listed} meId={meId}>{!error && source === 'token' && <ActionsRoom conversation={listed} />}</ThreadHeader>
+        {error ? <div className="p-4"><ErrorMessage error={error} onRetry={refetch} /></div> : <Spinner />}
+      </>
+    );
   const authorOf = (m: ConversationMessage) => byId.get(Number(m.author_id)) ?? m.author_name ?? (Number(m.author_id) === meId ? user?.name : null) ?? t('Unknown author');
   // A new object each time, so answering the same message again puts the cursor back in the box.
   const answer = (m: ConversationMessage) => setTo({ name: authorOf(m), text: splitQuote(m.body).text.trim() || (m.attachments?.[0]?.display_name ?? '') });
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-separator bg-surface px-4 py-3 max-md:gap-2.5 max-md:py-2">
-        <Link to={back.to} onClick={back.onClick} className={`-ml-2 panes:hidden ${iconButtonClass()}`} aria-label={back.label ?? t('Back to conversations')} title={back.label ?? t('Back to conversations')}>
-          <UiIcon name="chevronLeft" className="h-5 w-5" />
-        </Link>
-        <Avatar name={chatName(data, people)} contextCode={data.context_code} />
-        {/* The conversation's name (its subject) heads the chat, as in a group chat; who and which course below. */}
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-lg font-semibold leading-tight max-md:text-base">{chatName(data, people)}</h2>
-          <p className="truncate text-xs text-muted">
-            {peopleLabel(people)}
-            {data.context_name ? ` · ${data.context_name}` : ''}
-          </p>
-        </div>
+      <ThreadHeader conversation={data} meId={meId}>
         {source === 'token' && <ThreadActions conversation={data} onForward={() => setPane('forward')} onAddPeople={data.private === false ? () => setPane('add') : undefined} />}
-      </header>
+      </ThreadHeader>
 
       {pane === 'forward' ? (
         <ForwardForm conversation={data} onClose={() => setPane(null)} />
