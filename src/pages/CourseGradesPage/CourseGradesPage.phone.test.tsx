@@ -19,11 +19,12 @@ const work = (id: number, name: string, submission: object) => ({ id, name, cour
 const groups = [
   { id: 90, name: 'Labs', position: 1, group_weight: 0, rules: {}, assignments: [work(1, 'Lab one', { workflow_state: 'graded', score: 8 }), work(2, 'Lab two', { workflow_state: 'unsubmitted', missing: true })] },
 ] as unknown as AssignmentGroup[];
+let periods: { id: number; title: string }[] = [];
 const query = <T,>(d: T) => ({ data: d, error: null, refetch: vi.fn(), isLoading: false });
 vi.mock('../../hooks/useCanvasData', () => ({
   useCourse: () => query(course),
   useAssignmentGroups: () => query(groups),
-  useGradingPeriods: () => query([]),
+  useGradingPeriods: () => query(periods),
   usePeriodGrades: () => query(null),
   useGradingStandard: () => query(null),
 }));
@@ -33,13 +34,8 @@ vi.mock('../../hooks/useReadState', () => ({ useNewFeedbackKind: () => (a: { id:
 let el: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 let screen: ReturnType<typeof stubPhone>;
-beforeEach(async () => {
-  sessionStorage.clear();
-  screen = stubPhone();
-  el = document.createElement('div');
-  document.body.append(el);
-  root = createRoot(el);
-  await act(async () =>
+const show = () =>
+  act(async () =>
     root.render(
       <DataProvider>
         <MemoryRouter initialEntries={['/courses/9/grades']}>
@@ -52,6 +48,14 @@ beforeEach(async () => {
       </DataProvider>,
     ),
   );
+beforeEach(async () => {
+  sessionStorage.clear();
+  periods = [];
+  screen = stubPhone();
+  el = document.createElement('div');
+  document.body.append(el);
+  root = createRoot(el);
+  await show();
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -89,6 +93,18 @@ describe('CourseGradesPage on a phone', () => {
     expect(document.activeElement).toBe(button);
     expect(el.querySelector('table')!.textContent).toContain('Lab two');
     expect(el.querySelector('table')!.textContent).not.toContain('Lab one');
+  });
+
+  it('has the way back and the grading period on one line, and the headings only for a screen reader', async () => {
+    periods = [{ id: 1, title: 'First term' }];
+    await show();
+    expect(el.textContent).toContain('Grading period');
+    await click(link('Assignments'));
+    const picker = dropdown('Grading period')!;
+    expect(picker.textContent).toMatch(/First term|All grading periods/);
+    expect(el.textContent).not.toContain('Grading period'); // its name, not words beside it
+    expect(link('Grades')!.parentElement!.parentElement!.contains(picker)).toBe(true);
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent)).toContain('Score');
   });
 
   it('shows everything at once when the phone is turned, and the same screen when it is turned back', async () => {

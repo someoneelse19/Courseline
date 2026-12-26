@@ -5,7 +5,7 @@ import type { Assignment } from '../../api/types';
 import { CourseGradeCard } from '../../components/GradeCard';
 import type { TrendDatum } from '../../components/GradeTrendChart';
 import { Select } from '../../components/Select';
-import { BackLink, buttonClass, Card, chipClass, EmptyState, ErrorMessage, Spinner, fieldClass } from '../../components/ui';
+import { BackLink, buttonClass, Card, chipClass, EmptyState, ErrorMessage, Spinner, fieldClass, stackClass } from '../../components/ui';
 import { Disclosure } from '../../components/icons';
 import { useAuth } from '../../context/AuthContext';
 import { useAssignmentGroups, useCourse, useGradingPeriods, useGradingStandard, usePeriodGrades } from '../../hooks/useCanvasData';
@@ -138,12 +138,15 @@ export function CourseGradesPage() {
   );
   const shares = useMemo(() => (model ? groupShares(model.groups, model.items, weighted) : null), [model, weighted]);
 
+  // A phone's screens inside this tab are in the address (?view=), so Back works.
+  const view = phone ? gradesView(params.get('view')) : null;
   const picker =
     periods.length > 0 ? (
       <PeriodPicker
         periods={periods}
         value={period}
         allowAll={allPeriodsAllowed}
+        bare={!!view}
         onChange={(p) => {
           setChosenPeriod(p);
           setOverrides({});
@@ -152,21 +155,24 @@ export function CourseGradesPage() {
       />
     ) : null;
 
-  // A phone's screens inside this tab are in the address (?view=), so Back works.
-  const view = phone ? gradesView(params.get('view')) : null;
-  const back = view && (
-    <div>
-      <BackLink to={`/courses/${courseId}/grades`}>{t('Grades')}</BackLink>
+  // On one of a phone's screens inside this tab, the way back is on the same line.
+  const top = view ? (
+    <div className="flex items-center justify-between gap-3">
+      <span className="shrink-0">
+        <BackLink to={`/courses/${courseId}/grades`}>{t('Grades')}</BackLink>
+      </span>
+      {picker}
     </div>
+  ) : (
+    picker
   );
 
   if (groupsQ.error) return <ErrorMessage error={groupsQ.error} onRetry={groupsQ.refetch} />;
   if (!model || !real || !shares || !course.data) return <Spinner />;
   if (model.items.length === 0)
     return (
-      <div className="space-y-6">
-        {back}
-        {picker}
+      <div className={stackClass}>
+        {top}
         <EmptyState>{periodId != null ? t('No graded assignments in this grading period yet.') : t('No graded assignments in this course yet.')}</EmptyState>
       </div>
     );
@@ -260,15 +266,16 @@ export function CourseGradesPage() {
         <div className="overflow-x-auto">
           {/* Separate borders (none between cells): table cells only take rounded corners that way. */}
           <table className="w-full border-separate border-spacing-0 text-sm">
-            <thead className="text-left text-xs text-muted">
+            {/* On a phone the names and scores speak for themselves; the headings are for a screen reader, and take no room. */}
+            <thead className="text-left text-xs text-muted max-md:[&_th]:p-0">
               <tr>
-                <th className="px-3 py-2 font-medium">{t('Assignment')}</th>
+                <th className="px-3 py-2 font-medium"><span className="max-md:sr-only">{t('Assignment')}</span></th>
                 {/* Under 1024 px, next to the sidebar, there is no room for this column nor the next: the date goes under the name, the status beside it. */}
                 <th className="hidden px-3 py-2 font-medium lg:table-cell">{t('Due')}</th>
                 {/* On a phone the status goes under the assignment's name instead, so the table fits without scrolling sideways. */}
-                <th className="hidden px-3 py-2 font-medium sm:max-md:table-cell lg:table-cell">{t('Status')}</th>
-                <th className="px-3 py-2 text-right font-medium">{lettersOnly ? t('Grade') : t('Score')}</th>
-                {!lettersOnly && <th className="hidden px-3 py-2 text-right font-medium sm:table-cell">%</th>}
+                <th className="hidden px-3 py-2 font-medium sm:max-md:table-cell lg:table-cell"><span className="max-md:sr-only">{t('Status')}</span></th>
+                <th className="px-3 py-2 text-right font-medium"><span className="max-md:sr-only">{lettersOnly ? t('Grade') : t('Score')}</span></th>
+                {!lettersOnly && <th className="hidden px-3 py-2 text-right font-medium sm:table-cell"><span className="max-md:sr-only">%</span></th>}
                 {hasStats && <th className="hidden px-3 py-2 text-right font-medium lg:table-cell">{t('Class median')}</th>}
                 <th className={`${showWhatIf ? 'px-3' : 'w-0 px-0'} py-2 text-right font-medium`}>{showWhatIf && (lettersOnly ? t('What-if (letter)') : t('What-if (points)'))}</th>
               </tr>
@@ -284,9 +291,9 @@ export function CourseGradesPage() {
               const dropped = real.groups[g.id].current.dropped;
               const groupNow = real.groups[g.id].current.pct;
               return (
-                <tbody key={g.id}>
+                <tbody key={g.id} className="group/kind">
                   <tr>
-                    <th colSpan={columns} className="px-0 pb-1 pt-4 text-left font-normal">
+                    <th colSpan={columns} className="px-0 pb-1 pt-4 text-left font-normal max-md:group-first-of-type/kind:pt-0">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-lg bg-fill px-3 py-1.5 text-xs text-muted">
                         <span className="font-semibold uppercase tracking-wide">{g.name}</span>
                         <span className="tabular-nums">
@@ -440,9 +447,8 @@ export function CourseGradesPage() {
   // On a phone: the grade first, then links to the rest, each a screen of its own.
   if (phone)
     return (
-      <div className="space-y-4">
-        {back}
-        {picker}
+      <div className={stackClass}>
+        {top}
         {!view && gradeCard}
         {!view && <GradeLinks unread={unread} />}
         {view === 'status' && statusCard}
@@ -452,7 +458,7 @@ export function CourseGradesPage() {
     );
 
   return (
-    <div className="space-y-6">
+    <div className={stackClass}>
       {picker}
       {/* The grade over time, with the headline numbers beside it */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

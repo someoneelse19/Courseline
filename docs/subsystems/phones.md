@@ -32,7 +32,9 @@ What the app does differently below Tailwind's `md` (`usePhone()`, or `md:` clas
 - **Tabs** (`TabBar`) fade at an end that has more. **Search fields** (`PullDown`) come out when the page is pulled down
   at its top, or on focus.
 - **Grades** opens on the grade card, with links to Work status, Grade over time and Assignments, each a screen
-  (`?view=`, `GradeLinks.tsx`; ignored once the screen is wide). It has no what-if scores and picks its filter from a dropdown (a sheet).
+  (`?view=`, `GradeLinks.tsx`; ignored once the screen is wide), with the way back and the grading
+  period on one line. The table's headings are for a screen reader only.
+  It has no what-if scores and picks its filter from a dropdown (a sheet).
   A submitted **assignment** shows the submission,
   the feedback, the instructions and then handing in again.
 
