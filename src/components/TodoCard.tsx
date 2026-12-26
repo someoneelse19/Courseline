@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type Ref, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import type { Course, PlannerItem } from '../api/types';
 import { useApi, useAuth } from '../context/AuthContext';
@@ -21,6 +21,14 @@ import { useKept, useUnsaved, type Typed } from '../context/TrailContext';
 const TODO_DAYS = 7;
 
 /**
+ * Gives the focus to `button` when what had it is gone from the page (a form that closed, a note that was deleted), not
+ * when the student is somewhere else by then. Always a button: a field would open a phone's keyboard again.
+ */
+function handFocus(button: HTMLElement | null | undefined) {
+  if (document.activeElement === document.body) button?.focus({ preventScroll: true });
+}
+
+/**
  * The dashboard's To do: past-due work not handed in (Missing), then Canvas's planner for the next week (assignments,
  * quizzes, discussions, pages, the student's notes), each with a checkbox that marks it done in Canvas; notes can be
  * changed or deleted, and a form adds one: from the end of the card, or on a phone from a + in its title's line, with the
@@ -35,11 +43,10 @@ export function TodoCard({ courses }: { courses: Course[] }) {
   const phone = usePhone();
   const [adding, setAdding] = useState(false);
   // The button is gone while the form is open: when that closes, the one that comes back gets the focus the form had.
-  // Never a field, which would open the phone's keyboard again; nor when the student is somewhere else by then.
   const opener = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
   useEffect(() => {
-    if (!adding && opened.current && document.activeElement === document.body) opener.current?.focus({ preventScroll: true });
+    if (!adding && opened.current) handFocus(opener.current);
     opened.current = adding;
   }, [adding]);
 
@@ -48,7 +55,7 @@ export function TodoCard({ courses }: { courses: Course[] }) {
     <Card title={t('To do')} action={phone && !adding && <AddButton label={t('Add a note')} inCard onClick={() => setAdding(true)} buttonRef={opener} />} className="mb-4 md:mb-6">
       <div className="flex flex-col">
         <MissingWork courses={courses} />
-        {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} onChange={items.refetch} />}
+        {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} opener={opener} onChange={items.refetch} />}
         <NewNote opener={phone ? undefined : opener} courses={courses} open={adding} onOpen={setAdding} onAdded={items.refetch} />
       </div>
     </Card>
@@ -95,7 +102,7 @@ export function MissingWork({ courses }: { courses: Course[] }) {
   );
 }
 
-function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses: Course[]; onChange: () => void }) {
+function TodoList({ items, courses, opener, onChange }: { items: PlannerItem[]; courses: Course[]; opener: RefObject<HTMLButtonElement>; onChange: () => void }) {
   const api = useApi();
   const { baseUrl } = useAuth();
   const [editing, setEditing] = useState<string | null>(null);
@@ -103,9 +110,33 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState<Error | null>(null);
   const shown = upcomingTodo(items, startOfToday(), TODO_DAYS);
+  const keyOf = (i: PlannerItem) => `${i.plannable_type}:${i.plannable_id}`;
+
+  // Each note's pencil, by the note. It is gone while the note is being changed, and comes back with the focus.
+  const pencils = useRef(new Map<string, HTMLButtonElement>()).current;
+  const edited = useRef<string | null>(null);
+  useEffect(() => {
+    if (edited.current && edited.current !== editing) handFocus(pencils.get(edited.current));
+    edited.current = editing;
+  }, [editing, pencils]);
+  // A note that is deleted, or put on a day that is not shown, leaves the list with the next answer from Canvas: the
+  // focus goes to the note after it, else the one before, else to "Add a note".
+  const leaving = useRef<{ note: string; next: string[] } | null>(null);
+  const mayLeave = (note: string) => {
+    const notes = shown.filter((i) => i.plannable_type === 'planner_note').map(keyOf);
+    const at = notes.indexOf(note);
+    leaving.current = { note, next: [...notes.slice(at + 1), ...notes.slice(0, at).reverse()] };
+  };
+  useEffect(() => {
+    const left = leaving.current;
+    if (!left || shown.some((i) => keyOf(i) === left.note)) return;
+    leaving.current = null;
+    const next = left.next.find((n) => pencils.has(n));
+    handFocus(next ? pencils.get(next) : opener.current);
+  }, [items, pencils, opener]);
+
   if (shown.length === 0) return <EmptyState>{t('Nothing to do this week.')}</EmptyState>;
 
-  const keyOf = (i: PlannerItem) => `${i.plannable_type}:${i.plannable_id}`;
   const toggle = async (item: PlannerItem, done: boolean) => {
     setTicked((m) => ({ ...m, [keyOf(item)]: done }));
     setFailed(null);
@@ -122,6 +153,7 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
     setFailed(null);
     try {
       await api.deletePlannerNote(item.plannable_id);
+      mayLeave(keyOf(item));
       onChange();
     } catch (err) {
       setFailed(err as Error);
@@ -142,10 +174,12 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
             return (
               <li key={keyOf(item)} className="mx-2 my-2 rounded-lg bg-surface-2 p-3">
                 <EditNoteForm
+                  focus
                   courses={courses}
                   note={{ id: Number(item.plannable_id), title, day: noteDay(item), courseId: item.course_id }}
                   onCancel={() => setEditing(null)}
                   onSaved={() => {
+                    mayLeave(keyOf(item));
                     setEditing(null);
                     onChange();
                   }}
@@ -181,7 +215,7 @@ function TodoList({ items, courses, onChange }: { items: PlannerItem[]; courses:
               </div>
               {item.plannable_type === 'planner_note' && (
                 <>
-                  <button type="button" onClick={() => setEditing(keyOf(item))} aria-label={t('Edit note {name}', { name: title })} title={t('Edit note {name}', { name: title })} className={iconButtonClass()}>
+                  <button ref={(el) => void (el ? pencils.set(keyOf(item), el) : pencils.delete(keyOf(item)))} type="button" onClick={() => setEditing(keyOf(item))} aria-label={t('Edit note {name}', { name: title })} title={t('Edit note {name}', { name: title })} className={iconButtonClass()}>
                     <UiIcon name="pencil" className="h-3.5 w-3.5" />
                   </button>
                   <RemoveButton label={t('Delete note {name}', { name: title })} onClick={() => void removeNote(item, title)} />
@@ -259,11 +293,12 @@ export function AddNoteForm({ focus, courses, day, onAdded, onCancel, typed }: {
   );
 }
 
-/** The form to change a To Do note: here, and in the calendar on a computer. */
-export function EditNoteForm({ courses, note, onSaved, onCancel }: { courses: Course[]; note: { id: number; title: string; day: string; courseId?: number | null }; onSaved: () => void; onCancel: () => void }) {
+/** The form to change a To Do note: here, and in the calendar on a computer. `focus`: as in AddNoteForm. */
+export function EditNoteForm({ focus, courses, note, onSaved, onCancel }: { focus?: boolean; courses: Course[]; note: { id: number; title: string; day: string; courseId?: number | null }; onSaved: () => void; onCancel: () => void }) {
   const api = useApi();
   return (
     <NoteForm
+      focus={focus}
       courses={courses}
       keepAs={`note ${note.id}`}
       changedNote={changedInCanvas()}

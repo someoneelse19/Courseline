@@ -27,11 +27,11 @@ const tomorrowNoon = () => {
   const d = new Date();
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12).toISOString();
 };
-const note = (): PlannerItem => ({
-  plannable_id: 55,
+const note = (id = 55, title = 'Buy lab goggles'): PlannerItem => ({
+  plannable_id: id,
   plannable_type: 'planner_note',
   plannable_date: tomorrowNoon(),
-  plannable: { id: 55, title: 'Buy lab goggles', todo_date: tomorrowNoon() },
+  plannable: { id, title, todo_date: tomorrowNoon() },
   course_id: 1,
 });
 
@@ -146,6 +146,70 @@ describe('To do: the focus when a note is added', () => {
       await act(async () => done());
       expect([field(), document.activeElement]).toEqual([null, elsewhere]);
       elsewhere.remove();
+    });
+  });
+
+  describe('and one is changed or deleted', () => {
+    const pencil = (name: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="Edit note ${name}"]`);
+    const open = async (name: string) => {
+      await act(async () => pencil(name)!.click());
+      expect(document.activeElement).toBe(field());
+    };
+    /** Canvas's next answer. */
+    const answers = (...items: PlannerItem[]) => {
+      planner = items;
+      show();
+    };
+    beforeEach(() => answers(note(1, 'Apron'), note(2, 'Boots'), note(3, 'Coat')));
+
+    it('goes from the note’s field back to its pencil after Cancel, and after saving', async () => {
+      await open('Boots');
+      await press('Cancel');
+      expect([field(), document.activeElement]).toEqual([null, pencil('Boots')]);
+      await open('Boots');
+      await write('Gloves');
+      await press('Cancel');
+      await answer('Discard');
+      expect(document.activeElement).toBe(pencil('Boots'));
+      await open('Boots');
+      await write('Gloves');
+      await press('Save');
+      expect(document.activeElement).toBe(pencil('Boots'));
+      answers(note(1, 'Apron'), note(3, 'Coat'), note(2, 'Gloves')); // moved to another day
+      expect(document.activeElement).toBe(pencil('Gloves'));
+    });
+
+    it('goes to a neighbour when the note leaves the week', async () => {
+      await open('Boots');
+      await press('Save');
+      answers(note(1, 'Apron'), note(3, 'Coat'));
+      expect(document.activeElement).toBe(pencil('Coat'));
+    });
+
+    it('goes to the note after a deleted one, else the one before, else to Add a note', async () => {
+      const remove = async (name: string) => {
+        const cross = button(`Delete note ${name}`);
+        cross.focus();
+        await act(async () => cross.click());
+        await answer('Delete');
+      };
+      await remove('Boots');
+      answers(note(1, 'Apron'), note(3, 'Coat'));
+      expect(document.activeElement).toBe(pencil('Coat'));
+      await remove('Coat');
+      answers(note(1, 'Apron'));
+      expect(document.activeElement).toBe(pencil('Apron'));
+      await remove('Apron');
+      answers();
+      expect(document.activeElement).toBe(button('Add a note'));
+    });
+
+    it('stays where the student went meanwhile', async () => {
+      await act(async () => button('Delete note Boots').click());
+      await answer('Delete');
+      pencil('Apron')!.focus();
+      answers(note(1, 'Apron'), note(3, 'Coat'));
+      expect(document.activeElement).toBe(pencil('Apron'));
     });
   });
 
