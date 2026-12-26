@@ -84,6 +84,36 @@ it('scrolls the page with the course on a phone, so a second tap finds the arrow
   vi.restoreAllMocks();
 });
 
+it('takes a second tap in the same place for the same arrow where the page cannot scroll, and then lets go', async () => {
+  vi.useFakeTimers();
+  stubPhone();
+  await show();
+  await press('Change the order, name, color and icon of Anatomy');
+  // The page does not scroll: a row is where it is in the list.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const top = 100 + [...host.querySelectorAll('[data-reorder-row]')].indexOf(this) * 50;
+    return { top, height: 50, bottom: top + 50 } as DOMRect;
+  });
+  vi.spyOn(document.documentElement, 'scrollTop', 'set').mockImplementation(() => {});
+  const list = host.querySelector('ol')!;
+  const tap = (at: Element, y: number) => act(async () => void at.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 300, clientY: y })));
+  await tap(button('Move Anatomy up')!, 220);
+  expect(listed()).toEqual(['Biology', 'Anatomy', 'Statistics']);
+  expect(list.classList).toContain('pointer-events-none'); // so a tap lands on what is behind the list
+  await tap(list.parentElement!, 100); // somewhere else: nothing
+  expect(listed()).toEqual(['Biology', 'Anatomy', 'Statistics']);
+  await tap(list.parentElement!, 222);
+  expect(listed()).toEqual(['Anatomy', 'Biology', 'Statistics']);
+  await tap(list.parentElement!, 222); // at the top it goes no further
+  expect(listed()).toEqual(['Anatomy', 'Biology', 'Statistics']);
+  await act(async () => void vi.advanceTimersByTime(900));
+  expect(list.classList).not.toContain('pointer-events-none');
+  await tap(list.parentElement!, 222);
+  expect(listed()).toEqual(['Anatomy', 'Biology', 'Statistics']);
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
 it.each([390, 1280])('drags a course by its handle, or Alt and an arrow, and closes the open one at %i px', async (width) => {
   stubWidth(width);
   await show();
