@@ -540,8 +540,8 @@ it('the language chosen at the sign-in form: what is typed stays, nothing of it 
   localStorage.setItem('courseline.welcome', 'done');
   await open('/courses');
   const fields = () => [...el.querySelectorAll('input')].map((i) => i.value);
-  await type(el.querySelector('input[placeholder^="https"]'), 'school.instructure.com');
-  await type(el.querySelector<HTMLInputElement>('input[type=password]'), SAM);
+  await type(() => el.querySelector('input[placeholder^="https"]'), 'school.instructure.com');
+  await type(() => el.querySelector<HTMLInputElement>('input[type=password]'), SAM);
   const before = fields();
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })); // the dropdown asks
   const field = el.querySelector('input[type=password]');
