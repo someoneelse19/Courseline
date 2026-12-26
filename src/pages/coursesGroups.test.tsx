@@ -15,6 +15,7 @@ import { folderTrail } from '../components/FolderRows';
 import { courseMatches, groupCourses } from './CoursesPage';
 import { stubPhone } from '../test/phoneScreen';
 import { answer } from '../test/question';
+import { choose, dropdown } from '../test/select';
 
 // Groups (the list, one group's page: only the sections its Canvas menu has), and the Courses page's past and future
 // courses, invitations, favorites and filter.
@@ -185,7 +186,7 @@ describe('People tab: groups view', () => {
 });
 
 describe('People tab on a phone', () => {
-  it('starts with the roles: the tab says People, and Everyone how many', async () => {
+  it('has the roles beside the switch to Groups: the tab says People, and Everyone how many', async () => {
     stubPhone();
     await show('/courses/1/people');
     await until('Ana Pérez', 'Everyone · 2');
@@ -193,6 +194,14 @@ describe('People tab on a phone', () => {
     expect([...main.querySelectorAll('h2')].map((h) => h.textContent)).not.toContain('People');
     expect(main.textContent).not.toContain('2 people');
     expect(main.querySelector('thead th')!.textContent).toBe('Name');
+    const roles = dropdown('Role')!;
+    expect(roles.textContent).toBe('Everyone · 2');
+    expect(main.querySelector('[role=group]')!.parentElement!.contains(roles)).toBe(true);
+    await choose(roles, 'Teachers · 1');
+    expect(main.querySelectorAll('tbody tr')).toHaveLength(1);
+    await act(async () => [...main.querySelectorAll('button')].find((b) => b.textContent === 'Groups')!.click());
+    await until('2 groups', 'Lab team');
+    expect([...main.querySelectorAll('h2')].map((h) => h.textContent)).not.toContain('Groups');
   }, 15_000);
 });
 
@@ -280,8 +289,22 @@ describe('My files', () => {
     expect(host.querySelector('h1')!.textContent).toBe('Notes');
     expect(host.textContent).not.toContain('CV.pdf');
   }, 15_000);
+
+  it('says how much is used after the files on a phone', async () => {
+    stubPhone();
+    routes['/api/v1/users/self/files/quota'] = { quota: 1000, quota_used: 250 };
+    try {
+      await show('/files');
+      await until('CV.pdf', ' used');
+      const files = [...host.querySelectorAll('h2')].find((h) => h.textContent === 'Files')!;
+      expect(isAfter(host.querySelector('[role=meter]')!, files)).toBe(true);
+    } finally {
+      delete routes['/api/v1/users/self/files/quota'];
+    }
+  }, 15_000);
 });
 
+const isAfter = (el: Element, other: Element) => !!(other.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
 const click = (text: string) => act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === text)!.click());
 
 describe('no courses to show', () => {
@@ -300,7 +323,8 @@ describe('no courses to show', () => {
 });
 
 describe('the Files tab', () => {
-  it('names the dropdown’s own choice in the note about hidden units', async () => {
+  it.each([false, true])('names the dropdown’s own choice in the note about hidden units (on a phone, where it comes last: %s)', async (phone) => {
+    if (phone) stubPhone();
     const mine = {
       '/api/v1/courses/1/modules': [
         { id: 1, name: 'Unit 1', position: 1, items_count: 1, items: [{ id: 11, module_id: 1, type: 'File', title: 'Plan.pdf', content_id: 300, position: 1, indent: 0 }] },
@@ -313,6 +337,10 @@ describe('the Files tab', () => {
       await show('/courses/1/files');
       await until('1 unit hidden');
       expect(host.textContent).toContain('Switch to “Everything in each unit” to see it.');
+      const menu = dropdown('Files to show')!;
+      expect(isAfter(menu, [...host.querySelectorAll('p')].find((p) => p.textContent!.startsWith('1 unit hidden'))!)).toBe(phone);
+      await choose(menu, 'Everything in each unit');
+      await until('A site');
     } finally {
       for (const key of Object.keys(mine)) delete routes[key];
     }

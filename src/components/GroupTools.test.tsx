@@ -7,6 +7,7 @@ import type { Group } from '../api/types';
 import { GroupFileUpload, MembershipButton } from './GroupTools';
 import { NewDiscussion } from './NewDiscussion';
 import { answer } from '../test/question';
+import { stubPhone } from '../test/phoneScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -107,6 +108,16 @@ describe('GroupFileUpload', () => {
 });
 
 describe('NewDiscussion in a group', () => {
+  it('comes after the list on a phone, and its form opens over it', async () => {
+    stubPhone();
+    await render(<NewDiscussion context={{ groupId: 34 }}><ul /></NewDiscussion>);
+    const order = () => [...host.querySelectorAll('ul, form, button')].map((e) => (e.localName === 'button' ? e.textContent : e.localName)).filter((x) => ['ul', 'form', 'New discussion'].includes(x!));
+    expect(order()).toEqual(['ul', 'New discussion']);
+    await click('New discussion');
+    expect(order()).toEqual(['form', 'ul']);
+    vi.unstubAllGlobals();
+  });
+
   it("starts the group's discussion and opens it on the group's address", async () => {
     api.createDiscussion.mockResolvedValue({ id: 9, title: 'Plan' });
     await render(<NewDiscussion context={{ groupId: 34 }} />);

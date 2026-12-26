@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 
 /**
  * Grades area: which grading period the screen shows ("All grading periods" when the course allows that total). `bare`:
- * without its words, beside the way back on a phone (the dropdown has them as its name).
+ * without its words, on a phone, beside the grade card's title or the way back (the dropdown has them as its name).
  */
 export function PeriodPicker({ periods, value, allowAll, bare, onChange }: { periods: GradingPeriod[]; value: number | 'all'; allowAll: boolean; bare?: boolean; onChange: (p: number | 'all') => void }) {
   return (

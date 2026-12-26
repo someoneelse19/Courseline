@@ -5,6 +5,7 @@ import { FolderRows, folderTrail } from '../components/FolderRows';
 import { BackRow, Card, ErrorMessage, PageTitle, pageTitleClass, Spinner, EmptyCard, stackClass, BackLink } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { BarAction } from '../context/BarContext';
+import { usePhone } from '../hooks/usePhone';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
 import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
 import { t } from '../i18n';
@@ -24,6 +25,7 @@ export function MyFilesPage() {
   const token = source === 'token';
   const { data, error, refetch } = useMyFolder(folderId, token);
   const quota = useFileQuota(token);
+  const phone = usePhone(); // the storage used comes after the files there
   const [slot, setSlot] = useState<HTMLElement | null>(null); // the phone's + goes there
   const trail = data ? folderTrail(data.folder) : [];
   const parent = data?.folder.parent_folder_id;
@@ -66,8 +68,8 @@ export function MyFilesPage() {
       ) : (
         <div className={stackClass}>
           {trail.length > 2 && <p className="text-xs text-muted">{trail.join(' / ')}</p>}
-          <div className="flex flex-col gap-3">
-            {quota.data && <StorageUsed quota={quota.data} />}
+          <div className="flex flex-col gap-3 has-[>.hidden:only-child]:hidden">
+            {quota.data && !phone && <StorageUsed quota={quota.data} />}
             {!data.folder.locked_for_user && <FolderTools folderId={Number(data.folder.id)} slot={slot} />}
           </div>
           {data.folders.length === 0 && data.files.length === 0 && <EmptyCard>{t('This folder is empty.')}</EmptyCard>}
@@ -85,6 +87,7 @@ export function MyFilesPage() {
               <FileRows files={data.files} actions={(f) => <ItemActions kind="file" id={Number(f.id)} name={f.display_name} parentId={Number(data.folder.id)} />} />
             </Card>
           )}
+          {quota.data && phone && <StorageUsed quota={quota.data} />}
         </div>
       )}
     </>

@@ -2,9 +2,10 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiscussionTopic } from '../api/types';
 import { ArrangedTopics } from './ArrangedTopics';
+import { stubPhone } from '../test/phoneScreen';
 import { choose, dropdown } from '../test/select';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -19,6 +20,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 
 const topic = (id: number, title: string, posted_at: string): DiscussionTopic => ({ id, title, posted_at });
@@ -54,5 +56,14 @@ describe('ArrangedTopics', () => {
     await setValue(search, 'zebra');
     expect(titles()).toEqual([]);
     expect(host.textContent).toContain('Nothing matches “zebra”.');
+  });
+
+  it('has the order after the list on a phone', async () => {
+    stubPhone();
+    await show(four);
+    const order = dropdown('Sort discussions')!;
+    expect(host.querySelector('ol')!.compareDocumentPosition(order) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await choose(order, 'Title');
+    expect(titles()).toEqual(['Café chat', 'Exam questions', 'Intro', 'Lab report']);
   });
 });

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, type ReactNode } from 'react';
+import { Fragment, useMemo, useRef, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CourseFolders } from '../components/CourseFolders';
 import { EpubDownload } from '../components/EpubDownload';
@@ -21,6 +21,7 @@ import { ToolCard } from '../components/ToolCard';
 import { fileIcon } from '../components/Attachments';
 import { isAttendanceTool } from '../lib/canvasTab';
 import { ItemRequirement, lockText, ModuleBadge, ModuleNote, useMarkViewed } from '../components/ModuleProgress';
+import { usePhone } from '../hooks/usePhone';
 import { useKept } from '../context/TrailContext';
 import { SearchField } from '../components/SearchField';
 
@@ -54,7 +55,10 @@ export function CourseFilesPage() {
   const mode: Mode = MODES.find((m) => m === params.get('view')) ?? 'files';
   const rawFolder = Number(params.get('folder'));
   const folderId = mode === 'folders' && Number.isInteger(rawFolder) && rawFolder > 0 ? rawFolder : null;
-  const setMode = (m: Mode) =>
+  const phone = usePhone();
+  const picker = useRef<HTMLDivElement>(null);
+  const setMode = (m: Mode) => {
+    if (phone) picker.current?.closest('main')?.scrollTo?.(0, 0); // it is under the files there
     setParams(
       (p) => {
         if (m === 'files') p.delete('view');
@@ -64,23 +68,33 @@ export function CourseFilesPage() {
       },
       { replace: true },
     );
+  };
   const [query, setQuery] = useKept('search', '');
 
+  const view = (
+    <Select
+      label={t('Files to show')}
+      value={mode}
+      onChange={setMode}
+      options={[
+        { value: 'files', label: t('Files only') },
+        { value: 'all', label: t('Everything in each unit') },
+        { value: 'folders', label: t('Folders') },
+      ]}
+    />
+  );
   const controls = (
-    <div className="mb-4 flex flex-wrap items-center gap-2 max-md:gap-0">
-      <PullDown className="min-w-0 flex-1 max-md:mb-2 max-md:basis-full">
+    <div className="flex flex-wrap items-center gap-2 md:mb-4">
+      <PullDown className="min-w-0 flex-1 max-md:mb-4">
         <SearchField label={t('Search files')} value={query} onChange={setQuery} />
       </PullDown>
-      <Select
-        label={t('Files to show')}
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'files', label: t('Files only') },
-          { value: 'all', label: t('Everything in each unit') },
-          { value: 'folders', label: t('Folders') },
-        ]}
-      />
+      {!phone && view}
+    </div>
+  );
+  // On a phone the menu comes after the files, so the first of them starts right under the tabs.
+  const viewUnder = phone && (
+    <div ref={picker} className="mt-4">
+      {view}
     </div>
   );
   // The folder view needs neither the units nor the file list.
@@ -89,6 +103,7 @@ export function CourseFilesPage() {
       <>
         {controls}
         <CourseFolders courseId={courseId} folderId={folderId} query={query} />
+        {viewUnder}
         <EpubDownload courseId={courseId} />
       </>
     );
@@ -165,6 +180,7 @@ export function CourseFilesPage() {
             : t('{n} units hidden because they contain no files. Switch to “{choice}” to see them.', { n: hiddenUnits, choice: t('Everything in each unit') })}
         </p>
       )}
+      {viewUnder}
       <EpubDownload courseId={courseId} />
     </>
   );

@@ -146,7 +146,7 @@ export function CourseGradesPage() {
         periods={periods}
         value={period}
         allowAll={allPeriodsAllowed}
-        bare={!!view}
+        bare={phone}
         onChange={(p) => {
           setChosenPeriod(p);
           setOverrides({});
@@ -155,7 +155,7 @@ export function CourseGradesPage() {
       />
     ) : null;
 
-  // On one of a phone's screens inside this tab, the way back is on the same line.
+  // On a phone the grade card has it beside its title; on a screen inside this tab, the way back is on the same line.
   const top = view ? (
     <div className="flex items-center justify-between gap-3">
       <span className="shrink-0">
@@ -234,7 +234,7 @@ export function CourseGradesPage() {
   const unread = model.items.some((i) => isUnread(i.id));
   const trendCard = <TrendCard data={trend} totalHidden={totalHidden} lettersOnly={lettersOnly} />;
   const statusCard = <WorkStatusCard counts={counts} />;
-  const gradeCard = <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} />;
+  const gradeCard = <CourseGradeCard course={course.data} groups={groups} canvasGrade={canvasGrade} periods={byPeriod} scheme={scheme} action={phone && picker} />;
   // Assignments + what-if
   const assignmentsCard = (
       <Card
@@ -448,7 +448,7 @@ export function CourseGradesPage() {
   if (phone)
     return (
       <div className={stackClass}>
-        {top}
+        {view && top}
         {!view && gradeCard}
         {!view && <GradeLinks unread={unread} />}
         {view === 'status' && statusCard}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { TopicContext } from '../api/types';
 import { useApi } from '../context/AuthContext';
@@ -12,17 +12,32 @@ import { discardFirst } from './Question';
 import { RichTextOverlay } from './RichTextOverlay';
 import { TypedBack } from './TypedBack';
 import { buttonClass, Card } from './ui';
-import { AddButton } from './AddButton';
+import { usePhone } from '../hooks/usePhone';
+import { AddButton, EndButton, endButtonsClass } from './AddButton';
 
-/** "New discussion", a page's main button (token mode, where the student may start one), and the form it opens. */
-export function NewDiscussion({ context }: { context: TopicContext }) {
+/**
+ * "New discussion", a page's main button (token mode, where the student may start one: `allowed`), and the form it opens,
+ * over the list (`children`). On a phone the button comes after the list; the form still opens over it.
+ */
+export function NewDiscussion({ context, allowed = true, children }: { context: TopicContext; allowed?: boolean; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
-  return open ? (
-    <DiscussionForm context={context} onClose={() => setOpen(false)} />
-  ) : (
-    <div className="mb-4 flex justify-end">
-      <AddButton label={t('New discussion')} onClick={() => setOpen(true)} />
-    </div>
+  const phone = usePhone();
+  const label = t('New discussion');
+  return (
+    <>
+      {allowed && open && <DiscussionForm context={context} onClose={() => setOpen(false)} />}
+      {allowed && !open && !phone && (
+        <div className="mb-4 flex justify-end">
+          <AddButton label={label} onClick={() => setOpen(true)} />
+        </div>
+      )}
+      {children}
+      {allowed && !open && phone && (
+        <div className={endButtonsClass}>
+          <EndButton label={label} onClick={() => setOpen(true)} />
+        </div>
+      )}
+    </>
   );
 }
 

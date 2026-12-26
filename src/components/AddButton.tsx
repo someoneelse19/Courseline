@@ -28,3 +28,17 @@ export function AddButton({ label, inCard, inNarrowList, icon = 'plus', to, onCl
     </button>
   );
 }
+
+/**
+ * On a phone, what changes a list comes after it, in words: nothing small stands alone over the first card. Several stand
+ * side by side in `endButtonsClass`.
+ */
+export function EndButton({ label, icon = 'plus', onClick, buttonRef }: { label: string; icon?: UiIconName; onClick: () => void; buttonRef?: Ref<HTMLButtonElement> }) {
+  return (
+    <button ref={buttonRef} type="button" onClick={onClick} className={`min-h-11 ${buttonClass('ghost')}`}>
+      <UiIcon name={icon} className="h-4 w-4" />
+      {label}
+    </button>
+  );
+}
+export const endButtonsClass = '-mx-2.5 mt-4 flex flex-wrap justify-center';

@@ -168,9 +168,8 @@ export function CourseDiscussionsPage() {
   const { source } = useAuth();
   const canStart = useCanStartDiscussion(courseId) && source === 'token';
   return (
-    <>
-      {canStart && <NewDiscussion context={courseId} />}
+    <NewDiscussion context={courseId} allowed={canStart}>
       <Section courseId={courseId} tab="discussions" empty={t('No discussions.')} query={useDiscussions(courseId)} />
-    </>
+    </NewDiscussion>
   );
 }

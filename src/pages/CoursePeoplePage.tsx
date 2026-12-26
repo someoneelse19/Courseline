@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { CoursePerson } from '../api/types';
 import { MessagePersonLink } from '../components/MessagePersonLink';
@@ -17,6 +18,7 @@ import { useSettled } from '../hooks/useSettled';
 import { useKept } from '../context/TrailContext';
 import { SearchField } from '../components/SearchField';
 import { Segmented } from '../components/Segmented';
+import { Select } from '../components/Select';
 
 // The "People" tab of a course: its teachers, TAs and students, each with a Message button (Messages' compose, with
 // the course and the person filled in). Student id and email show only where Canvas gives them to the student: many
@@ -60,26 +62,32 @@ export function CoursePeoplePage() {
   const courseId = Number(useParams().courseId);
   const { source } = useAuth();
   const [params, setParams] = useSearchParams();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   if (source !== 'token') return <PeopleList />;
   const groups = params.get('view') === 'groups';
   return (
     <>
-      <Segmented
-        label={tc('View', 'noun')}
-        options={[
-          { value: 'people', label: t('People') },
-          { value: 'groups', label: t('Groups') },
-        ]}
-        value={groups ? 'groups' : 'people'}
-        onChange={(view) => setParams(view === 'groups' ? { view } : {}, { replace: true })}
-        className="mb-3"
-      />
-      {groups ? <CourseGroups courseId={courseId} /> : <PeopleList />}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <Segmented
+          label={tc('View', 'noun')}
+          options={[
+            { value: 'people', label: t('People') },
+            { value: 'groups', label: t('Groups') },
+          ]}
+          value={groups ? 'groups' : 'people'}
+          onChange={(view) => setParams(view === 'groups' ? { view } : {}, { replace: true })}
+          className="shrink-0"
+        />
+        {/* On a phone what the list under it narrows down by, or how many it has. */}
+        <div ref={setSlot} className="flex min-w-0 md:hidden" />
+      </div>
+      {groups ? <CourseGroups courseId={courseId} slot={slot} /> : <PeopleList slot={slot} />}
     </>
   );
 }
 
-function PeopleList() {
+/** `slot`: a place on the line over the list, where a phone has the roles as a dropdown. */
+function PeopleList({ slot }: { slot?: HTMLElement | null }) {
   const courseId = Number(useParams().courseId);
   const { user, source } = useAuth();
   const phone = usePhone();
@@ -156,12 +164,27 @@ function PeopleList() {
       <PullDown>
         <SearchField label={t('Search people')} value={query} onChange={setQuery} className="mb-3" />
       </PullDown>
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Role')}>
-        <RoleChip label={t('Everyone')} n={plus(rows.length)} active={role === null} onClick={() => setRole(null)} />
-        {ROLES.filter((r) => counts.has(r)).map((r) => (
-          <RoleChip key={r} label={roleGroup(r)} n={r === 'student' ? plus(counts.get(r)!) : counts.get(r)!} active={role === r} onClick={() => setRole(role === r ? null : r)} />
-        ))}
-      </div>
+      {phone && slot ? (
+        createPortal(
+          <Select
+            label={t('Role')}
+            value={role ?? 'everyone'}
+            onChange={(r) => setRole(r === 'everyone' ? null : r)}
+            options={[
+              { value: 'everyone' as const, label: `${t('Everyone')} · ${plus(rows.length)}` },
+              ...ROLES.filter((r) => counts.has(r)).map((r) => ({ value: r, label: `${roleGroup(r)} · ${r === 'student' ? plus(counts.get(r)!) : counts.get(r)!}` })),
+            ]}
+          />,
+          slot,
+        )
+      ) : (
+        <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label={t('Role')}>
+          <RoleChip label={t('Everyone')} n={plus(rows.length)} active={role === null} onClick={() => setRole(null)} />
+          {ROLES.filter((r) => counts.has(r)).map((r) => (
+            <RoleChip key={r} label={roleGroup(r)} n={r === 'student' ? plus(counts.get(r)!) : counts.get(r)!} active={role === r} onClick={() => setRole(role === r ? null : r)} />
+          ))}
+        </div>
+      )}
       {(offerEveryone || loadingEveryone || loadError || all.error) && (
         <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-fill px-3 py-2 text-xs text-muted">
           <span className="min-w-0 flex-1">

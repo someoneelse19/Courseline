@@ -95,10 +95,10 @@ describe('CourseGradesPage on a phone', () => {
     expect(el.querySelector('table')!.textContent).not.toContain('Lab one');
   });
 
-  it('has the way back and the grading period on one line, and the headings only for a screen reader', async () => {
+  it('has the grading period beside the title or the way back, and the headings only for a screen reader', async () => {
     periods = [{ id: 1, title: 'First term' }];
     await show();
-    expect(el.textContent).toContain('Grading period');
+    expect(el.querySelector('h2')!.parentElement!.contains(dropdown('Grading period')!)).toBe(true);
     await click(link('Assignments'));
     const picker = dropdown('Grading period')!;
     expect(picker.textContent).toMatch(/First term|All grading periods/);

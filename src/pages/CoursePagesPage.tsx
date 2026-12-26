@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useParams, useSearchParams } from 'react-router-dom';
 import type { CourseFile, Module, Page } from '../api/types';
 import { HtmlContent } from '../components/HtmlContent';
-import { AddButton } from '../components/AddButton';
+import { AddButton, EndButton, endButtonsClass } from '../components/AddButton';
 import { NewPageForm } from '../components/NewPage';
 import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
@@ -304,19 +304,9 @@ export function CoursePagesPage() {
       <CutNote list={pages.data} />
       {/* A phone's cards start right under the tabs: what changes the list comes after it. */}
       {phone && !ordering && (sections.length > 1 || writable) && (
-        <div className="-mx-2.5 mt-4 flex flex-wrap justify-center">
-          {sections.length > 1 && (
-            <button ref={orderButton} type="button" onClick={() => order(true)} className={`min-h-11 ${buttonClass('ghost')}`}>
-              <UiIcon name="grip" className="h-4 w-4" />
-              {t('Change the order')}
-            </button>
-          )}
-          {writable && (
-            <button type="button" onClick={() => setWriting(true)} className={`min-h-11 ${buttonClass('ghost')}`}>
-              <UiIcon name="plus" className="h-4 w-4" />
-              {t('New page')}
-            </button>
-          )}
+        <div className={endButtonsClass}>
+          {sections.length > 1 && <EndButton buttonRef={orderButton} icon="grip" label={t('Change the order')} onClick={() => order(true)} />}
+          {writable && <EndButton label={t('New page')} onClick={() => setWriting(true)} />}
         </div>
       )}
       {writing && <NewPageForm where="course" id={courseId} onCreated={(p) => setCreated(p.url ?? null)} onClose={() => setWriting(false)} />}

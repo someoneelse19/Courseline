@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { Group } from '../api/types';
 import { useAuth } from '../context/AuthContext';
 import { useCourseGroups, useMyGroups } from '../hooks/useCanvasData';
+import { usePhone } from '../hooks/usePhone';
 import { t, tn } from '../i18n';
 import { MembershipButton } from './GroupTools';
 import { navIcons } from './icons';
@@ -19,7 +21,9 @@ export function orderCourseGroups(groups: Group[], mine: ReadonlySet<number>): G
   return [...groups].sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name));
 }
 
-export function CourseGroups({ courseId }: { courseId: number }) {
+/** `slot`: a place on the line over the list, where a phone has how many there are; the switch beside it is the title. */
+export function CourseGroups({ courseId, slot }: { courseId: number; slot?: HTMLElement | null }) {
+  const phone = usePhone() && !!slot;
   const { baseUrl } = useAuth();
   const groups = useCourseGroups(courseId);
   const myGroups = useMyGroups();
@@ -29,8 +33,11 @@ export function CourseGroups({ courseId }: { courseId: number }) {
     <OpenInCanvas href={`${baseUrl}/courses/${courseId}/groups`} inText />
   );
 
+  const count = groups.data ? <span className="text-xs text-muted">{tn(groups.data.length, '{n} group', '{n} groups')}</span> : undefined;
+
   return (
-    <Card title={t('Groups')} action={groups.data ? <span className="text-xs text-muted">{tn(groups.data.length, '{n} group', '{n} groups')}</span> : undefined}>
+    <Card title={phone ? undefined : t('Groups')} action={phone ? undefined : count}>
+      {phone && createPortal(count, slot!)}
       {groups.error ? (
         <ErrorMessage error={groups.error} onRetry={groups.refetch} />
       ) : groups.data === undefined ? (
