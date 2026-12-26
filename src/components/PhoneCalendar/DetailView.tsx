@@ -3,7 +3,7 @@ import { useApi } from '../../context/AuthContext';
 import { useCalendarRefresh, useRemoveEvent } from '../../hooks/useCalendarRange';
 import { useUndatedEvents } from '../../hooks/useCanvasData';
 import { t } from '../../i18n';
-import { inSeries, isOwnPersonalEvent, lastWholeDay } from '../../lib/calendar';
+import { inSeries, isOwnPersonalEvent, daysText, lastWholeDay } from '../../lib/calendar';
 import { eventCalendar } from '../../lib/calendarFilter';
 import type { CalItem } from '../../lib/calendarLayout';
 import { askRemoveEvent, askRemoveNote } from '../Calendar/askRemove';
@@ -14,7 +14,7 @@ import { barButton, RowGroup } from '../Sheet';
 import { EmptyState, ErrorMessage, Spinner } from '../ui';
 import { useMonthItems, usePhoneCalendar } from './CalendarContext';
 import { BackButton, Bar } from './Bar';
-import { clockText, dayText } from './ItemViews';
+import { capital, clockText, dayText } from './ItemViews';
 import { monthOf, placeOf } from './model';
 
 /** An event's or a note's own screen, as when one is tapped on the iPhone's calendar. */
@@ -54,12 +54,11 @@ function when(item: CalItem): string[] {
   if (item.kind !== 'event') return [dayText(item.days[0], long)];
   const e = item.event;
   if (!e.start_at && !e.all_day) return [t('No date')];
-  const short = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } as const;
   // From one midnight to another is whole days, as on the computer (ItemDetails).
-  const last = lastWholeDay(e);
-  if (e.all_day || last || item.start === null) return [last && last !== item.days[0] ? `${dayText(item.days[0], short)} – ${dayText(last, short)}` : dayText(item.days[0], long), t('All day')];
+  if (e.all_day || lastWholeDay(e) || item.start === null) return [capital(daysText(e) ?? dayText(item.days[0], long)), t('All day')];
   const [start, end] = [new Date(item.start), new Date(item.end ?? item.start)];
   if (item.days.length <= 1 && start.toDateString() === end.toDateString()) return [dayText(start, long), item.end && item.end !== item.start ? `${clockText(start)} – ${clockText(end)}` : clockText(start)];
+  const short = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } as const;
   return [`${dayText(start, short)}, ${clockText(start)}`, `– ${dayText(end, short)}, ${clockText(end)}`];
 }
 

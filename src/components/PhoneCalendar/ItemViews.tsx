@@ -10,10 +10,9 @@ import { placeOf } from './model';
 // How one item looks: a line of a week, a row in a list. Work to hand in has a circle, ticked once it is in (as
 // reminders have in Apple's Calendar); an event has its calendar's color behind it; a note has a dashed outline.
 
-export const dayText = (day: string | Date, options: Intl.DateTimeFormatOptions): string => {
-  const text = (typeof day === 'string' ? keyDate(day) : day).toLocaleDateString(getLocale(), options);
-  return text.charAt(0).toUpperCase() + text.slice(1); // "lunes, 21 de diciembre" starts a line here
-};
+/** "lunes, 21 de diciembre" starts a line here. */
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+export const dayText = (day: string | Date, options: Intl.DateTimeFormatOptions): string => capital((typeof day === 'string' ? keyDate(day) : day).toLocaleDateString(getLocale(), options));
 export const clockText = (at: number | Date): string => new Date(at).toLocaleTimeString(getLocale(), withClock({ hour: 'numeric', minute: '2-digit' }));
 
 export const tint = (color: string, percent = 22) => ({ backgroundColor: `color-mix(in srgb, ${color} ${percent}%, transparent)` });
