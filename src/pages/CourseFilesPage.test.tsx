@@ -103,6 +103,11 @@ it('still says that units are hidden when only the files the student handed in s
   submitted = [{ file: { id: 5, display_name: 'Essay.docx', url: '' }, assignmentId: 1 }];
   await show();
   expect(host.textContent).toContain('1 unit hidden because it contains no files.');
+  // Or only files in no unit.
+  files = [{ id: 9, display_name: 'Syllabus.pdf', filename: 'Syllabus.pdf', url: '', size: 1024 } as CourseFile];
+  submitted = [];
+  await show();
+  expect(host.textContent).toContain('1 unit hidden because it contains no files.');
 });
 
 it('says when a search finds nothing', async () => {

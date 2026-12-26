@@ -219,7 +219,7 @@ function FilesByUnit({
         <CutNote list={fileList} canvasUrl={baseUrl ? `${baseUrl}/courses/${courseId}/files` : null} />
       </div>
 
-      {mode === 'files' && hiddenUnits > 0 && (units.length > 0 || submitted) && !q && (
+      {mode === 'files' && hiddenUnits > 0 && (units.length > 0 || loose.length > 0 || submitted) && !q && (
         <p className="mt-3 text-xs text-muted">
           {hiddenUnits === 1
             ? t('1 unit hidden because it contains no files. Switch to “{choice}” to see it.', { choice: t('Everything in each unit') })

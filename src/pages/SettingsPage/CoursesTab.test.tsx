@@ -53,7 +53,7 @@ it('keeps the arrows in what the pencil opens on a phone, with the focus on the 
   stubPhone();
   await show();
   expect(host.querySelector('button[aria-label^="Move"]')).toBeNull();
-  await press('Change the name, color and icon of Statistics');
+  await press('Change the order, name, color and icon of Statistics');
   expect(host.querySelectorAll('button[aria-label^="Move"]')).toHaveLength(2); // the open course's only
   await press('Move Statistics up');
   expect(listed()).toEqual(['Statistics', 'Biology', 'Anatomy']);
@@ -65,6 +65,55 @@ it('keeps the arrows in what the pencil opens on a phone, with the focus on the 
   await press('Move Statistics down');
   expect(listed()).toEqual(['Biology', 'Statistics', 'Anatomy']);
   expect(document.activeElement).toBe(button('Move Statistics down'));
+});
+
+it('scrolls the page with the course on a phone, so a second tap finds the arrow where it was', async () => {
+  stubPhone();
+  await show();
+  await press('Change the order, name, color and icon of Statistics');
+  const page = document.documentElement;
+  page.scrollTop = 500;
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const top = 600 + [...host.querySelectorAll('[data-reorder-row]')].indexOf(this) * 50 - page.scrollTop;
+    return { top, height: 50, bottom: top + 50 } as DOMRect;
+  });
+  await press('Move Statistics up');
+  expect(page.scrollTop).toBe(450);
+  await press('Move Statistics down');
+  expect(page.scrollTop).toBe(500);
+  vi.restoreAllMocks();
+});
+
+it.each([390, 1280])('drags a course by its handle, or Alt and an arrow, and closes the open one at %i px', async (width) => {
+  stubWidth(width);
+  await show();
+  await press(`Change the ${width < 768 ? 'order, ' : ''}name, color and icon of Biology`);
+  // Rows 50 px high from 100 px down; the open one 300 more, until it closes.
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const rows = [...host.querySelectorAll('[data-reorder-row]')];
+    const more = host.querySelector('[aria-expanded="true"]') ? 300 : 0;
+    const i = rows.indexOf(this);
+    const [top, height] = i >= 0 ? [100 + i * 50 + (i ? more : 0) - document.documentElement.scrollTop, i ? 50 : 50 + more] : this.localName === 'ol' ? [100, 150 + more] : [0, 700];
+    return { top, height, bottom: top + height, left: 0, right: 300, width: 300, x: 0, y: top } as DOMRect;
+  });
+  const pointer = (name: string, type: string, y: number) =>
+    act(async () => void button(`Drag ${name} to reorder`)!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientY: y })));
+  document.documentElement.scrollTop = 0;
+  await pointer('Anatomy', 'pointerdown', 525);
+  await pointer('Anatomy', 'pointermove', 527);
+  expect(host.querySelector('[aria-expanded="true"]')).not.toBeNull(); // a press is not a drag
+  await pointer('Anatomy', 'pointermove', 515);
+  expect(host.querySelector('[aria-expanded="true"]')).toBeNull();
+  document.documentElement.scrollTop = 0;
+  await pointer('Anatomy', 'pointermove', 105);
+  await pointer('Anatomy', 'pointerup', 105);
+  expect(listed()).toEqual(['Anatomy', 'Biology', 'Statistics']);
+  const handle = button('Drag Anatomy to reorder')!;
+  handle.focus();
+  await act(async () => void handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true })));
+  expect(listed()).toEqual(['Biology', 'Anatomy', 'Statistics']);
+  expect(document.activeElement).toBe(handle);
+  vi.restoreAllMocks();
 });
 
 it.each([820, 1280])('has them on every row at %i px', async (width) => {
