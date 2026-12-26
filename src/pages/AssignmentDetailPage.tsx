@@ -132,7 +132,7 @@ export function AssignmentDetailPage() {
     <SubmissionForm courseId={courseId} assignmentId={assignmentId} assignment={a} onSubmitted={afterSubmit} resubmit={submitted} />
   );
   // The card waits until there is something in it: the status by the title already says that nothing is handed in, or missing.
-  const nothingYet = sub ? !handedIn && !hasMarks(sub) : !submission.loading && !submission.error;
+  const nothingYet = sub ? !handedIn && !hasMarks(sub) : !submission.error; // nor while it loads: a spinner that then goes away
   const submissionCard = nothingYet ? null : (
     <SubmissionCard assignment={a} submission={submission} sub={sub} newGrade={newGrade} history={history.data}>
       {/* Not shown when Canvas refuses: the quiz's own card still opens it in Canvas. */}

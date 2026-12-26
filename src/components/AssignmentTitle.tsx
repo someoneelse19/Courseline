@@ -70,7 +70,7 @@ export function AssignmentTitle({
     const sizes = new ResizeObserver(measure);
     sizes.observe(row.current);
     return () => sizes.disconnect();
-  }, [measure]);
+  }, [measure, phone]); // the row is only there on a phone
 
   if (!phone)
     return (

@@ -14,7 +14,7 @@ const query = <T,>(d: T | undefined) => ({ data: d, error: undefined, refetch: v
 vi.mock('../hooks/useCanvasData', () => ({
   useAssignment: () => query(data.assignment),
   useCourse: () => query({ id: 1, name: 'Biology' }),
-  useMySubmission: () => query(data.sub),
+  useMySubmission: () => ({ ...query(data.sub), loading: !data.sub }),
   useQuizResult: () => query(undefined),
   useSubmissionHistory: () => query(undefined),
 }));
@@ -165,9 +165,31 @@ describe('AssignmentDetailPage: the top of the page', () => {
     expect((place === 'facts' ? facts : line).contains(toCanvas(el)!)).toBe(true);
   });
 
+  it('watches the title’s width also when the window becomes a phone’s later', async () => {
+    const watched = new Set<Element>();
+    vi.stubGlobal('ResizeObserver', class {
+      seen: Element[] = [];
+      observe(el: Element) { this.seen.push(el); watched.add(el); }
+      unobserve() {}
+      disconnect() { this.seen.forEach((el) => watched.delete(el)); }
+    });
+    const screen = stubPhone();
+    await screen.turn(true); // opened wide
+    data.assignment = assignment();
+    data.sub = todo;
+    const el = await render();
+    const row = () => el.querySelector('h2')!.parentElement!;
+    for (let i = 0; i < 2; i++) {
+      await screen.turn(false);
+      expect(watched.has(row())).toBe(true);
+      await screen.turn(true);
+      expect([...watched].filter((w) => !w.isConnected)).toEqual([]);
+    }
+  });
+
   it.each([false, true])('has no "Your submission" until there is something in it (on a phone: %s)', async (phone) => {
     if (phone) stubPhone();
-    const has = async (sub: Partial<Submission>) => {
+    const has = async (sub?: Partial<Submission>) => {
       data.assignment = assignment();
       data.sub = sub as Submission;
       const found = (await render()).textContent!.includes('Your submission');
@@ -175,6 +197,7 @@ describe('AssignmentDetailPage: the top of the page', () => {
       return found;
     };
     expect(await has(todo)).toBe(false);
+    expect(await has(undefined)).toBe(false); // still loading
     expect(await has({ ...todo, missing: true })).toBe(false); // the status says it
     expect(await has({ ...todo, redo_request: true })).toBe(true);
     expect(await has({ workflow_state: 'submitted', attempt: 1 })).toBe(true);
