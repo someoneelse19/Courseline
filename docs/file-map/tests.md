@@ -42,7 +42,7 @@ Paths are relative to `src/`, except rows marked *(root)*, which are relative to
 | `components/TopicEdit.test.tsx` | Nothing without permission; editing the title and text, then the refresh; deleting only after asking; a refusal keeps the topic. |
 | `api/canvas/assignmentExtras.test.ts` | A classmate's work by user or anonymous id, comments on it, rubric assessments sent as `criterion_<id>` rows (POST, PUT to change, anonymous, self), filled-in rubrics read from GraphQL, a unit's mastery paths read and chosen, and a page's body saved, its versions read and one restored (course or group). |
 | `components/SubmissionMarks.test.tsx` | A plain submission shows and asks nothing; a redo request, a named school status and a sticker; an unnamed status; sticker emoji. |
-| `components/CoursePace.test.tsx` | Assignments by unit: finished work is faded, as in the list by date. |
+| `components/CoursePace.test.tsx` | Assignments by unit: finished work is faded, also before it is due, as in the list by date. |
 | `components/Teammates.test.tsx` | A group assignment's group: the others with Message links, graded per student or as a group, nothing for a group of one. |
 | `components/TodoCard.test.tsx` | The To do card: missing work in the courses shown, oldest first, with links; none, no section; a note changed in Canvas (and the form kept, with the error, when refused); on a phone, the + in the title row and its form; the focus goes to the first field, and back to the button after Cancel or saving; a note that leaves the list gives it to the next one. |
 | `pages/courseCards.test.tsx` | A course's card on the dashboard and in Courses, on a phone and wider: nothing due under the name, the grade beside the code, a hidden total. |

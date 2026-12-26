@@ -48,9 +48,9 @@ export const TONE_CLASSES: Record<Tone, string> = {
 /** Finished work with no due date: it is placed (and shown) by when it was handed in. */
 export const isSubmittedUndated = (a: Assignment): boolean => !a.due_at && isDone(a) && !!a.submission?.submitted_at;
 
-/** Finished work whose due date has passed, or that never had one, fades back so what still needs attention stands out. */
+/** In the calendar's month and week grids, finished work whose due date has passed, or that never had one, fades back so what still needs attention stands out. */
 export const isFaded = (a: Assignment): boolean => isDone(a) && (isPast(a.due_at) || !a.due_at);
-/** How it fades in a list: its name is as gray as its date. Not the row's opacity, which left the date too pale to read. */
+/** How finished work fades in a list, from the moment it is handed in: its name is as gray as its date. Not the row's opacity, which left the date too pale to read. */
 export const FADED_NAME = 'text-muted';
 
 /** The date an assignment is placed by: its due date; handed in with none, the day it was handed in; else the day it was posted (or becomes available). */

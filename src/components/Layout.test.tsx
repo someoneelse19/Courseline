@@ -112,7 +112,7 @@ describe("a phone's top bar", () => {
   it('has the title of the page, and the menu the name of the app', async () => {
     stubPhone();
     await show();
-    expect(titles()).toEqual([['Welcome, Sam', true]]);
+    expect(titles()).toEqual([['Dashboard', true]]);
     expect(bar().textContent).not.toContain('Courseline');
     expect(aside().textContent).toContain('Courseline');
   });
@@ -125,8 +125,8 @@ describe("a phone's top bar", () => {
     expect(titles()).toEqual([['Biology', true]]);
     expect(bar().textContent).toContain('85');
     await click(dashboard());
-    await wait(() => titles().some(([name]) => name === 'Welcome, Sam'));
-    expect(titles()).toEqual([['Welcome, Sam', true]]);
+    await wait(() => titles().some(([name]) => name === 'Dashboard'));
+    expect(titles()).toEqual([['Dashboard', true]]);
   });
 
   it('gives the title back to the page when the phone is turned', async () => {
@@ -136,7 +136,7 @@ describe("a phone's top bar", () => {
     expect(titles()).toEqual([['Welcome, Sam', false]]);
     expect(bar().textContent).toContain('Courseline');
     await phone.turn(false);
-    expect(titles()).toEqual([['Welcome, Sam', true]]);
+    expect(titles()).toEqual([['Dashboard', true]]);
   });
 
   it('five taps on the title show what the phone says about the keyboard', async () => {
@@ -152,7 +152,7 @@ describe("a phone's top bar", () => {
     stubPhone();
     await show();
     await click(aside().querySelector<HTMLElement>('a[href="/messages"]')!);
-    await wait(() => !titles().some(([name]) => name === 'Welcome, Sam'));
+    await wait(() => !titles().some(([name]) => name === 'Dashboard'));
     expect(bar().textContent).toContain('Courseline');
     expect(bar().querySelector('h1')).toBeNull();
   });

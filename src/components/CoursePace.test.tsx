@@ -10,18 +10,18 @@ import { CoursePace } from './CoursePace';
 vi.mock('../hooks/useCanvasData', () => ({ useModules: () => ({ data: [] }) }));
 
 it('fades finished work, and only that, as the list by date does', () => {
-  const work = (id: number, name: string, submission: object) => ({ id, name, course_id: 1, due_at: '2020-01-01T10:00:00Z', points_possible: 10, submission }) as unknown as Assignment;
+  const work = (id: number, name: string, submission: object, due = '2020-01-01T10:00:00Z') => ({ id, name, course_id: 1, due_at: due, points_possible: 10, submission }) as unknown as Assignment;
   const host = document.createElement('div');
   const root = createRoot(host);
   act(() =>
     root.render(
       <MemoryRouter>
-        <CoursePace courseId={1} assignments={[work(1, 'Lab', { workflow_state: 'graded', score: 8 }), work(2, 'Essay', { workflow_state: 'unsubmitted', missing: true })]} />
+        <CoursePace courseId={1} assignments={[work(1, 'Lab', { workflow_state: 'graded', score: 8 }), work(2, 'Essay', { workflow_state: 'unsubmitted', missing: true }), work(3, 'Early', { workflow_state: 'submitted' }, '2999-01-01T10:00:00Z')]} />
       </MemoryRouter>,
     ),
   );
   const faded = [...host.querySelectorAll('li')].filter((li) => li.querySelector('a')!.classList.contains(FADED_NAME));
-  expect(faded.map((li) => li.querySelector('a')!.textContent)).toEqual(['Lab']);
+  expect(faded.map((li) => li.querySelector('a')!.textContent)).toEqual(['Lab', 'Early']); // also before it is due
   // The rest keep the heavier name, so gray is not the only difference.
   const heavy = [...host.querySelectorAll('li a')].filter((a) => a.classList.contains('font-medium'));
   expect(heavy.map((a) => a.textContent)).toEqual(['Essay']);

@@ -26,11 +26,12 @@ const SHOWN = 4;
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const phone = usePhone(); // its top bar says where you are, as on every other page
   const courses = useVisibleCourses();
 
   return (
     <>
-      <PageTitle>{user ? t('Welcome, {name}', { name: user.short_name ?? user.name }) : t('Welcome')}</PageTitle>
+      <PageTitle>{phone ? t('Dashboard') : user ? t('Welcome, {name}', { name: user.short_name ?? user.name }) : t('Welcome')}</PageTitle>
       {courses.error ? (
         <ErrorMessage error={courses.error} onRetry={courses.refetch} />
       ) : !courses.data ? (
