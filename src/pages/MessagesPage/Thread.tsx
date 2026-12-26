@@ -16,6 +16,7 @@ import { inTurn, useMailRefresh, useConversationAction, useActionShown } from '.
 import { useDeleteWithUndo } from './undoDelete';
 import { useNarrowThread } from '../../hooks/usePhone';
 import { BackArrow } from './BackArrow';
+import { PaneTitle } from './PaneTitle';
 import { Avatar } from './ConversationList';
 import { AddPeopleForm, ForwardForm } from './ForwardAndAdd';
 import { useLeaveTo, useUnsaved } from '../../context/TrailContext';
@@ -80,7 +81,7 @@ function ThreadHeader({ conversation: c, meId, children }: { conversation: Conve
       <BackArrow />
       {c ? <Avatar name={chatName(c, people)} contextCode={c.context_code} /> : <span aria-hidden className="h-9 w-9 shrink-0 rounded-full bg-fill-strong" />}
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-lg font-semibold leading-tight max-md:text-base">{c ? chatName(c, people) : t('Conversation')}</h2>
+        <PaneTitle className="truncate text-lg font-semibold leading-tight max-md:text-base">{c ? chatName(c, people) : t('Conversation')}</PaneTitle>
         <p className="truncate text-xs text-muted">
           {c ? peopleLabel(people) : '\u00a0'}
           {c?.context_name ? ` · ${c.context_name}` : ''}

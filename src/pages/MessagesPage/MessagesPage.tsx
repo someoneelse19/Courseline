@@ -4,7 +4,7 @@ import { buttonClass } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { refreshMail } from '../../extension/bridge';
 import { t } from '../../i18n';
-import { usePhone } from '../../hooks/usePhone';
+import { useOnePane, usePhone } from '../../hooks/usePhone';
 import { ConversationList, ListControls, ListFilterMenu, type ListChoice } from './ConversationList';
 import { CommentList } from './CommentList';
 import { Thread } from './Thread';
@@ -71,6 +71,8 @@ export function MessagesPage() {
   const [mail, reloadMail] = useExtensionMail();
   const phone = usePhone();
   const paneOpen = composing || openId !== null;
+  // A page has one h1: with the list hidden, what hides it has that (PaneTitle).
+  const ListTitle = useOnePane() && paneOpen ? 'h2' : 'h1';
   // Kept here, so it stays while conversations are opened (the routes share this screen).
   const [choice, setChoice] = useKept<ListChoice>('list', { view: 'all', courseId: null, personId: null, query: '' });
 
@@ -83,7 +85,7 @@ export function MessagesPage() {
             conversation, and white on a phone. SwipeRow's rows match it. */}
         <section aria-label={t('Conversations')} data-pull-area className={`${paneOpen ? 'hidden panes:flex' : 'flex'} w-full min-w-0 flex-col border-edge bg-surface dark:bg-page md:bg-surface-2 md:dark:bg-page panes:w-60 panes:shrink-0 panes:border-r roomy:w-80`}>
           <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-3 dark:bg-surface">
-            <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight max-md:text-xl">{t('Messages')}</h1>
+            <ListTitle className="min-w-0 flex-1 text-2xl font-bold tracking-tight max-md:text-xl">{t('Messages')}</ListTitle>
             {phone && <ListFilterMenu choice={choice} onChoice={setChoice} />}
             <AddButton label={t('New message')} icon="compose" to="/messages/new" inNarrowList />
           </div>
