@@ -98,6 +98,7 @@ export function Composer({
   answering,
   onSend,
   label,
+  hint,
   focusOn,
   onFormat,
   mentions,
@@ -115,6 +116,8 @@ export function Composer({
   answering?: { quoted: QuotedMessage; cancelLabel: string; onCancel: () => void } | null;
   onSend: () => void;
   label: string;
+  /** As in MessageInput. */
+  hint?: string;
   focusOn?: unknown;
   /** Offers to write it with formatting instead, in the text editor (RichTextOverlay). */
   onFormat?: () => void;
@@ -157,7 +160,7 @@ export function Composer({
             <UiIcon name="pencil" className="h-5 w-5" />
           </button>
         )}
-        <MessageInput value={text} onChange={onText} onSend={sendByKey} disabled={sending} label={label} focusOn={focusOn} mentions={mentions} />
+        <MessageInput value={text} onChange={onText} onSend={sendByKey} disabled={sending} label={label} hint={hint} focusOn={focusOn} mentions={mentions} />
         <button
           type="submit"
           onClick={() => void (byKey.current = false)}

@@ -204,6 +204,7 @@ function ReplyBox({ courseId, assignmentId, group, onSent }: { courseId: number;
         error={error}
         onSend={() => void send()}
         label={t('Write a reply…')}
+        hint={t('Reply…')}
       />
       {group && (
         <label className="flex w-fit items-center gap-2 text-xs text-muted">

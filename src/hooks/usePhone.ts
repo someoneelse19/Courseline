@@ -25,6 +25,9 @@ export function useMedia(query: string): boolean {
  */
 export const usePhone = (): boolean => useMedia(PHONE);
 
+/** True on the narrowest phones (320 to 360 px): for words that need a shorter form there. */
+export const useSmallPhone = (): boolean => useMedia('(max-width: 23.43rem)');
+
 /**
  * True where Messages shows the list or a conversation, not both: a phone, and an upright tablet. Narrower than `panes:`
  * (index.css), which is for what only looks different.

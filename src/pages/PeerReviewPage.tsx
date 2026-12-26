@@ -251,7 +251,7 @@ function ReviewComments({ courseId, assignmentId, who, sub, onSent }: { courseId
         className="mt-4 border-t border-separator pt-4"
       >
         <TypedBack back={draft.back} failed={draft.failed} restart={() => (draft.restart(), setError(null))} busy={sending} className="mb-2" />
-        <Composer narrow text={text} onText={(text) => draft.change({ text })} sending={sending} error={error} onSend={() => void send()} label={t('Write a comment for them…')} />
+        <Composer narrow text={text} onText={(text) => draft.change({ text })} sending={sending} error={error} onSend={() => void send()} label={t('Write a comment for them…')} hint={t('Comment…')} />
       </form>
     </Card>
   );

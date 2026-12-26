@@ -3,6 +3,7 @@ import { t } from '../i18n';
 import { insertMention, mentionAt, type Mentionable } from '../lib/mentions';
 import { RIDES } from '../lib/quietFocus';
 import { isSendKey } from '../lib/sendKey';
+import { useSmallPhone } from '../hooks/usePhone';
 import { FloatingBox } from './Menu';
 
 /** Naming people with @ in the box: who matches what is typed, and who was picked so far. */
@@ -21,6 +22,7 @@ export function MessageInput({
   onSend,
   disabled,
   label,
+  hint,
   focusOn,
   mentions,
 }: {
@@ -29,10 +31,13 @@ export function MessageInput({
   onSend: () => void;
   disabled: boolean;
   label: string;
+  /** Shorter words than `label` for the empty box on a narrow phone, where they would take two lines. */
+  hint?: string;
   focusOn?: unknown;
   mentions?: MentionSupport;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
+  const small = useSmallPhone();
   const listId = useId();
   const [typing, setTyping] = useState<{ start: number; term: string } | null>(null);
   const [active, setActive] = useState(0);
@@ -121,7 +126,7 @@ export function MessageInput({
         disabled={disabled}
         enterKeyHint="enter" // a phone's key says what it does: a new line
         aria-label={label}
-        placeholder={label}
+        placeholder={(small && hint) || label}
         {...(mentions ? { 'aria-autocomplete': 'list' as const, 'aria-controls': open ? listId : undefined, 'aria-activedescendant': open ? `${listId}-${active}` : undefined } : {})}
         onChange={(e) => {
           onChange(e.target.value);
