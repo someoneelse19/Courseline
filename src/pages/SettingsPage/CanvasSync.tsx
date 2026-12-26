@@ -93,7 +93,7 @@ export function CanvasSyncControls({ sync, courseIds }: { sync: ReturnType<typeo
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className={buttonClass('secondary', 'xs')}>
+          <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass('secondary', 'xs')} max-md:shrink max-md:whitespace-normal max-md:text-left`}>
             {t('Bring in Canvas’s nicknames, colors and order')}
           </button>
         )}
