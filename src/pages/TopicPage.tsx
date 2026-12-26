@@ -7,7 +7,7 @@ import { UiIcon } from '../components/icons';
 import { TopicEdit } from '../components/TopicEdit';
 import { canReply, GroupCopyNote, TopicReplies } from '../components/TopicReplies';
 import { ModuleItemNav } from '../components/ModuleProgress';
-import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard, itemTitleClass } from '../components/ui';
+import { BackLink, buttonClass, Card, EmptyState, ErrorMessage, Spinner, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useAnnouncements, useCourse, useDiscussionCheckpoints, useDiscussions, useDiscussionTopic, useTopicReplies } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -139,7 +139,7 @@ function TopicScreen({ context, query, back }: { context: TopicContext; query: P
               )}
             </div>
           </div>
-          <div className="space-y-6">
+          <div className={stackClass}>
             <Card>
               {topic.message ? <HtmlContent html={topic.message} /> : <EmptyState>{t('No message.')}</EmptyState>}
               {!!topic.attachments?.length && (

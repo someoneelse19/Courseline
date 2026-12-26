@@ -58,7 +58,7 @@ export function NewGroup() {
   };
   const field = `mt-1 w-full px-3 py-2 text-sm ${fieldClass}`;
   return (
-    <Card title={t('New group')} className="mb-6 w-full">
+    <Card title={t('New group')} className="mb-4 w-full md:mb-6">
       <form
         onSubmit={(e) => {
           e.preventDefault();

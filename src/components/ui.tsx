@@ -73,12 +73,15 @@ export const fieldClass = 'rounded-md border border-control bg-surface text-sm';
 /** On a touch screen, the one height of a search field and a dropdown (SearchField, Select), which stand side by side. */
 export const touchFieldClass = 'pointer-coarse:min-h-11 pointer-coarse:text-base';
 
+/** Cards under each other: 24 px between them, 16 on a phone. For a grid of columns: `gap-4 md:gap-6`. */
+export const stackClass = 'space-y-4 md:space-y-6';
+
 /**
  * A page of two columns, the main one (`mainColumnClass`) and a narrow one beside it: thirds on a wide window. From `lg`
  * to `xl` (a tablet on its side) a third is too little for a form or a reply box, so the narrow one has a width of its own.
  */
-export const columnsClass = 'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-3';
-export const mainColumnClass = 'space-y-6 xl:col-span-2';
+export const columnsClass = 'grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-3';
+export const mainColumnClass = `${stackClass} xl:col-span-2`;
 
 /** A link inside text or a card: the accent color, underlined on hover. */
 export const linkClass = 'text-accent-600 hover:underline dark:text-accent-400';

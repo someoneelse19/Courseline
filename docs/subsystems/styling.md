@@ -55,6 +55,7 @@
   wrapper that is there only for buttons is not drawn when it has none: its margin alone would make one edge deeper.
   `Spinner` is centred in the space it fills, with the same room above and below it (`py-6`), so the box it is in
   needs nothing more around it.
+- **Between cards** there are 24 px, 16 on a phone: `stackClass` (`ui.tsx`), or `gap-4 md:gap-6` in a grid of columns.
 - **An explanation under a card's title** says what the student needs to choose, in one or two short sentences: not what the controls
   already show, nor that a setting is kept in this browser (Settings, General, Export says it once for all). One kept in Canvas says so.
 - **Checkboxes and switches:** `index.css` draws every checkbox and radio button (16 px, the accent color), so give one no

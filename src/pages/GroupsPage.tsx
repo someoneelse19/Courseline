@@ -11,7 +11,7 @@ import { PageTools } from '../components/PageTools';
 import { CutNote } from '../components/CutNote';
 import { HtmlContent } from '../components/HtmlContent';
 import { navIcons } from '../components/icons';
-import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass } from '../components/ui';
+import { BackLink, buttonClass, Card, cardClass, EmptyState, ErrorMessage, PageTitle, rowsClass, Spinner, FoldTitle, Count, EmptyCard, pageTitleClass, rowLinkClass, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCanStartDiscussion, useCourses, useGroup, useGroupAnnouncements, useGroupDiscussions, useGroupFiles, useGroupMembers, useGroupPages, useMyGroups } from '../hooks/useCanvasData';
 import { useRecordVisit } from '../hooks/useRecordVisit';
@@ -77,7 +77,7 @@ export function GroupsPage() {
       ) : groups.data.length === 0 ? (
         <EmptyCard>{t('You are not in any groups.')}</EmptyCard>
       ) : (
-        <div className="space-y-6">
+        <div className={stackClass}>
           {current.length > 0 && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {current.map((g) => (
@@ -178,7 +178,7 @@ function GroupSections({ group }: { group: Group }) {
 
   if (nothing) return <EmptyCard>{t('This group has nothing you can see here. Open it in Canvas.')}</EmptyCard>;
   return (
-    <div className="space-y-6">
+    <div className={stackClass}>
       {group.description && (
         <Card>
           <p className="whitespace-pre-line text-sm">{group.description}</p>

@@ -10,7 +10,7 @@ import { RubricCard } from '../components/RubricCard';
 import { SubmissionForm } from '../components/SubmissionForm';
 import { ModuleItemNav } from '../components/ModuleProgress';
 import { ToolCard } from '../components/ToolCard';
-import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked, itemTitleClass } from '../components/ui';
+import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, NewPill, EmptyState, ErrorMessage, ExternalLabel, Spinner, TabBlocked, itemTitleClass, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useAfterSubmit } from '../hooks/useAfterSubmit';
 import { useAssignment, useMySubmission, useQuizResult, useSubmissionHistory, useCourse } from '../hooks/useCanvasData';
@@ -235,13 +235,13 @@ export function AssignmentDetailPage() {
       {/* Handed in, on a phone: how it went first, then what was asked, and handing it in again last. The two columns
           dissolve (`contents`) and `order` does it, so the cards are the same ones in every layout: turning the phone, or
           handing in, does not drop a chosen file or a half-written comment. */}
-      <div className={`${columnsClass} ${submitted ? 'max-md:gap-4' : ''}`}>
+      <div className={columnsClass}>
         <div className={`${mainColumnClass} ${submitted ? 'max-md:contents max-md:*:order-2 max-md:[&>*]:my-0' : ''}`}>
           {locked}
           {work}
         </div>
 
-        <div className={`space-y-6 ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
+        <div className={`${stackClass} ${submitted ? 'max-md:contents max-md:*:order-1 max-md:[&>*]:my-0' : ''}`}>
           {Object.entries(sideCards).map(([key, card]) =>
             key === 'submit' ? (
               <div key={key} className={submitted ? 'max-md:order-3!' : ''}>

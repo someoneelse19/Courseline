@@ -7,7 +7,7 @@ import { Attachments } from '../components/Attachments';
 import { Composer } from '../components/Composer';
 import { HtmlContent } from '../components/HtmlContent';
 import { RubricForm, RubricView } from '../components/Rubric';
-import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass } from '../components/ui';
+import { BackLink, buttonClass, Card, columnsClass, mainColumnClass, EmptyState, ErrorMessage, ExternalLabel, Spinner, linkClass, EmptyCard, itemTitleClass, stackClass } from '../components/ui';
 import { useApi, useAuth } from '../context/AuthContext';
 import { useQueryStore } from '../context/DataContext';
 import { useAssignment, useClassmateSubmission, usePeerReviewTasks, useRubricAssessments, useRubricSelfAssessment } from '../hooks/useCanvasData';
@@ -166,7 +166,7 @@ function Review({ courseId, assignment: a, who, sub, done, inCanvas }: { courseI
           </Card>
         )}
       </div>
-      <div className="space-y-6">
+      <div className={stackClass}>
         <ReviewComments courseId={courseId} assignmentId={assignmentId} who={who} sub={sub} onSent={refresh} />
       </div>
     </div>

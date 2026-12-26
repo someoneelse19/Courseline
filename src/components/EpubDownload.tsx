@@ -51,7 +51,7 @@ export function EpubDownload({ courseId }: { courseId: number }) {
   };
 
   return (
-    <section className={`${cardClass} mt-6 p-4`} aria-label={t('Offline copy')}>
+    <section className={`${cardClass} mt-4 p-4 md:mt-6`} aria-label={t('Offline copy')}>
       <h2 className="text-sm font-semibold">{t('Offline copy')}</h2>
       <p className="mt-1 text-xs text-muted">{t('Canvas can make an ePub of this course, with its pages, assignments and other content, to read without a connection.')}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">

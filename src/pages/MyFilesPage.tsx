@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { FileRows } from '../components/FileRows';
 import { FolderRows, folderTrail } from '../components/FolderRows';
-import { BackLink, Card, ErrorMessage, PageTitle, Spinner, EmptyCard } from '../components/ui';
+import { BackLink, Card, ErrorMessage, PageTitle, Spinner, EmptyCard, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useFileQuota, useMyFolder } from '../hooks/useCanvasData';
 import { FolderTools, ItemActions, StorageUsed } from '../components/MyFilesTools';
@@ -41,7 +41,7 @@ export function MyFilesPage() {
       ) : !data ? (
         <Spinner />
       ) : (
-        <div className="space-y-6">
+        <div className={stackClass}>
           {trail.length > 2 && <p className="text-xs text-muted">{trail.join(' / ')}</p>}
           <div className="space-y-3">
             {quota.data && <StorageUsed quota={quota.data} />}

@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { HtmlContent } from '../components/HtmlContent';
 import { SyllabusSummary } from '../components/SyllabusSummary';
-import { Card, EmptyState, ErrorMessage, Spinner } from '../components/ui';
+import { Card, EmptyState, ErrorMessage, Spinner, stackClass } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useCourseSyllabus } from '../hooks/useCanvasData';
 import { emptySyllabus } from '../lib/canvasTab';
@@ -19,7 +19,7 @@ export function CourseSyllabusPage() {
   const body = syllabus.data?.syllabus_body;
 
   return (
-    <div className="space-y-6">
+    <div className={stackClass}>
       <Card
         title={t('Syllabus')}
         action={

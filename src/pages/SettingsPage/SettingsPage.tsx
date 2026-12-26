@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PullDown } from '../../components/PullDown';
 import { TabBar } from '../../components/TabBar';
-import { tabClass, PageTitle } from '../../components/ui';
+import { tabClass, PageTitle, stackClass } from '../../components/ui';
 import { t } from '../../i18n';
 import { AccessibilitySettings, AccentPicker, ThemePicker } from './AppearanceTab';
 import { ConnectionCards } from './ConnectionCards';
@@ -74,7 +74,7 @@ export function SettingsPage() {
           </button>
         ))}
       </TabBar>
-      <div ref={cards} className="space-y-6">
+      <div ref={cards} className={stackClass}>
         {tab.cards.map((CardOf, i) => (
           <CardOf key={`${tab.id}-${i}`} />
         ))}

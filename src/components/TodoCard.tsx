@@ -32,7 +32,7 @@ export function TodoCard({ courses }: { courses: Course[] }) {
 
   if (source !== 'token' || items.data === null) return null;
   return (
-    <Card title={t('To do')} className="mb-6">
+    <Card title={t('To do')} className="mb-4 md:mb-6">
       <MissingWork courses={courses} />
       {items.error ? <ErrorMessage error={items.error} onRetry={items.refetch} /> : !items.data ? <Spinner /> : <TodoList items={items.data} courses={courses} onChange={items.refetch} />}
       <NewNote courses={courses} onAdded={items.refetch} />
